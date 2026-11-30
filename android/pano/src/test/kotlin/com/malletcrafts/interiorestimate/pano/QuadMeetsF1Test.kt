@@ -454,9 +454,11 @@ class QuadMeetsF1Test {
         assertEquals(1, count(draw, "if (life == MarkLife.DROP) c.drawLine(shape[0][0], shape[0][1], shape[2][0], shape[2][1], slash)"), "a Dropped one's stroke runs q0 to q2")
         assertEquals(1, count(draw, "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask)")); assertEquals(0, count(draw, "DimLayout.mark("))
         assertEquals(1, count(draw, "val free: (SurveyPrep.Mark) -> Boolean = { false },"), "named and defaulted: a saved picture frees none")
-        // THE SAVED PICTURES' OLD PAINTER IS NOT THIS SLICE'S (decision 5): it names no Quad and no free
-        val dims = draw.substring(draw.indexOf("    private fun dims(c: Canvas, s: String, e: SurveyPrep.Mark, o: Marks,"))
-        assertFalse(dims.contains("Quad.")); assertFalse(dims.contains("free"))
+        // THE SAVED PICTURES' OLD PAINTER IS GONE (port 63 slice M3): a saved picture is laid out by PhotoFigures.saved,
+        // picked by nothing (SAVED_PICK) and with the default free, so it frees no corner
+        assertEquals(0, count(draw, "private fun dims("))
+        assertEquals(1, count(draw, "PhotoFigures.saved(tx, o.prep, s, o.a, o.b, toPx, du, dp, textW, audience)"))
+        assertEquals(Pick.State(null, false, null), PhotoFigures.SAVED_PICK)
         assertFalse(appCode("FaceWriter.kt").contains("Quad.")); assertFalse(appCode("AsIsUpload.kt").contains("Quad."))
 
         // THE 360: the same free for the corners a press takes and the handles the painter draws

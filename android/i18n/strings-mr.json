@@ -4990,6 +4990,10 @@
  "sp.x_6_surfaces_bounded": {
   "mr": "6 पैकी {done} पृष्ठभाग आखले. सेव्हसाठी सहाही लागतात; मार्क आणि रीडिंगमुळे ते कधीच अडत नाही."
  },
+ "sp.x_of_6_bounded_save_one": {
+  "mr": "{done} of 6 surfaces bounded. Save needs one; marks and readings never block it.",
+  "note": "port 63 M3: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "sp.x_all_x": {
   "mr": "{v} सर्व {name}",
   "note": "{v} is an English word chosen in code (Lock/Unlock, left/right, on/off…) — map it to Marathi first"

@@ -808,13 +808,13 @@ class FeaturesTest {
         for (picked in listOf(true, false)) assertEquals("1234", PhotoFigures.tapeLabel(t1, picked, tapes = true))
         assertEquals(PhotoFigures.tapeLabel(t1, false, tapes = Features.TAPES), PhotoFigures.tapeLabel(t1, false))
         for (on in listOf(true, false)) for (picked in listOf(true, false)) assertEquals("", PhotoFigures.tapeLabel(p.measById("m1")!!.second, picked, tapes = on), "a Line is not a Tape")
-        // ITS GRADUATIONS: none on the screen's own painters; a saved picture's old painter keeps them, whichever way the
-        // switch stands (slice M3's); on, every painter's are tapeTicks, as before
+        // ITS GRADUATIONS: none on the screen's own painters while the switch is off, and NONE ON A SAVED PICTURE
+        // whichever way it stands (port 63 slice M3, "Measured figures only"); on, the screen's are tapeTicks, as before
         assertTrue(SurveyMeas.ticksOf(len, screen = true, tapes = false).isEmpty())
         for (l in listOf(90.0, 500.0, 1234.0, 3310.0)) {
             val all = SurveyMeas.tapeTicks(l).map { Triple(it.at, it.major, it.figure) }
             assertEquals(all, SurveyMeas.ticksOf(l, screen = true, tapes = true).map { Triple(it.at, it.major, it.figure) }, "$l on the screen, on")
-            for (on in listOf(true, false)) assertEquals(all, SurveyMeas.ticksOf(l, screen = false, tapes = on).map { Triple(it.at, it.major, it.figure) }, "$l in a saved picture, $on")
+            for (on in listOf(true, false)) assertTrue(SurveyMeas.ticksOf(l, screen = false, tapes = on).isEmpty(), "$l in a saved picture, $on")
             assertTrue(SurveyMeas.ticksOf(l, screen = true, tapes = false).isEmpty(), "$l on the screen, off")
             assertEquals(SurveyMeas.ticksOf(l, screen = true, tapes = Features.TAPES).size, SurveyMeas.ticksOf(l, screen = true).size, "the default IS the switch")
         }
@@ -941,14 +941,18 @@ class FeaturesTest {
         for (rel in apps) assertEquals(if (rel == app + "SurveyPrepScreen.kt") 1 else 0, count(code(rel), "duplicateMeas("), rel)
         // ITS FIGURE ON THE PHOTO is the layout's, which the painter asks with no answer of its own (the default: the switch)
         assertEquals(1, count(draw, "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask)"))
+        // ... and ON A SAVED PICTURE the saved layout's (port 63 slice M3), which passes `tapes = false` itself: a Tape's
+        // code and never its length, whichever way the switch stands -- the one place a rule is handed its answer, in :pano
+        assertEquals(1, count(draw, "PhotoFigures.saved(tx, o.prep, s, o.a, o.b, toPx, du, dp, textW, audience)"))
+        assertEquals(1, count(code(pano + "PhotoFigures.kt"), "layout(tx, SheetMarks.prep(prep, audience), s, a, b, SAVED_PICK, toPx, u, dp, textW, ask = false, tapes = false)"))
         for (rel in apps) { assertEquals(0, count(code(rel), "PhotoFigures.tape("), rel); assertEquals(0, count(code(rel), "PhotoFigures.items("), rel) }
         // THE TWO PAINTERS ASK THE RULES (port 63 slice F3b MOVED these four pins: F3a held the old lines as its work
         // list -- `tapeTicks(len)` twice, `tapeShown(len)` twice -- because it edited no painter). Each asks :pano now with
         // no answer of its own, so with the switch off a Tape a room already has is its plain band on the photo and on
-        // the 360: no graduation, no length. A SAVED PICTURE keeps its ticks (`screen = quiet` is false there) and its
-        // old tag (slice M3's). The 360's tag asks tapeSays, not tapeFigure: past the band's far end it writes the
+        // the 360: no graduation, no length. A SAVED PICTURE has neither since slice M3 (`screen` is false there, and
+        // ticksOf gives none; its Tape's code comes from PhotoFigures.saved). The 360's tag asks tapeSays, not tapeFigure: past the band's far end it writes the
         // band's CODE while the tool is off -- there is no code chip on the 360 to name it.
-        assertEquals(1, count(draw, "for (tk in SurveyMeas.ticksOf(len, screen = quiet)) {"), "the photo's painter (quiet) and a saved picture's (not)")
+        assertEquals(1, count(draw, "for (tk in SurveyMeas.ticksOf(len, screen = SurveyMeas.onScreen(o.mode))) {"), "the photo's painter (on the screen) and a saved picture's (not)")
         assertEquals(1, count(draw, "val txt = if (quiet) SurveyMeas.tapeFigure(len) else SurveyMeas.tapeTag(if (draft) null else code, len)"), "a Tape being pulled on the photo")
         assertEquals(1, count(draw, "if (txt.isEmpty()) return"), "... and no label is drawn for a figure the rule does not give")
         assertEquals(1, count(p3, "for (tk in SurveyMeas.ticksOf(len, screen = true)) {"), "the 360's painter")
@@ -969,19 +973,24 @@ class FeaturesTest {
         // and `F-T1 1234 mm` at three times the size. It draws none today: the painter keeps every Line, Tape and chain
         // out of the loupe, pinned below. But the answer was one deleted condition from the photo's length on the
         // phone, so WHICH PAINTER IS THE SCREEN'S is a rule now -- every mode but a saved picture's.)
-        assertEquals(1, count(draw, "val quiet = SurveyMeas.onScreen(o.mode)"), "one place says which painter is the screen's, and it asks the rule")
+        // (port 63 slice M3 MOVED this pin: a saved picture's figures are laid out as the editing photo's are, so a Line,
+        //  a Tape and a chain are `quiet` wherever the figures are laid out -- PhotoFigures.laysOut -- and the ticks ask
+        //  onScreen themselves, in the one call pinned above)
+        assertEquals(1, count(draw, "val quiet = PhotoFigures.laysOut(o.mode)"), "one place says which painter draws no tag of its own, and it asks the rule")
         assertEquals(0, count(draw, "val quiet = o.mode"), "... with no answer of its own")
         for (rel in apps) assertEquals(if (rel == app + "SurveyPrepDraw.kt") 1 else 0, count(code(rel), "onScreen("), "$rel: which painter is the screen's")
         assertTrue(SurveyMeas.onScreen("main")); assertTrue(SurveyMeas.onScreen("loupe"), "the magnifier is the screen"); assertFalse(SurveyMeas.onScreen("sheet"), "a saved picture is not")
         assertEquals("sheet", SurveyMeas.SAVED_MODE); assertTrue(SurveyMeas.onScreen(""), "a mode nobody named is the screen's: it fails towards no photo figure")
-        // so in EVERY mode but a saved picture's a Tape has no graduation and no length; in a saved picture, its old ones
+        // so in EVERY mode but a saved picture's a Tape has no graduation and no length
         val tlen = 1234.0
         for (mode in listOf("main", "loupe", "anything a later build adds")) {
             assertTrue(SurveyMeas.ticksOf(tlen, screen = SurveyMeas.onScreen(mode)).isEmpty(), "$mode: no tick")
             assertEquals("", if (SurveyMeas.onScreen(mode)) SurveyMeas.tapeFigure(tlen) else SurveyMeas.tapeTag("F-T1", tlen), "$mode: no length")
         }
-        assertEquals(SurveyMeas.tapeTicks(tlen).size, SurveyMeas.ticksOf(tlen, screen = SurveyMeas.onScreen(SurveyMeas.SAVED_MODE)).size)
-        assertEquals("F-T1 1234 mm", if (SurveyMeas.onScreen(SurveyMeas.SAVED_MODE)) SurveyMeas.tapeFigure(tlen) else SurveyMeas.tapeTag("F-T1", tlen), "a saved picture: slice M3's")
+        // ... and since slice M3 a saved picture's Tape has none either: no tick, and its code, never its length
+        // (PhotoFigures.saved; PhotoFiguresSavedTest holds the whole picture)
+        assertTrue(SurveyMeas.ticksOf(tlen, screen = SurveyMeas.onScreen(SurveyMeas.SAVED_MODE)).isEmpty(), "a saved picture: no tick")
+        assertFalse(SurveyMeas.onScreen(SurveyMeas.SAVED_MODE)); assertTrue(PhotoFigures.laysOut(SurveyMeas.SAVED_MODE), "a saved picture's figures are laid out")
         // THE MODES ARE THE PAINTER'S OWN WORDS, read as written (:app is compiled only by CI): a saved picture is handed
         // "sheet" by the one writer of pictures, the screen hands "main" and "loupe" -- and THE MAGNIFIER DRAWS NO LINE,
         // TAPE OR CHAIN AT ALL, which is what kept the photo's length out of it before this rule did
@@ -990,7 +999,7 @@ class FeaturesTest {
         val writerText = I18n.android.resolve(app + "FaceWriter.kt").readText()
         assertEquals(1, count(drawText, "if (o.mode != \"loupe\") drawMeas(c, s, o, m, u)")); assertEquals(1, count(drawText, "drawMeas(c, s, o, m, u)"), "drawMeas is called in one place, behind that")
         assertEquals(1, count(drawText, "if (o.mode != \"loupe\") drawChains(c, tx, s, o, m, u)"))
-        assertEquals(1, count(drawText, "/** \"main\" (the editing photo), \"loupe\" (thin), or \"sheet\" (a list picture / a saved one). */"))
+        assertEquals(1, count(drawText, "/** \"main\" (the editing photo), \"loupe\" (thin), or \"sheet\" (a saved picture, SurveyMeas.SAVED_MODE; FaceWriter). */"))
         assertEquals(1, count(writerText, "SurveyPrepDraw.Marks(prep, size[0], size[1], sq, \"sheet\", true,"), "the saved pictures' writer")
         assertEquals(1, count(screenText, "overlay(nc, m, \"main\")")); assertEquals(1, count(screenText, "}, \"loupe\")"), "the magnifier")
         for (rel in apps) if (rel != app + "FaceWriter.kt") assertEquals(0, count(I18n.android.resolve(rel).readText(), "\"sheet\", true,"), "$rel writes a saved picture")

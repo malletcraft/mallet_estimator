@@ -8,8 +8,9 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
  * on save always take me out to room foto. its annoying." So ✓ Save does EVERYTHING a save does today -- the read-back
  * save, the as-is upload queued when it read back, the room size kept on the capture's row, the room folder's survey
  * pictures rewritten and the result said -- and survey prep STAYS OPEN on the same face, step and zoom, nothing picked
- * or gold changed (a save touches no [Pick.State]); only ← leaves. When Save may act is unchanged in this slice: all six
- * surfaces bounded ([may]).
+ * or gold changed (a save touches no [Pick.State]); only ← leaves. When Save may act: since port 63 slice M3 (Amit,
+ * 16 Nov 2026: "Yes, from one surface"), AS SOON AS ONE SURFACE HAS ITS FOUR LINES SET ([may]) -- the pictures are then
+ * written for the surfaces that are set, and only those (`FaceWriter.writeSurvey` skips a surface that is not).
  *
  * What the screen then needs that it did not, held here because the screen is compiled only by CI:
  *  - WHAT HAPPENS ON A PRESS, EACH EXACTLY ONCE ([effects]): the save first, then -- by its answer -- the upload, then
@@ -34,8 +35,9 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
  */
 object SaveStay {
 
-    /** Save acts only with all six surfaces bounded -- unchanged in this slice. */
-    fun may(bounded: Int): Boolean = bounded == SurveyPrep.SURFACES.size
+    /** SAVE ACTS AS SOON AS ONE SURFACE IS BOUNDED (port 63 slice M3; Amit, 16 Nov 2026: "Yes, from one surface").
+     *  Until M3: only with all six. */
+    fun may(bounded: Int): Boolean = bounded >= 1
 
     /** One effect of a press. */
     enum class Effect {
@@ -62,8 +64,8 @@ object SaveStay {
     enum class Flow { KEPT, NEW }
 
     /**
-     * WHAT ONE PRESS OF ✓ SAVE DOES ON THE SCREEN, AT THE PRESS, IN ORDER, EACH ONCE: nothing at all while fewer than six
-     * surfaces are bounded ([may]); else [Effect.SAVE], then -- [readBack]: what it answered; null: not yet, only
+     * WHAT ONE PRESS OF ✓ SAVE DOES ON THE SCREEN, AT THE PRESS, IN ORDER, EACH ONCE: nothing at all while no surface is
+     * bounded ([may]); else [Effect.SAVE], then -- [readBack]: what it answered; null: not yet, only
      * [Effect.SAVE] -- by [flow]:
      *  - KEPT: [Effect.UPLOAD] only when it read back, then [Effect.KEEP_SIZE] and [Effect.PICTURES] whatever it
      *    answered, as the save callback always ran them. The last two are the caller's ([keep]).

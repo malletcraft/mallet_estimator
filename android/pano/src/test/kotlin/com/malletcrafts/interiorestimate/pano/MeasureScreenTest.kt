@@ -287,7 +287,7 @@ class MeasureScreenTest {
         assertEquals(1, count(marks, "chipOf = SurveyPrepTouch.codeChipOfLine(scr, pen(chipFs, true).measureText(chipSays).toDouble(), cw, ch, dpx, o.keep)"))
         assertEquals(1, count(marks, "val name = PhotoFigures.nameOf(o.prep, o.pick ?: Pick.State(o.selId, false, o.active))"), "its words are the item's name, P4's one place")
         assertEquals(2, count(marks, "SurveyPrepTouch.chipText("))
-        assertTrue(marks.indexOf("chipOf?.let { k -> codes.add(k.tap) }") in 0 until marks.indexOf("val laid = if (o.mode =="), "placed before the figures, and handed to their layout")
+        assertTrue(marks.indexOf("chipOf?.let { k -> codes.add(k.tap) }") in 0 until marks.indexOf("val laid = if (PhotoFigures.laysOut(o.mode))"), "placed before the figures, and handed to their layout")
         assertTrue(marks.indexOf("drawGuide(c, g, o.a, o.b, ::face, o.guideAlpha, o.dp)") < marks.indexOf("chipOf?.let { k -> codeChip(c, k, chipSays, chipInk, chipFs, o.dp) }"), "drawn last")
         assertEquals(2, count(marks, "val chipped = sel && chipOf != null"), "a box mark and a point: its code is not drawn inside as well")
         // it is drawn for the PICKED item, held or not, on 2 - Mark with no tool on -- and the press finds it after the handles
@@ -497,13 +497,13 @@ class MeasureScreenTest {
         assertEquals(1, count(c, "val tool = PhaseTools.toolFor(toolSet, quoteStage)"))
         for (st in stages) assertEquals(SurveyPrepPalette.SEL, PhaseTools.toolFor(SurveyPrepPalette.TAPE, st), "at $st")
         // A TAPE THAT IS THERE: no graduation and no length on the screen's two painters -- each asks the rule, and no app
-        // source asks the old names (FeaturesTest holds every line) -- while a saved picture keeps its own, slice M3's
-        assertEquals(1, count(d, "for (tk in SurveyMeas.ticksOf(len, screen = quiet)) {")); assertEquals(1, count(p3, "for (tk in SurveyMeas.ticksOf(len, screen = true)) {"))
+        // source asks the old names (FeaturesTest holds every line) -- and since slice M3 a saved picture has none either
+        assertEquals(1, count(d, "for (tk in SurveyMeas.ticksOf(len, screen = SurveyMeas.onScreen(o.mode))) {")); assertEquals(1, count(p3, "for (tk in SurveyMeas.ticksOf(len, screen = true)) {"))
         assertEquals(1, count(d, "val txt = if (quiet) SurveyMeas.tapeFigure(len) else SurveyMeas.tapeTag(if (draft) null else code, len)"))
         assertEquals(1, count(p3, "val txt = SurveyMeas.tapeSays(if (draft) null else code, len)"))
         for (rel in appSources()) for (old in listOf("tapeTicks(", "tapeShown(")) assertEquals(0, count(code(rel), old), "$rel asks $old by itself")
         val p = wall(); val t1 = p.measById("t1")!!.second; val len = SurveyMeas.plen(t1.pts)
-        assertTrue(SurveyMeas.ticksOf(len, screen = true).isEmpty(), "on the photo and the 360: its plain band"); assertTrue(SurveyMeas.ticksOf(len, screen = false).isNotEmpty(), "a saved picture's")
+        assertTrue(SurveyMeas.ticksOf(len, screen = true).isEmpty(), "on the photo and the 360: its plain band"); assertTrue(SurveyMeas.ticksOf(len, screen = false).isEmpty(), "a saved picture's: none (slice M3)")
         assertEquals("", SurveyMeas.tapeFigure(len)); assertEquals("", PhotoFigures.tape(t1), "no length")
         // ITS CODE is its one label: along the band while it is not picked (placed with every other label, no tap target),
         // on its chip while it is; on the 360, which draws no chip, past its far end
@@ -545,7 +545,8 @@ class MeasureScreenTest {
 
     @Test fun `no estimate reaches the editing photo or the 360 - the painter asks PhotoFigures and placeShown alone`() {
         val c = code(spd); val t = text(spd)
-        val figs = body(c, "private fun figures(c: Canvas, tx: Tx, s: String, o: Marks, m: (Double, Double) -> FloatArray, u: Float,")
+        // (port 63 slice M3 moved this pin: the painter is handed the picture's audience, for a saved picture's figures)
+        val figs = body(c, "private fun figures(c: Canvas, tx: Tx, audience: SheetMarks.Audience, s: String, o: Marks, m: (Double, Double) -> FloatArray, u: Float,")
         // (port 63 slice Q2 moved this pin: the layout is handed the screen's one `free`, so the held mark's four corners are
         //  kept clear where its eight tabs were; what a figure SAYS is unchanged -- no estimate, QuadScreenTest holds it)
         assertEquals(1, count(figs, "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask)"))
@@ -555,11 +556,16 @@ class MeasureScreenTest {
         // a Line's, area's, Tape's and chain's own tag is not drawn on the editing photo: their figures are placed with the rest
         // (the review of F3, finding 1, moved this pin: which painter is the screen's is SurveyMeas.onScreen -- every mode
         //  but a saved picture's -- where the painter said `o.mode == "main"`, which left the magnifier out; FeaturesTest holds why)
-        assertEquals(1, count(t, "val quiet = SurveyMeas.onScreen(o.mode)")); assertEquals(0, count(t, "val quiet = o.mode"))
-        assertTrue(SurveyMeas.onScreen("main") && SurveyMeas.onScreen("loupe") && !SurveyMeas.onScreen("sheet"))
-        assertEquals(2, count(t, "quiet = o.mode == \"main\")"), "a plotted chain and one being drawn")
-        // the saved pictures are M3's: their old painter and their tags are untouched
-        assertEquals(2, count(t, "if (o.mode == \"sheet\" && (sel || o.all)) dims(c, s, e, o, m, p, q, (if (o.all) 22f else 12f) * u, u)"))
+        // (port 63 slice M3 moved these pins: a SAVED PICTURE's figures are laid out by the same [figures], from
+        //  PhotoFigures.saved -- its read figures only -- so its Lines, Tapes and chains are quiet too, and its old painter,
+        //  `dims` with its `≈` estimates and `vtag`, is gone. Quiet is every mode that lays the figures out.)
+        assertEquals(1, count(t, "val quiet = PhotoFigures.laysOut(o.mode)")); assertEquals(0, count(t, "val quiet = o.mode"))
+        assertTrue(PhotoFigures.laysOut("main") && PhotoFigures.laysOut("sheet") && !PhotoFigures.laysOut("loupe"))
+        assertEquals(2, count(t, "quiet = PhotoFigures.laysOut(o.mode))"), "a plotted chain and one being drawn")
+        assertEquals(0, count(t, "quiet = o.mode == \"main\")"))
+        assertEquals(1, count(figs, "PhotoFigures.saved(tx, o.prep, s, o.a, o.b, toPx, du, dp, textW, audience)"), "a saved picture's: its read figures only")
+        assertEquals(1, count(t, "val laid = if (PhotoFigures.laysOut(o.mode)) figures(c, tx, audience, s, o, m, u, codes) else null"))
+        for (gone in listOf("dims(c, s, e, o, m", "private fun dims(", "private fun vtag(", "private fun sgn(")) assertEquals(0, count(t, gone), "the saved pictures' old painter: $gone")
         val w = code(writer)
         for (new in listOf("PhotoFigures", "Pick.", "ready =", "ring = ring")) assertEquals(0, count(w, new), "FaceWriter.kt names $new")
         // THE 360: the number alone, no `≈`, no code -- PhotoFigures' 360 tags

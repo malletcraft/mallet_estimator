@@ -405,7 +405,12 @@ class SheetMarksTest {
             draw.lines().map { it.trim() }.filter { Regex("""\.marks\b""").containsMatchIn(it) })
         // ... and that is the audience's ONLY use: a state is drawn from the mark the painter was handed (MarkLife's
         // readers), never from a second switch on who it is for -- there is no branch to forget
-        assertEquals(2, Regex("""\baudience\b""").findAll(draw).count(), "the audience is named twice in the painter: drawMarks' parameter, and the one call that asks SheetMarks")
+        // Port 63 slice M3 hands the same audience on, unswitched, to the saved picture's figures: figures() takes it and
+        // gives it to PhotoFigures.saved, which asks SheetMarks.prep for the room as that audience is given it
+        assertEquals(1, draw.split("figures(c, tx, audience, s, o, m, u, codes)").size - 1, "drawMarks hands its audience to figures()")
+        assertTrue(draw.contains("private fun figures(c: Canvas, tx: Tx, audience: SheetMarks.Audience, s: String, o: Marks,"), "figures() takes it with no default")
+        assertEquals(1, draw.split("PhotoFigures.saved(tx, o.prep, s, o.a, o.b, toPx, du, dp, textW, audience)").size - 1, "figures() gives it to the saved layout")
+        assertEquals(5, Regex("""\baudience\b""").findAll(draw).count(), "the audience is named five times in the painter: drawMarks' parameter, the one call that asks SheetMarks, and its hand-on to figures() and PhotoFigures.saved")
     }
 
     @Test fun `the saved survey-marks pictures are drawn for others, and the same audience decides whether there is one`() {

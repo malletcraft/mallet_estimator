@@ -24,7 +24,8 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
  *  5. THE 360's tags follow the same rule -- and nothing can be acted on there, so nothing shows `?` and nothing is
  *     gold ([line360], [chainSeg360], [chainTotal360]).
  *
- * The Plan, the six drawings, the saved pictures and the exports are NOT this object's: they follow in slice M3.
+ * THE SAVED PICTURES ARE THIS OBJECT'S TOO since port 63 slice M3 (30 Nov 2026; [saved]): Amit, 16 Nov 2026, "Measured
+ * figures only". The Plan, the six drawings and the exports are NOT this object's.
  *
  * AMENDED BY AMIT'S FIVE POINTS FROM 0.3.345 (port 63 slice I1c, 23 Nov 2026; DESIGN-imagemeter §21), over rule 2 above:
  *  - P3, "When a mark type window is selected, then only its different measurements are visible. its also annoying.
@@ -129,6 +130,35 @@ object PhotoFigures {
             val on = pick.picked == e.id
             DimLayout.markShown(tx, prep.actual, s, e, a, b, on, on && pick.held, pick.gold, toPx, u, dp, textW, live, free(e), ready, ask)
         } + items(prep, s, a, b, pick, toPx, dp, textW, ready, ask, tapes)
+
+    /** What a SAVED PICTURE has picked, held and gold: nothing ([saved]). */
+    val SAVED_PICK = Pick.State(null, false, null)
+
+    /**
+     * WHETHER THE PHOTO'S PAINTER, IN [mode], DRAWS ITS FIGURES AS THIS OBJECT'S PLATES (port 63 slice M3): the editing
+     * photo ([layout]) and a saved picture ([saved], [SurveyMeas.SAVED_MODE]) -- every mode but the magnifier's, which
+     * draws no figure at all. Where it is true the painters of a Line, a Tape and a chain draw NO TAG OF THEIR OWN
+     * (they are `quiet`): their figures are among the plates, so nothing is drawn twice and no photo figure is drawn.
+     */
+    fun laysOut(mode: String): Boolean = mode != "loupe" // text:value the magnifier's mode, never shown
+
+    /**
+     * THE FIGURES A SAVED PICTURE OF THE FACE [s] CARRIES (port 63 slice M3, 30 Nov 2026; DESIGN-imagemeter §18 and
+     * §25). Amit, 16 Nov 2026: "Measured figures only" -- and "No foto estimation at all. It confuses user". It is
+     * [layout] with NOTHING PICKED ([SAVED_PICK]) and nothing to act on ([ask] false), over the room as [audience] is
+     * given it ([SheetMarks.prep]: for anyone but the office no wish and no Note, so no wish's reading is printed):
+     *  - a mark: every figure that has been READ -- its size, where it sits, a four-corner mark's sides and diagonal
+     *    (`<code>.bottom` `.right` `.top` `.left` `.diag`) -- each only if read; an unread one is LEFT OFF: no `?`, no
+     *    `≈`, no photo figure, no gold. The gross check's `!` stays on a read figure: it quotes no number;
+     *  - a Line: its reading, once read; an area: its perimeter, once read -- never its m², which is the photo's;
+     *  - a chain: its read segments and its read total; no derived and no photo segment;
+     *  - a TAPE: its CODE and no length, WHICHEVER WAY [Features.TAPES] STANDS -- a Tape's length is the photo's.
+     * Every label the number alone, along its own line, placed by [DimLayout.placeShown] as on the editing photo.
+     */
+    fun saved(tx: Tx, prep: SurveyPrep.Prep, s: String, a: Double, b: Double, toPx: (Double, Double) -> DoubleArray,
+              u: Double, dp: Double, textW: (text: String, fs: Double, bold: Boolean) -> Double,
+              audience: SheetMarks.Audience = SheetMarks.Audience.OTHERS): List<DimLayout.Mark> =
+        layout(tx, SheetMarks.prep(prep, audience), s, a, b, SAVED_PICK, toPx, u, dp, textW, ask = false, tapes = false)
 
     /**
      * EVERY FIGURE OF THE FACE [s] THAT IS NOT A MARK'S, as [DimLayout.placeShown] takes it ([DimLayout.item]; port 63

@@ -28,9 +28,11 @@ class SaveStayTest {
         assertEquals(listOf(Effect.SAVE), SaveStay.effects(6, readBack = null))
         // each effect at most once a press
         for (rb in listOf(true, false, null)) SaveStay.effects(6, rb).let { assertEquals(it.distinct(), it) }
-        // Save's own rule is unchanged: all six surfaces bounded, or nothing at all
-        for (n in 0..5) for (rb in listOf(true, false, null)) assertTrue(SaveStay.effects(n, rb).isEmpty(), "$n bounded")
-        assertTrue(SaveStay.may(6)); assertFalse(SaveStay.may(5)); assertEquals(6, SurveyPrep.SURFACES.size)
+        // Save's own rule (port 63 slice M3, "Yes, from one surface"): ONE surface bounded is enough; none, nothing at all
+        for (rb in listOf(true, false, null)) assertTrue(SaveStay.effects(0, rb).isEmpty(), "0 bounded")
+        assertFalse(SaveStay.may(0)); for (n in 1..6) assertTrue(SaveStay.may(n), "$n bounded"); assertEquals(6, SurveyPrep.SURFACES.size)
+        // ... and one surface's press does exactly what six surfaces' does
+        for (n in 1..5) for (rb in listOf(true, false, null)) assertEquals(SaveStay.effects(6, rb), SaveStay.effects(n, rb), "$n bounded")
         assertEquals(listOf("SAVE", "UPLOAD", "KEEP_SIZE", "PICTURES", "FILE"), Effect.values().map { it.name }, "no Effect leaves survey prep")
     }
 
@@ -149,7 +151,7 @@ class SaveStayTest {
         // AT THE PRESS: the read-back save, and the press handed to the keep -- no upload yet (there is no row to upload from)
         assertEquals(listOf(Effect.SAVE, Effect.FILE), SaveStay.effects(6, true, SaveStay.Flow.NEW))
         assertEquals(listOf(Effect.SAVE, Effect.FILE), SaveStay.effects(6, false, SaveStay.Flow.NEW), "a new capture is filed whatever the save answered, as back always filed it")
-        assertEquals(listOf(Effect.SAVE), SaveStay.effects(6, null, SaveStay.Flow.NEW)); assertTrue(SaveStay.effects(5, true, SaveStay.Flow.NEW).isEmpty())
+        assertEquals(listOf(Effect.SAVE), SaveStay.effects(6, null, SaveStay.Flow.NEW)); assertTrue(SaveStay.effects(0, true, SaveStay.Flow.NEW).isEmpty())
         p.press()
         assertEquals(listOf("SAVE"), p.ran)
         assertEquals(SaveStay.Filing.FILING, SaveStay.filing(p.mem)); assertFalse(SaveStay.mayDiscard(p.mem), "being filed: its 360 is being read")
@@ -227,8 +229,8 @@ class SaveStayTest {
         // changes made, no press: the same -- back hands the prep over as it stands, so they are in the filing
         val c = Phone(filed = false); c.change(); c.change(); c.back(); c.drain()
         assertEquals(listOf("FILE"), c.ran)
-        // Save pressed with fewer than six surfaces bounded did nothing at all, so back is still the one that files
-        val s = Phone(filed = false); s.press(bounded = 5); assertTrue(s.ran.isEmpty()); assertEquals(SaveStay.opened(false), s.mem)
+        // Save pressed with no surface bounded did nothing at all, so back is still the one that files
+        val s = Phone(filed = false); s.press(bounded = 0); assertTrue(s.ran.isEmpty()); assertEquals(SaveStay.opened(false), s.mem)
         s.back(); s.drain(); assertEquals(listOf("FILE"), s.ran)
         // back on a capture opened from its room files nothing, ever: it keeps the size
         val k = Phone(filed = true); k.back(); k.drain(); assertEquals(listOf("KEEP_SIZE"), k.ran)
@@ -320,7 +322,7 @@ class SaveStayTest {
     @Test fun `P2N the screen's memory - an older answer shows nothing but still files, and a failed rewrite never un-files`() {
         // every press that may act hands something to the keep, in both flows and whatever the save answered: saved() counts on it
         for (flow in SaveStay.Flow.values()) for (rb in listOf(true, false)) assertTrue(SaveStay.toKeep(SaveStay.effects(6, rb, flow)), "$flow $rb")
-        assertFalse(SaveStay.toKeep(SaveStay.effects(6, null))); assertFalse(SaveStay.toKeep(SaveStay.effects(5, true)))
+        assertFalse(SaveStay.toKeep(SaveStay.effects(6, null))); assertFalse(SaveStay.toKeep(SaveStay.effects(0, true)))
         // FILE is the keep's alone, and only with no row: no press, no back and no order of them can ask for a second
         for (leaving in listOf(true, false)) {
             assertEquals(listOf(Effect.FILE), SaveStay.keep(filed = false, leaving = leaving))

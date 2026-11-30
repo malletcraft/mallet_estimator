@@ -1614,7 +1614,8 @@ internal fun SurveyPrepDialog(
         else -> if (SurveyPrep.isPlan(tab)) tx.sp_squared_laser_add_surface else tx.sp_squared_laser_add_wall
     }
     val openShape = face && mode == StepRoute.LINES && frameOf(tab) == null
-    val boundedText = tx.sp_x_6_surfaces_bounded(done.toString())
+    // ✓ Save needs ONE bounded surface (port 63 slice M3; Amit, 16 Nov 2026: "Yes, from one surface"), and the line says so
+    val boundedText = tx.sp_x_of_6_bounded_save_one(done.toString())
 
     /**
      * ← LEAVES, AND IS THE ONLY THING THAT DOES (port 63 slice I1b, P2): what was typed is written first, and what ← has
@@ -1633,7 +1634,8 @@ internal fun SurveyPrepDialog(
     }
     /**
      * ✓ SAVE SAVES AND STAYS (port 63 slice I1b, P2; Amit, 23 Nov 2026: "Click on save always take me out to room foto.
-     * its annoying."): only with all six surfaces bounded (SaveStay.may), and every effect of a press exactly once, in
+     * its annoying."): only once ONE surface is bounded (SaveStay.may; port 63 slice M3, Amit, 16 Nov 2026: "Yes, from one
+     * surface" -- the pictures are written for the bounded surfaces only, FaceWriter), and every effect of a press exactly once, in
      * SaveStay.effects' order -- the read-back save; the as-is upload when it read back (a save that did not read back
      * queues nothing, so the web never gets a prep this phone does not hold); the room size and the room folder's
      * survey pictures through onSaved, whose answer the bar then says. Survey prep STAYS OPEN on the same face, step and
@@ -1694,16 +1696,16 @@ internal fun SurveyPrepDialog(
                     .clickable { menuOpen = !menuOpen }
                     .semantics { contentDescription = tx.sp_aria_more_status_start_over }
                     .padding(horizontal = 8.dp, vertical = 2.dp))
-            // ✓ SAVE: gold once all six surfaces are bounded, and only then does it do anything
+            // ✓ SAVE: gold once ONE surface is bounded (SaveStay.may, port 63 slice M3), and only then does it do anything
             Box(Modifier.padding(start = 2.dp).onGloballyPositioned { saveBox = it.boundsInRoot() }
                 // the guided tour's `save` anchor (port 61c §31): shown, never pressed (a look step)
                 .tourAnchor("save", TourState.HOST_SURVEY)
                 .height(if (land) 28.dp else 32.dp).clip(RoundedCornerShape(16.dp))
-                .background(if (done == 6) SP_GOLD else SP_LINE_BORDER)
-                .clickable(enabled = done == 6) { saveNow() }
+                .background(if (SaveStay.may(done)) SP_GOLD else SP_LINE_BORDER)
+                .clickable(enabled = SaveStay.may(done)) { saveNow() }
                 .semantics { contentDescription = tx.sp_save_aria }
                 .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                Text(tx.sp_save, color = if (done == 6) Color(0xFF1A1A12) else Color(0xFF7D8278), fontWeight = FontWeight.Bold,
+                Text(tx.sp_save, color = if (SaveStay.may(done)) Color(0xFF1A1A12) else Color(0xFF7D8278), fontWeight = FontWeight.Bold,
                     fontSize = 13.sp, maxLines = 1)
             }
         }

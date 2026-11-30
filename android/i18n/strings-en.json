@@ -12996,6 +12996,19 @@
    "done": "done"
   }
  },
+ "sp.x_of_6_bounded_save_one": {
+  "en": "{done} of 6 surfaces bounded. Save needs one; marks and readings never block it.",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt boundedText at 0f40569+M3 · Survey prep · the line under the surface tabs (port 63 slice M3, 30 Nov 2026; DESIGN-imagemeter §18, §25): how many of the six surfaces have their four lines set; ✓ Save works once one has (Amit, 16 Nov 2026: \"Yes, from one surface\") · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "done": "the number of bounded surfaces, 0 to 6 (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
  "sp.x_all_x": {
   "en": "{v} all {name}",
   "where": "v53build/sp.js:1471 · la",

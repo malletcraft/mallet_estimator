@@ -512,6 +512,10 @@ figures also leave the phone on the A4 sheet and in the readings S5 shows.
 `DESIGN-port63.md` still says M3 "waits for question 1" (its §4 and §5). It was written before the ruling; this
 section is the later word.
 
+**As built (M3, 30 Nov 2026; `DESIGN-imagemeter.md` §25):** `dims` is gone; a saved picture is the screen's layout
+with nothing picked (`PhotoFigures.saved`), so a four-corner mark prints each READ side and its diagonal where asked,
+and its position lines end on the corner (`Quad.touch`). Held by `PhotoFiguresSavedTest`.
+
 ## 4. S5 and S4
 
 ### 4.1 Slice Q3 — S5 `/projects`
@@ -1555,3 +1559,6 @@ Three things to try first, on a project at Survey (or one only on the phone):
 **The saved-picture line: an exported `-survey.jpg` picture of a four-corner mark shows its true outline, its code
 and its position figures, and no side figures yet; its corner and sill figures are drawn to the mark's bounding box,
 not to the corner they are measured to — so for a picture to send before the next build, keep the four Lines.**
+
+Superseded by M3 (30 Nov 2026, §3.9's as-built note) for a build that carries it: the picture then prints each read
+side, and its position figures end on the corner.

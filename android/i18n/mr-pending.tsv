@@ -45,6 +45,8 @@
 # The review of port 63 slice 5 (24 Nov 2026) added three (android/docs/port63/DESIGN-tree.md §11.6): a client is not renamed onto another client's project
 # of the same title (refuse.client.has_project_x) nor to the bucket's or the demo's name (refuse.client.name_reserved), and what is said when the bench took
 # the name and S5 left a project behind (refuse.client.office_only_x). 64 in all.
+# Port 63 slice M3 (30 Nov 2026) added one: the line under the surface tabs now that ✓ Save works from ONE bounded surface (Amit, 16 Nov
+# 2026: "Yes, from one surface"; DESIGN-imagemeter §25) -- sp.x_of_6_bounded_save_one. 66 in all (65 rows stood before it: the 64 above was one short).
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -110,3 +112,4 @@ sp.shape.rectangle	Rectangle
 sp.sheet.aria.open_x	Options for {code}
 sp.sheet.fine_move	Fine move
 sp.sheet.unlock_all	Unlock all
+sp.x_of_6_bounded_save_one	{done} of 6 surfaces bounded. Save needs one; marks and readings never block it.

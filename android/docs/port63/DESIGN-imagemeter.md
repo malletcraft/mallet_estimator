@@ -955,6 +955,10 @@ estimate of a side nobody had measured — goes. It overrides §0 ("an unread fi
 choice "Every mark's size, always", which now reads: every mark's MEASURED size, always. The pictures are redrawn; the
 folder holds the new set and the first set is gone from it.
 
+**As built for the saved pictures (port 63 slice M3, 30 Nov 2026; §25):** a `-survey.jpg` carries READ figures only
+— no `≈`, no `?`, no gold, nothing picked. The Plan tab and the six drawings (`SurveyPlan.figure`) still print `≈`;
+they are not M3's and are left for their own slice.
+
 **The rules.** Builders follow these where the sections above differ.
 
 1. **The phone never shows a figure nobody measured.** No `≈` on the photo, on the 360, in the note line, on the Plan
@@ -2858,3 +2862,44 @@ its box; anything the Compose compiler plugin or lint adds; and everything about
 3. **After the survey stage, or on a locked mark that stands on the floor in the middle of the photo, tap the mark.**
    The tab should stand in the MIDDLE, on the mark's foot — it no longer steps aside for handles that are not there.
    Tap a door that CAN be moved: its handles come back and the tab steps to one side of them.
+
+## 25. M3 as built — the saved pictures carry measured figures only, and ✓ Save needs one surface (30 Nov 2026)
+
+Amit, 16 Nov 2026: "Measured figures only"; "No foto estimation at all. It confuses user"; "Yes, from one surface".
+Built on branch `port63-pics` from `batch-next` at `0f40569` (0.3.358), by his choice of 27 Nov ("build the 1").
+
+**What a saved picture prints.** `PhotoFigures.saved` (`pano/PhotoFigures.kt:158`) is the screen's own `layout` over
+the room as the picture's audience is given it (`SheetMarks.prep`), with nothing picked (`SAVED_PICK`, :135), nothing
+asked (`ask = false`) and the Tape's length off (`tapes = false`). So every READ figure of every mark is printed, the
+number alone, along its line; an unread figure is left off; a four-corner mark prints each READ side
+(`<code>.bottom/.right/.top/.left`, and `.diag` where `Quad` asks it), its position lines ending on the corner they are
+measured to (`MarkDims`, `Quad.touch`), as on the screen. A Line prints its reading, an area its perimeter reading (never
+m²), a chain its read segments, a Tape its code only — a plain band, no ticks, whatever `Features.TAPES` says
+(`SurveyMeas.ticksOf(len, screen = SurveyMeas.onScreen(o.mode))`, `SurveyMeas.kt:276`, `:289`). Held by
+`PhotoFiguresSavedTest`.
+
+**Where `:app` asks it.** `SurveyPrepDraw.figures` (`:1144`) takes the audience and, in the saved mode
+(`SurveyMeas.SAVED_MODE`), calls `PhotoFigures.saved` (`:1151`); the marks pass go through it in every mode but the
+magnifier's (`PhotoFigures.laysOut`, `:789`), and the Line/area/chain painters are quiet wherever it lays out (`:900`).
+The old saved-picture painter (`Marks.show`, `dims`, `sgn`, `vtag`) is deleted with its last caller.
+
+**✓ Save.** `SaveStay.may(bounded)` is `bounded >= 1` (`pano/SaveStay.kt:40`; it was `== 6`), and the button's
+colour, its `clickable` and its text colour ask it (`SurveyPrepScreen.kt:1704-1708`; they were `done == 6`). The hint
+under it is a new key, `sp.x_of_6_bounded_save_one` ("{done} of 6 surfaces bounded. Save needs one; marks and readings
+never block it.", English first, `mr-pending.tsv`); the old `sp.x_6_surfaces_bounded` is kept, with no reader.
+`FaceWriter.writeSurvey` (`:358-363`) writes the elevation and the survey picture only for a bounded surface with a
+frame, and DELETES both files of any other surface, so a surface un-bounded since the last Save leaves no stale picture.
+
+**What reaches S5.** Nothing new on the wire. The room record already names all six surfaces, each with `image` true
+only when it is bounded and kept (`AsIsUpload.kt:438-444`); S5's record PUT asks only that `prep` and `surfaces` be
+objects and `L`, `W`, `H` be set (`mcft-interior-estimate` `functions/_lib/asis.js:1842-1848`), and `/projects` shows
+"No photo uploaded for this surface" for the rest (`app/src/asis_view.js:919`, `projects.js:295`).
+
+**Decided by the writer** (each Amit's to turn round): a Tape never shows a length on a picture; no `?` and no gold on
+a picture; an area's m² never; codes without `✓`; the gross-guard `!` stays; an unset surface's old pictures are
+deleted at Save; the hint is a new key and the old one stays as an orphan; meas and chains are drawn for every
+audience; the diagonal is printed only where `Quad` asks it.
+
+**Build note for Amit:** bound ONE wall, ✓ Save — it saves; open the gallery: only that wall's pictures. Laser two
+sides of a four-corner window: the saved picture prints those two and nothing for the others. A Tape on a picture is
+its code on a plain band.

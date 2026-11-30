@@ -62,9 +62,15 @@ import kotlin.math.roundToInt
  * use." So the EDITING PHOTO (mode "main") draws every dimension with ONE figure on its own line ([figures]): which
  * dimensions a mark has and what each one's figure is come from MarkDims, where every plate goes from DimLayout, both
  * in :pano -- this file measures the texts, asks, and draws what comes back. A Line's and an area's tag and a chain's
- * figures are tap targets too, under their reading keys. THE SAVED PICTURES ARE NOT CHANGED BY THIS (mode "sheet",
- * FaceWriter): they keep [dims] and [vtag], the photo's figure beside the reading, byte for byte, until Amit has ruled
- * on them (DESIGN-port63 question 1, slice M3) -- and those two functions have no other caller left.
+ * figures are tap targets too, under their reading keys.
+ *
+ * THE SAVED PICTURES CARRY MEASURED FIGURES ONLY (port 63 slice M3, 30 Nov 2026; DESIGN-imagemeter §18 and §25). Amit,
+ * 16 Nov 2026: "Measured figures only". A `-survey.jpg` (mode "sheet", SurveyMeas.SAVED_MODE; FaceWriter) is laid out by
+ * the same [figures] as the editing photo, from PhotoFigures.saved: every READ figure of every mark the picture's
+ * audience is given -- a four-corner mark's read sides and diagonal along its real outline -- a Line's reading, an area's
+ * perimeter reading and a chain's read segments, the number alone; nothing picked, nothing gold, no `?`, NO PHOTO
+ * ESTIMATE, and a Tape its code alone. The old value tags (`≈est | reading ±diff`) are gone with the functions that drew
+ * them.
  */
 internal object SurveyPrepDraw {
 
@@ -197,15 +203,12 @@ internal object SurveyPrepDraw {
         val prep: SurveyPrep.Prep,
         val a: Double, val b: Double,
         val sq: SurveyPrep.Square,
-        /** "main" (the editing photo), "loupe" (thin), or "sheet" (a list picture / a saved one). */
+        /** "main" (the editing photo), "loupe" (thin), or "sheet" (a saved picture, SurveyMeas.SAVED_MODE; FaceWriter). */
         val mode: String,
         /** Every mark with its dimensions and big labels, as on the List tab. */
         val all: Boolean,
         val selId: String?,
         val active: String?,
-        /** "derived", "actual" or "both": what a SAVED picture's value tags carry (mode "sheet", [vtag]) -- FaceWriter
-         *  passes it; the screen has no such choice any more (port 63 slice M2) and names every later argument. */
-        val show: String = "both",
         /** Canvas bounds, for keeping tags on it. */
         val width: Float, val height: Float,
         /** Filled with the number tags drawn, for taps (SurveyPrepTouch.hit). */
@@ -693,12 +696,10 @@ internal object SurveyPrepDraw {
                     val chipped = sel && chipOf != null
                     if (!chipped) {
                         label(c, code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, col, (if (o.all) 26f else 13f) * u, u)
-                        if (o.mode == "main") codeAt(code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, 13f * u)
+                        if (PhotoFigures.laysOut(o.mode)) codeAt(code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, (if (o.all) 26f else 13f) * u)
                     }
                     lifeTagOf(c, tx, e, if (chipped) "" else code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, (if (o.all) 26f else 13f) * u, u, false, faded)
                     if (locked && o.mode == "main") padPill(c, d[0] + d[2] + 30f * u, d[1] - d[2] - 16f * u, col, u)
-                    // a saved picture's own figures (mode "sheet"): the editing photo's are drawn once, after every mark ([figures])
-                    if (o.mode == "sheet" && (sel || o.all)) dims(c, s, e, o, m, p, q, (if (o.all) 22f else 12f) * u, u)
                 }
                 if (faded) c.restore()
                 if (!thin && SurveyPrep.outOf(e, o.a, o.b)) {
@@ -728,7 +729,7 @@ internal object SurveyPrepDraw {
                 val chipped = sel && chipOf != null
                 if (!chipped) {
                     label(c, code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, col, (if (o.all) 26f else 13f) * u, u)
-                    if (o.mode == "main") codeAt(code, p[0] + 6f * u, p[1] + 16f * u, 13f * u)
+                    if (PhotoFigures.laysOut(o.mode)) codeAt(code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, (if (o.all) 26f else 13f) * u)
                 }
                 // ... and after its code its act, ✎, V+ and pill; the pill is its first word on a box under 90 u wide
                 lifeTagOf(c, tx, e, if (chipped) "" else code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, (if (o.all) 26f else 13f) * u, u, q[0] - p[0] < 90f * u, faded)
@@ -762,7 +763,6 @@ internal object SurveyPrepDraw {
                         c.drawRect(hx - h, hy - h, hx + h, hy + h, stroke(argb(if (solid) 0xffffff else col), 2f * u))
                     }
                 }
-                if (o.mode == "sheet" && (sel || o.all)) dims(c, s, e, o, m, p, q, (if (o.all) 22f else 12f) * u, u)
             }
             if (faded) c.restore()
             // FLAGGED, NOT MOVED (v51): a mark the room size no longer holds keeps its millimetres and gets a
@@ -784,8 +784,9 @@ internal object SurveyPrepDraw {
         // photo's plates -- every READ figure of every mark, the picked one's unread ones as `?`, no photo estimate, and
         // every Line's, area's, Tape's and chain's figure, the number alone -- PLACED TOGETHER, each turned along its own
         // line (P5), so no label lies on another, a code or the buttons. The marks' plates over every mark and under the
-        // Lines, tapes and chains; theirs over those, which their plates break.
-        val laid = if (o.mode == "main") figures(c, tx, s, o, m, u, codes) else null
+        // Lines, tapes and chains; theirs over those, which their plates break. A SAVED PICTURE IS LAID OUT THE SAME WAY
+        // (port 63 slice M3; PhotoFigures.laysOut, PhotoFigures.saved): its READ figures only, nothing picked, no `?`.
+        val laid = if (PhotoFigures.laysOut(o.mode)) figures(c, tx, audience, s, o, m, u, codes) else null
         laid?.let { out -> drawPlates(c, out.plates.filter { it.role != MarkDims.Role.ITEM }, o, u, dim) }
         if (o.mode == "main" && o.gridAlpha > 0f) drawGrid(c, o.a, o.b, ::face, o.gridAlpha, o.dp)
         if (o.mode != "loupe") drawMeas(c, s, o, m, u)
@@ -892,11 +893,11 @@ internal object SurveyPrepDraw {
         // ON THE EDITING PHOTO NO TAG IS DRAWN HERE (port 63 slice I1b): a plotted Line's, area's and Tape's figure is the
         // number alone, placed along its line with every other figure (PhotoFigures.items, drawn by drawPlates); a Line
         // being pulled and an area being tapped show no figure (their length and m² are the photo's), a Tape being pulled
-        // its length alone. A saved picture's tag is what it always was.
-        // WHICH PAINTER IS THE SCREEN'S IS THE RULE'S (the review of port 63 slice F3, finding 1; SurveyMeas.onScreen):
-        // every mode but a saved picture's -- so the magnifier, which draws none of this today (drawMarks keeps drawMeas
-        // out of the loupe), could never show a Tape's ticks or its photo length if it ever did
-        val quiet = SurveyMeas.onScreen(o.mode)
+        // its length alone. SO IS A SAVED PICTURE'S (port 63 slice M3): its figures are laid out by [figures] too, from
+        // PhotoFigures.saved -- a Line's reading, an area's perimeter reading, a Tape's code, each once read; never the
+        // old tag's photo length or m². Quiet wherever the figures are laid out (PhotoFigures.laysOut): every mode but
+        // the magnifier's, which draws none of this (drawMarks keeps drawMeas out of the loupe)
+        val quiet = PhotoFigures.laysOut(o.mode)
         for (q in sf.meas) if (q.kind == SurveyMeas.LINE || q.kind == SurveyMeas.AREA)
             line(c, q.kind, q.pts, q.code, o.selId == q.id, false, false, SurveyPrep.isLocked(q), dp, ::toS, hd,
                 figure = if (o.mode == "main") SurveyMeas.key(q) else null, o = o, u = u, quiet = quiet,
@@ -960,7 +961,8 @@ internal object SurveyPrepDraw {
         }
         val segs = if (n > 0) (0 until n).flatMap { listOf(scr[it], scr[(it + 1) % scr.size]) } else scr
         val cx = segs.map { it[0] }.average().toFloat(); val cy = segs.map { it[1] }.average().toFloat()
-        // a saved picture's tag is what it always was: "F-M1 1234 mm", an area's m² and its perimeter once read
+        // the old tag, "F-M1 1234 mm" with an area's m²: drawn by no mode since port 63 slice M3 (every mode that draws a
+        // Line lays its figure out with the others: PhotoFigures.laysOut) -- kept for a caller that passes quiet = false
         if (!quiet) {
             val tag = SurveyMeas.lineTag(code, if (kind == "open") SurveyMeas.AREA else kind, pts)
             if (tag.isNotEmpty()) label(c, tag, cx + (if (locked) 30f else 6f) * dp, cy - 6f * dp, 0xe0f7ff, 12f * dp, dp)
@@ -973,11 +975,10 @@ internal object SurveyPrepDraw {
      * it can be seen and tapped -- ringed white when picked, graduated from its start (a tick every 100 mm, a longer
      * one with its figure every 500 mm: SurveyMeas.tapeTicks), and its tag at the far end: "1234 mm" while it is
      * pulled, "F-T1 1234 mm" once plotted, kept on the canvas -- moved to the side of the band when the end is at an edge.
-     * THAT IS A SAVED PICTURE'S TAPE, still (slice M3's). ON THE SCREEN (`quiet`: every mode but a saved picture's,
-     * SurveyMeas.onScreen -- the editing photo, and its magnifier were it ever to draw one), SINCE THE TAPE TOOL WENT OFF
-     * (port 63 slice F3b; Features.TAPES, asked through SurveyMeas.ticksOf and the figures' layout): A PLAIN BAND -- no
-     * graduation, no length -- with its code along it (PhotoFigures.tapeLabel, placed with every other label by
-     * drawPlates), or on its chip while it is the picked item.
+     * THAT WAS A SAVED PICTURE'S TAPE until port 63 slice M3. ON THE SCREEN, SINCE THE TAPE TOOL WENT OFF (port 63 slice
+     * F3b; Features.TAPES, asked through SurveyMeas.ticksOf and the figures' layout), AND ON A SAVED PICTURE ALWAYS (slice
+     * M3; PhotoFigures.saved: "Measured figures only"): A PLAIN BAND -- no graduation, no length -- with its code along it
+     * (PhotoFigures.tapeLabel, placed with every other label by drawPlates), or on its chip while it is the picked item.
      */
     private fun tape(c: Canvas, a: DoubleArray, b: DoubleArray, code: String?, sel: Boolean, draft: Boolean, off: Boolean,
                      locked: Boolean, dp: Float, ppm: Float, o: Marks, toS: (DoubleArray) -> FloatArray, handles: Boolean = false,
@@ -998,10 +999,10 @@ internal object SurveyPrepDraw {
             if (sel) c.drawPath(band, stroke(argb(0xffffff), 5f * dp).apply { strokeJoin = Paint.Join.ROUND })
             c.drawPath(band, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = argb(col, if (draft) 0xc8 else 0xf0) })
             c.drawPath(band, stroke(argb(0x3b2f00), 1f * dp))
-            // ITS GRADUATIONS ARE THE RULE'S (port 63 slice F3b; SurveyMeas.ticksOf): on the screen (`quiet`) a Tape
-            // a room already has is its PLAIN BAND while the Tape tool is off -- a tick every 100 mm and "500" beside it
-            // are figures measured from the photo as much as its length is; a saved picture keeps them (slice M3's)
-            for (tk in SurveyMeas.ticksOf(len, screen = quiet)) {
+            // ITS GRADUATIONS ARE THE RULE'S (port 63 slices F3b and M3; SurveyMeas.ticksOf): on the screen a Tape a
+            // room already has is its PLAIN BAND while the Tape tool is off, and on a saved picture ALWAYS -- a tick
+            // every 100 mm and "500" beside it are figures measured from the photo as much as its length is
+            for (tk in SurveyMeas.ticksOf(len, screen = SurveyMeas.onScreen(o.mode))) {
                 // too close together to read: only every 500 mm
                 if (!tk.major && ppm * 100 < 4f * dp) continue
                 val p = at(tk.at, hw); val q = at(tk.at, hw - 2 * hw * (if (tk.major) .62 else .36))
@@ -1050,9 +1051,9 @@ internal object SurveyPrepDraw {
         fun toS(p: DoubleArray) = m(sq.x(p[0]), sq.y(p[1]))
         for (k in o.prep.surface(s).chains) if (k.nodes.isNotEmpty())
             chain(c, tx, k.nodes, k.axis, k.code, SurveyChain.vals(k, o.prep.actual, o.a, o.b), o.selId == k.id, false,
-                SurveyPrep.isLocked(k), o, ::toS, quiet = o.mode == "main")
+                SurveyPrep.isLocked(k), o, ::toS, quiet = PhotoFigures.laysOut(o.mode))
         o.chain?.takeIf { it.s == s && it.nodes.isNotEmpty() }?.let { d ->
-            chain(c, tx, d.nodes, d.axis ?: "x", null, null, false, true, false, o, ::toS, quiet = o.mode == "main") }
+            chain(c, tx, d.nodes, d.axis ?: "x", null, null, false, true, false, o, ::toS, quiet = PhotoFigures.laysOut(o.mode)) }
     }
 
     /**
@@ -1137,15 +1138,18 @@ internal object SurveyPrepDraw {
      * figure, the number alone (P4). WHERE each plate goes is DimLayout.placeShown -- along its own line, turned to it
      * (P5), kept apart from every other by its turned rectangle, clear of the marks' [codes], the held mark's tabs and
      * [Marks.keep]. This only measures the texts with the paints it draws them with, asks, collects the tap targets
-     * ([Marks.tags]) and hands the plates back to [drawPlates]. Nothing here decides a figure.
+     * ([Marks.tags]) and hands the plates back to [drawPlates]. Nothing here decides a figure. A SAVED PICTURE (mode
+     * SurveyMeas.SAVED_MODE, port 63 slice M3) asks PhotoFigures.saved instead: its read figures only, for [audience].
      */
-    private fun figures(c: Canvas, tx: Tx, s: String, o: Marks, m: (Double, Double) -> FloatArray, u: Float,
+    private fun figures(c: Canvas, tx: Tx, audience: SheetMarks.Audience, s: String, o: Marks, m: (Double, Double) -> FloatArray, u: Float,
                         codes: List<SurveyPrepTouch.Box>): DimLayout.Out {
         val sq = o.sq; val dp = o.dp.toDouble(); val du = u.toDouble()
         val toPx: (Double, Double) -> DoubleArray = { x, y -> m(sq.x(x), sq.y(y)).let { at -> doubleArrayOf(at[0].toDouble(), at[1].toDouble()) } }
         val textW: (String, Double, Boolean) -> Double = { t, fs, heavy -> pen(fs, heavy).measureText(t).toDouble() }
         val pk = o.pick ?: Pick.State(o.selId, false, o.active)
-        val laid = PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask)
+        // A SAVED PICTURE (port 63 slice M3): its READ figures only, over the room as its [audience] is given it
+        val laid = if (o.mode == SurveyMeas.SAVED_MODE) PhotoFigures.saved(tx, o.prep, s, o.a, o.b, toPx, du, dp, textW, audience)
+            else PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask)
         val times = textW(TIMES, DimLayout.textSize(false, dp), false)
         val out = DimLayout.placeShown(laid, o.width.toDouble(), o.height.toDouble(), codes + o.keep, du, dp, times)
         o.tags?.addAll(out.tags)
@@ -1287,75 +1291,5 @@ internal object SurveyPrepDraw {
             c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb(0x000000, 0x88) })
             c.drawCircle(cx, cy, r, stroke(argb(QUIET_INK), (1.2 * dp).toFloat()))
         }
-    }
-
-    // ------------------------------------------------------------ a saved picture's figures (mode "sheet"), until slice M3
-
-    /** Dimension lines for one mark, each with its estimate and / or reading -- A SAVED PICTURE'S ONLY (FaceWriter,
-     *  mode "sheet") since port 63 slice M2: the editing photo draws [figures]. Untouched, so those pictures are byte
-     *  for byte what they were until Amit has ruled on them (DESIGN-port63 question 1). */
-    private fun dims(c: Canvas, s: String, e: SurveyPrep.Mark, o: Marks, m: (Double, Double) -> FloatArray,
-                     p: FloatArray, q: FloatArray, fs: Float, u: Float) {
-        val ms = SurveyPrep.measures(s, e, o.a, o.b).associateBy { it.key }
-        fun act(k: String) = o.prep.actual[e.code + "." + k]
-        val ln = stroke(argb(0xffffff, 0xcc), if (fs > 15f * u) 2.5f * u else 1f * u)
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float) = c.drawLine(x1, y1, x2, y2, ln)
-        fun tag(k: String, x: Float, y: Float, left: Boolean = false) = vtag(c, x, y, ms.getValue(k).est, act(k), fs, e.code + "." + k, o, u, left)
-        val midY = (p[1] + q[1]) / 2; val midX = (p[0] + q[0]) / 2; val cE = SurveyPrep.isPoint(e.t)
-        // v52: a point's figures run to its centre under its own keys (cl, cr, cs, ct, cf, ck; a plan's Electric
-        // point keeps l, r, f, k) -- each line is drawn under whichever key the mark HAS, with that key's tag
-        fun kOf(k: String): String? = if (k in ms) k else if ("c$k" in ms) "c$k" else null
-        val xL = m(o.sq.x(0.0), 0.0)[0]; val xR = m(o.sq.x(o.a), 0.0)[0]
-        val yT = m(0.0, o.sq.y(o.b))[1]; val yB = m(0.0, o.sq.y(0.0))[1]
-        // v52 item 14: on the picked mark (the one showing its eight tabs) the width tag stands higher and the
-        // height tag starts right of the edge, each clear of the tabs (SurveyPrepTouch.widthTag / heightTag)
-        val hand = o.mode == "main" && o.selId == e.id && !cE && !SurveyPrep.isLocked(e)
-        val du = u.toDouble(); val dfs = fs.toDouble(); val ddp = o.dp.toDouble()
-        if ("w" in ms) {
-            line(p[0], p[1] - 6f * u, q[0], p[1] - 6f * u)
-            val a = SurveyPrepTouch.widthTag(p[0].toDouble(), p[1].toDouble(), q[0].toDouble(), dfs, du, ddp, hand)
-            tag("w", a.x.toFloat(), a.y.toFloat(), a.left)
-        }
-        if ("h" in ms) {
-            line(q[0] + 6f * u, p[1], q[0] + 6f * u, q[1])
-            val a = SurveyPrepTouch.heightTag(p[1].toDouble(), q[0].toDouble(), q[1].toDouble(), dfs, du, ddp, hand)
-            tag("h", a.x.toFloat(), a.y.toFloat(), a.left)
-        }
-        val hy = if (cE) midY else midY + fs * 2.6f
-        kOf("l")?.let { k -> val x = if (cE) midX else p[0]; line(xL, hy, x, hy); tag(k, (xL + x) / 2, hy - 4f * u) }
-        kOf("r")?.let { k -> val x = if (cE) midX else q[0]; line(x, hy, xR, hy); tag(k, (x + xR) / 2, hy - 4f * u) }
-        val vx = if (cE) midX else midX - fs * 1.6f
-        for (k0 in listOf("s", "k")) kOf(k0)?.let { k -> val y = if (cE) midY else q[1]; line(vx, y, vx, yB); tag(k, vx, (y + yB) / 2 + 4f * u) }
-        for (k0 in listOf("t", "f")) kOf(k0)?.let { k -> val y = if (cE) midY else p[1]; line(vx, yT, vx, y); tag(k, vx, (yT + y) / 2 + 4f * u) }
-        if ("d" in ms) { line(midX, yT, midX, q[1]); tag("d", midX, q[1] + fs * 1.4f) }
-    }
-
-    fun sgn(d: Double): String { val r = d.roundToInt(); return (if (r > 0) "+" else if (r < 0) "−" else "±") + abs(r) } // text:value sign glyphs on a figure
-
-    /** A value tag: photo estimate and / or site reading, per the Show toggle; gold when it is the ACTIVE one.
-     *  Centred on [x0], or starting there when [left]; [y0] is its baseline. */
-    private fun vtag(c: Canvas, x0: Float, y0: Float, est: Double?, act: Double?, fs: Float, code: String, o: Marks, u: Float, left: Boolean = false) {
-        val on = code == o.active
-        val parts = mutableListOf<Pair<String, Int>>()
-        if (o.show != "actual") parts.add((if (est != null) "≈" + est.roundToInt() else "—") to 0xcfd3cb) // text:value glyphs on a figure
-        if (o.show != "derived") {
-            if (o.show == "both") parts.add(" | " to 0x888888) // text:value the divider glyph
-            parts.add((if (act != null) act.roundToInt().toString() else "?") to 0xffffff) // text:value the unknown glyph, a figure
-            if (o.show == "both" && act != null && est != null) {
-                val d = act - est; parts.add((" " + sgn(d)) to (if (abs(d) <= SurveyPrep.TOL) 0x7dff8a else 0xffc46b)) // text:value a space before the sign
-            }
-        }
-        if (on && parts.isNotEmpty()) parts[0] = ("▶" + parts[0].first) to parts[0].second // text:value the active-reading glyph
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = fs; typeface = MONO_BOLD }
-        val w = parts.sumOf { p.measureText(it.first).toDouble() }.toFloat() + 10f * u
-        val sh = SurveyPrepTouch.tagShape(SurveyPrepTouch.Anchor(x0.toDouble(), y0.toDouble(), left), w.toDouble(), fs.toDouble(),
-            u.toDouble(), o.width.toDouble(), o.height.toDouble())
-        val x = sh.x.toFloat(); val y = sh.baseline.toFloat()
-        val box = RectF(sh.drawn.l.toFloat(), sh.drawn.t.toFloat(), sh.drawn.r.toFloat(), sh.drawn.b.toFloat())
-        c.drawRoundRect(box, 5f * u, 5f * u, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (on) argb(0x4a3d0c) else argb(0x000000, 0xdd) })
-        if (on) c.drawRoundRect(box, 5f * u, 5f * u, stroke(argb(0xe0b040), 2f * u))
-        o.tags?.add(SurveyPrepTouch.Tag(code, sh.tap))
-        var cx = x + 5f * u
-        for ((t, col) in parts) { p.color = argb(col); c.drawText(t, cx, y, p); cx += p.measureText(t) }
     }
 }

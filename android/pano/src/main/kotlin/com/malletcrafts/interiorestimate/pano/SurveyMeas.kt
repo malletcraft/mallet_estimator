@@ -281,12 +281,13 @@ object SurveyMeas {
      * every 100 mm from the hook, and "500", "1000" beside the long ones, are figures measured from the photo as much
      * as the length at its end is. So ON THE SCREEN'S OWN PAINTERS ([screen]: the 360, and the photo's painter in
      * every mode but a saved picture's -- [onScreen]: the editing photo and its magnifier) A TAPE A
-     * ROOM ALREADY HAS IS ITS PLAIN BAND while [tapes] is off ([Features.TAPES]): no tick, no figure. A SAVED
-     * PICTURE'S old painter ([screen] false) keeps [tapeTicks] as they were, whichever way the switch stands: it goes
-     * with the saved pictures' own slice (M3). With [tapes] on, [tapeTicks] everywhere, as before.
+     * ROOM ALREADY HAS IS ITS PLAIN BAND while [tapes] is off ([Features.TAPES]): no tick, no figure; with [tapes] on,
+     * [tapeTicks]. A SAVED PICTURE ([screen] false) HAS NONE, WHICHEVER WAY THE SWITCH STANDS (port 63 slice M3, 30 Nov
+     * 2026; Amit, 16 Nov 2026: "Measured figures only"): a picture carries a figure only where a reading exists, and a
+     * Tape's graduations are the photo's -- its band and its code are what it shows ([PhotoFigures.saved]).
      */
     fun ticksOf(len: Double, screen: Boolean, tapes: Boolean = Features.TAPES): List<Tick> =
-        if (screen && !tapes) emptyList() else tapeTicks(len)
+        if (screen && tapes) tapeTicks(len) else emptyList()
 
     // ------------------------------------------------------------ the words on screen
 
@@ -320,9 +321,10 @@ object SurveyMeas {
      *  `<code>.len`) shows THAT figure, "F-M1 1240 mm"; without one, `≈` stands before the photo's length only when
      *  [approx] -- "F-M1 ≈1234 mm", as S5 QUOTE draws it. An area keeps its m² and, with a [reading] (its `<code>.per`,
      *  the perimeter, until now shown nowhere but the list), gains " · 5734 mm" after it; [approx] does not touch an
-     *  area. BOTH DEFAULT TO WHAT THIS PRINTED BEFORE: a Line still being pulled ([code] null) and the saved pictures
-     *  pass neither, so those are byte-identical until slice M3 moves them; only the screen's two callers pass them,
-     *  from slice M2. A Line or an area being drawn ([code] null) has no reading to show and ignores one. */
+     *  area. BOTH DEFAULT TO WHAT THIS PRINTED BEFORE: a Line still being pulled ([code] null) passes neither. Since
+     *  port 63 slice M3 NO PAINTER DRAWS THIS TAG (the editing photo and the saved pictures both place their figures
+     *  with [PhotoFigures]): it stays for the painter's unreached branch and its tests. A Line or an area being drawn
+     *  ([code] null) has no reading to show and ignores one. */
     fun lineTag(code: String?, kind: String, pts: List<DoubleArray>, reading: Double? = null, approx: Boolean = false): String = when (kind) {
         LINE -> if (code == null) mmTxt(plen(pts))
                 else "$code " + (reading?.let { mmTxt(it) } ?: ((if (approx) "≈" else "") + mmTxt(plen(pts)))) // text:value a code and a figure, ≈ the photo-estimate glyph
@@ -365,7 +367,7 @@ object SurveyMeas {
      * label) while it is off. Amit, 23 Nov 2026: "does tape tool make any sense now? as we don't want any foto measured
      * dimensions on fone." -- §18's rule 4 kept this one figure "until he rules"; the phone now shows no figure nobody
      * measured, a Tape's included. A length the surveyor wants is a Line, which takes a reading. The switch is the
-     * DEFAULT of the last parameter. (A saved picture's tag is [tapeTag], untouched: slice M3's.)
+     * DEFAULT of the last parameter. (A saved picture shows a Tape's code and no length since port 63 slice M3: [PhotoFigures.saved].)
      */
     fun tapeFigure(len: Double, tapes: Boolean = Features.TAPES): String = if (tapes) tapeShown(len) else ""
 
@@ -380,7 +382,7 @@ object SurveyMeas {
      *  - while its code CHIP names it ([chipped]: it is the picked item on the editing photo, `F-T1 ▾`) -- the code is
      *    never drawn twice, as a mark's is not;
      *  - for one being pulled, which has no code yet ([code] null).
-     * The switch is the DEFAULT of the last parameter. (A saved picture's tag is [tapeTag], untouched: slice M3's.)
+     * The switch is the DEFAULT of the last parameter. (A saved picture shows a Tape's code and no length since port 63 slice M3: [PhotoFigures.saved].)
      */
     fun tapeName(code: String?, chipped: Boolean, tapes: Boolean = Features.TAPES): String =
         if (tapes || chipped || code == null) "" else code

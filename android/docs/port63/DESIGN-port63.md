@@ -777,6 +777,9 @@ the gallery pictures are unchanged.
 - A four-corner mark (port 63 slice Q2; `DESIGN-quad.md` §3.9, §12.8, §13 finding 3): its SIDES are printed where
   read, and its position lines END ON THE CORNER they are measured to (`Quad.touch`, as the screen draws them) — the
   old painter runs them to the bounding box, off the shape.
+- **As built (30 Nov 2026, branch `port63-pics`; `DESIGN-imagemeter.md` §25):** the pictures print READ figures only
+  (`PhotoFigures.saved`), the old painter is deleted, a four-corner mark's read sides are printed, and ✓ Save needs
+  ONE bounded surface (`SaveStay.may`), with pictures only for the bounded ones. Question 1 was answered on 16 Nov.
 
 ### M4 · the 360 (S)
 
@@ -820,6 +823,8 @@ J1's caution for its builder: the upload job sends the record, then six photos, 
 (`app/AsIsUpload.kt:357-576`). Before ← queues it on every change, check what the job re-sends; if it sends the
 photos again each time, J1 first stops that or reports the cost. S5's record rules for a room with fewer than six
 bounded surfaces are read in `functions/_lib/asis.js` before the last part is built.
+**Read for M3 (30 Nov 2026):** S5 accepts it — the record names all six surfaces, `image: false` for an unbounded
+one (`AsIsUpload.kt:438-444`); `asis.js:1842-1848` asks only for `prep`, `surfaces`, `L`, `W`, `H`. No wire change.
 
 **What port 62's remaining slices become**
 

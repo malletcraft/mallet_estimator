@@ -1512,6 +1512,7 @@ sp.up_face_x_mm	sp_up_face_x_mm	template	n: String
 sp.vertical	sp_vertical	static	-
 sp.web_readings_not_yet	sp_web_readings_not_yet	static	-
 sp.x_6_surfaces_bounded	sp_x_6_surfaces_bounded	template	done: String
+sp.x_of_6_bounded_save_one	sp_x_of_6_bounded_save_one	template	done: String
 sp.x_all_x	-	refused	{v} is the English 'Unlock' / 'Lock', chosen in code; split into two whole keys in the table
 sp.x_chain	sp_x_chain	template	code: String
 sp.x_changed_web	sp_x_changed_web	template	code: String

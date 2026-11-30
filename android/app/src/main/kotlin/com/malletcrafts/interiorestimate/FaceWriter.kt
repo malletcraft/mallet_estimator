@@ -133,7 +133,8 @@ object FaceWriter {
          * every surface's four boundary lines, which square it to the laser
          * size, and its marks. At commit each surface becomes an elevation
          * squared to size. Null until "Save survey prep" -- and that needs
-         * all six surfaces bounded.
+         * ONE surface bounded (port 63 slice M3, SaveStay.may); only the
+         * bounded surfaces become elevations.
          */
         var survey: SurveyPrep.Prep? = null
 
@@ -350,12 +351,17 @@ object FaceWriter {
         if (dims.size != 3) return 0
         var written = 0
         for (s in SurveyPrep.SURFACES) {
-            if (!prep.surface(s).done()) continue
+            val face = SurveyPrep.panoFace(s)
+            // A ROOM IS SAVED FROM ONE SURFACE (port 63 slice M3; Amit, 16 Nov 2026: "Yes, from one surface"): ✓ Save no
+            // longer waits for all six, so a surface that is not set now may hold a picture from an earlier save, when it
+            // was. Its two pictures go, so the room folder carries pictures for the surfaces that are set and only those.
+            if (!prep.surface(s).done()) { deleteByName(context, elevationFilename(deviceId, face)); deleteByName(context, surveyFilename(deviceId, face)); continue }
             // ONE FRAME (v52 slice 12): the face squared exactly as the screen squared it -- from its reference rectangle
             // when that is on, else its edges and the laser -- so every mark lands where it was placed
-            val f = SurveyPrep.frameOf(s, prep, dims[0], dims[1], dims[2]) ?: continue
+            val f = SurveyPrep.frameOf(s, prep, dims[0], dims[1], dims[2])
+                ?: run { deleteByName(context, elevationFilename(deviceId, face)); deleteByName(context, surveyFilename(deviceId, face)); null }
+                ?: continue
             val size = doubleArrayOf(f.a, f.b)
-            val face = SurveyPrep.panoFace(s)
             val label = Handover.FACE_LABELS[face] ?: face
             val sq = SurveyPrep.Square.elevation(size[0], size[1], facePx, ELEV_MARGIN)
             val flat = toBitmap(SurveyPrep.render(full, s, f, sq))
@@ -395,7 +401,7 @@ object FaceWriter {
                     // from the English strings, never from the screen" (decision 4). This literal `Tx.EN` is the ONE
                     // Tx token check (h) permits in this file, and (h)'s companion pins that it is this call's.
                     SurveyPrepDraw.drawMarks(Canvas(flat), Tx.EN, SheetMarks.Audience.OTHERS, s, SurveyPrepDraw.Marks(prep, size[0], size[1], sq, "sheet", true,
-                        null, null, "both", flat.width.toFloat(), flat.height.toFloat(), null, 2f * pu, frame = f),
+                        null, null, flat.width.toFloat(), flat.height.toFloat(), null, 2f * pu, frame = f),
                         { x, y -> floatArrayOf(x.toFloat(), y.toFloat()) }, pu)
                     val marked = captionedBitmap(flat, Handover.captionText(
                         deviceId, room, "$label survey marks", captureDate, stage)) // text:value the caption's face token (decision 4)
