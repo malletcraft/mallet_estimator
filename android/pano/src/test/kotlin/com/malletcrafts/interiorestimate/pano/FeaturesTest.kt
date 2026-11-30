@@ -976,7 +976,9 @@ class FeaturesTest {
         // (port 63 slice M3 MOVED this pin: a saved picture's figures are laid out as the editing photo's are, so a Line,
         //  a Tape and a chain are `quiet` wherever the figures are laid out -- PhotoFigures.laysOut -- and the ticks ask
         //  onScreen themselves, in the one call pinned above)
-        assertEquals(1, count(draw, "val quiet = PhotoFigures.laysOut(o.mode)"), "one place says which painter draws no tag of its own, and it asks the rule")
+        // (the review of port 63 slice M3 MOVED it again: laysOut alone is false in the magnifier, which would have lost
+        //  this pin's guarantee -- PhotoFigures.quiet is true there as well, in every mode)
+        assertEquals(1, count(draw, "val quiet = PhotoFigures.quiet(o.mode)"), "one place says which painter draws no tag of its own, and it asks the rule")
         assertEquals(0, count(draw, "val quiet = o.mode"), "... with no answer of its own")
         for (rel in apps) assertEquals(if (rel == app + "SurveyPrepDraw.kt") 1 else 0, count(code(rel), "onScreen("), "$rel: which painter is the screen's")
         assertTrue(SurveyMeas.onScreen("main")); assertTrue(SurveyMeas.onScreen("loupe"), "the magnifier is the screen"); assertFalse(SurveyMeas.onScreen("sheet"), "a saved picture is not")

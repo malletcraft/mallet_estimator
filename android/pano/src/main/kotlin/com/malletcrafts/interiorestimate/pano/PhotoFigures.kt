@@ -143,6 +143,15 @@ object PhotoFigures {
     fun laysOut(mode: String): Boolean = mode != "loupe" // text:value the magnifier's mode, never shown
 
     /**
+     * WHETHER THE PAINTERS OF A LINE, AN AREA, A TAPE AND A CHAIN DRAW NO TAG OF THEIR OWN in [mode] -- TRUE IN EVERY
+     * MODE: the editing photo and a saved picture because their figures are laid out as plates ([laysOut]), and THE
+     * MAGNIFIER because it draws no figure at all, so it never shows a Line's photo length, an area's m² or a chain's
+     * `≈` (the review of port 63 slice M3: [laysOut] alone is false there). The painter's own tag is the old one, with
+     * the photo's figure in it; nothing on the phone draws it.
+     */
+    fun quiet(mode: String): Boolean = mode == "loupe" || laysOut(mode) // text:value the magnifier's mode, never shown
+
+    /**
      * THE FIGURES A SAVED PICTURE OF THE FACE [s] CARRIES (port 63 slice M3, 30 Nov 2026; DESIGN-imagemeter §18 and
      * §25). Amit, 16 Nov 2026: "Measured figures only" -- and "No foto estimation at all. It confuses user". It is
      * [layout] with NOTHING PICKED ([SAVED_PICK]) and nothing to act on ([ask] false), over the room as [audience] is

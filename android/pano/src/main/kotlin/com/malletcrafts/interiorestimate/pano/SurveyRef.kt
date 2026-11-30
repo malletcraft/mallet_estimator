@@ -98,6 +98,15 @@ object SurveyRef {
     /** Its label on the photo: "Ref 905 × 2053" / "संदर्भ 905 × 2053", "Ref ? × ?" before its size is typed (sp.js drawRef). */
     fun label(tx: Tx, r: Ref) = tx.sp_ref_x_x(fig(r.w), fig(r.h))
 
+    /**
+     * ITS LABEL IN THE PAINTER'S [mode] (the review of port 63 slice M3): on a SAVED PICTURE ([SurveyMeas.SAVED_MODE])
+     * it never prints `?` -- Amit, 16 Nov 2026: "Measured figures only" -- so a reference whose size is not typed on
+     * both sides is named by its plain label, "Reference ▭", with no size; one typed on both sides is [label]. Every
+     * other mode (the editing photo, the 360) is [label], `?` and all: there the size can be typed.
+     */
+    fun label(tx: Tx, r: Ref, mode: String): String =
+        if (mode == SurveyMeas.SAVED_MODE && (r.w == null || r.h == null)) reference(tx) else label(tx, r)
+
     /** The face tab's subtitle while it squares that face, 9 sp in cyan: "Ref 905 × 2053"; null otherwise. */
     fun tabText(tx: Tx, sf: SurveyPrep.Surface): String? = of(sf)?.takeIf { on(it) }?.let { label(tx, it) }
 

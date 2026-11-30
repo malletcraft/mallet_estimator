@@ -193,7 +193,8 @@ internal object SurveyPrepDraw {
         val sel = o.selId == SurveyRef.id(s)
         val p = stroke(argb(SurveyRef.COLOUR), (if (sel) 3f else 1.5f) * u).apply { pathEffect = DashPathEffect(floatArrayOf(8f * u, 5f * u), 0f) }
         for (i in 0 until 4) { val a = pts[i]; val b = pts[(i + 1) % 4]; c.drawLine(a[0], a[1], b[0], b[1], p) }
-        label(c, SurveyRef.label(tx, r), pts[3][0] + 4f * u, pts[3][1] - 6f * u, SurveyRef.COLOUR, (if (o.all) 22f else 11f) * u, u)
+        // a saved picture never prints "Ref ? × ?" (SurveyRef.label with the mode: the review of port 63 slice M3)
+        label(c, SurveyRef.label(tx, r, o.mode), pts[3][0] + 4f * u, pts[3][1] - 6f * u, SurveyRef.COLOUR, (if (o.all) 22f else 11f) * u, u)
     }
 
     // ------------------------------------------------------------ 2 · Mark
@@ -895,9 +896,9 @@ internal object SurveyPrepDraw {
         // being pulled and an area being tapped show no figure (their length and m² are the photo's), a Tape being pulled
         // its length alone. SO IS A SAVED PICTURE'S (port 63 slice M3): its figures are laid out by [figures] too, from
         // PhotoFigures.saved -- a Line's reading, an area's perimeter reading, a Tape's code, each once read; never the
-        // old tag's photo length or m². Quiet wherever the figures are laid out (PhotoFigures.laysOut): every mode but
-        // the magnifier's, which draws none of this (drawMarks keeps drawMeas out of the loupe)
-        val quiet = PhotoFigures.laysOut(o.mode)
+        // old tag's photo length or m². Quiet IN EVERY MODE (PhotoFigures.quiet): wherever the figures are laid out
+        // (PhotoFigures.laysOut), and in the magnifier, which draws no figure (drawMarks keeps drawMeas out of it as well)
+        val quiet = PhotoFigures.quiet(o.mode)
         for (q in sf.meas) if (q.kind == SurveyMeas.LINE || q.kind == SurveyMeas.AREA)
             line(c, q.kind, q.pts, q.code, o.selId == q.id, false, false, SurveyPrep.isLocked(q), dp, ::toS, hd,
                 figure = if (o.mode == "main") SurveyMeas.key(q) else null, o = o, u = u, quiet = quiet,
@@ -962,7 +963,8 @@ internal object SurveyPrepDraw {
         val segs = if (n > 0) (0 until n).flatMap { listOf(scr[it], scr[(it + 1) % scr.size]) } else scr
         val cx = segs.map { it[0] }.average().toFloat(); val cy = segs.map { it[1] }.average().toFloat()
         // the old tag, "F-M1 1234 mm" with an area's m²: drawn by no mode since port 63 slice M3 (every mode that draws a
-        // Line lays its figure out with the others: PhotoFigures.laysOut) -- kept for a caller that passes quiet = false
+        // Line lays its figure out with the others, and the magnifier draws none: PhotoFigures.quiet) -- kept for a caller
+        // that passes quiet = false
         if (!quiet) {
             val tag = SurveyMeas.lineTag(code, if (kind == "open") SurveyMeas.AREA else kind, pts)
             if (tag.isNotEmpty()) label(c, tag, cx + (if (locked) 30f else 6f) * dp, cy - 6f * dp, 0xe0f7ff, 12f * dp, dp)
@@ -1051,9 +1053,9 @@ internal object SurveyPrepDraw {
         fun toS(p: DoubleArray) = m(sq.x(p[0]), sq.y(p[1]))
         for (k in o.prep.surface(s).chains) if (k.nodes.isNotEmpty())
             chain(c, tx, k.nodes, k.axis, k.code, SurveyChain.vals(k, o.prep.actual, o.a, o.b), o.selId == k.id, false,
-                SurveyPrep.isLocked(k), o, ::toS, quiet = PhotoFigures.laysOut(o.mode))
+                SurveyPrep.isLocked(k), o, ::toS, quiet = PhotoFigures.quiet(o.mode))
         o.chain?.takeIf { it.s == s && it.nodes.isNotEmpty() }?.let { d ->
-            chain(c, tx, d.nodes, d.axis ?: "x", null, null, false, true, false, o, ::toS, quiet = PhotoFigures.laysOut(o.mode)) }
+            chain(c, tx, d.nodes, d.axis ?: "x", null, null, false, true, false, o, ::toS, quiet = PhotoFigures.quiet(o.mode)) }
     }
 
     /**

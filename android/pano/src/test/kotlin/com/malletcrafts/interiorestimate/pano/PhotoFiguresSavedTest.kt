@@ -106,11 +106,48 @@ class PhotoFiguresSavedTest {
         // never the area's square metres, never the photo's length of a Line, never a derived chain segment
         assertTrue(t.none { "m²" in it || "≈" in it || "mm" in it }, "$t")
         assertFalse("1000" in t, "the Line's photo length")
-        assertEquals(listOf("1240", "5734", "F-T1", "905"), t.filter { it != "" }.take(4), "$t")
+        assertEquals(listOf("1240", "5734", "F-T1", "905"), t, "$t")
+        // NO PLATE OF THE SAVED PICTURE carries a photo figure or a question, whoever it is for
+        for (a in SheetMarks.Audience.values()) for (f in saved(p, a).flatMap { it.figs }) {
+            assertFalse("≈" in f.text, "$a ${f.code} ${f.text}"); assertFalse("?" in f.text, "$a ${f.code} ${f.text}")
+        }
+        // the chain: its read segment and nothing else -- the unread segment 2 has no figure, and no total is printed
+        fun chain(q: SurveyPrep.Prep) = texts(saved(q)).filter { it.first.startsWith("FK1.") }
+        assertEquals(listOf("FK1.1" to "905"), chain(p))
+        // with its total read, segment 2 could be DERIVED (2100 - 905 = 1195): it is a figure nobody measured, so it is
+        // still not printed -- only the read segment and the read total are
+        p.actual["FK1." + SurveyChain.TOTAL] = 2100.0
+        assertEquals(listOf("FK1.1" to "905", "FK1.t" to "Σ 2100"), chain(p))
+        assertTrue(texts(saved(p)).none { "1195" in it.second || "FK1.2" == it.first }, "${texts(saved(p))}")
     }
 
     @Test fun `the painter lays out every mode but the magnifier's`() {
         assertTrue(PhotoFigures.laysOut("main")); assertTrue(PhotoFigures.laysOut(SurveyMeas.SAVED_MODE)); assertFalse(PhotoFigures.laysOut("loupe"))
         assertEquals(Pick.State(null, false, null), PhotoFigures.SAVED_PICK)
+    }
+
+    @Test fun `no painter of a Line, an area, a Tape or a chain draws its own tag - not even in the magnifier`() {
+        // the editing photo, a saved picture and the magnifier: the old tag, with the photo's figure, is drawn by none
+        for (mode in listOf("main", SurveyMeas.SAVED_MODE, "loupe")) assertTrue(PhotoFigures.quiet(mode), mode)
+    }
+
+    private fun refSurface(w: Double?, h: Double?): SurveyPrep.Surface {
+        val sf = SurveyPrep.fresh(L, W, H).surface("front")
+        sf.extra = sf.extra + (SurveyRef.KEY to mapOf("on" to true, "q" to listOf(listOf(10.0, 10.0), listOf(90.0, 10.0), listOf(90.0, 60.0), listOf(10.0, 60.0)),
+            "w" to w, "h" to h))
+        return sf
+    }
+
+    @Test fun `a saved picture never prints the reference's size as a question - the editing photo still does`() {
+        val none = SurveyRef.of(refSurface(null, null))!!; val half = SurveyRef.of(refSurface(905.0, null))!!
+        val both = SurveyRef.of(refSurface(905.0, 2053.0))!!
+        // saved: its plain name until both sides are typed, then its size
+        assertEquals("Reference ▭", SurveyRef.label(Tx.EN, none, SurveyMeas.SAVED_MODE))
+        assertEquals("Reference ▭", SurveyRef.label(Tx.EN, half, SurveyMeas.SAVED_MODE))
+        assertEquals("Ref 905 × 2053", SurveyRef.label(Tx.EN, both, SurveyMeas.SAVED_MODE))
+        for (r in listOf(none, half, both)) assertFalse("?" in SurveyRef.label(Tx.EN, r, SurveyMeas.SAVED_MODE))
+        // the editing photo is unchanged: the size is typed there, so the `?` asks for it
+        assertEquals("Ref ? × ?", SurveyRef.label(Tx.EN, none, "main")); assertEquals("Ref 905 × ?", SurveyRef.label(Tx.EN, half, "main"))
+        assertEquals(SurveyRef.label(Tx.EN, both), SurveyRef.label(Tx.EN, both, "main"))
     }
 }

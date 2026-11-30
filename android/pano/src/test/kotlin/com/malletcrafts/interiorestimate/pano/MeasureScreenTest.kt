@@ -559,9 +559,13 @@ class MeasureScreenTest {
         // (port 63 slice M3 moved these pins: a SAVED PICTURE's figures are laid out by the same [figures], from
         //  PhotoFigures.saved -- its read figures only -- so its Lines, Tapes and chains are quiet too, and its old painter,
         //  `dims` with its `≈` estimates and `vtag`, is gone. Quiet is every mode that lays the figures out.)
-        assertEquals(1, count(t, "val quiet = PhotoFigures.laysOut(o.mode)")); assertEquals(0, count(t, "val quiet = o.mode"))
+        // (the review of slice M3 moved them again: quiet is PhotoFigures.quiet, true in EVERY mode -- the magnifier too,
+        //  where laysOut is false and which must never show a Line's photo length or a chain's `≈`)
+        assertEquals(1, count(t, "val quiet = PhotoFigures.quiet(o.mode)")); assertEquals(0, count(t, "val quiet = o.mode"))
+        assertEquals(0, count(t, "quiet = PhotoFigures.laysOut("), "no painter's quiet is laysOut alone")
         assertTrue(PhotoFigures.laysOut("main") && PhotoFigures.laysOut("sheet") && !PhotoFigures.laysOut("loupe"))
-        assertEquals(2, count(t, "quiet = PhotoFigures.laysOut(o.mode))"), "a plotted chain and one being drawn")
+        assertTrue(PhotoFigures.quiet("main") && PhotoFigures.quiet("sheet") && PhotoFigures.quiet("loupe"))
+        assertEquals(2, count(t, "quiet = PhotoFigures.quiet(o.mode))"), "a plotted chain and one being drawn")
         assertEquals(0, count(t, "quiet = o.mode == \"main\")"))
         assertEquals(1, count(figs, "PhotoFigures.saved(tx, o.prep, s, o.a, o.b, toPx, du, dp, textW, audience)"), "a saved picture's: its read figures only")
         assertEquals(1, count(t, "val laid = if (PhotoFigures.laysOut(o.mode)) figures(c, tx, audience, s, o, m, u, codes) else null"))

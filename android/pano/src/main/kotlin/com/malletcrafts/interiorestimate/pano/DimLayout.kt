@@ -77,7 +77,7 @@ import kotlin.math.min
  */
 object DimLayout {
 
-    // ------------------------------------------------------------------ the painter's constants (SurveyPrepDraw.dims / vtag)
+    // ------------------------------------------------------------------ the layout's constants (placed here, drawn by SurveyPrepDraw.drawPlates)
 
     /** The `w` line stands this many units above the top edge, the `h` line as many right of the right edge. */
     const val LINE_OFF_U = 6.0

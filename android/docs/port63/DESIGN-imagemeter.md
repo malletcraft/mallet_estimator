@@ -2880,8 +2880,15 @@ m²), a chain its read segments, a Tape its code only — a plain band, no ticks
 
 **Where `:app` asks it.** `SurveyPrepDraw.figures` (`:1144`) takes the audience and, in the saved mode
 (`SurveyMeas.SAVED_MODE`), calls `PhotoFigures.saved` (`:1151`); the marks pass go through it in every mode but the
-magnifier's (`PhotoFigures.laysOut`, `:789`), and the Line/area/chain painters are quiet wherever it lays out (`:900`).
+magnifier's (`PhotoFigures.laysOut`, `:790`), and the Line/area/chain painters are quiet in EVERY mode, the magnifier
+included (`PhotoFigures.quiet`, `pano/PhotoFigures.kt:152`; `:901`, `:1056`, `:1058`): the review of M3 found that
+`laysOut` alone is false in the magnifier, so a Line's tag could have shown its photo length there.
 The old saved-picture painter (`Marks.show`, `dims`, `sgn`, `vtag`) is deleted with its last caller.
+
+**The reference square on a picture.** A saved picture never prints `Ref ? × ?`: with either side untyped it prints
+the plain `Reference ▭` (`SurveyRef.label(tx, r, mode)`, `pano/SurveyRef.kt:107`, asked by `SurveyPrepDraw.drawRefSq`,
+`:197`); with both typed, `Ref <w> × <h>` as before. The editing photo is unchanged (`Ref ? × ?` there still asks for
+the size). No new text: `sp.reference` is the existing key. Held by `PhotoFiguresSavedTest`.
 
 **✓ Save.** `SaveStay.may(bounded)` is `bounded >= 1` (`pano/SaveStay.kt:40`; it was `== 6`), and the button's
 colour, its `clickable` and its text colour ask it (`SurveyPrepScreen.kt:1704-1708`; they were `done == 6`). The hint
@@ -2898,7 +2905,14 @@ objects and `L`, `W`, `H` be set (`mcft-interior-estimate` `functions/_lib/asis.
 **Decided by the writer** (each Amit's to turn round): a Tape never shows a length on a picture; no `?` and no gold on
 a picture; an area's m² never; codes without `✓`; the gross-guard `!` stays; an unset surface's old pictures are
 deleted at Save; the hint is a new key and the old one stays as an orphan; meas and chains are drawn for every
-audience; the diagonal is printed only where `Quad` asks it.
+audience; the diagonal is printed only where `Quad` asks it; a reference square with ONE side typed prints the plain
+`Reference ▭` on a picture, not the typed side alone (that would need a new text).
+
+**Caution — a surface un-set after its upload (found in review, not tried on stage; an S5 slice of its own).** A surface
+that was set and uploaded and is LATER un-set goes up with `image: false`, and its pictures are deleted on the phone.
+But S5's `/projects` decides from the R2 listing (`imagesOf`, `mcft-interior-estimate` `functions/_lib/asis.js:571`),
+not from `surfaces[s].image`, and S5 has no route that deletes one image. So the old photo keeps showing there until S5
+gains an image delete or its page honours `surfaces[s].image`.
 
 **Build note for Amit:** bound ONE wall, ✓ Save — it saves; open the gallery: only that wall's pictures. Laser two
 sides of a four-corner window: the saved picture prints those two and nothing for the others. A Tape on a picture is
