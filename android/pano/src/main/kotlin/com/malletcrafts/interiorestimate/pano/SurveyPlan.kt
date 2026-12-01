@@ -66,9 +66,13 @@ object SurveyPlan {
     /** The scale bar: 1 m. */
     const val BAR = 1000.0
 
-    /** The six drawings, as the chips name them (plan.js DRAWV), shown through [Masters.surface_tab]. */
-    val VIEWS: List<Pair<String, String>> = listOf("floor" to "Floor", "ceil" to "Ceiling", "front" to "Front", // text:value identity, shown through Masters.surface_tab
+    /** What each drawing's chip says (plan.js DRAWV), shown through [Masters.surface_tab]. */
+    private val CHIP: Map<String, String> = mapOf("floor" to "Floor", "ceil" to "Ceiling", "front" to "Front", // text:value identity, shown through Masters.surface_tab
         "right" to "Right", "back" to "Back", "left" to "Left") // text:value identity, shown through Masters.surface_tab
+
+    /** The six drawings, as the chips name them, in the one order the surfaces are shown in ([SurfaceOrder.DISPLAY]):
+     *  front, right, left, back, floor, ceiling. */
+    val VIEWS: List<Pair<String, String>> = SurfaceOrder.DISPLAY.map { it to CHIP.getValue(it) }
 
     /** What each drawing is called in full (plan.js DTITLE): the chips' read-out label, and the export's title block
      *  (which keeps the English, decision 4). Shown through [Masters.view_title]. */

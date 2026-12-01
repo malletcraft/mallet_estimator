@@ -64,9 +64,10 @@ object FaceFiles {
         return null
     }
 
-    /** The four wall faces first — they're what gets measured; top/bottom
-     *  follow for completeness. */
-    val ORDER = listOf("front", "right", "back", "left", "up", "down")
+    /** The four wall faces first — they're what gets measured; bottom/top
+     *  follow for completeness. The one order the surfaces are shown in
+     *  (SurfaceOrder): front, right, left, back, floor ("down"), ceiling ("up"). */
+    val ORDER: List<String> = com.malletcrafts.interiorestimate.pano.SurfaceOrder.PANO
 }
 
 private const val MAX_DECODE = 2400   // px, longest side, plenty for measuring

@@ -29,8 +29,8 @@ package com.malletcrafts.interiorestimate.pano
  */
 object MeasureWalk {
 
-    /** The faces in the order of their tabs: front, right, back, left, floor, ceiling. */
-    val FACES: List<String> = SurveyPrep.SURFACES
+    /** The faces in the order of their tabs, [SurfaceOrder.DISPLAY]: front, right, left, back, floor, ceiling. */
+    val FACES: List<String> = SurfaceOrder.DISPLAY
 
     /** The marks of a face that are asked, in the walk's order (rule 1). */
     fun marks(prep: SurveyPrep.Prep, s: String): List<SurveyPrep.Mark> =

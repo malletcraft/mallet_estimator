@@ -66,7 +66,7 @@ class SurveyPrepMarathiTest {
         assertEquals("स्विच प्लेट", SurveyPrepEdit.groupName(Tx.MR, SurveyPrepEdit.Group("S", "Switch plate", false, 1)))
         assertEquals("इलेक्ट्रिक पॉइंट", SurveyPrepEdit.groupName(Tx.MR, SurveyPrepEdit.Group("E", "Electric point", false, 1)))
         // a tab is the face's SHORT name (surface_tab); Plan is common.* (the LIST tab went with port 63 slice M2)
-        assertEquals(listOf("समोर", "उजवी", "मागे", "डावी", "जमीन", "छत", "प्लॅन"),
+        assertEquals(listOf("समोर", "उजवी", "डावी", "मागे", "जमीन", "छत", "प्लॅन"),
             StepRoute.TAB_ROWS.flatten().map { StepRoute.tabName(Tx.MR, it) })
         for (s in SurveyPrep.SURFACES) noLatin(StepRoute.tabName(Tx.MR, s), "tab $s")
         // the strip's face and every text that names a face use its FULL name (surface)
@@ -173,7 +173,7 @@ class SurveyPrepMarathiTest {
         assertEquals("मागील भिंतीचे एलिव्हेशन", Masters.view_title(Tx.MR, "Back wall elevation"))
         assertEquals("डाव्या भिंतीचे एलिव्हेशन", Masters.view_title(Tx.MR, "Left wall elevation"))
         // the chips: the page's own text जमीन / छत / समोर …, their aria the full titles (the M3c critic's answer 4)
-        assertEquals(listOf("जमीन", "छत", "समोर", "उजवी", "मागे", "डावी"),
+        assertEquals(listOf("समोर", "उजवी", "डावी", "मागे", "जमीन", "छत"),
             SurveyPlan.VIEWS.map { Masters.surface_tab(Tx.MR, it.second) })
         // under English every title is DTITLE byte for byte, so the EN pins of SurveyPlanTest survive
         for ((_, t) in SurveyPlan.DTITLE) assertEquals(t, Masters.view_title(Tx.EN, t))

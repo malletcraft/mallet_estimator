@@ -515,7 +515,7 @@ fun FacePrepScreen(
                         Text("$roomName · $deviceId", color = onC2, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) // text:value a name and an id
                     }
                     DropdownMenu(expanded = showFaces, onDismissRequest = { showFaces = false }) {
-                        for (fName in FacePrep.FACE_ORDER) DropdownMenuItem(text = { Text(Masters.surface(tx, FacePrep.LABEL.getValue(fName))) },
+                        for (fName in FacePrep.FACE_DISPLAY) DropdownMenuItem(text = { Text(Masters.surface(tx, FacePrep.LABEL.getValue(fName))) },
                             onClick = { showFaces = false; switchFace(fName) })
                     }
                 }
@@ -554,7 +554,7 @@ fun FacePrepScreen(
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp)) {
                 rev
-                for (fName in FacePrep.FACE_ORDER) {
+                for (fName in FacePrep.FACE_DISPLAY) {
                     val on = face == fName
                     val dot = when (FacePrep.faceStatus(room, fName)) { 2 -> siteC; 1 -> Color(0xFFF2A33A); else -> Color(0xFF5C584E) }
                     Column(Modifier.clickable { switchFace(fName) }.padding(horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -868,7 +868,7 @@ internal fun decodeFace(context: Context, uri: Uri, maxPx: Int): Bitmap? = runCa
  */
 private fun exportAll(context: Context, deviceId: String, roomName: String, room: FacePrep.Room, fovDeg: Double): Int {
     var n = 0
-    for (face in FacePrep.FACE_ORDER) {
+    for (face in FacePrep.FACE_DISPLAY) {
         val fs = faceSource(context, deviceId, face) ?: continue
         val uri = fs.uri
         val src = decodeFace(context, uri, 4096) ?: continue
@@ -920,7 +920,7 @@ private fun saveNextTo(context: Context, faceUri: Uri, name: String, bmp: Bitmap
 private fun shareCsv(context: Context, roomName: String, deviceId: String, room: FacePrep.Room, chooserTitle: String) {
     fun cell(s: String) = if (s.any { it == ',' || it == '"' || it == '\n' }) "\"" + s.replace("\"", "\"\"") + "\"" else s
     val rows = mutableListOf("Room,Face,Measure,Calculated mm,Site mm") // text:value the CSV header (decision 4)
-    for (face in FacePrep.FACE_ORDER) for ((m, calc, site) in FacePrep.csvRows(room, face))
+    for (face in FacePrep.FACE_DISPLAY) for ((m, calc, site) in FacePrep.csvRows(room, face))
         rows.add(listOf(roomName, FacePrep.LABEL.getValue(face), m, calc.toString(), site).joinToString(",") { cell(it) })
     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
         .putExtra(Intent.EXTRA_SUBJECT, "$roomName measures ($deviceId)").putExtra(Intent.EXTRA_TEXT, rows.joinToString("\n")), chooserTitle)) // text:value the export's subject (decision 4)

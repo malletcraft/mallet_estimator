@@ -511,9 +511,10 @@ class SurveyPlanTest {
         assertEquals(listOf(1400.0, 4600.0, 1400.0, 5000.0), ends(lines(e, "dim.line", "CX1.k").single()), "plumb under q1, its corner nearest the back wall")
     }
 
-    @Test fun `six drawings, Floor first -- titles -- the room's name from the screen's title`() {
-        assertEquals("Floor|Ceiling|Front|Right|Back|Left", SurveyPlan.VIEWS.joinToString("|") { it.second })
-        assertEquals(listOf("floor", "ceil", "front", "right", "back", "left"), SurveyPlan.VIEWS.map { it.first })
+    @Test fun `six drawings, in the one shown order, Front first -- titles -- the room's name from the screen's title`() {
+        assertEquals("Front|Right|Left|Back|Floor|Ceiling", SurveyPlan.VIEWS.joinToString("|") { it.second })
+        assertEquals(listOf("front", "right", "left", "back", "floor", "ceil"), SurveyPlan.VIEWS.map { it.first })
+        assertEquals(SurfaceOrder.DISPLAY, SurveyPlan.VIEWS.map { it.first })
         assertEquals("Front wall elevation", SurveyPlan.DTITLE["front"]); assertEquals("Floor plan", SurveyPlan.DTITLE["floor"])
         assertEquals("Living Room", SurveyPlan.roomName("LR · Living Room")); assertEquals("Living Room", SurveyPlan.roomName("Living Room"))
         assertEquals("Room · 2678 × 3319", SurveyPlan.infoOf(Tx.EN, "floor", room(), L, W, H, null))

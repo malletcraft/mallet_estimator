@@ -61,12 +61,13 @@ object StepRoute {
     // ------------------------------------------------------------------ what the tabs and strip show
 
     /**
-     * The face tabs, two rows: FRONT RIGHT BACK LEFT / FLOOR CEILING PLAN (port 63 slice M2). The room's LIST tab is
+     * The face tabs, two rows: FRONT RIGHT LEFT BACK / FLOOR CEILING PLAN (port 63 slice M2; the faces in
+     * [SurfaceOrder.DISPLAY]'s order, the one order the six surfaces are shown in). The room's LIST tab is
      * gone with the list -- Amit, 15 Nov 2026: "The laundry list of measurements shown below screen is also
      * frustrating." -- so PLAN, the six drawings (slice 13), is the seventh and last. Each row's tabs share its width
      * equally, four in the first and three in the second: every tab is weighted alike in its own row.
      */
-    val TAB_ROWS: List<List<String>> = listOf(listOf("front", "right", "back", "left"), listOf("floor", "ceil", "plan"))
+    val TAB_ROWS: List<List<String>> = listOf(SurfaceOrder.WALLS, SurfaceOrder.PLATES + "plan")
 
     /** A tab that is one of the six faces -- not Plan. Only a face has steps, lines, marks and a clear. */
     fun isFace(t: String): Boolean = t in SurveyPrep.SURFACES

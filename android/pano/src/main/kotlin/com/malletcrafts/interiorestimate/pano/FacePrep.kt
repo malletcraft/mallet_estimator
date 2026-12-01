@@ -29,8 +29,12 @@ import kotlin.random.Random
  */
 object FacePrep {
 
-    /** The order Amit asked for: floor, front, left, right, back, ceiling. */
+    /** The order the faces are KEPT in -- the key order of the Face Prep file on the phone -- and no longer the order
+     *  they are shown in: that is [FACE_DISPLAY]. Never re-ordered: what is stored stays byte for byte. */
     val FACE_ORDER = listOf("floor", "front", "left", "right", "back", "ceiling")
+    /** The order the faces are SHOWN, listed and exported in: front, right, left, back, floor, ceiling -- the one
+     *  order of [SurfaceOrder], under Face Prep's names. */
+    val FACE_DISPLAY: List<String> = SurfaceOrder.FACE_PREP
     val WALLS = listOf("front", "left", "right", "back")
     val SIDES = listOf("top", "right", "bottom", "left")
 

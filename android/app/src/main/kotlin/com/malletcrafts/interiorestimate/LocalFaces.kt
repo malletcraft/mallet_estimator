@@ -5,7 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
 import com.malletcrafts.interiorestimate.pano.Handover
-import com.malletcrafts.interiorestimate.pano.Panorama
+import com.malletcrafts.interiorestimate.pano.SurfaceOrder
 
 /**
  * Finding a capture's six faces again, on the device.
@@ -23,8 +23,9 @@ object LocalFaces {
 
     data class Face(val name: String, val uri: Uri, val displayName: String)
 
-    /** The six faces of one capture, in projection order, missing ones
-     *  dropped rather than faked. */
+    /** The six faces of one capture, in the one order the surfaces are shown
+     *  in (SurfaceOrder: front, right, left, back, floor, ceiling), missing
+     *  ones dropped rather than faked. */
     fun of(context: Context, captureId: String): List<Face> {
         if (!Handover.isDeviceId(captureId)) return emptyList()
         val found = HashMap<String, Face>()
@@ -55,7 +56,7 @@ object LocalFaces {
                 }
             }
         }
-        return Panorama.FACES.map { it.first }.mapNotNull { found[it] }
+        return SurfaceOrder.PANO.mapNotNull { found[it] }
     }
 
     /**

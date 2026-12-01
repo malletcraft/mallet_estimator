@@ -113,12 +113,14 @@ class StepRouteTest {
 
     @Test
     fun `the tabs, in order -- four and three, PLAN the last, and no LIST tab (port 63 slice M2)`() {
-        assertEquals(listOf(listOf("front", "right", "back", "left"), listOf("floor", "ceil", "plan")), StepRoute.TAB_ROWS)
-        assertEquals("front,right,back,left,floor,ceil,plan", StepRoute.TAB_ROWS.flatten().joinToString(","))
+        assertEquals(listOf(listOf("front", "right", "left", "back"), listOf("floor", "ceil", "plan")), StepRoute.TAB_ROWS)
+        assertEquals("front,right,left,back,floor,ceil,plan", StepRoute.TAB_ROWS.flatten().joinToString(","))
         assertEquals(listOf(4, 3), StepRoute.TAB_ROWS.map { it.size })
-        assertEquals(listOf("Front", "Right", "Back", "Left", "Floor", "Ceiling", "Plan"), StepRoute.TAB_ROWS.flatten().map { StepRoute.tabName(Tx.EN, it) })
-        // the six faces in the walk's order, then Plan: every tab but the last is a face
-        assertEquals(SurveyPrep.SURFACES, StepRoute.TAB_ROWS.flatten().dropLast(1)); assertEquals(MeasureWalk.FACES, StepRoute.TAB_ROWS.flatten().filter { StepRoute.isFace(it) })
+        assertEquals(listOf("Front", "Right", "Left", "Back", "Floor", "Ceiling", "Plan"), StepRoute.TAB_ROWS.flatten().map { StepRoute.tabName(Tx.EN, it) })
+        // the six faces in the ONE shown order (SurfaceOrder), which is the walk's, then Plan: every tab but the last is a
+        // face, and the six are the survey's six -- the stored order (SurveyPrep.SURFACES) is another, and is not the tabs'
+        assertEquals(SurfaceOrder.DISPLAY, StepRoute.TAB_ROWS.flatten().dropLast(1)); assertEquals(SurveyPrep.SURFACES.toSet(), StepRoute.TAB_ROWS.flatten().dropLast(1).toSet())
+        assertEquals(MeasureWalk.FACES, StepRoute.TAB_ROWS.flatten().filter { StepRoute.isFace(it) })
         assertTrue(StepRoute.tabTick("ceil", true))
         assertFalse(StepRoute.tabTick("ceil", false))
         assertFalse(StepRoute.tabTick("plan", true))

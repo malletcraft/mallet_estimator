@@ -62,7 +62,7 @@ class MeasureWalkTest {
         assertEquals(emptyList(), MeasureWalk.stops(p, "nowhere", W, H))
         assertNull(MeasureWalk.next(p, "nowhere", W, H, null)); assertNull(MeasureWalk.previous(p, "nowhere", W, H, null))
         assertFalse(MeasureWalk.left(p, "nowhere", W, H, "FD1.w")); assertEquals(0, MeasureWalk.count(p, "nowhere", W, H).total)
-        assertEquals(listOf("front", "right", "back", "left", "floor", "ceil"), MeasureWalk.FACES)
+        assertEquals(listOf("front", "right", "left", "back", "floor", "ceil"), MeasureWalk.FACES); assertEquals(SurfaceOrder.DISPLAY, MeasureWalk.FACES)
     }
 
     @Test fun `the order is exact -- x0 to the whole mm, then the lower first, then by code`() {
