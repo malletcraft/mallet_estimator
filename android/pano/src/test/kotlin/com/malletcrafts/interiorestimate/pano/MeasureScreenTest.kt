@@ -164,11 +164,12 @@ class MeasureScreenTest {
         // what stands there is StepRoute's answer, and WHAT IS PICKED OR HELD IS NOT ASKED: the tool row, the keypad in its
         // place, or nothing (port 63 slice I2b -- for the one build I1 the picked item's row stood over the tool row)
         assertEquals(1, count(panel, "when (StepRoute.underMark(toolRow, keypad = padOpen && pick.gold != null)) {"))
-        assertEquals(1, count(panel, "StepRoute.Under.TOOLS -> SpPalette(tab, tool, land,")); assertEquals(1, count(panel, "StepRoute.Under.KEYPAD ->"))
+        assertEquals(1, count(panel, "StepRoute.Under.TOOLS -> SpPlusRow(tab, tool, land,")); assertEquals(1, count(panel, "StepRoute.Under.KEYPAD ->"))
         assertEquals(1, count(panel, "SpMeasurePad(land,")); assertEquals(1, count(panel, "StepRoute.Under.NOTHING -> Unit"))
         // nothing of the picked item is drawn there: no label, no code, no nudge, no padlock, no way to its sheet
+        // (the + row is SpPlusRow, a call: its name is taken out so that "Row(" still means a row laid out HERE)
         for (gone in listOf("Row(", "Text(", "SpButton(", "SpPadlock(", "selNow()", "openPanel(", "toggleLock(", "sm.code", "PhotoFigures.nameOf", "Pick."))
-            assertEquals(0, count(panel, gone), "under the photo: $gone")
+            assertEquals(0, count(panel.replace("SpPlusRow(", "SpPlus("), gone), "under the photo: $gone")
         // none of it reads a reading, a figure, an estimate or the keypad's digits
         for (figure in listOf("prep.actual", "rowValue", "MarkDims", "MeasurePad.live", "SurveyChain.vals", "SurveyMeas.plen", "MeasureText",
             "PhotoFigures.ofMark", "padNow()"))
@@ -197,7 +198,7 @@ class MeasureScreenTest {
         val c = code(sps); val p3 = code(s360); val sheet = code(app + "MarkSheet.kt")
         val panel = body(c, "val markPanel: @Composable () -> Unit =")
         assertEquals(0, count(panel, "deleteMark("), "a row under the photo deletes"); assertEquals(0, count(panel, "SP_DELETE"))
-        assertEquals(0, count(code(pad), "elete")); assertEquals(0, count(body(code(tools), "internal fun SpPalette("), "elete"))
+        assertEquals(0, count(code(pad), "elete")); assertEquals(0, count(body(code(tools), "internal fun SpPlusRow("), "elete"))
         // THE FLOATING TRASH AND THE LONG-PRESS MENU ARE GONE from every source of the app (port 63 slice I2b)
         for (rel in appSources()) for (gone in listOf("trashAt", "trashSpot(", "Pick.trash(", "onDeleteS", "SpCtxMenu", "ctxPick(", "DeleteGuard.menuTop(", "trashOf("))
             assertEquals(0, count(code(rel), gone), "$rel still has $gone")
@@ -487,7 +488,9 @@ class MeasureScreenTest {
     @Test fun `no Tape tool is offered - not in the row, not as the tool that is on - and a Tape a room already has is drawn by the rules as its plain band with its code`() {
         val c = code(sps); val d = code(spd); val p3 = code(s360); val t = code(tools)
         // THE ROW IS THE RULE'S, and the rule offers no Tape: Line, three types, More and the next figure
-        assertEquals(1, count(t, "for (slot in SurveyPrepPalette.row(kind)) {"), "the row draws what the rule gives, every slot weighed alike")
+        // (since 1 Dec 2026 the + panel lists them: its tools are PlusBar.tools(), and that list has no Tape either)
+        assertEquals(1, count(t, "if (row === head) PlusBar.tools() else emptyList()"), "the panel leads with what the rule gives")
+        assertFalse(SurveyPrepPalette.TAPE in PlusBar.tools()); for (s in SurveyPrep.SURFACES) assertFalse(SurveyPrepPalette.TAPE in PlusBar.keys(s), s)
         for (kind in listOf("wall", "floor", "ceil")) {
             val row = SurveyPrepPalette.row(kind)
             assertEquals(6, row.size, kind); assertFalse(row.any { it.key == SurveyPrepPalette.TAPE }, kind); assertEquals(SurveyPrepPalette.LINE, row.first().key, kind)

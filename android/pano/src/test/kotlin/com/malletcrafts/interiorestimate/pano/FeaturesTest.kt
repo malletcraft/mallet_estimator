@@ -600,6 +600,7 @@ class FeaturesTest {
             // port 63 slice I2a: the panel that slides up carries the menu's rows -- acts, panel and actStep hand the
             // switch on to menuItemsOf, each as the default of its last parameter but one (shape is the last, as there)
             pano + "MarkSheet.kt" to 3,
+            pano + "PlusBar.kt" to 1,             // tools: what the + panel lists first, through offered
         ).toSortedMap(), found.toSortedMap(), "the sources that read Features.CHAINS, and how often")
         val declared = all.filter { Regex("""\bCHAINS\b\s*(?::\s*Boolean\s*)?=[^=]""").containsMatchIn(code(it)) }
         assertEquals(listOf(pano + "Features.kt"), declared, "CHAINS is given a value in one place")
@@ -623,17 +624,20 @@ class FeaturesTest {
             assertEquals(0, count(code(rel), "offered("), "$rel asks what is offered by itself")
         }
         val screen = code(app + "SurveyPrepScreen.kt"); val tools = code(app + "SurveyPrepTools.kt"); val p3 = code(app + "SurveyPrep360.kt")
-        // ENTRY 1: the palette draws the slots the rule gives, weighed alike -- no list of its own, so no gap
-        assertEquals(1, count(tools, "for (slot in SurveyPrepPalette.row(kind)) {"))
-        for (rel in apps) assertEquals(if (rel == app + "SurveyPrepTools.kt") 1 else 0, count(code(rel), "SurveyPrepPalette.row("), rel)
-        assertEquals(1, count(tools, "val slotMod = Modifier.weight(1f).height(if (land) 46.dp else 50.dp)"), "every slot the same share of the row")
+        // ENTRY 1: the + panel leads with the tools the rule gives (PlusBar.tools, which reads the constant) -- no list of
+        // its own, so no gap; the row of pinned slots went with the + (Amit, 1 Dec 2026)
+        assertEquals(1, count(tools, "SpMoreRow(row, tool, if (row === head) PlusBar.tools() else emptyList(), onPick)"))
+        assertEquals(PlusBar.tools(chains = Features.CHAINS), PlusBar.tools())
+        for (rel in apps) assertEquals(0, count(code(rel), "SurveyPrepPalette.row("), rel)
+        assertEquals(1, count(tools, "val h = PlusBar.rowDp(land).dp"), "the + row is as tall as the rule says")
         // ENTRY 2: ONE tool is on, the rule's answer, and both views, the palette and More are handed that one
         assertEquals(1, count(screen, "val tool = PhaseTools.toolFor(toolSet, quoteStage)"))
         for (rel in apps) assertEquals(if (rel == app + "SurveyPrepScreen.kt") 1 else 0, count(code(rel), "PhaseTools.toolFor("), rel)
         assertEquals(1, count(screen, "Sp360(Modifier.fillMaxSize(), previewPano, p3Look, tab, rev, prep, roomSize, selNow(), pick.gold, tool,"))
         assertEquals(1, count(screen, "tool = tool,"), "2 - Mark's photo")
-        assertEquals(1, count(screen, "SpPalette(tab, tool, land,"))
-        assertEquals(1, count(screen, "onTool = { t -> pickTool(t) }, onMore = { moreOpen = !moreOpen }, onNext = { nextFigure() })"))
+        assertEquals(1, count(screen, "SpPlusRow(tab, tool, land,"))
+        assertEquals(1, count(screen, "onPlus = { moreOpen = !moreOpen }, onAgain = { pickTool(PlusBar.last(spLastTool, tab)) },"))
+        assertEquals(1, count(screen, "onNext = { nextFigure() }, save = { saveUi(true) })"))
         assertEquals(1, count(screen, "SpMoreSheet(tab, tool, land,"))
         // ... and the tool last picked is only ever what a slot gave, the tool that is on, or Select
         assertEquals(10, count(screen, "toolSet = "), "pickTool, the phase's move, a face, a step, Start over, and the five placings")
@@ -901,6 +905,7 @@ class FeaturesTest {
             //  the switch as the default of its last parameter -- Amit's selector answer, "Plain band, no figure")
             pano + "SurveyMeas.kt" to 4,          // ticksOf: its graduations on the screen's painters; tapeFigure: its length there; tapeName: its code in the length's place; tapeSays: the one label of the two
             pano + "PhotoFigures.kt" to 4,        // tape: its figure; tapeLabel: what stands along its band; items and layout: what the figures' layout is handed
+            pano + "PlusBar.kt" to 1,             // tools: what the + panel lists first, through offered
         ).toSortedMap(), found.toSortedMap(), "the sources that read Features.TAPES, and how often")
         val declared = all.filter { Regex("""\bTAPES\b\s*(?::\s*Boolean\s*)?=[^=]""").containsMatchIn(code(it)) }
         assertEquals(listOf(pano + "Features.kt"), declared, "TAPES is given a value in one place")

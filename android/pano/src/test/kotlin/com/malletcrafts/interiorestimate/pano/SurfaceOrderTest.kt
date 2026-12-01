@@ -2,6 +2,8 @@ package com.malletcrafts.interiorestimate.pano
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import com.malletcrafts.interiorestimate.pano.i18n.Tx
 
 /**
  * THE ONE ORDER THE SIX SURFACES ARE SHOWN IN (Amit, 1 Dec 2026: "the order must be consistent which is front /
@@ -60,6 +62,34 @@ class SurfaceOrderTest {
         repeat(5) { at = MeasureWalk.nextFace(p, at, ab)!!.s; seen += at }
         assertEquals(listOf("right", "left", "back", "floor", "ceil"), seen)
         assertEquals("front", MeasureWalk.nextFace(p, "ceil", ab)!!.s)
+    }
+
+    @Test fun `the wall lists that are geometry or a file's order are data too -- pinned as they are, none changed`() {
+        // Face Prep walks its four walls in the order its file keeps them (FACE_ORDER without the floor and the ceiling)
+        assertEquals(listOf("front", "left", "right", "back"), FacePrep.WALLS)
+        assertEquals(FacePrep.FACE_ORDER.filter { it != "floor" && it != "ceiling" }, FacePrep.WALLS)
+        // the room's quad and the wall corners go CLOCKWISE round the room: each wall's neighbour is the next in the list
+        assertEquals(listOf("front", "right", "back", "left"), RoomQuad.WALLS)
+        assertEquals(listOf("front", "right", "back", "left"), WallCorners.WALL_FACES)
+        assertEquals(SurveyPlan.WALLS, RoomQuad.WALLS); assertEquals(SurveyPlan.WALLS, WallCorners.WALL_FACES)
+        // each is the same four walls as the shown order's, in its own sequence
+        for (walls in listOf(FacePrep.WALLS, RoomQuad.WALLS, WallCorners.WALL_FACES)) assertEquals(SurfaceOrder.WALLS.toSet(), walls.toSet())
+    }
+
+    @Test fun `the marks outside their face are listed in the shown order -- Left before Back`() {
+        val l = 3319.0; val w = 2678.0; val h = 2677.0
+        val p = SurveyPrep.fresh(l, w, h)
+        // put in the STORED order (Back before Left), each reaching far past its face
+        for (s in SurveyPrep.SURFACES) p.put(s, "E", 1, 9000.0, 9100.0, 300.0, 350.0)
+        assertEquals(SurfaceOrder.DISPLAY, p.outside(l, w, h).map { it.first })
+        // the note names the FIRST of them: with Front and Right in order it is the Left wall's, not the Back wall's
+        p.surface("front").marks.clear(); p.surface("right").marks.clear()
+        assertEquals(listOf("left", "back", "floor", "ceil"), p.outside(l, w, h).map { it.first })
+        val first = SurveyPrep.CODE.getValue("left") + "E1"
+        assertEquals(first, p.outside(l, w, h).first().second.code)
+        val note = p.outsideNote(Tx.EN, l, w, h)!!
+        assertTrue(note.startsWith("$first "), note)
+        assertTrue(!note.contains(SurveyPrep.CODE.getValue("back") + "E1"), note)
     }
 
     @Test fun `a list that is data is sorted for the screen where it is shown -- stable, unknown names last`() {

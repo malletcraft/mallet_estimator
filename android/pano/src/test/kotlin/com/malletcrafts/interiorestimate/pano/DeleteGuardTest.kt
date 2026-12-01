@@ -245,7 +245,7 @@ class DeleteGuardTest {
         for (gone in listOf("SpPadlock(", "SpButton(", "nudgeMark(", "openPanel(", "toggleLock(", "Pick.row(", "selNow()", "heldRowDp"))
             assertEquals(0, count(panel, gone), "under the photo: $gone")
         assertEquals(1, count(panel, "when (StepRoute.underMark(toolRow, keypad = padOpen && pick.gold != null)) {"))
-        assertEquals(1, count(panel, "StepRoute.Under.TOOLS -> SpPalette(tab, tool, land,")); assertEquals(1, count(panel, "StepRoute.Under.KEYPAD ->"))
+        assertEquals(1, count(panel, "StepRoute.Under.TOOLS -> SpPlusRow(tab, tool, land,")); assertEquals(1, count(panel, "StepRoute.Under.KEYPAD ->"))
         assertEquals(1, count(panel, "StepRoute.Under.NOTHING -> Unit"))
         // no delete control, no dead gap before one, no nudge row and nothing of the measure bar is left on the screen or in the rule
         for (gone in listOf("SpDeleteGap", "SP_DELETE", "SP_MARK_ROW_DP", "SP_LINE_ROW_DP", "SpMeasureBar", "MeasureBarLayout", "fun fire()", "fun nudgeMark(", "Pick.row(", "Pick.trash("))
@@ -258,8 +258,8 @@ class DeleteGuardTest {
         for (gone in listOf("fun row(", "class Row(", "fun trash(")) assertEquals(0, count(pick, gone), "Pick still has $gone")
         // THE TOOL ROW AND THE KEYPAD delete nothing and fire nothing
         val pal = code(app + "SurveyPrepTools.kt")
-        assertEquals(1, count(pal, "Row(Modifier.fillMaxWidth().padding(top = SurveyPrepPalette.TOP_DP.dp)) {")); assertEquals(0, count(pal, "padding(top = 6.dp)"))
-        assertEquals(0, count(body(pal, "internal fun SpPalette("), "elete"))
+        assertEquals(1, count(pal, "Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = SurveyPrepPalette.TOP_DP.dp).height(h),")); assertEquals(0, count(pal, "padding(top = 6.dp)"))
+        assertEquals(0, count(body(pal, "internal fun SpPlusRow("), "elete"))
         assertEquals(0, count(code(app + "SurveyMeasure.kt"), "elete"), "the keypad deletes no item")
         assertEquals(0, count(code(app + "SurveyMeasure.kt"), "D2"), "the keypad fires nothing")
     }

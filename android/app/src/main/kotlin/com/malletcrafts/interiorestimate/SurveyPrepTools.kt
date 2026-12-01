@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.malletcrafts.interiorestimate.pano.PhaseTools
 import com.malletcrafts.interiorestimate.pano.Phases
+import com.malletcrafts.interiorestimate.pano.PlusBar
 import com.malletcrafts.interiorestimate.pano.SurveyChain
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
 import com.malletcrafts.interiorestimate.pano.SurveyPrepPalette
@@ -89,6 +90,11 @@ import com.malletcrafts.interiorestimate.pano.i18n.Masters
  * Select's slot went, `▸` is last) -- and every slot is weighed alike here, so each is a sixth of the row. This file
  * asks row() with no list of its own; the Chain's and the Tape's icons and chips below are kept, and each is drawn
  * again by its one line in Features.
+ *
+ * SINCE 1 DEC 2026 THE ROW IS THE + ROW (SpPlusRow below; Amit, with 0.3.360 on his phone: the mark types "should
+ * come up when i click +"): Undo, the + with the type used last beside it, `▸` and ✓ Save. The three pinned types
+ * and the More slot are no longer drawn; the sheet of every type is the + panel and lists the Line as well. The
+ * paragraphs above are the history of the row it replaced; the slot rule they name stays in :pano, undrawn.
  */
 /**
  * THE TOOL REMEMBERS THE LAST KIND PICKED (port 62 slice L6; T53's subMem, index61c2.html 2470-2473): type and kind of
@@ -98,77 +104,79 @@ import com.malletcrafts.interiorestimate.pano.i18n.Masters
  */
 internal val spKinds = mutableStateMapOf<String, String>()
 
+/**
+ * THE + REMEMBERS THE TYPE USED LAST (Amit, 1 Dec 2026): kind of surface -> the tool or type the + panel armed last
+ * there, which the right half of the + shows and arms again with one tap. Kept PER APP RUN, like [spKinds] beside it --
+ * never in the prep file, and the kind's first type again after a restart. Read through PlusBar.last, written through
+ * PlusBar.remember: the rule is theirs.
+ */
+internal val spLastTool = mutableStateMapOf<String, String>()
+
+/**
+ * THE + ROW (Amit, 1 Dec 2026, with build 0.3.360 on his phone: "I am happy with our current mark type but it should
+ * come up when i click +"; after 0.3.362: "No + amit can find so mark types come"). ONE row under the photo in 2 · Mark:
+ * Undo, the +, `▸` where a figure is still unread, and ✓ Save. THE + IS ONE RING WITH TWO HALVES: the gold left half
+ * opens the panel of every mark type and the Line (SpMoreSheet); the right half shows the type used last ([last]) and
+ * arms it again with one tap -- lit, like any tool that is on, while it is the one armed. The three pinned types and the
+ * More slot are gone from the row; what a type places is as it was. No half is under PlusBar.HANDLE_DP, and nothing in
+ * the row fires the laser or takes a mark away. [save] is the screen's own ✓ Save, drawn here and nowhere else while
+ * this row stands (PlusBar.carries). What the row lists, remembers and measures is PlusBar's, tested in :pano.
+ */
 @Composable
-internal fun SpPalette(s: String, tool: String, land: Boolean, next: SurveyPrepPalette.NextSlot, onTool: (String) -> Unit,
-                       onMore: () -> Unit, onNext: () -> Unit) {
+internal fun SpPlusRow(s: String, tool: String, land: Boolean, last: String, next: SurveyPrepPalette.NextSlot, canUndo: Boolean,
+                       onUndo: () -> Unit, onPlus: () -> Unit, onAgain: () -> Unit, onNext: () -> Unit, save: @Composable () -> Unit) {
     val tx = LocalTx.current
-    val kind = SurveyPrep.kind(s)
-    // .tools.pal: 6 dp over the row, no gap between slots; a slot 50 dp tall (46 in landscape). THE ROW FROM SLICE I1
-    // (port 63; DESIGN-imagemeter §2.1, §7): Tape, Line, three types, More ▸, and `▸` LAST -- seven equal slots, no
-    // Select (with no tool on, a touch selects). `▸` carries no number, and where it is not drawn its place stays empty,
-    // so no other slot moves. Nothing in the row fires the laser and nothing in it deletes. SurveyPrepPalette.row.
-    Row(Modifier.fillMaxWidth().padding(top = SurveyPrepPalette.TOP_DP.dp)) {
-        for (slot in SurveyPrepPalette.row(kind)) {
-            val slotMod = Modifier.weight(1f).height(if (land) 46.dp else 50.dp)
-            if (slot.kind == SurveyPrepPalette.RowKind.NEXT) {
-                // `▸`: the gold to the open face's next unread figure; the count is in its description alone
-                if (next.shown) Box(slotMod.clip(RoundedCornerShape(12.dp)).border(1.5.dp, SP_SELECT, RoundedCornerShape(12.dp))
-                    .clickable { onNext() }
-                    .semantics { contentDescription = next.label ?: ""; role = Role.Button },
-                    contentAlignment = Alignment.Center) {
-                    Text(SurveyPrepPalette.NEXT_GLYPH, color = SP_SELECT, fontSize = 22.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-                else Spacer(slotMod)
-                continue
+    val h = PlusBar.rowDp(land).dp
+    val shape = RoundedCornerShape(12.dp)
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = SurveyPrepPalette.TOP_DP.dp).height(h),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Undo: the screen's own, one step back -- dim while there is nothing to take back
+        Box(Modifier.size(PlusBar.HANDLE_DP.dp, h).clip(shape).background(SP_TILE)
+            .clickable(enabled = canUndo) { onUndo() }
+            .semantics { contentDescription = tx.sp_aria_undo; role = Role.Button },
+            contentAlignment = Alignment.Center) {
+            Text("↶", color = if (canUndo) Color.White else SP_BAND_DIM, fontSize = 22.sp, lineHeight = 24.sp, maxLines = 1) // text:value glyph
+        }
+        // the +: one gold ring round two halves
+        val col = Color(SurveyPrepDraw.argb(PlusBar.colour(s, last)))
+        val on = PlusBar.on(tool, last)
+        Row(Modifier.weight(1f).height(h).clip(shape).border(2.dp, SP_SELECT, shape)) {
+            Box(Modifier.width(56.dp).height(h).background(SP_SELECT)
+                .clickable { onPlus() }
+                .semantics { contentDescription = tx.sp_plus_aria_add; role = Role.Button },
+                contentAlignment = Alignment.Center) {
+                Text("+", color = SP_INK, fontSize = 28.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1) // text:value glyph
             }
-            val on = SurveyPrepPalette.rowOn(slot, kind, tool)
-            val armed = if (slot.kind == SurveyPrepPalette.RowKind.MORE) SurveyPrepPalette.moreArmed(kind, tool) else null
-            val col = when (slot.kind) {
-                SurveyPrepPalette.RowKind.MORE -> armed?.let { Color(SurveyPrepDraw.argb(it.colour)) } ?: SP_MORE
-                // Tape yellow, Line blue (v52 slice 9)
-                SurveyPrepPalette.RowKind.TOOL -> Color(SurveyPrepDraw.argb(SurveyPrepPalette.toolColour(slot.key)))
-                else -> slot.type?.let { Color(SurveyPrepDraw.argb(it.colour)) } ?: SP_MORE
-            }
-            val name = when (slot.kind) {
-                SurveyPrepPalette.RowKind.MORE -> SurveyPrepPalette.moreLabel(tx, kind, tool)
-                SurveyPrepPalette.RowKind.TOOL -> SurveyPrepPalette.toolName(tx, slot.key)
-                else -> SurveyPrepPalette.short(tx, slot.type?.name ?: slot.key)
-            }
-            val aria = when (slot.kind) {
-                SurveyPrepPalette.RowKind.MORE -> tx.common_more_2
-                SurveyPrepPalette.RowKind.TOOL -> SurveyPrepPalette.toolName(tx, slot.key)
-                else -> Masters.type(tx, slot.type?.name ?: slot.key)
-            }
-            // an armed More type whose name is longer than "Opening ▾" is whole in its slot only drawn tight (CSS 993, long53)
-            val tight = slot.kind == SurveyPrepPalette.RowKind.MORE && SurveyPrepPalette.moreLong(tx, kind, tool)
-            val shape = RoundedCornerShape(12.dp)
             Column(
-                slotMod.clip(shape)
-                    .background(if (on) col.copy(alpha = 0.26f) else Color.Transparent)
-                    .let { if (on) it.border(2.dp, col, shape) else it }
-                    .clickable { if (slot.kind == SurveyPrepPalette.RowKind.MORE) onMore() else onTool(slot.key) }
-                    .semantics { contentDescription = aria; role = Role.Button; selected = on }
+                Modifier.weight(1f).height(h)
+                    .background(if (on) col.copy(alpha = 0.26f) else SP_TILE)
+                    .clickable { onAgain() }
+                    .semantics { contentDescription = PlusBar.aria(tx, s, last); role = Role.Button; selected = on }
                     .padding(top = 4.dp, bottom = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Canvas(Modifier.size(22.dp)) {
-                    when (slot.kind) {
-                        // the More icon keeps its grey dots when a More type is on; only the tint and ring take its colour
-                        SurveyPrepPalette.RowKind.MORE -> drawMoreIcon(SP_MORE)
-                        SurveyPrepPalette.RowKind.TOOL -> when (slot.key) {
-                            SurveyPrepPalette.TAPE -> drawTapeIcon(col)
-                            SurveyPrepPalette.CHAIN -> drawChainIcon(col)
-                            else -> drawLineIcon(col)
-                        }
-                        else -> drawMarkIcon(slot.type?.name ?: "", col)
+                    when (last) {
+                        SurveyPrepPalette.TAPE -> drawTapeIcon(col)
+                        SurveyPrepPalette.CHAIN -> drawChainIcon(col)
+                        SurveyPrepPalette.LINE -> drawLineIcon(col)
+                        else -> drawMarkIcon(SurveyPrep.typeOf(s, last).name, col)
                     }
                 }
                 Spacer(Modifier.height(2.dp))
-                // 9.5 sp (9 in landscape), a 12 sp line, #AEB3AA; the one on white -- never cut, never two lines
-                Text(name, color = if (on) Color.White else SP_SLOT, fontSize = if (land) 9.sp else 9.5.sp, lineHeight = 12.sp,
-                    letterSpacing = if (tight) (-1).sp else if (on) (-0.3).sp else if (land) (-0.3).sp else (-0.2).sp, fontWeight = FontWeight.Medium,
-                    maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
+                // the type's short name in its own colour; white while it is the one on -- never cut, never two lines
+                Text(PlusBar.label(tx, s, last), color = if (on) Color.White else col, fontSize = if (land) 9.sp else 9.5.sp, lineHeight = 12.sp,
+                    letterSpacing = (-0.2).sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
             }
         }
+        // `▸`: the gold to the open face's next unread figure; the count is in its description alone. Not drawn, it
+        // leaves its place to the +.
+        if (next.shown) Box(Modifier.size(PlusBar.HANDLE_DP.dp, h).clip(shape).border(1.5.dp, SP_SELECT, shape)
+            .clickable { onNext() }
+            .semantics { contentDescription = next.label ?: ""; role = Role.Button },
+            contentAlignment = Alignment.Center) {
+            Text(SurveyPrepPalette.NEXT_GLYPH, color = SP_SELECT, fontSize = 22.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+        save()
     }
 }
 
@@ -182,16 +190,22 @@ internal fun SpPalette(s: String, tool: String, land: Boolean, next: SurveyPrepP
  * portrait screen holds; in landscape ([land]) the rows are two columns, the first the longer, 700 dp wide at the right
  * (6 + 5 rows: 312 dp). Which rows, which tiles and which column are SurveyPrepPalette.moreRows / moreColumns, tested
  * in :pano; this only draws them.
+ *
+ * SINCE 1 DEC 2026 THIS IS THE + PANEL: it rises when the + is tapped, is titled "Add to <Face>" (PlusBar.title), and
+ * the Line stands as the first tile of the first row, before the Note -- so the panel lists the Line and every mark
+ * type (PlusBar.keys) and is no taller than it was. A pick arms that tool or type, as the row's own tiles did, and is
+ * what the right half of the + shows next.
  */
 @Composable
 internal fun SpMoreSheet(s: String, tool: String, land: Boolean, modifier: Modifier, onPick: (String) -> Unit, onClose: () -> Unit) {
     val tx = LocalTx.current
     val columns = SurveyPrepPalette.moreColumns(SurveyPrepPalette.moreRows(tx, s), land)
+    val head = columns.firstOrNull()?.firstOrNull()   // the first row of all: the Line stands at its start
     Column(modifier.clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)).background(SP_SHEET_MORE)
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }   // a tap inside never falls through
         .padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(SurveyPrepPalette.sheetTitle(tx, s), color = Color(0xFFECEEE8), fontSize = 13.sp, lineHeight = 16.sp,
+            Text(PlusBar.title(tx, s), color = Color(0xFFECEEE8), fontSize = 13.sp, lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Box(Modifier.size(40.dp, 32.dp).clip(RoundedCornerShape(16.dp)).clickable { onClose() }
                 .semantics { contentDescription = tx.common_close }, contentAlignment = Alignment.Center) {
@@ -201,16 +215,20 @@ internal fun SpMoreSheet(s: String, tool: String, land: Boolean, modifier: Modif
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (column in columns) {
                 Column(Modifier.weight(1f)) {
-                    for (row in column) SpMoreRow(row, tool, onPick)
+                    for (row in column) SpMoreRow(row, tool, if (row === head) PlusBar.tools() else emptyList(), onPick)
                 }
             }
         }
     }
 }
 
-/** One trade's row of More ▸: its short name in its colour, then its types' tiles. */
+/**
+ * One trade's row of the + panel: its short name in its colour, then its types' tiles. [lead] is the drawing tools that
+ * stand before the types -- the Line -- and is empty on every row but the first (PlusBar.tools: the Chain and the Tape
+ * are off). A tool's tile is a type's tile with its icon and its name and no letter.
+ */
 @Composable
-private fun SpMoreRow(row: SurveyPrepPalette.MoreRow, tool: String, onPick: (String) -> Unit) {
+private fun SpMoreRow(row: SurveyPrepPalette.MoreRow, tool: String, lead: List<String>, onPick: (String) -> Unit) {
     val tx = LocalTx.current
     Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -218,6 +236,29 @@ private fun SpMoreRow(row: SurveyPrepPalette.MoreRow, tool: String, onPick: (Str
         Text(row.label, color = Color(SurveyPrepDraw.argb(row.colour)), fontSize = 11.sp, lineHeight = if (tx.mr) 14.sp else 13.sp,
             fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Clip, modifier = Modifier.width(80.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (key in lead) {
+                val col = Color(SurveyPrepDraw.argb(SurveyPrepPalette.toolColour(key)))
+                val on = key == tool
+                val shape = RoundedCornerShape(10.dp)
+                // 22 icon + 11 name in 40 dp (22 + 14 under मराठी, with no padding above and below)
+                Column(Modifier.size(48.dp, 40.dp).clip(shape)
+                    .background(if (on) lerpColour(SP_TILE, col, 0.30f) else SP_TILE)
+                    .border(1.5.dp, col, shape)
+                    .clickable { onPick(key) }
+                    .semantics { contentDescription = SurveyPrepPalette.toolName(tx, key); selected = on }
+                    .padding(horizontal = 1.dp, vertical = if (tx.mr) 0.dp else 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Canvas(Modifier.size(22.dp)) {
+                        when (key) {
+                            SurveyPrepPalette.TAPE -> drawTapeIcon(col)
+                            SurveyPrepPalette.CHAIN -> drawChainIcon(col)
+                            else -> drawLineIcon(col)
+                        }
+                    }
+                    Text(SurveyPrepPalette.toolName(tx, key), color = Color(0xFFECEEE8), fontSize = 10.sp,
+                        lineHeight = if (tx.mr) 14.sp else 11.sp, letterSpacing = (-0.3).sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                }
+            }
             for (ty in row.tiles) {
                 val col = Color(SurveyPrepDraw.argb(ty.colour))
                 val on = ty.letter == tool
@@ -432,15 +473,7 @@ private fun DrawScope.drawChainIcon(c: Color) {
     for (x in listOf(2f, 10f, 22f)) drawLine(c, Offset(x * k, 7f * k), Offset(x * k, 17f * k), w)
 }
 
-/** More: nine dots (sp.js moreIcon). */
-private fun DrawScope.drawMoreIcon(c: Color) {
-    val k = size.width / 24f
-    for (x in listOf(6f, 12f, 18f)) for (y in listOf(6f, 12f, 18f)) drawCircle(c, 1.8f * k, Offset(x * k, y * k))
-}
-
 private val SP_SELECT = Color(0xFFE0B040)
-private val SP_MORE = Color(0xFFCFD3CB)
-private val SP_SLOT = Color(0xFFAEB3AA)
 private val SP_SHEET_MORE = Color(0xFF1E211B)
 private val SP_TILE = Color(0xFF2A2D25)
 /** The tape icon's ink, and the chip's amber caution line (sp.js .caut). */

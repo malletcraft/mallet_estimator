@@ -162,8 +162,9 @@ object StepRoute {
      */
     fun routeOf(mode: String): String = if (mode in ROUTE) mode else LINES
 
-    /** The palette's row under the photo, dp: 6 over 50 in portrait, 6 over 46 in landscape (as it stands today). */
-    fun toolRowDp(land: Boolean): Int = SurveyPrepPalette.TOP_DP + if (land) 46 else 50
+    /** The + row under the photo, dp: 6 over 50 in portrait, 6 over 48 in landscape ([PlusBar.rowDp] -- the + is a
+     *  48 dp target, so landscape is two over the 46 of the row it replaced). */
+    fun toolRowDp(land: Boolean): Int = SurveyPrepPalette.TOP_DP + PlusBar.rowDp(land)
 
     /** The keypad, dp: 6 over its four rows -- 182 in portrait (6 + 4 x 44), 150 in landscape (6 + 4 x 36). It stands
      *  IN THE COLUMN in place of the tool row (DESIGN-imagemeter §2.3 E, §5), with no display line. */

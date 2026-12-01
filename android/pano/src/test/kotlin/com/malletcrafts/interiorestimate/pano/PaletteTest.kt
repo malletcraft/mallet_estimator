@@ -547,7 +547,8 @@ class PaletteTest {
         assertTrue(tools.contains("val columns = SurveyPrepPalette.moreColumns(SurveyPrepPalette.moreRows(tx, s), land)"))
         assertTrue(screen.contains("SpMoreSheet(tab, tool, land,\n                    if (land) Modifier.align(Alignment.BottomEnd).widthIn(max = 700.dp).fillMaxWidth() else Modifier.align(Alignment.BottomCenter).fillMaxWidth(),"))
         assertFalse(tools.contains("chunked(5)"), "v52's grid of five is gone")
-        assertTrue(tools.contains("val tight = slot.kind == SurveyPrepPalette.RowKind.MORE && SurveyPrepPalette.moreLong(tx, kind, tool)"))
+        // the row of pinned slots went with the + (Amit, 1 Dec 2026): the sheet is its panel, and the right half names the type
+        assertTrue(tools.contains("Text(PlusBar.label(tx, s, last),")); assertFalse(tools.contains("SurveyPrepPalette.moreLong("))
         // each of the ten new types has an icon by its name, as the twelve have
         for (n in MarkTypes.NEW) assertEquals(1, count6(tools, "        \"${n.name}\" -> {"), "the icon of ${n.name}")
         // the two new points have their own symbol in a spot, from ONE painter on the squared face and on the 360
@@ -588,8 +589,8 @@ class PaletteTest {
         }
         assertEquals(1, count6(screen, "kindOpen.value = false; view = view.fit(); tick++ }")); assertEquals(1, count6(screen, ".clickable(role = Role.Button) { kindOpen.value = false; onGrid() }"))
         assertEquals(1, count6(p3, "kindOpen.value = false; act.look(Pano360.faceView(tab, 1.0, 1.0)) }")); assertEquals(1, count6(p3, ".clickable(role = Role.Button) { kindOpen.value = false; act.grid() }"))
-        // More ▸ only opens and shuts its sheet: it touches neither the tool nor the list
-        assertEquals(1, count6(screen, "onTool = { t -> pickTool(t) }, onMore = { moreOpen = !moreOpen }, onNext = { nextFigure() })"))
+        // the + only opens and shuts its panel: it touches neither the tool nor the list
+        assertEquals(1, count6(screen, "onPlus = { moreOpen = !moreOpen }, onAgain = { pickTool(PlusBar.last(spLastTool, tab)) },"))
         // what DOES end it from outside the photo: a face or a step pressed -- the open one too -- goes back to Select, and
         // a palette slot or a More tile changes the tool or lets it go (SurveyPrepPalette.next); each is a new state
         assertTrue(screen.contains("tab = t; lineSel = null; menuOpen = false; toolSet = SurveyPrepPalette.SEL; moreOpen = false;"), "showTab: back to Select")

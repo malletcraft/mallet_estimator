@@ -104,6 +104,9 @@ sp.measure.not_in_room	Not in the room — a mark placed after the survey has no
 sp.measure.room_done_x	Room measured · all {total} ✓
 sp.measure.sides_say_x	The four sides do not agree — see the ! on the {side}. Check the readings, or the corners.
 sp.measure.x_to_measure	{n} to measure
+sp.plus.add_to_x	Add to {T}
+sp.plus.add_x	Add {T}
+sp.plus.aria.add	Add a mark or a line
 sp.reference_shown_mark	Reference shown on 2 · Mark and 3 · 360
 sp.shape.corner_stops	{code}: the corner stops here. No side goes under {mm} mm, and the shape cannot fold.
 sp.shape.drag_corners	Drag a corner. A side near upright or level snaps straight.

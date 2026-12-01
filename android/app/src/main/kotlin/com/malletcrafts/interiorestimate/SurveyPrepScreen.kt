@@ -122,6 +122,7 @@ import com.malletcrafts.interiorestimate.pano.PhotoLift
 import com.malletcrafts.interiorestimate.pano.PhotoFigures
 import com.malletcrafts.interiorestimate.pano.Pick
 import com.malletcrafts.interiorestimate.pano.PlanSave
+import com.malletcrafts.interiorestimate.pano.PlusBar
 import com.malletcrafts.interiorestimate.pano.Quad
 import com.malletcrafts.interiorestimate.pano.SaveStay
 import com.malletcrafts.interiorestimate.pano.SheetMarks
@@ -1067,6 +1068,8 @@ internal fun SurveyPrepDialog(
         touched(); flushChain()
         toolSet = SurveyPrepPalette.next(tool, t); moreOpen = false; dropDrafts()
         if (t != SurveyPrepPalette.SEL) note = null
+        // what the + shows on its right half next: the tool or type picked last on this kind of surface (PlusBar.remember)
+        PlusBar.remember(spLastTool, tab, t)
     }
     // THE STEP'S AND THE TOOL'S MOVE IS MADE FOR GOOD (spPre writes st.mode and st.tool, 4208-4210): once a step or a
     // tool has been moved on, the one last set is forgotten -- so a face whose lines did not close keeps 1 · Lines open
@@ -1672,7 +1675,31 @@ internal fun SurveyPrepDialog(
         else if (saveBox.contains(pt)) saveNow()
     })
 
-    // ---- the bar: ← · title (and the save state under it) · the laser chip · ↶ · ⋮ · ✓ Save
+    // ✓ SAVE: gold once ONE surface is bounded (SaveStay.may, port 63 slice M3), and only then does it do anything. ONE
+    // button, drawn in ONE place at a time: in the + row under the photo while that row stands (inRow), in the bar
+    // otherwise -- so its box and its tour anchor are always the one on screen.
+    val saveUi: @Composable (Boolean) -> Unit = { inRow ->
+        Box(Modifier.padding(start = if (inRow) 0.dp else 2.dp).onGloballyPositioned { saveBox = it.boundsInRoot() }
+            // the guided tour's `save` anchor (port 61c §31): shown, never pressed (a look step)
+            .tourAnchor("save", TourState.HOST_SURVEY)
+            .height(if (inRow) PlusBar.rowDp(land).dp else if (land) 28.dp else 32.dp).clip(RoundedCornerShape(16.dp))
+            .background(if (SaveStay.may(done)) SP_GOLD else SP_LINE_BORDER)
+            .clickable(enabled = SaveStay.may(done)) { saveNow() }
+            .semantics { contentDescription = tx.sp_save_aria }
+            .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            Text(tx.sp_save, color = if (SaveStay.may(done)) Color(0xFF1A1A12) else Color(0xFF7D8278), fontWeight = FontWeight.Bold,
+                fontSize = 13.sp, maxLines = 1)
+        }
+    }
+    // THE + ROW CARRIES UNDO AND ✓ SAVE (Amit, 1 Dec 2026): true exactly where markPanel draws SpPlusRow -- a wall, the
+    // floor or the ceiling in 2 · Mark, in a phase that has a tool row, with the keypad down. There the bar leaves both
+    // to the row under the photo; everywhere else (1 · Lines, the keypad, the Plan tab, a phase that marks nothing new)
+    // they stand in the bar as before, so neither is ever off the screen and neither is ever on it twice.
+    val plusRow = !planTab && mode != StepRoute.LINES &&
+        PlusBar.carries(StepRoute.underMark(PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage), keypad = padOpen && pick.gold != null))
+
+    // ---- the bar: ← · title (and the save state under it) · the laser chip · ↶ · ⋮ · ✓ Save (↶ and ✓ Save only while
+    // the + row does not carry them)
     val bar: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().height(if (land) 32.dp else 40.dp), verticalAlignment = Alignment.CenterVertically) {
             SpText("←", SP_FG, 20, Modifier.onGloballyPositioned { backBox = it.boundsInRoot() } // text:value glyph
@@ -1689,25 +1716,14 @@ internal fun SurveyPrepDialog(
             // reach while measuring, and beside nothing he presses often. Every rule is LaserChip's.
             if (LaserChip.shown(quoteStage)) SpLaserChip(link(), land) {
                 chipDo(LaserChip.tap(laserMem, link(), blePermitted(), System.currentTimeMillis())) }
-            SpText("↶", if (hist.isEmpty()) SP_DIM else SP_FG, 20, // text:value glyph
+            if (!plusRow) SpText("↶", if (hist.isEmpty()) SP_DIM else SP_FG, 20, // text:value glyph
                 Modifier.clip(CircleShape).clickable(enabled = hist.isNotEmpty()) { undo() }.padding(horizontal = 6.dp, vertical = 2.dp))
             Text("⋮", color = SP_FG, fontSize = 20.sp, fontWeight = FontWeight.Bold, // text:value glyph
                 modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (menuOpen) SP_LINE_BORDER else Color.Transparent)
                     .clickable { menuOpen = !menuOpen }
                     .semantics { contentDescription = tx.sp_aria_more_status_start_over }
                     .padding(horizontal = 8.dp, vertical = 2.dp))
-            // ✓ SAVE: gold once ONE surface is bounded (SaveStay.may, port 63 slice M3), and only then does it do anything
-            Box(Modifier.padding(start = 2.dp).onGloballyPositioned { saveBox = it.boundsInRoot() }
-                // the guided tour's `save` anchor (port 61c §31): shown, never pressed (a look step)
-                .tourAnchor("save", TourState.HOST_SURVEY)
-                .height(if (land) 28.dp else 32.dp).clip(RoundedCornerShape(16.dp))
-                .background(if (SaveStay.may(done)) SP_GOLD else SP_LINE_BORDER)
-                .clickable(enabled = SaveStay.may(done)) { saveNow() }
-                .semantics { contentDescription = tx.sp_save_aria }
-                .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                Text(tx.sp_save, color = if (SaveStay.may(done)) Color(0xFF1A1A12) else Color(0xFF7D8278), fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp, maxLines = 1)
-            }
+            if (!plusRow) saveUi(false)
         }
     }
 
@@ -2121,12 +2137,17 @@ internal fun SurveyPrepDialog(
             // moves the gold on as a reading does; ⌄ stores and hides it.
             StepRoute.Under.KEYPAD ->
                 SpMeasurePad(land, onKey = { k -> padPress(k) }, onNext = { nextFigure() }, onHide = { commitPad(); padOpen = false; rev++ })
-            // THE TOOL ROW (v52 slice 7; port 63 slice I1): Tape, Line, three types, More ▸ and `▸` LAST -- no Select slot:
-            // with no tool on, a touch selects. Where the phase has one (port 62 slice L4): at Estimated and at Client
-            // approved nothing new is marked, and the band over the screen says so.
-            StepRoute.Under.TOOLS -> SpPalette(tab, tool, land,
+            // THE + ROW (Amit, 1 Dec 2026; it replaces the tool row of v52 slice 7 and port 63 slice I1): Undo, the +,
+            // `▸` and ✓ Save -- no Select slot: with no tool on, a touch selects. The + opens the panel of every mark
+            // type and the Line (SpMoreSheet, below); its right half arms the one used last again. Where the phase has
+            // a tool row (port 62 slice L4): at Estimated and at Client approved nothing new is marked, and the band
+            // over the screen says so.
+            StepRoute.Under.TOOLS -> SpPlusRow(tab, tool, land,
+                last = PlusBar.last(spLastTool, tab),
                 next = SurveyPrepPalette.nextSlot(tx, prep, tab, pick.gold, quoteStage, mode) { s -> ab(s) },
-                onTool = { t -> pickTool(t) }, onMore = { moreOpen = !moreOpen }, onNext = { nextFigure() })
+                canUndo = hist.isNotEmpty(), onUndo = { undo() },
+                onPlus = { moreOpen = !moreOpen }, onAgain = { pickTool(PlusBar.last(spLastTool, tab)) },
+                onNext = { nextFigure() }, save = { saveUi(true) })
             StepRoute.Under.NOTHING -> Unit
         }
     }
@@ -2337,10 +2358,10 @@ internal fun SurveyPrepDialog(
                     }
                 }
             }
-            // ---- MORE ▸ (v52 slice 7; by trade since port 62 slice L6): "Every mark type · <Face>" over the bottom of
-            // the screen, one row per trade -- the whole width in portrait; in landscape two columns, 700 dp at the
-            // right (trades53.css .moresheet.ms53.two53), the whole width on a screen narrower than that; a pick or ✕
-            // closes it
+            // ---- THE + PANEL (Amit, 1 Dec 2026; MORE ▸ of v52 slice 7, by trade since port 62 slice L6): "Add to <Face>"
+            // over the bottom of the screen, the Line first and then every mark type, one row per trade -- the whole
+            // width in portrait; in landscape two columns, 700 dp at the right (trades53.css .moresheet.ms53.two53),
+            // the whole width on a screen narrower than that; a pick or ✕ closes it
             if (moreOpen && marking && PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)) {
                 SpMoreSheet(tab, tool, land,
                     if (land) Modifier.align(Alignment.BottomEnd).widthIn(max = 700.dp).fillMaxWidth() else Modifier.align(Alignment.BottomCenter).fillMaxWidth(),

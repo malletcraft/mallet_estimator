@@ -4790,6 +4790,18 @@
   "mr": "_plan",
   "note": "file-name suffix — kept"
  },
+ "sp.plus.add_to_x": {
+  "mr": "Add to {T}",
+  "note": "the + (1 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.plus.add_x": {
+  "mr": "Add {T}",
+  "note": "the + (1 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.plus.aria.add": {
+  "mr": "Add a mark or a line",
+  "note": "the + (1 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "sp.point": {
   "mr": " पॉइंट",
   "note": "fragment"

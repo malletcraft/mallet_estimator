@@ -1029,8 +1029,10 @@ object SurveyPrep {
         fun done(): Boolean = SURFACES.all { surfaces[it]?.done() == true }
         fun copy() = Prep(surfaces.mapValues { it.value.copy() }.toMutableMap(), actual.toMutableMap(), extra, extraSurfaces)
 
-        /** Every mark now reaching past its face, at the room size [l] x [w] x [h], in surface order. */
-        fun outside(l: Double, w: Double, h: Double): List<Pair<String, Mark>> = SURFACES.flatMap { s ->
+        /** Every mark now reaching past its face, at the room size [l] x [w] x [h], IN THE ORDER THE SURFACES ARE SHOWN
+         *  ([SurfaceOrder.DISPLAY]: front, right, left, back, floor, ceiling) -- the list is only ever read for the
+         *  screen ([outsideNote] names its first), so it follows the tabs and not the stored order. */
+        fun outside(l: Double, w: Double, h: Double): List<Pair<String, Mark>> = SurfaceOrder.DISPLAY.flatMap { s ->
             // in the face's own size: measured through its reference when that squares it (v52 slice 12)
             val ab = sizeOf(s, this, l, w, h)
             (surfaces[s]?.marks ?: emptyList<Mark>()).filter { outOf(it, ab[0], ab[1]) }.map { s to it }

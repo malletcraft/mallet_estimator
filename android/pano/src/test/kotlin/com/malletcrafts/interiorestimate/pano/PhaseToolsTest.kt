@@ -786,11 +786,12 @@ class PhaseToolsTest {
         // the strip and its landscape twin read the steps the phase shows (port 63 slice I1b: setMode asks PhaseTools.routeAsk)
         assertEquals(2, count(screen, "PhaseTools.routeSteps(quoteStage)")); assertEquals(0, count(screen, "StepRoute.STEPS"))
         assertEquals(1, count(screen, "val ask = PhaseTools.routeAsk(m, quoteStage) {"))
-        // the palette and the More sheet are drawn only where the phase has a palette
-        assertEquals(2, count(screen, "PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)"))
+        // the + row and its panel are drawn only where the phase has a palette -- and the top bar gives its Undo and its
+        // Save to that row by the same answer (plusRow, since 1 Dec 2026)
+        assertEquals(3, count(screen, "PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)"))
         // ... and, since port 63 slice I1b, only where StepRoute.underMark puts the tool row (the keypad takes its place; the
         // picked item's row, which stood over it for one build, went with slice I2b)
-        assertTrue(screen.contains("val toolRow = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)")); assertTrue(screen.contains("StepRoute.Under.TOOLS -> SpPalette("))
+        assertTrue(screen.contains("val toolRow = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)")); assertTrue(screen.contains("StepRoute.Under.TOOLS -> SpPlusRow("))
         assertTrue(screen.contains("if (moreOpen && marking && PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage))"))
         // the band: one line from one rule, drawn in both orientations
         assertEquals(1, count(screen, "val band = PhaseTools.band(tx, quoteStage, projectLine)"))

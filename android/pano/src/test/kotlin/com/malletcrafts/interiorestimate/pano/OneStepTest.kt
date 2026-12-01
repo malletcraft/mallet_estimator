@@ -88,7 +88,7 @@ class OneStepTest {
     }
 
     @Test fun `the photo's height in portrait - 514 with the row whatever is picked, 388 with the keypad, 570 with no row`() {
-        assertEquals(56, StepRoute.toolRowDp(false)); assertEquals(52, StepRoute.toolRowDp(true))
+        assertEquals(56, StepRoute.toolRowDp(false)); assertEquals(54, StepRoute.toolRowDp(true))            // the + row: 6 + 50, 6 + 48
         assertEquals(182, StepRoute.keypadDp(false)); assertEquals(150, StepRoute.keypadDp(true))   // 6 + 4 x 44, 6 + 4 x 36
         // DESIGN-imagemeter §2.4, "After I2": picking a mark changes nothing under the photo -- 514 dp in every state but
         // the keypad's (it was 466 while an item was picked, for the one build I1)
@@ -109,7 +109,7 @@ class OneStepTest {
     @Test fun `in landscape everything 2 Mark can stand under the photo fits the column, and the photo keeps its height`() {
         assertEquals(212, StepRoute.landUnderDp())
         for (u in Under.values()) assertTrue(StepRoute.landFits(u), "$u: ${StepRoute.underDp(u, true)} dp")
-        assertEquals(listOf(0, 52, 150), Under.values().map { StepRoute.underDp(it, true) })
+        assertEquals(listOf(0, 54, 150), Under.values().map { StepRoute.underDp(it, true) })
         assertEquals(listOf(0, 56, 182), Under.values().map { StepRoute.underDp(it, false) })
         // the keypad and the tool row do NOT both fit there with anything else: which is why the keypad takes the row's place
         assertTrue(StepRoute.keypadDp(true) + StepRoute.toolRowDp(true) + 34 > StepRoute.landUnderDp())

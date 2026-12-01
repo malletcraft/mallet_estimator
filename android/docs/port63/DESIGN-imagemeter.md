@@ -838,6 +838,15 @@ and I2 then moves the row; Claude recommends after.
 *Amit sees:* a sloping window marked corner by corner, each side with its own figure.
 
 **I3 · the tool row and the Add sheet (M).**
+**SUPERSEDED BY THE + (Amit, 1 Dec 2026, with 0.3.360 on his phone: "it should come up when i click + like imagemeter
+tool bar").** The three pinned types and the More slot are not built and the old row is gone. Built instead
+(`PlusBar` in `:pano`, `SpPlusRow` and `SpMoreSheet` on the phone): in 2 · Mark ONE row under the photo — Undo, the
+`+`, `▸` where a figure is unread, ✓ Save. The `+` is one ring with two halves: the left opens a panel from the
+bottom, "Add to <Face>", listing the Line and then EVERY mark type by trade, the photo still in view above; the right
+shows the type used last on that kind of surface (remembered for the app run, never stored) and arms it again in one
+tap. A pick closes the panel and arms the type as the old row did. `⋯`, Redo and keep-on are not in this build. What
+follows is the design as it stood.
+
 `＋`, three pinned types, the last-used slot, `⋯`, a long press to keep a tool on, the Add sheet in place of
 More ▸.
 *Amit sees:* Door, Window, Switch plate one tap away; every other type under `＋`; six sockets without six arms.
