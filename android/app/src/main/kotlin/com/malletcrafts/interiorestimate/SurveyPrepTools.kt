@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -184,6 +185,36 @@ private fun SpBarHandle(land: Boolean, open: Boolean, onHandle: (Boolean) -> Uni
         Box((if (land) Modifier.size(4.dp, 36.dp) else Modifier.size(36.dp, 4.dp)).clip(RoundedCornerShape(2.dp))
             .background(if (open) SP_SELECT else SP_BAND_FG))
     }
+}
+
+/**
+ * WHAT TAKES THE FINGER FOR THE HANDLE: the strip is drawn thin so the photo keeps its room, and this box -- which draws
+ * nothing -- is the handle's touch area: [ToolBar.HIT_DP] deep, lying over the strip and [ToolBar.handleReachDp] past
+ * it (up over the photo's foot in portrait, left over the gap beside the bar in landscape), and only
+ * [ToolBar.HANDLE_HIT_ALONG_DP] along the bar, centred on the pill, so a tap on the photo beside it is still the
+ * photo's. The screen places it with [modifier], over the layout and under every sheet, and only while the second row
+ * is down. Its tap and its drag are the strip's own; the strip keeps the name a screen reader says.
+ */
+@Composable
+internal fun SpBarHandleReach(land: Boolean, open: Boolean, modifier: Modifier, onHandle: (Boolean) -> Unit) {
+    val now by rememberUpdatedState(open)
+    val set by rememberUpdatedState(onHandle)
+    Box(modifier
+        .size(if (land) ToolBar.HIT_DP.dp else ToolBar.HANDLE_HIT_ALONG_DP.dp, if (land) ToolBar.HANDLE_HIT_ALONG_DP.dp else ToolBar.HIT_DP.dp)
+        .pointerInput(land) {
+            var acc = 0f
+            if (land) detectHorizontalDragGestures(onDragStart = { acc = 0f }, onDragEnd = { set(ToolBar.pulled(now, acc.toDp().value)) }) { _, d -> acc += d }
+            else detectVerticalDragGestures(onDragStart = { acc = 0f }, onDragEnd = { set(ToolBar.pulled(now, acc.toDp().value)) }) { _, d -> acc += d }
+        }
+        .pointerInput(Unit) { detectTapGestures { set(!now) } })
+}
+
+/** A touch area that draws nothing and says nothing: a tap on it is [onTap]. It widens a control whose drawn size stays
+ *  as it is (the top bar's Save in landscape); the control keeps its own name, its own ripple and its own state. */
+@Composable
+internal fun SpTapReach(modifier: Modifier, onTap: () -> Unit) {
+    val go by rememberUpdatedState(onTap)
+    Box(modifier.pointerInput(Unit) { detectTapGestures { go() } })
 }
 
 /** One cell of the bar: its icon and its word. [lit] false is grey; a grey Delete that the model guards still takes the

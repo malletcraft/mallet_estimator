@@ -1666,7 +1666,8 @@ internal fun SurveyPrepDialog(
     // ✓ SAVE: green once ONE surface is bounded (SaveStay.may, port 63 slice M3), and only then does it do anything. ONE
     // button in ONE place: the last thing in the top bar, where the ⋮ stood (Amit, 1 Dec 2026: "Yes, this layout") -- so
     // its box and its tour anchor are always the one on screen. It saves and stays. The pill is 36 dp high; what takes
-    // the finger is the bar's whole height and never under 48 dp wide.
+    // the finger is the bar's whole height and never under 48 dp wide -- and in landscape, where the bar is 32 dp, the
+    // screen's overlay adds what is short of 48 dp over and under it (SpTapReach, ToolBar.reachBelowDp).
     val saveUi: @Composable () -> Unit = {
         Box(Modifier.onGloballyPositioned { saveBox = it.boundsInRoot() }
             // the guided tour's `save` anchor (port 61c §31): shown, never pressed (a look step)
@@ -2135,6 +2136,8 @@ internal fun SurveyPrepDialog(
     // the divider · Delete · More, and the handle that pulls up the second row. Delete takes ONE tap: the picked item
     // goes in one undo step and the line that says what went carries Undo (deleteMark); a Delete the model does not
     // allow is grey, and its tap says why (ToolBar.delete) -- the guard is not one rule weaker for being on the bar.
+    // The handle's act, the strip's and its reach's alike: the second row comes up alone, never beside ＋ or the menu.
+    val barHandle: (Boolean) -> Unit = { open -> if (open) { moreOpen = false; menuOpen = false }; rowOpen = open }
     val toolBar: @Composable () -> Unit = {
         rev    // read: the cells follow every change
         val del = ToolBar.delete(tx, prep, pick.picked, quoteStage)
@@ -2144,22 +2147,26 @@ internal fun SurveyPrepDialog(
             canAdd = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage),
             canUndo = hist.isNotEmpty(), canRedo = redoHist.isNotEmpty(), delete = del.state, rowOpen = rowOpen,
             onItem = { item ->
-                when (item) {
-                    ToolBar.ADD -> { menuOpen = false; rowOpen = false; moreOpen = !moreOpen }
-                    ToolBar.LAST -> pickTool(PlusBar.last(spLastTool, tab))
-                    ToolBar.UNDO -> undo()
-                    ToolBar.REDO -> redo()
-                    ToolBar.NEXT -> nextFigure()
-                    ToolBar.DELETE -> when (del.state) {
-                        ToolBar.DeleteState.READY -> pick.picked?.let { id -> deleteMark(id) }
-                        ToolBar.DeleteState.GUARDED -> del.reason?.let { t -> say(t) }
-                        ToolBar.DeleteState.NONE -> Unit
+                // with a sheet up the bar under it does not undo, redo or delete behind it -- the guard barAct has
+                val held = panel != null && (item == ToolBar.UNDO || item == ToolBar.REDO || item == ToolBar.DELETE)
+                if (!held) {
+                    when (item) {
+                        ToolBar.ADD -> { menuOpen = false; rowOpen = false; moreOpen = !moreOpen }
+                        ToolBar.LAST -> pickTool(PlusBar.last(spLastTool, tab))
+                        ToolBar.UNDO -> undo()
+                        ToolBar.REDO -> redo()
+                        ToolBar.NEXT -> nextFigure()
+                        ToolBar.DELETE -> when (del.state) {
+                            ToolBar.DeleteState.READY -> pick.picked?.let { id -> deleteMark(id) }
+                            ToolBar.DeleteState.GUARDED -> del.reason?.let { t -> say(t) }
+                            ToolBar.DeleteState.NONE -> Unit
+                        }
+                        ToolBar.MORE -> { moreOpen = false; rowOpen = false; menuOpen = !menuOpen }
+                        else -> Unit
                     }
-                    ToolBar.MORE -> { moreOpen = false; rowOpen = false; menuOpen = !menuOpen }
-                    else -> Unit
                 }
             },
-            onHandle = { open -> if (open) { moreOpen = false; menuOpen = false }; rowOpen = open })
+            onHandle = barHandle)
     }
     // THE SECOND ROW, pulled up by the toolbar's handle: Lock · Duplicate · Fine move · Four corners (or Rectangle) ·
     // Lock all · Details. Six cells always; grey with nothing picked.
@@ -2382,6 +2389,28 @@ internal fun SurveyPrepDialog(
                     }
                     if (barUp) toolBar()
                 }
+            }
+            // ---- WHAT TAKES THE FINGER FOR THE HANDLE (ToolBar.HIT_DP): the strip is drawn 18 dp thin (16 in landscape)
+            // and its touch area is 48 dp deep -- a box that draws nothing, over the strip and 30 dp up over the photo's
+            // foot (32 dp left over the gap under the tabs in landscape), 64 dp along the bar, centred on the pill. Under
+            // every sheet, which is composed after it. Not while the second row is up (it would lie over that row's
+            // cells; the strip itself closes the row), and not while the passing line that can carry Undo is up.
+            if (barUp && !rowOpen && snackText == null) {
+                SpBarHandleReach(land, rowOpen, if (land) Modifier.align(Alignment.CenterEnd).padding(end = (8 + ToolBar.LAND_WIDTH_DP).dp)
+                    else Modifier.align(Alignment.BottomCenter).padding(bottom = ToolBar.ROW_DP.dp), barHandle)
+            }
+            // ---- WHAT TAKES THE FINGER FOR ✓ SAVE IN LANDSCAPE: the bar stays 32 dp, and two boxes that draw nothing add
+            // what is short of 48 dp -- the 6 dp over the bar, and under it the top of the tab row for Save's own width
+            // (ToolBar.reachBelowDp). A tap on either is Save's own tap, and does nothing where Save does nothing.
+            if (land) {
+                val endDp = 8 + if (barUp) ToolBar.landTakesDp() else 0
+                val wide = max(ToolBar.HIT_DP.toFloat(), saveBox.width / dens.density)
+                val above = ((saveBox.top - rootTop) / dens.density).coerceAtLeast(0f)
+                val own = saveBox.height / dens.density
+                val below = ToolBar.reachBelowDp(above, own)
+                val saveTap: () -> Unit = { if (SaveStay.may(done)) saveNow() }
+                if (above > 0f) SpTapReach(Modifier.align(Alignment.TopEnd).padding(end = endDp.dp).size(wide.dp, above.dp), saveTap)
+                if (below > 0f) SpTapReach(Modifier.align(Alignment.TopEnd).padding(top = (above + own).dp, end = endDp.dp).size(wide.dp, below.dp), saveTap)
             }
             // ---- THE TOOLBAR'S SECOND ROW (ToolBar.ROW2), pulled up by the handle: directly above the toolbar over the
             // photo's foot in portrait; in landscape a second column directly to the left of the toolbar's handle

@@ -12520,7 +12520,7 @@
  "sp.plus.add_x": {
   "en": "Add {T}",
   "where": [
-   "S2 APK phone text · SurveyPrepTools.kt SpPlusRow · Survey prep · 2 · Mark, the + and its panel (Amit, 1 Dec 2026: the mark types come up on tapping +): what a screen reader is told for the right half of the +, which arms the type used last again · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+   "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 1 Dec 2026: the mark types come up on tapping +): what a screen reader is told for the toolbar's last-type cell, beside the +, which arms the type used last again · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "template",
   "placeholders": {
@@ -12533,7 +12533,7 @@
  "sp.plus.aria.add": {
   "en": "Add a mark or a line",
   "where": [
-   "S2 APK phone text · SurveyPrepTools.kt SpPlusRow · Survey prep · 2 · Mark, the + and its panel (Amit, 1 Dec 2026: the mark types come up on tapping +): what a screen reader is told for the left half of the +, which opens the panel of every mark type and the Line · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+   "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 1 Dec 2026: the mark types come up on tapping +): what a screen reader is told for the toolbar's + cell, which opens the panel of every mark type and the Line · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [

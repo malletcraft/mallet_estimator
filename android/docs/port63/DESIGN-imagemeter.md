@@ -2968,10 +2968,22 @@ after his phone test of this one; then the room export.
   end; beside the column in landscape); nothing was added or dropped.
 - **Landscape:** the toolbar is a COLUMN at the far right, its handle on its LEFT edge, and the second row is a second
   column to its left. The photo keeps the full height.
-- **The handle is a thin strip, and that is the one target under 48 dp:** the full width of the toolbar and 18 dp
-  high in portrait (`ToolBar.HANDLE_STRIP_DP`), 16 dp wide and the full height in landscape (`LAND_HANDLE_DP`). It is
-  kept as small as on the approved picture so the photo keeps its height; a tap opens or closes the second row and
-  so does a drag. Every CELL is 48 dp or more. Amit's to turn round after the phone test.
+- **The handle is DRAWN as a thin strip and TAKES THE FINGER 48 dp deep:** the strip is the full width of the toolbar
+  and 18 dp high in portrait (`ToolBar.HANDLE_STRIP_DP`), 16 dp wide and the full height in landscape
+  (`LAND_HANDLE_DP`) — as small as on the approved picture, so the photo keeps its height. Its touch area is a box that
+  draws nothing (`SpBarHandleReach`): `ToolBar.HIT_DP` (48 dp) deep — the strip and `ToolBar.handleReachDp` past it —
+  and `HANDLE_HIT_ALONG_DP` (64 dp) along the bar, centred on the pill. In portrait it reaches 30 dp up: the 6 dp under
+  the photo and about 24 dp of the photo's foot, 64 dp wide at the centre; a tap there opens the second row, so a mark
+  lying there is picked and moved from the rest of its body, and a mark WHOLLY inside that 64 × 24 dp patch is reached
+  by panning or zooming the photo first. In landscape it reaches 32 dp left, over the empty gap under the tabs (64 dp
+  of its height), not over the photo. A tap opens the second row and so does a drag; beside the box the strip acts
+  as before. The box stands down while the second row is up (it would lie over that row's cells — the row is closed
+  by the strip, by a drag on it, by Back, Add or More) and while the passing line that can carry Undo stands at the
+  photo's foot, so that line is never tapped through it. Every CELL is 48 dp or more.
+- **✓ Save takes the finger 48 dp high in landscape too:** the top bar stays 32 dp there, and two boxes that draw
+  nothing (`SpTapReach`) add what is short — the 6 dp over the bar and, under it, the top 10 dp of the tab row for
+  Save's own width (`ToolBar.reachBelowDp`). A tap on either is Save's tap, and does nothing while Save is grey; the
+  tab under it is reached from the rest of its height and width.
 - **The toolbar stands in every phase**, not only in Survey — on a wall, the floor or the ceiling, in 2 · Mark and
   3 · 360, with the keypad down: at Estimation and at Client approved the photo keeps the
   same height, Undo, Redo and More work, Add and the last type are grey (`ToolBar.lit` with `canAdd` false) and the

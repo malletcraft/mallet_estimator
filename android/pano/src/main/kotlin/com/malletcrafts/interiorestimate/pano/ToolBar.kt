@@ -71,6 +71,22 @@ object ToolBar {
     /** LANDSCAPE: what the photo gives up at the far right, dp. */
     fun landTakesDp(): Int = LAND_HANDLE_DP + LAND_WIDTH_DP
 
+    /**
+     * WHAT TAKES THE FINGER, dp: the least a touch area is in its short dimension. The handle's strip is DRAWN
+     * [HANDLE_STRIP_DP] thin ([LAND_HANDLE_DP] in landscape) so the photo keeps its room; its touch area is this deep,
+     * reaching past the strip by [handleReachDp]. The top bar's Save is this high to the finger in landscape too.
+     */
+    const val HIT_DP = 48
+
+    /** The handle's touch area ALONG the bar, dp, centred on the pill: a tap on the photo beside it still reaches the photo. */
+    const val HANDLE_HIT_ALONG_DP = 64
+
+    /** How far the handle's touch area reaches past its strip, dp: up over the photo's foot in portrait, left in landscape. */
+    fun handleReachDp(land: Boolean): Int = HIT_DP - if (land) LAND_HANDLE_DP else HANDLE_STRIP_DP
+
+    /** What a control [ownDp] high, with [aboveDp] of touch area over it already, still needs under it to be [HIT_DP] high, dp. */
+    fun reachBelowDp(aboveDp: Float, ownDp: Float): Float = (HIT_DP - aboveDp - ownDp).coerceAtLeast(0f)
+
     /** LANDSCAPE: the column's height, dp -- six cells (no Next cell there) and the divider. It must fit
      *  [StepRoute.LAND_COLUMN_DP]. */
     fun landHeightDp(): Int = items(false).size * LAND_CELL_DP + DIVIDER_DP

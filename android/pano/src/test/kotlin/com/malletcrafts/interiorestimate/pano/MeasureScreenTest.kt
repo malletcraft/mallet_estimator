@@ -361,7 +361,20 @@ class MeasureScreenTest {
         // ONE WAY IN, AND IT IS VISIBLE: the row is drawn once, only while the toolbar stands and its handle is pulled
         assertEquals(1, count(c, "if (barUp && rowOpen) {"))
         assertEquals(1, count(c, "SpToolRow2(ToolBar.second(tx, prep, pick.picked, quoteStage, asPicked), land, m) { slot -> barAct(slot) }"))
-        assertEquals(1, count(c, "onHandle = { open -> if (open) { moreOpen = false; menuOpen = false }; rowOpen = open })"))
+        // the handle's act is ONE, the strip's and its 48 dp touch area's alike: the row comes up alone
+        assertEquals(1, count(c, "val barHandle: (Boolean) -> Unit = { open -> if (open) { moreOpen = false; menuOpen = false }; rowOpen = open }"))
+        assertEquals(1, count(c, "onHandle = barHandle)"))
+        // WHAT TAKES THE FINGER: the touch area lies over the strip and past it, only while the row is down and no
+        // passing line stands at the photo's foot; it is placed before the row and every sheet, so each lies over it
+        assertEquals(1, count(c, "if (barUp && !rowOpen && snackText == null) {"))
+        assertEquals(1, count(c, "SpBarHandleReach(land, rowOpen, if (land) Modifier.align(Alignment.CenterEnd).padding(end = (8 + ToolBar.LAND_WIDTH_DP).dp)\n" +
+            "                    else Modifier.align(Alignment.BottomCenter).padding(bottom = ToolBar.ROW_DP.dp), barHandle)"))
+        assertTrue(c.indexOf("SpBarHandleReach(land, rowOpen,") < c.indexOf("if (barUp && rowOpen) {"), "the touch area is under the second row")
+        // a sheet is up: the bar under it does not undo, redo or delete behind it (the guard barAct has)
+        assertEquals(1, count(c, "val held = panel != null && (item == ToolBar.UNDO || item == ToolBar.REDO || item == ToolBar.DELETE)"))
+        // Save in landscape: the bar stays 32 dp and what is short of 48 dp is taken over and under it
+        assertEquals(1, count(c, "val below = ToolBar.reachBelowDp(above, own)"))
+        assertEquals(2, count(c, "SpTapReach(Modifier.align(Alignment.TopEnd)"))
         // directly above the toolbar in portrait; in landscape a second column directly left of the toolbar's handle
         assertEquals(1, count(c, "toolRow2(if (land) Modifier.align(Alignment.CenterEnd).padding(end = (8 + ToolBar.landTakesDp()).dp)\n" +
             "                    else Modifier.align(Alignment.BottomCenter).padding(bottom = ToolBar.heightDp().dp))"))

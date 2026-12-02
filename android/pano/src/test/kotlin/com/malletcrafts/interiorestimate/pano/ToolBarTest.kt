@@ -303,6 +303,26 @@ class ToolBarTest {
 
     // ------------------------------------------------------------------ its words
 
+    @Test fun `the handle takes a finger - 48 dp deep past its thin strip, and no wider than leaves the photo beside it`() {
+        assertTrue(ToolBar.HIT_DP >= 48)
+        // the strip is drawn as thin as before: the photo loses no more room
+        assertEquals(18, ToolBar.HANDLE_STRIP_DP); assertEquals(16, ToolBar.LAND_HANDLE_DP)
+        assertEquals(ToolBar.HIT_DP, ToolBar.HANDLE_STRIP_DP + ToolBar.handleReachDp(land = false))
+        assertEquals(ToolBar.HIT_DP, ToolBar.LAND_HANDLE_DP + ToolBar.handleReachDp(land = true))
+        assertEquals(30, ToolBar.handleReachDp(land = false)); assertEquals(32, ToolBar.handleReachDp(land = true))
+        // along the bar: a finger's width and more, centred on the 36 dp pill, and never over 96 dp
+        assertTrue(ToolBar.HANDLE_HIT_ALONG_DP >= 48); assertTrue(ToolBar.HANDLE_HIT_ALONG_DP <= 96)
+        // in landscape it stands inside the column's height
+        assertTrue(ToolBar.HANDLE_HIT_ALONG_DP <= ToolBar.landHeightDp())
+    }
+
+    @Test fun `Save in landscape - what the 32 dp bar and the 6 dp over it leave short of 48 is taken under the bar`() {
+        assertEquals(10f, ToolBar.reachBelowDp(aboveDp = 6f, ownDp = 32f))
+        assertEquals(48f, ToolBar.reachBelowDp(aboveDp = 0f, ownDp = 0f))      // before the bar is measured: the whole 48
+        assertEquals(0f, ToolBar.reachBelowDp(aboveDp = 8f, ownDp = 40f))
+        assertEquals(0f, ToolBar.reachBelowDp(aboveDp = 20f, ownDp = 40f))     // never negative
+    }
+
     @Test fun `the bar's words are plain and its own - no other product is named`() {
         assertEquals("Add", en.common_add); assertEquals("Undo", en.sp_aria_undo); assertEquals("Redo", en.fp_redo)
         assertEquals("Delete", en.common_delete); assertEquals("More", en.common_more_2); assertEquals("Details", en.app_details)
