@@ -120,7 +120,7 @@ class ToolBarTest {
     @Test fun `Undo and Redo are lit by their stacks, Delete only when it would delete, the rest always`() {
         val u = ArrayList<Int>(); val r = ArrayList<Int>()
         val s = UndoRedo(u, r)
-        fun lit(item: String, d: ToolBar.DeleteState = ToolBar.DeleteState.NONE) = ToolBar.lit(item, s.canUndo, s.canRedo, d)
+        fun lit(item: String, d: ToolBar.DeleteState = ToolBar.DeleteState.NONE, canAdd: Boolean = true) = ToolBar.lit(item, s.canUndo, s.canRedo, d, canAdd)
         assertFalse(lit(ToolBar.UNDO)); assertFalse(lit(ToolBar.REDO))
         s.push(0)
         assertTrue(lit(ToolBar.UNDO)); assertFalse(lit(ToolBar.REDO))
@@ -132,6 +132,16 @@ class ToolBarTest {
         assertFalse(lit(ToolBar.DELETE, ToolBar.DeleteState.GUARDED))
         assertTrue(lit(ToolBar.DELETE, ToolBar.DeleteState.READY))
         for (d in ToolBar.DeleteState.values()) for (i in listOf(ToolBar.ADD, ToolBar.LAST, ToolBar.NEXT, ToolBar.MORE)) assertTrue(lit(i, d))
+        // THE BAR STANDS IN EVERY PHASE: where the phase places nothing new (Estimation, Client approved) Add and the type
+        // used last are grey, and nothing else of the bar changes with it -- Delete of a note and the second row of a
+        // vendor-added mark have no other way in at Client approved.
+        for (d in ToolBar.DeleteState.values()) {
+            assertFalse(lit(ToolBar.ADD, d, canAdd = false)); assertFalse(lit(ToolBar.LAST, d, canAdd = false))
+            assertTrue(lit(ToolBar.MORE, d, canAdd = false)); assertTrue(lit(ToolBar.NEXT, d, canAdd = false))
+            assertEquals(d == ToolBar.DeleteState.READY, lit(ToolBar.DELETE, d, canAdd = false))
+        }
+        assertEquals(listOf(true, true, true, false, true, false),
+            listOf(0, 1, 2, 3, 4, 5).map { PhaseTools.can(PhaseTools.Tool.PALETTE, it) }, "the phases that place anything")
     }
 
     // ------------------------------------------------------------------ Delete
@@ -227,13 +237,13 @@ class ToolBarTest {
         assertTrue(ToolBar.ROW2_ROW_DP >= ToolBar.CELL_MIN_DP)
         val p = wall()
         for (id in ids + listOf(null)) for (st in stages)
-            assertEquals(ToolBar.ROW2, ToolBar.second(en, p, id, st).map { it.id }, "$id at $st")
+            assertEquals(ToolBar.ROW2, ToolBar.second(en, p, id, st, null).map { it.id }, "$id at $st")
         // Delete is not in it: it has one place, the bar
         assertFalse(ToolBar.ROW2.contains(SurveyPrepEdit.DELETE))
     }
 
     @Test fun `nothing picked - all six are grey, in plain words, and none runs`() {
-        val row = ToolBar.second(en, wall(), null, 0)
+        val row = ToolBar.second(en, wall(), null, 0, null)
         assertEquals(listOf("Lock", "Duplicate", "Fine move", "Four corners", "Lock all", "Details"), row.map { it.text })
         for (s in row) { assertFalse(s.on, s.id); assertNull(s.act, s.id) }
     }
@@ -242,9 +252,11 @@ class ToolBarTest {
         val p = wall()
         lock(p, W1)
         var lit = 0
-        for (id in ids) for (st in stages) {
-            val a = MarkSheet.acts(en, p, id, st, id, shape = true)
-            val row = ToolBar.second(en, p, id, st).associateBy { it.id }
+        for (id in ids) for (st in stages) for (placed in listOf(null, "exist", "wish", "vadd")) {
+            val a = MarkSheet.acts(en, p, id, st, placed, shape = true)
+            val row = ToolBar.second(en, p, id, st, placed).associateBy { it.id }
+            // Duplicate asks what this capture's chip was cycled to, never the item's own id
+            assertEquals(PhaseTools.copyOk(p, id, st, placed), row.getValue(SurveyPrepEdit.DUPLICATE).on, "duplicate of $id at $st, $placed")
             for (k in listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, SurveyPrepEdit.LOCK_ALL)) {
                 val s = row.getValue(k)
                 assertEquals(a.has(k), s.on, "$k of $id at $st")
@@ -262,9 +274,9 @@ class ToolBarTest {
         }
         assertTrue(lit > 0)
         // a locked mark reads Unlock, a mark that is a box reads Four corners
-        val w1 = ToolBar.second(en, p, W1, 0).associateBy { it.id }
+        val w1 = ToolBar.second(en, p, W1, 0, null).associateBy { it.id }
         assertEquals(en.common_unlock, w1.getValue(SurveyPrepEdit.LOCK).text)
-        val d1 = ToolBar.second(en, p, D1, 0).associateBy { it.id }
+        val d1 = ToolBar.second(en, p, D1, 0, null).associateBy { it.id }
         assertEquals(en.common_lock, d1.getValue(SurveyPrepEdit.LOCK).text)
         assertEquals(en.sp_shape_four_corners, d1.getValue(ToolBar.SHAPE).text)
         assertEquals(SurveyPrepEdit.SHAPE_FREE, d1.getValue(ToolBar.SHAPE).act)

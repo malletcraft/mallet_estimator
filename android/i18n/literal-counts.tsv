@@ -107,7 +107,6 @@ pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/MeasureWalk.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/MmBox.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/NotePin.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/NudgePad.kt	0
-pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PanelGrip.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Pano360.kt	5
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Panorama.kt	2
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PhaseTools.kt	0
@@ -116,6 +115,7 @@ pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PhotoFigures.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PhotoLift.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Pick.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PlanSave.kt	0
+pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PlusBar.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Quad.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/QuoteMove.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/QuoteStage.kt	0
@@ -131,6 +131,7 @@ pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SheetMarks.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SiteRows.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Stamp.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/StepRoute.kt	0
+pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SurfaceOrder.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SurveyChain.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SurveyExport.kt	50
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SurveyGuide.kt	10
@@ -142,6 +143,7 @@ pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SurveyPrepFile.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SurveyPrepPalette.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SurveyPrepTouch.kt	1
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SurveyRef.kt	0
+pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/ToolBar.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Tour.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/TourDemo.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/TourMachine.kt	0
@@ -149,6 +151,7 @@ pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/TourPlace.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Trades.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/TreeKeep.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/TreeNav.kt	0
+pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/UndoRedo.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/UploadNote.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Viewport.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/WallCorners.kt	2

@@ -151,21 +151,14 @@ object NudgePad {
      * FINE MOVE BEGINS on [id] at [stage] -- the panel has closed and the item is held ([Pick.shaped], row 16) -- or
      * null where it is not offered ([MarkSheet.fineOk]). It nudges [part], the part last touched, the whole item when
      * that is none of its own; by 1 mm; the pad in the corner farthest from [bb], the item's box on a [w] x [h] photo.
-     * [stepTaken]: THE PANEL'S DONE HAS JUST TAKEN AN UNDO STEP ([doneTookStep] -- something was typed in the panel
-     * before `Fine move` was tapped): that step is this Fine move's too, and its first nudge takes no second one --
-     * "Done's step and the act's step are ONE ↶ step" (§6), as for Lock, Duplicate and Lock all (the review of I2,
-     * finding 2).
      * [free] (port 63 slice Q2a): the mark's corners are free ([Quad.free], through the screen's one [Quad.freeOf]) --
      * it shows four corners and no tab, so a TAB as the part last touched (pressed before `Four corners` freed it) is
      * the whole mark: the arrows never move an edge that has no handle on screen. A corner (q0 … q3) is its own part,
      * free or not -- pressing one is what frees the mark ([Quad.freed]).
      */
     fun start(p: SurveyPrep.Prep, id: String, stage: Int?, part: String?, bb: Box?, w: Double, h: Double, dp: Double,
-              stepTaken: Boolean = false, free: Boolean = false): State? =
-        if (!MarkSheet.fineOk(p, id, stage)) null else State(id, partOf(p, id, part, free), FINE_MM, corner(bb, w, h, dp), stepTaken)
-
-    /** Whether the panel's Done took an undo step: the history held [before] entries before it and [afterDone] after. */
-    fun doneTookStep(before: Int, afterDone: Int): Boolean = afterDone > before
+              free: Boolean = false): State? =
+        if (!MarkSheet.fineOk(p, id, stage)) null else State(id, partOf(p, id, part, free), FINE_MM, corner(bb, w, h, dp))
 
     /**
      * WHAT IS DRAWN SOLID WHILE THE PAD IS UP (§6: "It nudges the part last touched (the whole item, an edge, a

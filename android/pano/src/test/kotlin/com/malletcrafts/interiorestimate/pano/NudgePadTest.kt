@@ -116,24 +116,17 @@ class NudgePadTest {
         }
     }
 
-    @Test fun `Done's undo step is the Fine move's - where the panel's Done took one the first nudge takes no second`() {
-        assertTrue(NudgePad.doneTookStep(3, 4)); assertFalse(NudgePad.doneTookStep(3, 3)); assertFalse(NudgePad.doneTookStep(0, 0))
-        // nothing was typed: Done took no step, and the Fine move takes its ONE at the first nudge that moves anything
+    @Test fun `a Fine move is ONE undo step - the first nudge that moves anything takes it, and no later one a second`() {
+        // Fine move is the toolbar's second row now: nothing is typed on the way to it, so it starts with no step taken
         val p = wall()
-        val plain = Run(p, assertNotNull(NudgePad.start(p, W1, 0, null, null, w, h, dp, stepTaken = NudgePad.doneTookStep(2, 2))))
-        assertFalse(plain.st.stepTaken); assertTrue(plain.press(Key.LEFT)); assertTrue(plain.press(Key.LEFT)); assertEquals(1, plain.steps)
-        // A NOTE WAS TYPED, THEN FINE MOVE: Done's step is already on the history, and however many nudges follow there is
-        // no second -- one undo takes back the nudges and the note together, as it does for Lock and Duplicate
-        val q = wall()
-        val typed = Run(q, assertNotNull(NudgePad.start(q, W1, 0, null, null, w, h, dp, stepTaken = NudgePad.doneTookStep(2, 3))))
-        assertTrue(typed.st.stepTaken)
-        assertTrue(typed.press(Key.LEFT)); assertTrue(typed.press(Key.UP)); assertTrue(typed.press(Key.LEFT)); assertEquals(0, typed.steps)
-        assertEquals(listOf(1498.0, 2398.0, 901.0, 2101.0), boxOf(mark(q, W1)))
+        val plain = Run(p, assertNotNull(NudgePad.start(p, W1, 0, null, null, w, h, dp)))
+        assertFalse(plain.st.stepTaken); assertTrue(plain.press(Key.LEFT)); assertTrue(plain.st.stepTaken)
+        assertTrue(plain.press(Key.LEFT)); assertTrue(plain.press(Key.UP)); assertEquals(1, plain.steps)
         // the flag rides through a re-aim, the step's switch and every event that keeps the pad
-        assertTrue(NudgePad.aim(q, typed.st, "lt").stepTaken); assertTrue(NudgePad.toggle(typed.st).stepTaken)
-        assertTrue(NudgePad.after(q, typed.st, Pick.State(W1, true, null), 0)!!.stepTaken)
+        assertTrue(NudgePad.aim(p, plain.st, "lt").stepTaken); assertTrue(NudgePad.toggle(plain.st).stepTaken)
+        assertTrue(NudgePad.after(p, plain.st, Pick.State(W1, true, null), 0)!!.stepTaken)
         // it is still no Fine move where none is offered
-        assertNull(NudgePad.start(q, "k1", 0, null, null, w, h, dp, stepTaken = true))
+        assertNull(NudgePad.start(p, "k1", 0, null, null, w, h, dp))
     }
 
     @Test fun `the part Fine move nudges is drawn solid - one handle, or every handle of the item when the arrows move it whole`() {

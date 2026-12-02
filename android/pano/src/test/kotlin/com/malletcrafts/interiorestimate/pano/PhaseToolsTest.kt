@@ -786,12 +786,13 @@ class PhaseToolsTest {
         // the strip and its landscape twin read the steps the phase shows (port 63 slice I1b: setMode asks PhaseTools.routeAsk)
         assertEquals(2, count(screen, "PhaseTools.routeSteps(quoteStage)")); assertEquals(0, count(screen, "StepRoute.STEPS"))
         assertEquals(1, count(screen, "val ask = PhaseTools.routeAsk(m, quoteStage) {"))
-        // the + row and its panel are drawn only where the phase has a palette -- and the top bar gives its Undo and its
-        // Save to that row by the same answer (plusRow, since 1 Dec 2026)
-        assertEquals(3, count(screen, "PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)"))
-        // ... and, since port 63 slice I1b, only where StepRoute.underMark puts the tool row (the keypad takes its place; the
+        // the one toolbar stands in EVERY phase (since 1 Dec 2026): where the phase has no palette its Add and its
+        // last-type cells are grey (ToolBar.lit's canAdd), and the types' card is drawn only where it has one
+        assertEquals(2, count(screen, "PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)"))
+        // ... and, since port 63 slice I1b, only where StepRoute.underMark puts the tools (the keypad takes their place; the
         // picked item's row, which stood over it for one build, went with slice I2b)
-        assertTrue(screen.contains("val toolRow = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)")); assertTrue(screen.contains("StepRoute.Under.TOOLS -> SpPlusRow("))
+        assertTrue(screen.contains("canAdd = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage),")); assertTrue(screen.contains("SpToolBar(tab, tool, land,"))
+        assertTrue(screen.contains("StepRoute.underMark(keypad = padOpen && pick.gold != null) == StepRoute.Under.TOOLS"))
         assertTrue(screen.contains("if (moreOpen && marking && PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage))"))
         // the band: one line from one rule, drawn in both orientations
         assertEquals(1, count(screen, "val band = PhaseTools.band(tx, quoteStage, projectLine)"))
@@ -801,10 +802,10 @@ class PhaseToolsTest {
         // neither the stage nor the band's line has a default: a caller that forgot one would open every room under one rule
         assertTrue(screen.contains("    quoteStage: Int?,\n")); assertTrue(screen.contains("    projectLine: String?,\n"))
         assertEquals(2, count(main, "quoteStage = QuoteStageSync.prepStage(context,")); assertEquals(2, count(main, "projectLine = QuoteStageSync.prepLine(context,"))
-        // the panel's acts are the phase's (the long-press menu's rows until port 63 slice I2b: MarkSheet.acts takes them
-        // from SurveyPrepEdit.menuItemsOf, cut by the stage and the capture's chip), and both views are handed the stage
-        // (port 63 slice Q2 moved this pin: both calls name `shape = true`; the stage and the capture's chip are handed as before)
-        assertEquals(1, count(screen, "MarkSheet.panel(tx, prep, pn, quoteStage, asPicked, shape = true)")); assertEquals(1, count(screen, "MarkSheet.actStep(tx, prep, pn, act, quoteStage, asPicked, shape = true)"))
+        // the second row's acts are the phase's (the panel's until 1 Dec 2026, the long-press menu's rows until port 63
+        // slice I2b: MarkSheet.acts takes them from SurveyPrepEdit.menuItemsOf, cut by the stage and the capture's chip),
+        // and the sheet and the second row are both handed the stage and the chip
+        assertEquals(1, count(screen, "MarkSheet.panel(tx, prep, pn, quoteStage, asPicked, shape = true)")); assertEquals(1, count(screen, "ToolBar.second(tx, prep, pick.picked, quoteStage, asPicked)"))
         assertEquals(0, count(screen, "menuItemsOf("), "the screen names no menu: the acts are MarkSheet's")
         assertEquals(2, count(screen, "stage = quoteStage, asPicked = asPicked, onAs = { cycleAs() })"), "2 · Mark's photo and the 360")
         // a refused act: the phase is asked BEFORE the lock, as sp.js asks it

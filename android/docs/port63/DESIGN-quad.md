@@ -1401,16 +1401,16 @@ these lines as `:app` has them and fails when a test that pins one is not named 
 | The line of `:app` | Pinned by |
 |---|---|
 | `MarkSheet.panel(tx, prep, pn, quoteStage, asPicked, shape = true)` (`SPS`) | `DeleteGuardTest`; `FeaturesTest`; `MarkSheetTest`; `PhaseToolsTest`; `QuadMeetsF1Test` |
-| `MarkSheet.actStep(tx, prep, pn, act, quoteStage, asPicked, shape = true)` (`SPS`) | `DeleteGuardTest`; `FeaturesTest`; `PhaseToolsTest`; `QuadMeetsF1Test` |
+| `ToolBar.second(tx, prep, pick.picked, quoteStage, asPicked)` (`SPS`; until the one toolbar of 1 Dec 2026 this row was the panel's act call, `MarkSheet.actStep(…, shape = true)` — the acts are the toolbar's second row now, and `ToolBar.second` names `shape = true` in `:pano`) | `DeleteGuardTest`; `FeaturesTest`; `PhaseToolsTest`; `QuadMeetsF1Test` |
 | `freeId = Quad.freed(freeId, pick.picked, part)` (`SPS`, four times) | `QuadMeetsF1Test`; `QuadScreenTest` (the screen's `took`, run as a model) |
 | `free = Quad.freeIn(prep, mid, freeId, pick.picked, last))` (`SPS`, the tail of `NudgePad.start(…)`) | `MeasureScreenTest`; `QuadMeetsF1Test` |
 | `corners = Quad.freeCorners(e, freeS(e))` (`SPS`) | `QuadMeetsF1Test`; `NotePinTest` pins the `spot = …` line after it |
-| `MarkSheet.shapeStep(tx, prep, pn.id, step.act, quoteStage, freeId, part) { snapshot() }` (`SPS`) | `QuadMeetsF1Test` |
+| `MarkSheet.shapeStep(tx, prep, id, act, quoteStage, freeId, part) { snapshot() }` (`SPS`, in `barAct` since the one toolbar; it was in `panelAct`, on `pn.id` and `step.act`) | `QuadMeetsF1Test` |
 | `SurveyPrepTouch.handlesOf(bb, spot, freeAt)` (`SPD`) | `MeasureScreenTest`; `NotePinTest`; `QuadMeetsF1Test` |
 | `Quad.handles(e, sel && o.mode == "main" && !locked && o.tabs, o.free(e))` (`SPD`) | `QuadMeetsF1Test` |
 | `PhotoFigures.layout(…, o.live, o.ready, free = o.free, ask = o.ask)` (`SPD`) | `MeasureScreenTest`; `QuadMeetsF1Test` |
 | `Pano360.tabsOf(e, free(e))` (`SP360`, twice) | `QuadMeetsF1Test` |
-| *the review's lines (§13):* `pad = NudgePad.reshaped(pad, pn.id, Quad.freeIn(prep, pn.id, freeId, pick.picked, part))` (`SPS`) | `QuadMeetsF1Test`; `QuadScreenTest` runs the same sequence as a model |
+| *the review's lines (§13):* `pad = NudgePad.reshaped(pad, id, Quad.freeIn(prep, id, freeId, pick.picked, part))` (`SPS`, in `barAct`) | `QuadMeetsF1Test`; `QuadScreenTest` runs the same sequence as a model |
 | `fun reshaped() = took(Pick.reshaped(scene(), pick))` and its four callers — `onChanged = { changed(); reshaped() },`, `changed = { changed(); reshaped() },`, `if (r.moved) { changed(); reshaped() } else rev++`, `if (r.changed) reshaped()` (`SPS`) | `QuadMeetsF1Test` |
 | `same = { Quad.unmoved(e, start) }`, `if (cornerGrabbed) cornerSame = g.same`, `if (moved && cornerSame?.invoke() == true) { onRevertS(); moved = false }` (`SPS`) | `QuadMeetsF1Test` |
 

@@ -576,12 +576,12 @@ class Pano360Test {
             val sc = Pick.Scene(p, 0, StepRoute.PANO) { doubleArrayOf(W, H) }
             val o = Pick.longPress(sc, Pick.NONE, id)
             assertTrue(o.options && o.state.picked == id && o.state.held, id); assertNull(o.state.gold, "$id: nothing is ever gold on the 360")
-            // ... its panel opens, and Delete is that panel's last act -- the one place it is
+            // ... its sheet opens, and Delete is the toolbar's, red for it -- the one place it is
             assertTrue(MarkSheet.panelOpens(p, id), id)
             val pn = assertNotNull(MarkSheet.openPanel(p, id, 0L, longPress = true), id)
             val acts = assertNotNull(MarkSheet.panel(Tx.EN, p, pn, 0, null), id).acts
             assertEquals(SurveyPrepEdit.DELETE, acts.all.last().id, id); assertTrue(acts.all.last().delete, id)
-            assertTrue(MarkSheet.actStep(Tx.EN, p, pn.copy(openedAt = -1000L), SurveyPrepEdit.DELETE, 0, null) is MarkSheet.ActStep.Delete, id)
+            assertEquals(ToolBar.DeleteState.READY, ToolBar.delete(Tx.EN, p, id, 0).state, id)
         }
         // the reference is no item: a long press on it opens nothing, and it is never deleted
         val ref = "${SurveyRef.KEY}:front"

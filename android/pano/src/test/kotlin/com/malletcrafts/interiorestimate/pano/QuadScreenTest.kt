@@ -513,32 +513,28 @@ class QuadScreenTest {
         assertEquals(2, steps)
     }
 
-    @Test fun `the panel draws the shape row only where it is asked for, and its act is Done followed by the step`() {
+    @Test fun `the second row's shape cell stands only where it is asked for, and its act is ONE step of its own`() {
         val p = wallWithDoor()
-        // OFF by default in this build's pure rules: the screen turns the switch on, in the commit that runs the acts
+        // OFF by default in the pure rules: the toolbar's second row asks for it (ToolBar.second)
         assertFalse(MarkSheet.acts(en, p, D1, SURVEY, null).has(SurveyPrepEdit.SHAPE_FREE)); assertFalse(MarkSheet.acts(en, p, W1, SURVEY, null).has(SurveyPrepEdit.SHAPE_BOX))
         assertEquals("Four corners", MarkSheet.acts(en, p, D1, SURVEY, null, shape = true).line2.first().text)
         assertEquals("Rectangle", MarkSheet.acts(en, p, W1, SURVEY, null, shape = true).line2.first().text)
-        // hidden where the phase holds the mark read-only: a surveyed mark after Survey has no act at all
-        for (st in 1..5) assertFalse(MarkSheet.acts(en, p, W1, st, null, shape = true).has(SurveyPrepEdit.SHAPE_BOX), "$st")
-        // the act: asked first (actStep), then Done, then the step -- and Done's undo step and Rectangle's are ONE
-        val pn = MarkSheet.openPanel(p, W1, -1000L)!!
-        val step = assertIs<MarkSheet.ActStep.Run>(MarkSheet.actStep(en, p, pn, SurveyPrepEdit.SHAPE_BOX, SURVEY, null, shape = true)); assertEquals(SurveyPrepEdit.SHAPE_BOX, step.act)
+        fun cell(id: String, st: Int) = ToolBar.second(en, p, id, st, null).first { it.id == ToolBar.SHAPE }
+        assertEquals(SurveyPrepEdit.SHAPE_FREE, cell(D1, SURVEY).act); assertEquals("Four corners", cell(D1, SURVEY).text)
+        assertEquals(SurveyPrepEdit.SHAPE_BOX, cell(W1, SURVEY).act); assertEquals("Rectangle", cell(W1, SURVEY).text)
+        // grey where the phase holds the mark read-only: a surveyed mark after Survey has no act at all
+        for (st in 1..5) {
+            assertFalse(MarkSheet.acts(en, p, W1, st, null, shape = true).has(SurveyPrepEdit.SHAPE_BOX), "$st")
+            assertFalse(cell(W1, st).on, "$st"); assertNull(cell(W1, st).act, "$st")
+        }
+        // the act runs from the bar with the sheet DOWN, so there is no Done before it: Rectangle is one undo step ...
         val hist = ArrayList<String>()
-        val typed = pn.with { MarkSheet.typeNote(it, "sloping sill") }
-        val before = hist.size
-        val done = MarkSheet.panelDone(p, typed, SURVEY, java.time.Instant.parse("2026-11-23T06:00:00Z")) { hist += "done" }
-        val mid = hist.size
-        assertTrue(MarkSheet.actRuns(done.outcome))
-        val sh = MarkSheet.shapeStep(en, p, W1, step.act, SURVEY, null, NudgePad.BODY) { hist += "shape" }
-        assertTrue(sh.changed); assertEquals(listOf("done", "shape"), hist)
-        assertEquals(1, MarkSheet.stepsToDrop(before, mid, hist.size), "the act's own step is taken off: one undo returns to the room before either")
-        // Four corners after something was typed: Done's step stands alone, the act took none
-        val q = wallWithDoor(); val qn = MarkSheet.openPanel(q, D1, -1000L)!!.with { MarkSheet.typeNote(it, "check the head") }
-        val h2 = ArrayList<String>()
-        MarkSheet.panelDone(q, qn, SURVEY, java.time.Instant.parse("2026-11-23T06:00:00Z")) { h2 += "done" }
+        val sh = MarkSheet.shapeStep(en, p, W1, assertNotNull(cell(W1, SURVEY).act), SURVEY, null, NudgePad.BODY) { hist += "shape" }
+        assertTrue(sh.changed); assertEquals(listOf("shape"), hist)
+        // ... and Four corners, which changes nothing in the record, takes none
+        val q = wallWithDoor(); val h2 = ArrayList<String>()
         MarkSheet.shapeStep(en, q, D1, SurveyPrepEdit.SHAPE_FREE, SURVEY, null, NudgePad.BODY) { h2 += "shape" }
-        assertEquals(listOf("done"), h2); assertEquals(0, MarkSheet.stepsToDrop(0, 1, h2.size))
+        assertEquals(emptyList(), h2)
     }
 
     // ------------------------------------------------------------------ 9. the 360's one free
@@ -564,7 +560,7 @@ class QuadScreenTest {
     // ------------------------------------------------------------------ 10. the review of Q2 (23 Nov 2026; DESIGN-quad §13)
 
     /** The screen's own sequence, as a model: `took` as SurveyPrepScreen runs it (the pick, the part last touched,
-     *  freeId, Fine move's pad), the panel's shape act as panelAct runs it, a drag's end and a pad's press. */
+     *  freeId, Fine move's pad), the panel's shape act as barAct runs it, a drag's end and a pad's press. */
     private inner class Screen(val p: SurveyPrep.Prep) {
         var pick = Pick.NONE; var part = NudgePad.BODY; var freeId: String? = null; var pad: NudgePad.State? = null
         var steps = 0; var pads = ArrayList<Pick.Pad>()
@@ -580,9 +576,9 @@ class QuadScreenTest {
         fun fineMove(id: String) {
             val last = part
             took(Pick.shaped(sc(p), pick, id))
-            pad = NudgePad.start(p, id, SURVEY, last, null, PW, PH, DP, false, free = Quad.freeIn(p, id, freeId, pick.picked, last))
+            pad = NudgePad.start(p, id, SURVEY, last, null, PW, PH, DP, free = Quad.freeIn(p, id, freeId, pick.picked, last))
         }
-        /** panelAct's branch for the two shape acts, line for line. */
+        /** barAct's branch for the two shape acts, line for line. */
         fun shape(id: String, act: String): MarkSheet.Shaped {
             val r = MarkSheet.shapeStep(en, p, id, act, SURVEY, freeId, part) { steps++ }
             freeId = r.freeId; part = r.part

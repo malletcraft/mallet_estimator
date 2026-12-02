@@ -37,7 +37,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -52,14 +51,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -77,29 +74,28 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import com.malletcrafts.interiorestimate.pano.DeleteGuard
 import com.malletcrafts.interiorestimate.pano.MarkSheet
 
 /**
  * THE PANEL THAT SLIDES UP (port 63 slice I2b, 23 Nov 2026; DESIGN-imagemeter §6; imagemeter-pictures/mcft-new-5-panel.png,
  * the picture Amit said "Yes" to). Amit, 16 Nov 2026: "a slide up screen in imagemeter give more options. imagemeter is
  * gold standard when it comes to image annotation." It is THE MARK SHEET (port 62 slice L3; the approved prototype v61c.2,
- * index61c2.html: the sheet's CSS 1004-1068, its HTML in L53's paint, 3023-3060) with the acts that stood in rows under
- * the photo. Every text and every rule is [MarkSheet] in :pano -- MarkSheetTest pins the blocks against the prototype's
- * own painted sheet, MarkSheetPanelTest the head, the acts and where the panel rests; this file draws a
+ * index61c2.html: the sheet's CSS 1004-1068, its HTML in L53's paint, 3023-3060). Every text and every rule is [MarkSheet] in :pano -- MarkSheetTest pins the blocks against the prototype's
+ * own painted sheet, MarkSheetPanelTest the head and where the panel rests; this file draws a
  * [MarkSheet.PanelView] and hands each tap and keystroke back ([MarkSheetActions]).
  *
  * TOP TO BOTTOM, portrait: a GRIP, 16 dp; the HEAD, 40 dp -- the code in gold mono, · the name, the trade's dot and
  * short name, and DONE AT ITS RIGHT END, where no fold can hide it (there is no ✕: Back, a swipe down and a tap on the
- * dimmed photo cancel, losing what was typed, as before); THE ACTS, two lines of 44 dp, each where [MarkSheet.slots]
- * puts it -- Lock · Duplicate · Fine move, then Lock all and DELETE, last, apart, in the delete control's own red
- * outline (DeleteGuard.OUTLINE / INK): the one place anything is deleted -- and its line stands 16 dp under the line
- * over it (MarkSheet.deleteDropDp), so Delete is DeleteGuard.CLEAR_DP clear of `Fine move`; a refused act's line; then the sheet's own
+ * dimmed photo cancel, losing what was typed, as before); then the sheet's own
  * blocks as they always were -- KIND, TRADE, STATE, NOTE, each a 16 dp label over its controls, 4 dp apart, the blocks
  * 6 dp apart; chips 32 dp, a move 40 dp with its Why box 18 dp in under it, the note two lines in 48 dp, the audience
- * 32 dp. A Tape and a chain have the head and the acts and no block. Landscape: the head across (36 dp, no grip), the
- * acts on ONE line of 40 dp that ends 16 dp short of Done, then two columns -- KIND, TRADE and, at the foot, NOTE on the
- * left; STATE on the right, its label beside the now-line (the sheet's `.land` grid, 1048-1062).
+ * 32 dp. A Tape and a chain have the head and no block. Landscape: the head across (36 dp, no grip), then two
+ * columns -- KIND, TRADE and, at the foot, NOTE on the left; STATE on the right, its label beside the now-line (the
+ * sheet's `.land` grid, 1048-1062).
+ *
+ * IT HAS NO ACTS (the one toolbar; Amit, 1 Dec 2026: "Yes, this layout"). Lock, Duplicate, Fine move, Four corners,
+ * Lock all and Delete stood here in rows under the head; they are the toolbar's and its second row's now (SpToolBar,
+ * SpToolRow2 in SurveyPrepTools.kt; ToolBar in :pano), and this sheet is what the second row's `Details` opens.
  *
  * KIND (port 62 slice L6; `.l53kind`, 3030 and CSS 1019): the type's sub-kinds as 32 dp chips that wrap, the one the
  * mark is ringed gold; drawn off on a locked mark. The prototype cuts the chips at two rows (`max-height:68px;
@@ -117,7 +113,7 @@ import com.malletcrafts.interiorestimate.pano.MarkSheet
  * [MarkSheet.SKIPS_LIBRARY_HALF]). material3 1.3's sheet sends an expanded sheet back to its half anchor whenever its
  * size changes, and the keyboard coming up is such a change: `sheet.expand()` on a box's focus was undone the moment
  * the keys rose. So the library's sheet has NO half anchor here -- it is exactly as high as its content -- and the half
- * rest is a CAP on that content ([MarkSheet.contentCapDp]): the head and the acts stay, the blocks scroll under them.
+ * rest is a CAP on that content ([MarkSheet.contentCapDp]): the head stays, the blocks scroll under it.
  * The cap goes when the panel is whole ([MarkSheet.wholeAfter]): a box took the keyboard, or HE PULLED IT UP -- the
  * blocks dragged up, their first scroll. Once whole it stays whole until it closes. With no half anchor there is one
  * Back: it cancels.
@@ -127,7 +123,7 @@ import com.malletcrafts.interiorestimate.pano.MarkSheet
  * the photo, where the half-open panel then stands.
  *
  * WITH THE KEYBOARD UP the panel rises over it (`imePadding`, as the album's sheets) and, only when the blocks then
- * need more height than is left, they scroll under the head and the acts, which stay put.
+ * need more height than is left, they scroll under the head, which stays put.
  *
  * THE TRADE PICKER is drawn OVER the sheet, 8 dp in from its sides and its foot (`.l53pop`, 1064-1068): a Popup, since
  * on a Line's or an area's short sheet it stands taller than the sheet itself. It takes no focus and no tap outside
@@ -150,17 +146,12 @@ private val MS_AMBER = Color(0xFFFFC46B)
 private val MS_INK = Color(0xFF1A1A12)
 private val MS_VPLUS = Color(0xFF6741D9)
 private val MS_POP = Color(0xFF262923)
-/** DELETE's word and its outline (DeleteGuard.INK / OUTLINE): the one look the one delete control has. */
-private val MS_DEL = Color(SurveyPrepDraw.argb(DeleteGuard.INK))
-private val MS_DEL_LINE = Color(SurveyPrepDraw.argb(DeleteGuard.OUTLINE))
 
 /** A control the sheet draws but does not offer (`:disabled`): 45 %. */
 private const val MS_OFF = 0.45f
 
 /**
  * What the panel's controls do. Each is a tap or a keystroke for the caller to hand to [MarkSheet]'s pure functions:
- * one of the ACTS tapped (its id: SurveyPrepEdit.LOCK / DUPLICATE / LOCK_ALL / DELETE, MarkSheet.FINE, and since port
- * 63 slice Q2 the shape row's SurveyPrepEdit.SHAPE_FREE / SHAPE_BOX -- `Four corners` / `Rectangle`),
  * a KIND chip tapped (the sub-kind's id; slice L6),
  * a move tapped (its target), a why typed (the move's target, the text), an act chip, the note typed, the audience
  * picked (true: Office only), the TRADE button, a trade picked in the picker, a bare part of the sheet tapped (the
@@ -171,7 +162,6 @@ private const val MS_OFF = 0.45f
  * edge is on the SCREEN, px, each time it moves, and null when the panel is gone -- the photo is lifted from it.
  */
 internal class MarkSheetActions(
-    val onPanelAct: (String) -> Unit,
     val onKind: (String) -> Unit,
     val onMove: (String) -> Unit,
     val onWhy: (String, String) -> Unit,
@@ -260,22 +250,19 @@ private fun MsGrip(onTop: (Float) -> Unit) {
 }
 
 /**
- * Portrait: the head with Done, the two lines of acts, then KIND, TRADE, STATE and NOTE in one column. [cap]: THE HALF
- * REST -- how high all of it may stand, dp (MarkSheet.contentCapDp); null: the panel is whole. Under the cap the head
- * and the acts stay and the blocks scroll; THE FIRST SCROLL OF THE BLOCKS IS HIM PULLING THE PANEL UP ([pulled]).
+ * Portrait: the head with Done, then KIND, TRADE, STATE and NOTE in one column. [cap]: THE HALF REST -- how high all
+ * of it may stand, dp (MarkSheet.contentCapDp); null: the panel is whole. Under the cap the head stays and the blocks
+ * scroll; THE FIRST SCROLL OF THE BLOCKS IS HIM PULLING THE PANEL UP ([pulled]).
  */
 @Composable
 private fun MsPortrait(v: MarkSheet.PanelView, a: MarkSheetActions, cap: Double?, typing: () -> Unit, pulled: () -> Unit) {
-    // the content's width and Done's, px: where each act stands is MarkSheet.slots' answer for them
-    var wide by remember { mutableIntStateOf(0) }
-    var doneWide by remember { mutableIntStateOf(0) }
     val scroll = rememberScrollState()
     val up by remember { derivedStateOf { scroll.value > 0 } }
     LaunchedEffect(up) { if (up) pulled() }
     val rest = if (cap != null) Modifier.heightIn(max = cap.toFloat().dp) else Modifier
     Column(rest.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
-        MsHead(v.head, MarkSheet.HEAD_DP.dp, { wide = it }, { doneWide = it }, a.onDone)
-        MsActs(v, false, wide, doneWide, a.onPanelAct)
+        MsHead(v.head, MarkSheet.HEAD_DP.dp, a.onDone)
+        MsSaid(v.said)
         val body = v.body
         if (body != null) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -291,23 +278,21 @@ private fun MsPortrait(v: MarkSheet.PanelView, a: MarkSheetActions, cap: Double?
     }
 }
 
-/** Landscape: the head with Done across; the acts on ONE line, short of Done; KIND and TRADE at the top of the left
- *  column, NOTE at its foot; STATE on the right. */
+/** Landscape: the head with Done across; KIND and TRADE at the top of the left column, NOTE at its foot; STATE on the
+ *  right. */
 @Composable
 private fun MsLandscape(v: MarkSheet.PanelView, a: MarkSheetActions, typing: () -> Unit) {
-    var wide by remember { mutableIntStateOf(0) }
-    var doneWide by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 6.dp)) {
-        MsHead(v.head, MarkSheet.HEAD_LAND_DP.dp, { wide = it }, { doneWide = it }, a.onDone)
-        MsActs(v, true, wide, doneWide, a.onPanelAct)
+        MsHead(v.head, MarkSheet.HEAD_LAND_DP.dp, a.onDone)
+        MsSaid(v.said)
         val body = v.body
         if (body != null) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-                        // the grid's KIND and TRADE rows, each with its 4 dp gap: KIND sits 4 dp under the acts and TRADE 4 dp
-                        // under it -- 8 dp under the acts where the type has no kinds -- and with neither the note starts
-                        // 12 dp under them
+                        // the grid's KIND and TRADE rows, each with its 4 dp gap: KIND sits 4 dp under the head and TRADE 4 dp
+                        // under it -- 8 dp under the head where the type has no kinds -- and with neither the note starts
+                        // 12 dp under it
                         Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
                             val kind = body.kind
                             if (kind != null) MsKind(kind, a.onKind)
@@ -329,13 +314,25 @@ private fun MsLandscape(v: MarkSheet.PanelView, a: MarkSheetActions, typing: () 
 }
 
 /**
- * The head: "FW1 · Window", the trade's dot and short name (a Tape and a chain take none), and DONE AT ITS RIGHT END --
- * gold; dim and deaf while the move picked still needs its why. Its row is the content's whole width, which it reports
- * ([onWide], px) with Done's own ([onDoneWide]): MarkSheet.slots places the acts from the two.
+ * WHAT DONE SAID WHEN IT KEPT THE PANEL OPEN -- a Note with no words (MarkSheet.panelDone) -- on one line under the
+ * head, because the photo's own message line is under the panel. Nothing is drawn, and no room is taken, while there
+ * is nothing to say.
  */
 @Composable
-private fun MsHead(h: MarkSheet.Head, tall: Dp, onWide: (Int) -> Unit, onDoneWide: (Int) -> Unit, onDone: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(tall).onSizeChanged { onWide(it.width) },
+private fun MsSaid(said: String?) {
+    if (said != null) {
+        Text(said, color = MS_AMBER, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().height(MarkSheet.SAID_DP.dp))
+    }
+}
+
+/**
+ * The head: "FW1 · Window", the trade's dot and short name (a Tape and a chain take none), and DONE AT ITS RIGHT END --
+ * gold; dim and deaf while the move picked still needs its why.
+ */
+@Composable
+private fun MsHead(h: MarkSheet.Head, tall: Dp, onDone: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(tall),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(buildAnnotatedString {
                 withStyle(SpanStyle(color = MS_GOLD, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)) { append(h.code) }
@@ -349,53 +346,11 @@ private fun MsHead(h: MarkSheet.Head, tall: Dp, onWide: (Int) -> Unit, onDoneWid
                 Text(trade.text, color = MS_SOFT, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, softWrap = false)
             }
         }
-        Box(Modifier.onSizeChanged { onDoneWide(it.width) }.height(MarkSheet.DONE_DP.dp).alpha(if (h.doneEnabled) 1f else MS_OFF).clip(RoundedCornerShape(16.dp))
+        Box(Modifier.height(MarkSheet.DONE_DP.dp).alpha(if (h.doneEnabled) 1f else MS_OFF).clip(RoundedCornerShape(16.dp))
             .background(MS_GOLD).clickable(enabled = h.doneEnabled, role = Role.Button) { onDone() }.padding(horizontal = 18.dp),
             contentAlignment = Alignment.Center) {
             Text(h.done, color = MS_INK, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
-    }
-}
-
-/**
- * THE ACTS, each where MarkSheet.slots puts it across a content [wide] px wide whose Done is [doneWide] px ([land]: one
- * line that ends short of Done; else two, Delete in the last column of the second, apart): 36 dp cells in 44 dp rows
- * (32 in 40 in landscape), EVERY EDGE OF A CELL FROM ITS SLOT -- left, right, top and bottom -- and the height of the
- * whole from MarkSheet.actsDp: the line that holds Delete starts 16 dp under the cells of the line over it
- * (MarkSheet.deleteDropDp), not 8. DELETE is drawn in the delete control's own red outline and word; every other act as a quiet
- * chip. Under them, a refused act's words (MarkSheet.PanelView.said) on one line. Nothing is drawn where there is no
- * act -- and nothing until the head has been measured, in the height the acts will take, so nothing jumps.
- */
-@Composable
-private fun MsActs(v: MarkSheet.PanelView, land: Boolean, wide: Int, doneWide: Int, onAct: (String) -> Unit) {
-    val tall = MarkSheet.actsDp(v.acts, land)
-    val dens = LocalDensity.current.density
-    if (tall > 0) {
-        Box(Modifier.fillMaxWidth().height(tall.dp)) {
-            if (wide > 0 && (!land || doneWide > 0)) {
-                val w = (wide / dens).toDouble()
-                val slots = MarkSheet.slots(v.acts, w, land, w - doneWide / dens)
-                val shape = RoundedCornerShape(8.dp)
-                for (s in slots) {
-                    val c = s.cell
-                    Box(Modifier.padding(start = s.l.toFloat().dp, top = s.t.toFloat().dp).width((s.r - s.l).toFloat().dp).height((s.b - s.t).toFloat().dp)
-                        .clip(shape).background(if (c.delete) Color.Black else MS_CHIP)
-                        .border(if (c.delete) 1.5.dp else 1.dp, if (c.delete) MS_DEL_LINE else MS_LINE, shape)
-                        .clickable(role = Role.Button) { onAct(c.id) }
-                        .semantics { contentDescription = c.aria }
-                        .padding(horizontal = 6.dp),
-                        contentAlignment = Alignment.Center) {
-                        Text(c.text, color = if (c.delete) MS_DEL else MS_FG, fontSize = 13.sp, lineHeight = 16.sp,
-                            fontWeight = if (c.delete) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-    }
-    val said = v.said
-    if (said != null) {
-        Text(said, color = MS_AMBER, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().height(MarkSheet.SAID_DP.dp))
     }
 }
 

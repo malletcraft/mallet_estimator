@@ -119,7 +119,7 @@ class QuadMeetsF1Test {
         assertEquals(6, SurveyPrepEdit.menuItemsOf(en, p, "d1", 0, null, shape = true).size)
     }
 
-    @Test fun `the shape row in the panel - line 2's first, Delete still last and apart, and nothing under Done - what the six-row menu could not do in landscape`() {
+    @Test fun `the shape cell in the second row - the fourth of six that never move, Delete not among them - what the six-row menu could not do in landscape`() {
         // UNTIL SLICE I2b this test held a fault for slice Q2 to settle: with the shape row the long-press menu was six
         // rows (288 dp), and on the Mi A3's landscape window (336 to 360 dp) F1's placement could no longer keep its
         // delete row 16 dp from the finger that opened it -- 0 dp at 336 and 348, 8 dp at 360. THE MENU IS GONE. The
@@ -135,29 +135,26 @@ class QuadMeetsF1Test {
         assertEquals(listOf(SurveyPrepEdit.SHAPE_FREE, SurveyPrepEdit.LOCK_ALL, SurveyPrepEdit.DELETE), shaped.line2.map { it.id })
         assertEquals(listOf(SurveyPrepEdit.SHAPE_BOX, SurveyPrepEdit.LOCK_ALL, SurveyPrepEdit.DELETE), MarkSheet.acts(en, p, "w1", 0, null, shape = true).line2.map { it.id })
         assertEquals(2, plain.rows); assertEquals(2, shaped.rows, "the panel is no taller for it")
-        // PORTRAIT: Delete in the last column of line 2, exactly where it stood without the shape row, 24 dp from Lock all
-        val a = MarkSheet.slots(plain, 336.0, false).single { it.cell.delete }; val b = MarkSheet.slots(shaped, 336.0, false).single { it.cell.delete }
-        assertEquals(listOf(a.row, a.l, a.r), listOf(b.row, b.l, b.r)); assertEquals(336.0, b.r, 1e-9)
-        val all = MarkSheet.slots(shaped, 336.0, false).single { it.cell.id == SurveyPrepEdit.LOCK_ALL }
-        assertEquals(MarkSheet.DELETE_GAP_DP, b.l - all.r, 1e-9); assertTrue(MarkSheet.DELETE_GAP_DP > DeleteGuard.CLEAR_DP)
-        // LANDSCAPE, every window of the phone: ONE line of six, Delete last, 24 dp from the act before it, and the line
-        // ends 16 dp short of Done -- nothing stands under Done, and nothing is placed by where the finger was
-        for (wide in listOf(736.0, 756.0, 780.0)) {
-            val doneLeft = wide - 70
-            val line = MarkSheet.slots(shaped, wide, true, doneLeft)
-            assertEquals(6, line.size); assertTrue(line.all { it.row == 0 }); assertTrue(line.last().cell.delete)
-            assertEquals(MarkSheet.DELETE_GAP_DP, line.last().l - line[4].r, 1e-9, "$wide")
-            assertTrue(line.last().r <= doneLeft - MarkSheet.DONE_CLEAR_LAND_DP + 1e-9, "$wide")
-            assertTrue(line.all { it.r - it.l >= 88.0 }, "$wide: every act is a real button: ${line.map { it.r - it.l }}")
+        // THE ROW OF ACTS IS THE ONE TOOLBAR'S SECOND ROW NOW (1 Dec 2026): six cells that never move, the shape cell
+        // the FOURTH of them -- `Four corners` on a rectangle, `Rectangle` on a mark that carries four corners -- and
+        // Delete is not among them at all: it stands on the bar, after the divider
+        for ((id, act) in listOf("d1" to SurveyPrepEdit.SHAPE_FREE, "w1" to SurveyPrepEdit.SHAPE_BOX, "d2" to SurveyPrepEdit.SHAPE_FREE)) {
+            val row = ToolBar.second(en, p, id, 0, null)
+            assertEquals(ToolBar.ROW2, row.map { it.id }, id); assertEquals(3, ToolBar.ROW2.indexOf(ToolBar.SHAPE))
+            val cell = row.single { it.id == ToolBar.SHAPE }
+            assertTrue(cell.on, id); assertEquals(act, cell.act, id)
+            assertTrue(row.none { it.act == SurveyPrepEdit.DELETE }, "$id: no delete in the second row")
         }
-        // the row is OFF until slice Q2 turns the switch (the screen passes none: the last test of this file)
+        assertEquals(en.sp_shape_four_corners, ToolBar.second(en, p, "d1", 0, null).single { it.id == ToolBar.SHAPE }.text)
+        // with nothing picked the cell is there, grey, and runs nothing
+        ToolBar.second(en, p, null, 0, null).single { it.id == ToolBar.SHAPE }.let { assertFalse(it.on); assertNull(it.act) }
+        // the panel's own list keeps the row OFF unless it is asked for (the screen's sheet draws no acts)
         assertFalse(plain.has(SurveyPrepEdit.SHAPE_FREE)); assertFalse(MarkSheet.acts(en, p, "w1", 0, null).has(SurveyPrepEdit.SHAPE_BOX))
-        // and its act: Done followed by the act; on a LOCKED mark it is drawn and refused in the lock's own words, in the panel
-        val pn = MarkSheet.openPanel(p, "d1", -1000L)!!
-        assertIs<MarkSheet.ActStep.Run>(MarkSheet.actStep(en, p, pn, SurveyPrepEdit.SHAPE_FREE, 0, null, shape = true))
-        assertIs<MarkSheet.ActStep.Refused>(MarkSheet.actStep(en, p, pn, SurveyPrepEdit.SHAPE_FREE, 0, null), "not drawn: nothing happens")
-        val lk = MarkSheet.actStep(en, p, MarkSheet.openPanel(p, "d2", -1000L)!!, SurveyPrepEdit.SHAPE_FREE, 0, null, shape = true)
-        assertIs<MarkSheet.ActStep.Refused>(lk); assertEquals(SurveyPrepEdit.refusal(en, "FD2"), lk.panel.said)
+        // and its act is ONE step of its own; on a LOCKED mark it is lit and refused in the lock's own words
+        val run = MarkSheet.shapeStep(en, p, "d1", SurveyPrepEdit.SHAPE_FREE, 0, null, NudgePad.BODY) { error("Four corners takes no undo step") }
+        assertEquals("d1", run.freeId); assertTrue(run.hold); assertFalse(run.changed)
+        val lk = MarkSheet.shapeStep(en, p, "d2", SurveyPrepEdit.SHAPE_FREE, 0, null, NudgePad.BODY) { error("a refused act takes no undo step") }
+        assertNull(lk.freeId); assertFalse(lk.hold); assertEquals(SurveyPrepEdit.refusal(en, "FD2"), lk.said)
     }
 
     // ---------------------------------------------------------------- 2. the press on 2 · Mark
@@ -361,22 +358,24 @@ class QuadMeetsF1Test {
      */
     @Test fun `the screen's calls are slice Q2's - one freeId, one free, the shape row on, and every rule asked of pano`() {
         val screen = appCode("SurveyPrepScreen.kt"); val p3 = appCode("SurveyPrep360.kt"); val draw = appCode("SurveyPrepDraw.kt")
-        // THE SWITCH: the panel's two calls name `shape = true`, and its `when` runs the two shape acts as ONE step
+        // THE SWITCH: the panel's call names `shape = true`, the toolbar's second row asks ToolBar.second (which names it
+        // too, in :pano), and the second row's `when` runs the two shape acts as ONE step
         assertEquals(1, count(screen, "MarkSheet.panel(tx, prep, pn, quoteStage, asPicked, shape = true)")); assertEquals(1, count(screen, "MarkSheet.panel("))
-        assertEquals(1, count(screen, "MarkSheet.actStep(tx, prep, pn, act, quoteStage, asPicked, shape = true)")); assertEquals(1, count(screen, "MarkSheet.actStep("))
+        assertEquals(1, count(screen, "ToolBar.second(tx, prep, pick.picked, quoteStage, asPicked)")); assertEquals(1, count(screen, "ToolBar.second("))
+        assertEquals(0, count(screen, "MarkSheet.actStep("), "the panel has no row of acts: the second row runs them")
         assertEquals(0, count(screen, "menuItemsOf("))
-        val act = screen.substring(screen.indexOf("fun panelAct(act: String)")).let { it.substring(0, it.indexOf("\n    fun ", 1)) }
+        val act = screen.substring(screen.indexOf("fun barAct(slot: ToolBar.Slot)")).let { it.substring(0, it.indexOf("\n    fun ", 1)) }
         assertEquals(1, count(act, "SurveyPrepEdit.SHAPE_FREE, SurveyPrepEdit.SHAPE_BOX -> {"))
-        assertEquals(1, count(act, "val r = MarkSheet.shapeStep(tx, prep, pn.id, step.act, quoteStage, freeId, part) { snapshot() }"))
+        assertEquals(1, count(act, "val r = MarkSheet.shapeStep(tx, prep, id, act, quoteStage, freeId, part) { snapshot() }"))
         assertEquals(1, count(act, "freeId = r.freeId; part = r.part"))
         assertEquals(1, count(act, "r.said?.let { t -> say(t) }"))
-        assertEquals(1, count(act, "if (r.hold) took(Pick.shaped(scene(), pick, pn.id))")); assertEquals(1, count(act, "if (r.changed) changed()"))
+        assertEquals(1, count(act, "if (r.hold) took(Pick.shaped(scene(), pick, id))")); assertEquals(1, count(act, "if (r.changed) changed()"))
         // ... after freeId and the part are set, so the hold keeps them (Quad.freed(id, id, BODY) is id)
         assertTrue(act.indexOf("freeId = r.freeId; part = r.part") in 0 until act.indexOf("if (r.hold) took("))
         // THE REVIEW OF Q2 (DESIGN-quad section 13), findings 1 and 2: once the act has run and the mark is held, Fine
         // move's pad -- which can be up across the act -- is asked again by the screen's one free, and after `Rectangle`
         // the gold is asked again. Both AFTER the hold: NudgePad.afterEvent runs inside took and keeps a corner
-        assertEquals(1, count(act, "pad = NudgePad.reshaped(pad, pn.id, Quad.freeIn(prep, pn.id, freeId, pick.picked, part))")); assertEquals(1, count(screen, "NudgePad.reshaped("))
+        assertEquals(1, count(act, "pad = NudgePad.reshaped(pad, id, Quad.freeIn(prep, id, freeId, pick.picked, part))")); assertEquals(1, count(screen, "NudgePad.reshaped("))
         assertEquals(1, count(act, "if (r.changed) reshaped()"))
         assertTrue(act.indexOf("if (r.hold) took(") in 0 until act.indexOf("pad = NudgePad.reshaped("))
         assertTrue(act.indexOf("pad = NudgePad.reshaped(") in 0 until act.indexOf("if (r.changed) reshaped()"))
@@ -384,7 +383,7 @@ class QuadMeetsF1Test {
         assertEquals(1, count(screen, "MarkSheet.shapeStep(")); assertEquals(0, count(screen, "Quad.clear(")); assertEquals(0, count(screen, "Quad.set("))
 
         // ONE freeId, WRITTEN BY ONE RULE: after every event that can move the pick or the part -- a Pick event, a reading
-        // landed, readings pulled under the pick, the room changed -- and by the panel's act; handed to the 360 and to nobody else
+        // landed, readings pulled under the pick, the room changed -- and by the second row's act; handed to the 360 and to nobody else
         assertEquals(1, count(screen, "var freeId by remember { mutableStateOf<String?>(null) }"))
         assertEquals(4, count(screen, "freeId = Quad.freed(freeId, pick.picked, part)"))
         assertEquals(1, count(screen, "part = NudgePad.touched(part, before, o, body)\n        freeId = Quad.freed(freeId, pick.picked, part)"), "took: once the part is set")
@@ -392,16 +391,14 @@ class QuadMeetsF1Test {
         assertEquals(1, count(screen, "pick = kept; part = NudgePad.BODY; freeId = Quad.freed(freeId, pick.picked, part);"), "settled")
         assertEquals(1, count(screen, "pick = kept; freeId = Quad.freed(freeId, pick.picked, part);"), "readings pulled under the pick")
         assertEquals(1, count(screen, "freeId = freeId,"), "the 360 is handed it")
-        assertEquals(6, count(screen, "freeId = "), "the four above, the panel's act, the 360's argument -- and nothing else writes it")
+        assertEquals(6, count(screen, "freeId = "), "the four above, the second row's act, the 360's argument -- and nothing else writes it")
         // ONE free: Quad.freeOf, once in the screen and once in the 360, and Quad.free itself in neither
         assertEquals(1, count(screen, "fun freeNow(): (SurveyPrep.Mark) -> Boolean = Quad.freeOf(freeId, pick.picked, part)")); assertEquals(1, count(screen, "Quad.freeOf("))
         assertEquals(1, count(screen, "free = freeNow(),"), "the photo: its press and its painter")
         assertEquals(1, count(screen, "val freeS by rememberUpdatedState(free)"), "the gesture outlives recompositions")
-        // (port 63 slice F3b moved this count 1 -> 2: the panel's grip keeps clear of the picked mark's handles -- its four
-        //  corners where they are free -- and is told which by the same one value, PanelGrip.onPhoto's `free`; the painter's
-        //  Marks is the LAST of the two in the file)
-        assertEquals(2, count(screen, "free = free,"), "the grip's handles, and the painter's Marks")
-        assertEquals(1, count(screen, "padUp = fine != null, dragging = loupe != null || pinching, s = tab, free = free,"), "the grip's")
+        // (the grip on the photo's bottom edge, which was told the same value, went with the one toolbar: the count is 1
+        //  again, the painter's Marks)
+        assertEquals(1, count(screen, "free = free,"), "the painter's Marks, and nothing else")
         // ... handed BEFORE the pinned tail of the screen's Marks(...) (MeasureScreenTest)
         assertTrue(screen.lastIndexOf("free = free,") in 0 until screen.indexOf("nudge = if (which == \"main\") fine else null), mm, u)"))
         assertEquals(1, count(p3, "fun free(e: SurveyPrep.Mark): Boolean = Quad.freeOf(freeIdS, selS?.id, selS?.part)(e)")); assertEquals(1, count(p3, "Quad.freeOf("))
@@ -503,13 +500,13 @@ class QuadMeetsF1Test {
         val lines = mapOf(
             "SurveyPrepScreen.kt" to listOf(
                 "MarkSheet.panel(tx, prep, pn, quoteStage, asPicked, shape = true)",
-                "MarkSheet.actStep(tx, prep, pn, act, quoteStage, asPicked, shape = true)",
+                "ToolBar.second(tx, prep, pick.picked, quoteStage, asPicked)",
                 "freeId = Quad.freed(freeId, pick.picked, part)",
                 "free = Quad.freeIn(prep, mid, freeId, pick.picked, last))",
                 "corners = Quad.freeCorners(e, freeS(e))",
-                "MarkSheet.shapeStep(tx, prep, pn.id, step.act, quoteStage, freeId, part) { snapshot() }",
+                "MarkSheet.shapeStep(tx, prep, id, act, quoteStage, freeId, part) { snapshot() }",
                 // ... and the lines its review wrote (DESIGN-quad section 13)
-                "pad = NudgePad.reshaped(pad, pn.id, Quad.freeIn(prep, pn.id, freeId, pick.picked, part))",
+                "pad = NudgePad.reshaped(pad, id, Quad.freeIn(prep, id, freeId, pick.picked, part))",
                 "fun reshaped() = took(Pick.reshaped(scene(), pick))",
                 "onChanged = { changed(); reshaped() },",
                 "same = { Quad.unmoved(e, start) }",

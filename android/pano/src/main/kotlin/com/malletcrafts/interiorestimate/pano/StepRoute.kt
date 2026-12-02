@@ -178,40 +178,35 @@ object StepRoute {
     const val PORTRAIT_WINDOW_DP = 756
     const val PORTRAIT_CHROME_DP = 186
 
-    /** What stands under the photo in 2 · Mark: the tool row, the keypad in its place, or nothing. NEVER ANYTHING OF
+    /** What stands under the photo in 2 · Mark: the one toolbar, or the keypad in its place. NEVER ANYTHING OF
      *  THE PICKED ITEM (port 63 slice I2b): its row went, so picking a mark changes nothing under the photo. */
     enum class Under {
-        /** No tool row at all: Estimation and Client approved, where nothing is placed. */
-        NOTHING,
-        /** The tool row: the ONE row under the photo, whatever is picked or held. */
+        /** The one toolbar ([ToolBar]): the ONE row under the photo, whatever is picked or held, IN EVERY PHASE --
+         *  at Estimation and Client approved, where nothing is placed, its Add and its last type are grey
+         *  ([ToolBar.lit]) and Undo, Delete, More and the second row are still where they always are. */
         TOOLS,
-        /** The keypad, in the tool row's place. */
+        /** The keypad, in the toolbar's place. */
         KEYPAD,
     }
 
     /** How much of the column what is [under] the photo takes in 2 · Mark, dp. */
     fun underDp(under: Under, land: Boolean): Int = when (under) {
-        Under.NOTHING -> 0
         Under.TOOLS -> toolRowDp(land)
         Under.KEYPAD -> keypadDp(land)
     }
 
     /**
-     * WHAT 2 · MARK STANDS UNDER THE PHOTO (DESIGN-imagemeter §2.3, §14 I2): the keypad while it is open, in the tool
-     * row's place; else the tool row; and where the phase has no tool row ([toolRow] false: Estimation and Client
-     * approved, [PhaseTools.can] of the palette) nothing at all -- but for a keypad, which is never open there. WHAT IS
+     * WHAT 2 · MARK STANDS UNDER THE PHOTO (DESIGN-imagemeter §2.3, §14 I2): the keypad while it is open, in the
+     * toolbar's place; else the one toolbar -- in every phase since the build after 0.3.364 (the picked item's acts
+     * are the toolbar's, so a phase without it would have no way to them). WHAT IS
      * PICKED OR HELD DOES NOT ENTER IT: the picked item's row stood here for the one build I1 and is gone (slice I2b) --
      * its code is a chip on the photo, and its padlock, its nudges and its Delete are the toolbar's ([ToolBar]). NOTHING HERE
      * SHOWS A MEASUREMENT: no bar, no figure box, no number.
      */
-    fun underMark(toolRow: Boolean, keypad: Boolean): Under = when {
-        keypad -> Under.KEYPAD
-        toolRow -> Under.TOOLS
-        else -> Under.NOTHING
-    }
+    fun underMark(keypad: Boolean): Under = if (keypad) Under.KEYPAD else Under.TOOLS
 
     /** The photo's height in 2 · Mark in PORTRAIT on the Mi A3, dp, with [under] under it: 502 with the toolbar --
-     *  picked, held or not -- 388 with the keypad up, 570 with no row (DESIGN-imagemeter §2.4, "After I2"). In
+     *  picked, held or not -- 388 with the keypad up (DESIGN-imagemeter §2.4, "After I2"). In
      *  landscape the keypad lives in the middle column and the toolbar in its own, so the photo keeps its height:
      *  [landFits] and [landBarFits] are the questions there. */
     fun markPhotoDp(under: Under): Int = PORTRAIT_WINDOW_DP - PORTRAIT_CHROME_DP - underDp(under, false)

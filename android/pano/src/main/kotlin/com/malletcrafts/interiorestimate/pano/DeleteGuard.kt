@@ -10,14 +10,15 @@ package com.malletcrafts.interiorestimate.pano
  * the END of what it is part of, and is drawn apart. A delete is one ↶ step and the screen says what went ("FD1
  * deleted", with UNDO), so a slip is seen and taken back at once.
  *
- * DELETE HAS ONE PLACE (port 63 slice I2b, 23 Nov 2026; DESIGN-imagemeter §6): THE PANEL THAT SLIDES UP, its LAST act
- * ([last], through [MarkSheet.acts]: line 2's last cell, [MarkSheet.DELETE_GAP_DP] from the act beside it and a whole
- * act row below Done), behind a deliberate tap on the picked item's code chip or a long press, in this look
- * ([OUTLINE], [INK]). Everything else that deleted by one tap is GONE, not hidden:
- *  - no row under the photo deletes (slice I1b took the picked item's row's Delete; slice I2b the row itself);
+ * DELETE HAS ONE PLACE (Amit, 1 Dec 2026: "Delete in the bar"; it replaces the slide-up panel's last act of port 63
+ * slice I2b): THE ONE TOOLBAR's Delete cell ([ToolBar.DELETE]), LAST BUT ONE and APART -- after a divider that stands
+ * [CLEAR_DP] wide ([ToolBar.DIVIDER_DP]) from Redo, with only More beyond it -- in this ink ([INK]) while an item that
+ * may be deleted is picked, and grey otherwise ([ToolBar.delete]). Everything else that deleted by one tap is GONE,
+ * not hidden:
+ *  - the slide-up panel has no acts, so no Delete (it is what the second row's Details opens);
  *  - THE LONG-PRESS MENU, whose delete row F1 had moved to its foot, is gone: a long press opens the panel;
  *  - THE FLOATING TRASH beside the held item, on the photo and on the 360, is gone.
- * The panel deletes nothing else by one tap (a Drop is its why and Done), and ⋮'s clears and Start over take two taps:
+ * The panel deletes nothing by one tap (a Drop is its why and Done), and More's clears and Start over take two taps:
  * none of them changed.
  *
  * Pure numbers and one ordering rule, so they are tested here; :app only draws from them.
@@ -27,13 +28,11 @@ object DeleteGuard {
     /** How far a delete control stands from the nearest thing that takes a press, dp. */
     const val CLEAR_DP = 16
 
-    /** The delete control's outline, 0xRRGGBB: a quiet red, and never [NEIGHBOUR] -- so it is not one more gold button. */
-    const val OUTLINE = 0xC9504C
-
-    /** Its word: the delete red the long-press menu had (v42.css .ctxm: #FF8A8A). */
+    /** The delete control's icon and word, 0xRRGGBB: the delete red the long-press menu had (v42.css .ctxm: #FF8A8A),
+     *  and never [NEIGHBOUR] -- so it is not one more gold button. */
     const val INK = 0xFF8A8A
 
-    /** The gold of what stands by it (Done in the panel's head; SurveyPrepScreen's SP_GOLD). */
+    /** The gold of what is picked on the same screen (SurveyPrepScreen's SP_GOLD). */
     const val NEIGHBOUR = 0xE0B040
 
     /** [rows] with its delete row(s) LAST, every other row in the order it had. */

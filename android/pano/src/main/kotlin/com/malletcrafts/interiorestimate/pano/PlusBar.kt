@@ -7,28 +7,19 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
  * THE + AND ITS PANEL (Amit, 1 Dec 2026, with build 0.3.360 on his phone: "I am happy with our current mark type but it
  * should come up when i click + like imagemeter tool bar"; after 0.3.362: "No + amit can find so mark types come").
  *
- * 2 · Mark has ONE row under the photo: Undo, the +, and ✓ Save. THE + IS A SPLIT CONTROL: its left part opens a panel
- * that rises from the bottom and lists EVERY current mark type of the open surface and the Line; its right part shows
- * the type used last and arms it again with one tap. The three pinned types and the More slot of the old row
- * ([SurveyPrepPalette.row]) give way to it -- the types themselves, what a tap places and what a mark stores are as
- * they were; only the way in changes. A pattern, never anybody's art, icons or name.
+ * THE + IS THE FIRST CELL OF THE ONE TOOLBAR ([ToolBar], since the build after 0.3.364): it opens a panel that rises
+ * from the toolbar and lists EVERY current mark type of the open surface and the Line; the cell beside it shows the
+ * type used last and arms it again with one tap. The three pinned types and the More slot of the old row
+ * ([SurveyPrepPalette.row]) gave way to it -- the types themselves, what a tap places and what a mark stores are as
+ * they were; only the way in changed. A pattern, never anybody's art, icons or name.
  *
- * Pure, so what the panel lists and in what order, what is remembered, what the right half does and how tall the row
- * is are tested here; SpPlusRow and SpMoreSheet only draw.
+ * Pure, so what the panel lists and in what order, what is remembered and what the last-type cell does are tested
+ * here; SpToolBar and SpMoreSheet only draw.
  */
 object PlusBar {
 
     /** The least a side of the + may be, dp: a finger's target. */
     const val HANDLE_DP = 48
-
-    /** The row's own height under [SurveyPrepPalette.TOP_DP], dp: 50 in portrait, 48 in landscape -- never under
-     *  [HANDLE_DP], which is why landscape is two over the old row's 46. */
-    fun rowDp(land: Boolean): Int = if (land) HANDLE_DP else 50
-
-    /** Whether the row under the photo carries Undo and ✓ Save -- the top bar then drops its own, so each stands in
-     *  exactly one place: only where the + row itself is drawn ([StepRoute.Under.TOOLS]). With the keypad up, in
-     *  1 · Lines and where the phase has no tool row they stay in the top bar. */
-    fun carries(under: StepRoute.Under): Boolean = under == StepRoute.Under.TOOLS
 
     /** The drawing tools the panel lists, FIRST and in the palette's order: what the palette offers
      *  ([SurveyPrepPalette.offered]) -- the Line alone while the Chain and the Tape are off. */

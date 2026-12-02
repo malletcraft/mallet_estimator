@@ -17,11 +17,12 @@ import kotlin.test.assertTrue
  *
  * He asked for distance: no confirm, no second tap. So the one-tap delete of an item of survey prep stands clear of
  * the nearest thing that takes a press, last in what it is part of, and drawn apart; and a delete is ONE undo step that
- * says what went. SINCE PORT 63 SLICE I2b DELETE HAS ONE PLACE -- the panel that slides up, its last act -- and the
- * long-press menu, the floating trash (TrashSpotTest went with it) and every row under the photo are gone. The numbers
- * and the ordering are DeleteGuard's, SurveyPrepEdit's and MarkSheet's, pure, held here; the panel is drawn by :app,
- * which only CI compiles, so that it asks these rules -- and that every delete comes through the one function -- is
- * read from source.
+ * says what went. DELETE HAS ONE PLACE -- since the one toolbar (Amit, 1 Dec 2026: "Delete in the bar") the
+ * toolbar's cell after the divider; before it, from port 63 slice I2b, the last act of the panel that slides up -- and
+ * the long-press menu, the floating trash (TrashSpotTest went with it), the panel's row of acts and every row of a
+ * picked item are gone. The numbers and the ordering are DeleteGuard's, SurveyPrepEdit's and ToolBar's, pure, held
+ * here; the toolbar is drawn by :app, which only CI compiles, so that it asks these rules -- and that every delete
+ * comes through the one function -- is read from source.
  *
  * Test names are plain ASCII (see MeasureScreenTest).
  */
@@ -43,20 +44,15 @@ class DeleteGuardTest {
 
     @Test fun `a delete control stands 16 dp clear, in a quiet red that is not its neighbours' gold`() {
         assertEquals(16, DeleteGuard.CLEAR_DP)
-        // its look: an outline and a word in reds -- red is the strongest channel of each -- and never the nudges' gold
-        fun rgb(c: Int) = Triple((c shr 16) and 255, (c shr 8) and 255, c and 255)
-        for (c in listOf(DeleteGuard.OUTLINE, DeleteGuard.INK)) { val (r, g, b) = rgb(c); assertTrue(r > g + 40 && r > b + 40, "%06X is a red".format(c)) }
-        assertNotEquals(DeleteGuard.NEIGHBOUR, DeleteGuard.OUTLINE); assertNotEquals(DeleteGuard.NEIGHBOUR, DeleteGuard.INK)
+        fun rgb(c: Int) = Triple((c shr 16) and 0xFF, (c shr 8) and 0xFF, c and 0xFF)
+        val (r, g, b) = rgb(DeleteGuard.INK)
+        assertTrue(r > g + 40 && r > b + 40, "red: %06X".format(DeleteGuard.INK))
+        assertNotEquals(DeleteGuard.NEIGHBOUR, DeleteGuard.INK)
         assertEquals(0xE0B040, DeleteGuard.NEIGHBOUR)
-        // QUIET: the outline is darker than the red the floating trash's filled disc had (#E5484D)
-        assertTrue(rgb(DeleteGuard.OUTLINE).first < 0xE5)
-        // THE ONE DELETE CONTROL -- the panel's last act -- stands MORE than that 16 dp from the act beside it
-        assertTrue(MarkSheet.DELETE_GAP_DP > DeleteGuard.CLEAR_DP)
-        val acts = MarkSheet.acts(Tx.EN, room(), "d1", 0, null)
-        val slots = MarkSheet.slots(acts, 336.0, false)
-        val del = slots.single { it.cell.delete }
-        val beside = slots.filter { it.row == del.row && !it.cell.delete }.maxOf { it.r }
-        assertTrue(del.l - beside >= MarkSheet.DELETE_GAP_DP - 1e-9, "Delete is ${del.l - beside} dp from the act beside it")
+        // THE ONE TOOLBAR keeps the distance with its divider: the line and its clear space stand directly before
+        // Delete, and take more than the 16 dp
+        assertEquals(ToolBar.DELETE, ToolBar.DIVIDER_BEFORE)
+        assertTrue(ToolBar.DIVIDER_DP > DeleteGuard.CLEAR_DP)
     }
 
     @Test fun `in every list of acts the delete row is the last, whatever it reads, and the rest keep their order`() {
@@ -104,83 +100,40 @@ class DeleteGuardTest {
         }
     }
 
-    @Test fun `the panel's Delete is never under the finger that opened it - a whole act row below Done, last, apart, and deaf at first`() {
-        // THE LONG-PRESS MENU IS GONE (port 63 slice I2b), and with it the rule that kept its delete row from opening under
-        // the finger (DeleteGuard.menuTop). The panel opens over the photo's foot, where the long press and the code chip
-        // that open it are pressed -- so the same guard is kept by WHERE Delete stands in it, and by the first 300 ms.
+    @Test fun `the bar's Delete is never under a finger pressing something else - after the divider, last but More, and it answers for every item`() {
+        // THE LONG-PRESS MENU WENT FIRST (port 63 slice I2b), THEN THE PANEL'S ROW OF ACTS (the one toolbar, 1 Dec 2026).
+        // Delete's one place is the bar under the photo: after everything pressed often, a divider's width away from it,
+        // with only More behind it -- and More opens a menu, it changes nothing
+        for (next in listOf(false, true)) {
+            val items = ToolBar.items(next)
+            assertEquals(listOf(ToolBar.DELETE, ToolBar.MORE), items.takeLast(2), "next=$next")
+            assertEquals(1, items.count { it == ToolBar.DELETE })
+            assertTrue(ToolBar.cellDp(ToolBar.PHONE_DP, next) >= ToolBar.CELL_MIN_DP, "next=$next: a finger's target on the phone")
+        }
+        // EVERY KIND OF ITEM IS DELETED FROM IT AT SURVEY, with no word to confirm: red, one tap
         val p = room()
         for (id in listOf("d1", "t1", "m1", "m2", "k1")) {
-            val acts = MarkSheet.acts(Tx.EN, p, id, 0, null)
-            assertTrue(acts.delete != null && acts.rows == 2, "$id: a delete cell, and both act rows")
-            // PORTRAIT, the Mi A3's 336 dp of content: Delete is on the SECOND line, in the LAST column, at the right end
-            val slots = MarkSheet.slots(acts, 336.0, false)
-            val del = slots.single { it.cell.delete }
-            assertEquals(1, del.row, id); assertEquals(336.0, del.r, 1e-9, id)
-            assertTrue(slots.all { it === del || it.row < del.row || it.r <= del.l - MarkSheet.DELETE_GAP_DP + 1e-9 }, "$id: nothing stands beside Delete nearer than 24 dp")
-            // ... a WHOLE ACT ROW below Done, and more: Done ends at the head's foot, Delete's cell starts 56 dp further down
-            val deleteTop = MarkSheet.GRIP_DP + MarkSheet.HEAD_DP + del.t
-            assertTrue(deleteTop - MarkSheet.doneBottomDp(false) >= MarkSheet.ACT_ROW_DP, id)
-            // ... AND CLEAR_DP FROM EVERYTHING ELSE THAT TAKES A PRESS, IN EVERY DIRECTION (the review of I2, finding 4):
-            // the act OVER it as well as the one beside it. Two rows of 44 with cells of 36 left Delete 8 dp under
-            // `Fine move`, the act pressed most; its line is moved down so that it is 16
-            for (o in slots) if (o !== del) assertTrue(clear(del, o) >= DeleteGuard.CLEAR_DP - 1e-9, "$id: Delete stands ${clear(del, o)} dp from ${o.cell.text}")
-            slots.filter { it.row == 0 }.forEach { o -> assertEquals(DeleteGuard.CLEAR_DP.toDouble(), del.t - o.b, 1e-9, "$id: under ${o.cell.text}") }
-            assertEquals(MarkSheet.deleteDropDp(acts) + 2 * MarkSheet.ACT_ROW_DP, MarkSheet.actsDp(acts)); assertEquals(8, MarkSheet.deleteDropDp(acts), id)
-            assertTrue(del.b <= MarkSheet.actsDp(acts), "$id: the acts' box holds it")
-            // Done's own box, from the top of the acts: 32 dp high, centred in the head over them, at the right end
-            assertTrue(clear(del, 336.0 - 70, 336.0, -(MarkSheet.HEAD_DP + MarkSheet.DONE_DP) / 2.0, -(MarkSheet.HEAD_DP - MarkSheet.DONE_DP) / 2.0) >= DeleteGuard.CLEAR_DP, id)
-            // ... and above the fold of the half rest, with Done: nothing he needs to cancel a slip is hidden
-            assertTrue(MarkSheet.foldTopDp(acts) <= MarkSheet.halfRestDp(756.0), id)
-            // LANDSCAPE: one line, Delete last, 24 dp from the act before it, and the line ends 16 dp short of Done
-            val doneLeft = 756.0 - 70
-            val land = MarkSheet.slots(acts, 756.0, true, doneLeft)
-            assertTrue(land.last().cell.delete && land.all { it.row == 0 }, id)
-            assertTrue(land.last().r <= doneLeft - MarkSheet.DONE_CLEAR_LAND_DP + 1e-9, "$id: nothing stands under Done")
-            assertEquals(MarkSheet.DELETE_GAP_DP, land.last().l - land[land.size - 2].r, 1e-9, id)
-            // ... and there too Delete is CLEAR_DP from every other act and from Done (16 dp to its left, 6 dp under it)
-            val ld = land.last()
-            for (o in land) if (o !== ld) assertTrue(clear(ld, o) >= DeleteGuard.CLEAR_DP - 1e-9, "$id, landscape: ${clear(ld, o)} dp from ${o.cell.text}")
-            assertTrue(clear(ld, doneLeft, 756.0, -(MarkSheet.HEAD_LAND_DP + MarkSheet.DONE_DP) / 2.0, -(MarkSheet.HEAD_LAND_DP - MarkSheet.DONE_DP) / 2.0) >= DeleteGuard.CLEAR_DP, "$id, landscape: Done")
-            assertEquals(0, MarkSheet.deleteDropDp(MarkSheet.Acts(acts.line1, acts.line2.filterNot { it.delete })), "$id: no Delete, no move")
+            val d = ToolBar.delete(Tx.EN, p, id, 0)
+            assertEquals(ToolBar.DeleteState.READY, d.state, id); assertNull(d.reason, id)
+            assertTrue(ToolBar.lit(ToolBar.DELETE, false, false, d.state, true), id)
         }
-        // WITH THE FOUR-CORNER SHAPE ROW DRAWN (port 63 slice Q2a: the switch slice Q2 turns on) NOTHING ABOUT DELETE MOVES:
-        // the row is line 2's first cell, in a column that stood empty -- on a rectangle (`Four corners`) and on a mark
-        // that carries four corners (`Rectangle`) alike. Delete is still the last act, in the same place, and still
-        // CLEAR_DP from every other act and from Done, in portrait and in landscape
-        val quad = SurveyPrep.Mark("w1", "W", "FW1", 1500.0, 2400.0, 900.0, 2100.0).also { p.surface("front").marks.add(it) }
-        assertTrue(Quad.set(quad, listOf(doubleArrayOf(1500.0, 1300.0), doubleArrayOf(2400.0, 900.0), doubleArrayOf(2400.0, 2100.0), doubleArrayOf(1500.0, 2100.0))))
-        for ((id, row) in listOf("d1" to SurveyPrepEdit.SHAPE_FREE, "w1" to SurveyPrepEdit.SHAPE_BOX)) {
-            val plain = MarkSheet.acts(Tx.EN, p, id, 0, null); val acts = MarkSheet.acts(Tx.EN, p, id, 0, null, shape = true)
-            assertEquals(plain.all.size + 1, acts.all.size, id); assertEquals(row, acts.line2.first().id, id); assertTrue(acts.all.last().delete, "$id: Delete is the last act")
-            assertEquals(MarkSheet.actsDp(plain), MarkSheet.actsDp(acts), "$id: the panel is no taller for the row"); assertEquals(2, acts.rows, id)
-            val slots = MarkSheet.slots(acts, 336.0, false); val del = slots.single { it.cell.delete }
-            val was = MarkSheet.slots(plain, 336.0, false).single { it.cell.delete }
-            assertEquals(listOf(was.row, was.l, was.r, was.t, was.b), listOf(del.row, del.l, del.r, del.t, del.b), "$id: Delete stands where it stood")
-            for (o in slots) if (o !== del) assertTrue(clear(del, o) >= DeleteGuard.CLEAR_DP - 1e-9, "$id, the shape row drawn: Delete stands ${clear(del, o)} dp from ${o.cell.text}")
-            assertTrue(clear(del, 336.0 - 70, 336.0, -(MarkSheet.HEAD_DP + MarkSheet.DONE_DP) / 2.0, -(MarkSheet.HEAD_DP - MarkSheet.DONE_DP) / 2.0) >= DeleteGuard.CLEAR_DP, "$id: Done")
-            // the shape row itself is a real button, a whole column wide, and stands under Lock -- nowhere near Delete
-            val shape = slots.single { it.cell.id == row }
-            assertEquals(1, shape.row, id); assertEquals(0.0, shape.l, 1e-9, id); assertTrue(del.l - shape.r >= 100.0, "$id: ${del.l - shape.r} dp from Delete")
-            for (wide in listOf(736.0, 756.0, 780.0)) {
-                val doneLeft = wide - 70
-                val land = MarkSheet.slots(acts, wide, true, doneLeft); val ld = land.last()
-                assertTrue(ld.cell.delete && land.all { it.row == 0 }, "$id $wide")
-                for (o in land) if (o !== ld) assertTrue(clear(ld, o) >= DeleteGuard.CLEAR_DP - 1e-9, "$id, landscape $wide, the shape row drawn: ${clear(ld, o)} dp from ${o.cell.text}")
-                assertTrue(clear(ld, doneLeft, wide, -(MarkSheet.HEAD_LAND_DP + MarkSheet.DONE_DP) / 2.0, -(MarkSheet.HEAD_LAND_DP - MarkSheet.DONE_DP) / 2.0) >= DeleteGuard.CLEAR_DP, "$id, landscape $wide: Done")
-                assertTrue(ld.r <= doneLeft - MarkSheet.DONE_CLEAR_LAND_DP + 1e-9, "$id $wide: nothing stands under Done")
-            }
-        }
-        // IT TAKES NO TAP FOR ITS FIRST 300 MS: a finger that had not quite left the photo deletes nothing
-        val pn = MarkSheet.openPanel(p, "d1", 10_000L, longPress = true)!!
-        for (t in listOf(10_000L, 10_150L, 10_299L)) assertFalse(MarkSheet.answers(pn, t), "$t")
-        assertTrue(MarkSheet.answers(pn, 10_300L))
-        assertTrue(MarkSheet.actStep(Tx.EN, p, pn, SurveyPrepEdit.DELETE, 0, null) is MarkSheet.ActStep.Delete)
-        // A MARK PAST EXISTING HAS NO DELETE CELL AT ALL: Drop and Restore are its STATE moves
+        // NOTHING PICKED: grey, and a tap says nothing
+        assertEquals(ToolBar.DeleteState.NONE, ToolBar.delete(Tx.EN, p, null, 0).state)
+        assertFalse(ToolBar.lit(ToolBar.DELETE, true, true, ToolBar.DeleteState.NONE, true))
+        // A LOCKED ITEM: grey, and the tap says to unlock first -- the model's own sentence
+        SurveyPrepEdit.setLocked(p, "t1", true)
+        val locked = ToolBar.delete(Tx.EN, p, "t1", 0)
+        assertEquals(ToolBar.DeleteState.GUARDED, locked.state); assertEquals(SurveyPrepEdit.refusal(Tx.EN, "F-T1"), locked.reason)
+        assertFalse(ToolBar.lit(ToolBar.DELETE, true, true, locked.state, true))
+        // A MARK PAST EXISTING IS NEVER DELETED FROM THE BAR: Drop and Restore are its STATE moves, under Details --
+        // and the panel's own list has no delete cell for it either
         p.markById("d1")!!.second.extra = mapOf(MarkLife.KEY_BORN to MarkLife.WISH, MarkLife.KEY_LIFE to MarkLife.WISH)
+        val past = ToolBar.delete(Tx.EN, p, "d1", 1)
+        assertEquals(ToolBar.DeleteState.GUARDED, past.state); assertTrue(!past.reason.isNullOrBlank())
         assertNull(MarkSheet.acts(Tx.EN, p, "d1", 1, null).delete)
         // the menu's own placement rule went with the menu
         val dg = code("pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/DeleteGuard.kt")
-        for (gone in listOf("fun menuTop(", "fun menuClear(", "MENU_ROW_DP", "MENU_FOOT_DP", "MENU_ABOVE_PRESS_DP", "MENU_EDGE_DP")) assertEquals(0, count(dg, gone), "DeleteGuard still has $gone")
+        for (gone in listOf("fun menuTop(", "fun menuClear(", "MENU_ROW_DP", "MENU_FOOT_DP", "MENU_ABOVE_PRESS_DP", "MENU_EDGE_DP", "OUTLINE")) assertEquals(0, count(dg, gone), "DeleteGuard still has $gone")
     }
 
     @Test fun `a delete takes the item and its readings, says its code, and one undo brings both back`() {
@@ -205,11 +158,6 @@ class DeleteGuardTest {
         assertEquals("F-T1 is locked — unlock first", SurveyPrepEdit.refusal(Tx.EN, "F-T1"))
     }
 
-    /** How far two boxes stand apart, dp: 0 when they touch or overlap. */
-    private fun clear(a: MarkSheet.Slot, l: Double, r: Double, t: Double, b: Double): Double =
-        Math.hypot(maxOf(0.0, a.l - r, l - a.r), maxOf(0.0, a.t - b, t - a.b))
-    private fun clear(a: MarkSheet.Slot, o: MarkSheet.Slot): Double = clear(a, o.l, o.r, o.t, o.b)
-
     // ---- the screen, read as source (only CI compiles :app) ---------------------------------------------------
 
     private val app = "app/src/main/kotlin/com/malletcrafts/interiorestimate/"
@@ -231,11 +179,12 @@ class DeleteGuardTest {
 
     // ---- the F1 review ----------------------------------------------------------------------------------------
 
-    @Test fun `nothing under the photo deletes - the picked item's row is gone, and the tool row and the keypad delete nothing`() {
+    @Test fun `no row of the picked item deletes - its row is gone, the keypad deletes nothing, and the toolbar holds the one Delete`() {
         // PORT 63 SLICE I1b took the Delete and every value out of the held item's row; SLICE I2b TAKES THE ROW ITSELF
         // (DESIGN-imagemeter §14 I2): what stands under the photo in 2 · Mark is the tool row, or the keypad in its place,
-        // and nothing of the picked item -- its code is a chip on the photo, its padlock, its nudges and its Delete the
-        // acts of the panel that chip opens.
+        // and nothing of the picked item -- its code is a chip on the photo. Since the one toolbar (Amit, 1 Dec 2026:
+        // "Delete in the bar") its Delete is the toolbar's cell after the divider, and its padlock, its copy and its
+        // nudges the toolbar's second row.
         val c = code(sps)
         val panel = body(c, "val markPanel: @Composable () -> Unit =")
         assertEquals(0, count(panel, "deleteMark("), "a row under the photo deletes")
@@ -244,9 +193,9 @@ class DeleteGuardTest {
         assertEquals(0, count(panel, "SpMeasureBar("), "the measure bar")
         for (gone in listOf("SpPadlock(", "SpButton(", "nudgeMark(", "openPanel(", "toggleLock(", "Pick.row(", "selNow()", "heldRowDp"))
             assertEquals(0, count(panel, gone), "under the photo: $gone")
-        assertEquals(1, count(panel, "when (StepRoute.underMark(toolRow, keypad = padOpen && pick.gold != null)) {"))
-        assertEquals(1, count(panel, "StepRoute.Under.TOOLS -> SpPlusRow(tab, tool, land,")); assertEquals(1, count(panel, "StepRoute.Under.KEYPAD ->"))
-        assertEquals(1, count(panel, "StepRoute.Under.NOTHING -> Unit"))
+        assertEquals(1, count(panel, "when (StepRoute.underMark(keypad = padOpen && pick.gold != null)) {"))
+        assertEquals(1, count(panel, "StepRoute.Under.TOOLS -> Unit")); assertEquals(1, count(panel, "StepRoute.Under.KEYPAD ->"))
+        assertEquals(0, count(c, "StepRoute.Under.NOTHING"), "the toolbar stands in every phase")
         // no delete control, no dead gap before one, no nudge row and nothing of the measure bar is left on the screen or in the rule
         for (gone in listOf("SpDeleteGap", "SP_DELETE", "SP_MARK_ROW_DP", "SP_LINE_ROW_DP", "SpMeasureBar", "MeasureBarLayout", "fun fire()", "fun nudgeMark(", "Pick.row(", "Pick.trash("))
             assertEquals(0, count(c, gone), "SurveyPrepScreen.kt still has $gone")
@@ -256,10 +205,14 @@ class DeleteGuardTest {
         assertFalse(I18n.android.resolve("pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/MeasureBarLayout.kt").exists(), "the measure bar's layout")
         val pick = code("pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Pick.kt")
         for (gone in listOf("fun row(", "class Row(", "fun trash(")) assertEquals(0, count(pick, gone), "Pick still has $gone")
-        // THE TOOL ROW AND THE KEYPAD delete nothing and fire nothing
+        // THE TOOLBAR holds the ONE Delete, after its divider; the + row is gone, and the keypad deletes and fires nothing
         val pal = code(app + "SurveyPrepTools.kt")
-        assertEquals(1, count(pal, "Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = SurveyPrepPalette.TOP_DP.dp).height(h),")); assertEquals(0, count(pal, "padding(top = 6.dp)"))
-        assertEquals(0, count(body(pal, "internal fun SpPlusRow("), "elete"))
+        assertEquals(0, count(pal, "SpPlusRow"), "the + row")
+        val bar = body(pal, "internal fun SpToolBar(")
+        assertEquals(1, count(bar, "val items = ToolBar.items(next.shown && !land)"))
+        assertEquals(2, count(bar, "if (item == ToolBar.DIVIDER_BEFORE) Box("), "the divider, in the row and in the column")
+        assertEquals(2, count(bar, "SpBarCell(item, s, tool, last, next, ToolBar.lit(item, canUndo, canRedo, delete, canAdd), delete,"))
+        assertEquals(0, count(body(pal, "internal fun SpToolRow2("), "elete"), "the second row deletes nothing")
         assertEquals(0, count(code(app + "SurveyMeasure.kt"), "elete"), "the keypad deletes no item")
         assertEquals(0, count(code(app + "SurveyMeasure.kt"), "D2"), "the keypad fires nothing")
     }
@@ -304,7 +257,7 @@ class DeleteGuardTest {
         assertTrue(del.indexOf("val it0 = prep.itemById(mid) ?: return") in 0 until del.indexOf("snapshot()"))
     }
 
-    @Test fun `the one delete comes through deleteMark - the panel's last act, one undo step, and the snackbar says the code with UNDO`() {
+    @Test fun `the one delete comes through deleteMark - the toolbar's Delete, one undo step, and the snackbar says the code with UNDO`() {
         val c = code(sps); val p3 = code(app + "SurveyPrep360.kt")
         val del = body(c, "fun deleteMark(mid: String)")
         // ONE step on the plain path, taken with the one call that deletes -- and NEVER taken and then taken back (the F1
@@ -314,8 +267,8 @@ class DeleteGuardTest {
         assertEquals(1, count(del, "prep.deleteMark(mid)"))
         assertEquals(0, count(del, "if (!prep.deleteMark(mid))"), "no branch for a refusal that cannot happen")
         // the one pop in the whole function is RESTORE's own, and nothing after the plain path's snapshot takes it back
-        assertEquals(1, count(del, "hist.removeAt(")); assertEquals(2, count(del, "snapshot()"))
-        assertEquals(0, count(del.substring(del.indexOf("snapshot(); prep.deleteMark(mid)")), "hist.removeAt("))
+        assertEquals(1, count(del, "steps.drop()")); assertEquals(2, count(del, "snapshot()")); assertEquals(0, count(del, "hist.removeAt("))
+        assertEquals(0, count(del.substring(del.indexOf("snapshot(); prep.deleteMark(mid)")), "steps.drop()"))
         for (rel in appSources()) assertEquals(if (rel == sps) 1 else 0, count(code(rel), "prep.deleteMark("), "$rel deletes an item by itself")
         // it says WHAT went, by the existing sentence, in the snackbar that carries UNDO
         assertEquals(1, count(del, "snack(SurveyPrepEdit.deleted(tx, code))")); assertEquals(1, count(c, "SurveyPrepEdit.deleted("))
@@ -330,26 +283,30 @@ class DeleteGuardTest {
         // ... and so is a mark past Existing: Restore and the Drop panel both return before the plain path
         assertTrue(del.indexOf("MarkLife.DeleteAct.DROP_SHEET -> { openPanel(mid, MarkLife.DROP); return }") in 0 until del.indexOf("snapshot(); prep.deleteMark(mid)"))
         assertTrue(del.indexOf("MarkLife.DeleteAct.RESTORE -> {") in 0 until del.indexOf("MarkLife.DeleteAct.DROP_SHEET"))
-        // THE ONE WAY IN (port 63 slice I2b): the panel's Delete, where MarkSheet.actStep answers Delete -- no row, no disc
-        // on the photo or the 360, no menu
-        val act = body(c, "fun panelAct(act: String)")
-        // (port 63 slice Q2 moved this pin: the call names `shape = true` since the four-corner mark is on -- the shape row
-        //  is an act the panel may be asked, and Delete is still answered by the same call)
-        assertEquals(1, count(act, "when (val step = MarkSheet.actStep(tx, prep, pn, act, quoteStage, asPicked, shape = true)) {"))
-        assertEquals(1, count(act, "if (MarkSheet.panelCancel(prep, pn)) pn.draft?.let { st -> noteRemoved(st) } else deleteMark(pn.id)"))
-        assertTrue(act.indexOf("is MarkSheet.ActStep.Delete -> {") in 0 until act.indexOf("deleteMark(pn.id)"))
-        assertTrue(act.indexOf("if (!MarkSheet.answers(pn, SystemClock.uptimeMillis())) return") in 0 until act.indexOf("MarkSheet.actStep("), "deaf for its first 300 ms")
+        // THE ONE WAY IN (the one toolbar; Amit, 1 Dec 2026: "Delete in the bar"): the toolbar's Delete cell, where
+        // ToolBar.delete says what the cell is -- READY deletes in one tap, GUARDED says its reason and deletes nothing,
+        // NONE is silent. No row, no disc on the photo or the 360, no menu, no act of the panel
+        val bar = body(c, "val toolBar: @Composable () -> Unit =")
+        assertEquals(1, count(bar, "val del = ToolBar.delete(tx, prep, pick.picked, quoteStage)"))
+        assertEquals(1, count(bar, "ToolBar.DeleteState.READY -> pick.picked?.let { id -> deleteMark(id) }"))
+        assertEquals(1, count(bar, "ToolBar.DeleteState.GUARDED -> del.reason?.let { t -> say(t) }"))
+        assertEquals(1, count(bar, "ToolBar.DeleteState.NONE -> Unit"))
+        assertEquals(1, count(bar, "delete = del.state,"), "the cell is drawn from the same answer the tap is given")
+        assertEquals(1, count(c, "ToolBar.delete("))
         assertEquals(3, count(c, "deleteMark("), "its declaration, the model's own call, and the ONE way in")
+        for (gone in listOf("fun panelAct(", "MarkSheet.actStep(", "MarkSheet.ActStep", "onPanelAct")) assertEquals(0, count(c, gone), "SurveyPrepScreen.kt still has $gone")
+        // (the second row's call is the phase's and the shape's: `shape = true` inside ToolBar.second, DESIGN-quad §12.5)
+        assertEquals(1, count(c, "ToolBar.second(tx, prep, pick.picked, quoteStage, asPicked)"))
         for (gone in listOf("onDelete", "onDeleteS", "delete = { mid ->", "SurveyPrepEdit.DELETE -> deleteMark(mid)", "trashAt", "Pick.trash(", "ctxPick(", "SpCtx"))
             assertEquals(0, count(c, gone), "SurveyPrepScreen.kt still has $gone")
         for (gone in listOf("actS.delete(", "val delete:", "trashAt", "trashOf(", "fun trash(")) assertEquals(0, count(p3, gone), "SurveyPrep360.kt still has $gone")
-        // THE PANEL'S OWN FILE deletes nothing itself: it hands the act's id back
+        // THE PANEL'S OWN FILE deletes nothing and draws no delete control: Details is Kind / Trade / State / Note
         val sheet = code(app + "MarkSheet.kt")
-        for (word in listOf("deleteMark", "onDelete", "common_delete")) assertEquals(0, count(sheet, word), "MarkSheet.kt has $word")
+        for (word in listOf("deleteMark", "onDelete", "common_delete", "DeleteGuard", "MsActs", "MS_DEL")) assertEquals(0, count(sheet, word), "MarkSheet.kt has $word")
         assertEquals(0, count(code(app + "SurveyMeasure.kt"), "elete"), "the keypad deletes no item")
     }
 
-    @Test fun `the long-press menu and both floating discs are gone, and the panel draws its Delete last and apart in DeleteGuard's look`() {
+    @Test fun `the long-press menu and both floating discs are gone, and the toolbar draws its Delete after the divider in DeleteGuard's ink`() {
         val locks = code(app + "SurveyPrepLocks.kt"); val c = code(sps); val p3 = code(app + "SurveyPrep360.kt"); val sheet = code(app + "MarkSheet.kt")
         // GONE, from every source of the app: the menu, its placement, both discs and what placed them
         for (rel in appSources()) {
@@ -363,27 +320,18 @@ class DeleteGuardTest {
         for (gone in listOf("fun trashSpot(", "fun keepOfMark(", "fun keepOfLine(", "class TrashKeep(", "TRASH_DP")) assertEquals(0, count(touch, gone), "SurveyPrepTouch still has $gone")
         assertEquals(0, count(code("pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Pano360.kt"), "fun trashOf("))
         assertEquals(0, count(locks, "DeleteGuard"), "the locks' file draws no delete control any more")
-        // THE PANEL draws the acts where :pano puts them -- Delete last and apart (MarkSheet.slots) -- and the delete cell in
-        // the delete control's own look, which is DeleteGuard's
-        val acts = body(sheet, "private fun MsActs(v: MarkSheet.PanelView, land: Boolean, wide: Int, doneWide: Int, onAct: (String) -> Unit)")
-        assertEquals(1, count(acts, "val slots = MarkSheet.slots(v.acts, w, land, w - doneWide / dens)"))
-        assertEquals(1, count(acts, "for (s in slots) {")); assertEquals(1, count(sheet, "MarkSheet.slots("))
-        // EVERY EDGE of a cell is its slot's, and the acts' height MarkSheet.actsDp's: the file holds no row arithmetic of
-        // its own, so the 16 dp between Delete and the act over it cannot be drawn as 8 (the review of I2, finding 4)
-        assertEquals(1, count(acts, "Box(Modifier.padding(start = s.l.toFloat().dp, top = s.t.toFloat().dp).width((s.r - s.l).toFloat().dp).height((s.b - s.t).toFloat().dp)"))
-        assertEquals(1, count(acts, "val tall = MarkSheet.actsDp(v.acts, land)")); assertEquals(1, count(acts, "Box(Modifier.fillMaxWidth().height(tall.dp)) {"))
-        assertEquals(0, count(acts, "ACT_ROW")); assertEquals(0, count(acts, "s.row")); assertEquals(0, count(acts, "rowDp"))
+        // THE TOOLBAR draws its cells in :pano's order -- Delete after the divider, last but More (ToolBar.items) -- and the
+        // lit delete cell in the delete control's own ink, which is DeleteGuard's; grey when one tap does not delete
+        val pal = code(app + "SurveyPrepTools.kt")
+        assertEquals(1, count(pal, "private val SP_BAR_DEL = Color(SurveyPrepDraw.argb(DeleteGuard.INK))"))
+        val cell = body(pal, "private fun SpBarCell(")
+        assertEquals(1, count(cell, "item == ToolBar.DELETE -> SP_BAR_DEL"))
+        assertEquals(1, count(cell, "ToolBar.DELETE -> delete != ToolBar.DeleteState.NONE"), "a guarded Delete is grey and still takes the tap, to say why")
+        for (rel in appSources()) if (rel != app + "SurveyPrepTools.kt") assertEquals(0, count(code(rel), "DeleteGuard."), "$rel draws a delete control of its own")
         assertEquals(1, count(sheet, ".height(MarkSheet.DONE_DP.dp)"), "Done's height is the one the clearance is tested with")
-        assertEquals(1, count(acts, ".border(if (c.delete) 1.5.dp else 1.dp, if (c.delete) MS_DEL_LINE else MS_LINE, shape)"))
-        assertEquals(1, count(acts, "Text(c.text, color = if (c.delete) MS_DEL else MS_FG,"))
-        assertEquals(1, count(acts, ".clickable(role = Role.Button) { onAct(c.id) }"), "one tap still picks an act: Delete and every other")
-        assertEquals(1, count(sheet, "private val MS_DEL_LINE = Color(SurveyPrepDraw.argb(DeleteGuard.OUTLINE))"))
-        assertEquals(1, count(sheet, "private val MS_DEL = Color(SurveyPrepDraw.argb(DeleteGuard.INK))"))
-        // the screen hands the panel the phase's acts and nothing reorders them on the way
-        // (port 63 slice Q2 moved this pin: the panel is drawn WITH its shape row, `shape = true` -- Delete still last and
-        //  apart with it drawn, which this file's figures hold: "the panel with the shape row drawn")
+        // the panel is still drawn WITH its shape answered (port 63 slice Q2: `shape = true`), and has no act to hand back
         assertEquals(1, count(c, "val drawn = MarkSheet.panel(tx, prep, pn, quoteStage, asPicked, shape = true)"))
-        assertEquals(1, count(c, "onPanelAct = { act -> panelAct(act) },"))
+        assertEquals(0, count(c, "onPanelAct"))
         // and nothing in the 360 deletes or draws a delete control
         assertEquals(0, count(p3, "elete("), "the 360 deletes nothing by itself")
     }

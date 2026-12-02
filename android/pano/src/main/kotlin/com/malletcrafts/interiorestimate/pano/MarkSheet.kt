@@ -556,10 +556,10 @@ object MarkSheet {
      *  - the menu's Cancel is no act: Back, the dimmed photo and a swipe down cancel the panel;
      *  - A MARK PAST EXISTING HAS NO DELETE CELL. Its menu row read Drop, or Restore -- STATE's moves, which the sheet
      *    already draws in the one place a Drop's why is typed ([MarkLife.deleteWord]); a Note and an Existing mark
-     *    keep Delete. On a LOCKED item Delete is drawn, and answers the lock's words ([actStep]);
+     *    keep Delete. On a LOCKED item Delete is drawn, and answers the lock's words ([ToolBar.delete]);
      *  - `Fine move` where the item may be held ([fineOk]);
      *  - THE SHAPE ROW, `Four corners` / `Rectangle`, only where the caller asks for it ([shape], OFF by default; since
-     *    port 63 slice Q2b the screen's two calls, [panel] and [actStep], name `shape = true`, and it is line 2's first);
+     *    port 63 slice Q2b the screen's two calls, [panel] and [ToolBar.second], name `shape = true`, and it is line 2's first);
      *  - `Lock all` reads "Lock all" / "Unlock all" on the cell, and names its group to a screen reader, in the menu's
      *    own words ("Lock all Door", "Unlock all tapes").
      * No act for an id that is no item: the reference rectangle has no panel.
@@ -586,13 +586,14 @@ object MarkSheet {
     // ------------------------------------------------------------------ what the panel is open on, and its draft
 
     /** Whether the panel opens for [id] at all: EVERY item -- a mark, a Note, a Line, an area, and now a Tape and a
-     *  chain, which have no sheet ([opens]) and get the head and the acts. Never the reference rectangle. */
+     *  chain, which have no sheet ([opens]) and get the head alone. Never the reference rectangle. */
     fun panelOpens(p: SurveyPrep.Prep, id: String): Boolean = p.itemById(id) != null
 
     /**
      * AN OPEN PANEL: the item's [id]; [draft], this sheet's own state for its blocks -- null for a Tape and a chain,
      * which have none; [openedAt], ms, for the first 300 ms ([answers]); [stateFirst]: it opens with STATE in view;
-     * [said]: a refused act's words, drawn in the panel under the acts until the next tap or keystroke.
+     * [said]: what Done said when it kept the panel open (a Note with no words), drawn under the head until the next
+     * tap or keystroke.
      */
     data class Panel(val id: String, val draft: State?, val openedAt: Long, val stateFirst: Boolean = false, val said: String? = null) {
         /** The panel after a tap or a keystroke in its blocks: the draft as [f] leaves it, and nothing said any more. */
@@ -630,8 +631,8 @@ object MarkSheet {
     class Head(val code: String, val name: String, val trade: Dot?, val done: String, val doneEnabled: Boolean)
 
     /**
-     * EVERYTHING THE PANEL DRAWS: [pane] what a screen reader calls it; the [head]; the [acts]; [said], a refused act's
-     * words, under them; [body], this sheet's own blocks -- its KIND, TRADE, STATE and NOTE are drawn from it and its
+     * EVERYTHING THE PANEL DRAWS: [pane] what a screen reader calls it; the [head]; [said], Done's words, under it;
+     * the [acts], which the panel no longer draws -- they are the one toolbar's second row ([ToolBar.second]); [body], this sheet's own blocks -- its KIND, TRADE, STATE and NOTE are drawn from it and its
      * head, its ✕ and its Done are NOT (the panel's head has them) -- null for a Tape and a chain; [stateFirst]: it opens
      * WHOLE in portrait too ([opensWhole]), so STATE is in view as it opens.
      */
@@ -668,50 +669,6 @@ object MarkSheet {
      *  with no words, was removed. A Tape's and a chain's panel has nothing to lose. */
     fun panelCancel(p: SurveyPrep.Prep, pn: Panel): Boolean = pn.draft?.let { cancel(p, it) } ?: false
 
-    // ------------------------------------------------------------------ an act picked
-
-    /** What a tap on an act does first. */
-    sealed class ActStep {
-        /** NOTHING HAPPENS and the panel stays open, its draft as typed: the act is not one the panel draws any more,
-         *  or it is refused -- then [panel] carries the refusal's words ([Panel.said]). */
-        class Refused(val panel: Panel) : ActStep()
-        /** DELETE: the panel closes, what was typed is dropped ([panelCancel]), and the caller deletes -- "FW1 deleted ·
-         *  UNDO" for 5 s, and ↶ restores it too. */
-        object Delete : ActStep()
-        /** EVERY OTHER ACT IS DONE FOLLOWED BY THE ACT: the caller runs [panelDone]; where the sheet then stays open
-         *  (a move still needs its why, a Note its words) the act is not run; where it closes and the item is still
-         *  there ([actRuns]) the act [act] runs, and Done's undo step and the act's are made ONE ([stepsToDrop]). */
-        class Run(val act: String) : ActStep()
-    }
-
-    /**
-     * A TAP ON THE ACT [act] OF THE PANEL [pn] (§6: "An act is Done followed by the act ... except Delete, which drops
-     * the draft and deletes. Each act closes the panel."). Asked BEFORE anything is written:
-     *  - an act the panel does not draw now ([acts]: the stage moved under it, the item went) changes nothing;
-     *  - A REFUSED ACT CHANGES NOTHING, and says why IN THE PANEL -- the photo's note line is under it: Delete, and
-     *    Four corners / Rectangle, on a LOCKED item, in the lock's own words ("FD1 is locked — unlock first"); Unlock
-     *    on a mark in Scope ([SurveyPrepEdit.unlockRefusal]); Lock all outside Survey ([PhaseTools.refuseBulk]). The
-     *    panel stays, with what was typed: a refusal that closed it would throw a note away for nothing;
-     *  - Delete: [ActStep.Delete]; every other act: [ActStep.Run].
-     */
-    fun actStep(tx: Tx, p: SurveyPrep.Prep, pn: Panel, act: String, stage: Int?, picked: String?,
-                chains: Boolean = Features.CHAINS, shape: Boolean = false, tapes: Boolean = Features.TAPES): ActStep {
-        val o = p.itemById(pn.id) ?: return ActStep.Refused(pn)
-        if (!acts(tx, p, pn.id, stage, picked, chains, shape, tapes).has(act)) return ActStep.Refused(pn)
-        val no = when (act) {
-            // Delete, and the shape row: drawn on a LOCKED mark, and answered with the lock's own words (menuItemsOf)
-            SurveyPrepEdit.DELETE, SurveyPrepEdit.SHAPE_FREE, SurveyPrepEdit.SHAPE_BOX -> if (o.locked) SurveyPrepEdit.refusal(tx, o.code) else null
-            SurveyPrepEdit.LOCK -> SurveyPrepEdit.unlockRefusal(tx, p, pn.id)
-            SurveyPrepEdit.LOCK_ALL -> if (PhaseTools.bulk(stage)) null else PhaseTools.refuseBulk(tx, stage)
-            else -> null
-        }
-        return when {
-            no != null -> ActStep.Refused(pn.copy(said = no))
-            act == SurveyPrepEdit.DELETE -> ActStep.Delete
-            else -> ActStep.Run(act)
-        }
-    }
-
     // ------------------------------------------------------------------ the shape acts (port 63 slice Q2a)
 
     /**
@@ -724,9 +681,8 @@ object MarkSheet {
     class Shaped(val freeId: String?, val part: String, val said: String?, val hold: Boolean, val changed: Boolean)
 
     /**
-     * `FOUR CORNERS` OR `RECTANGLE` ON THE MARK [id], AS ONE STEP (DESIGN-quad §3.1; DESIGN-imagemeter §8.3) -- run after
-     * [actStep] answered [ActStep.Run] and the panel's Done closed it ([actRuns]). [freeId] and [part]: the screen's own,
-     * before the act.
+     * `FOUR CORNERS` OR `RECTANGLE` ON THE MARK [id], AS ONE STEP (DESIGN-quad §3.1; DESIGN-imagemeter §8.3) -- run from
+     * the one toolbar's second row ([ToolBar.second]). [freeId] and [part]: the screen's own, before the act.
      *  - `Four corners` ([SurveyPrepEdit.SHAPE_FREE]) CHANGES NOTHING IN THE RECORD -- the shape is still its box, and
      *    the key is stored only when it is not. It frees the mark's corners (`freeId` = [id]), makes the whole mark the
      *    part last touched, holds it, and says `sp.shape.drag_corners`. NO ↶ STEP: [snapshot] is not called. On a mark
@@ -737,8 +693,8 @@ object MarkSheet {
      *    free it again, [Quad.freed]) and `freeId` is cleared, so it shows its eight tabs. It says nothing;
      *  - WHERE THE PHASE HOLDS THE MARK READ-ONLY nothing happens and the phase's own words are said
      *    ([PhaseTools.refuseText]); ON A LOCKED MARK nothing happens and the lock's ([SurveyPrepEdit.refusal]). The
-     *    panel never offers the first and refuses the second in its own line ([acts], [actStep]); they are answered
-     *    here too, because the act runs after Done and whoever calls this must not be able to skip them;
+     *    second row never offers the first ([acts]) and says the second's words itself ([ToolBar.refusal]); both are
+     *    answered here too, so whoever calls this cannot skip them;
      *  - an id that is no mark, a mark that may not have four corners (a point, a Note), or any other act: nothing at
      *    all -- [freeId] and [part] as they were.
      * Nothing else is written: the mark's readings stay, also those it stops asking for (DESIGN-quad §2.6).
@@ -756,41 +712,15 @@ object MarkSheet {
         return Shaped(null, NudgePad.BODY, null, true, had)
     }
 
-    /** Whether the act still runs after [panelDone] answered [o]: the sheet closed and the item is there -- Done wrote
-     *  ([Outcome.DONE]) or had nothing to write ([Outcome.UNCHANGED]). Not when the sheet stays open, nor when the
-     *  item went with it (a new Note with no words; an item gone meanwhile). */
-    fun actRuns(o: Outcome): Boolean = o == Outcome.DONE || o == Outcome.UNCHANGED
-
-    /**
-     * DONE'S UNDO STEP AND THE ACT'S ARE ONE ↶ STEP: how many entries the caller takes off the TOP of its undo
-     * history after the act, given how many it held [before] Done, [afterDone] and [afterAct]. When both took a step,
-     * the act's own go -- the entry Done took is the room before either, and one ↶ returns there. When only one of
-     * them took a step, or neither, nothing is dropped.
-     */
-    fun stepsToDrop(before: Int, afterDone: Int, afterAct: Int): Int = if (afterDone > before && afterAct > afterDone) afterAct - afterDone else 0
-
     // ------------------------------------------------------------------ where the panel rests, and what is above the fold
 
-    /** The panel's rows, dp (§6): the grip to pull by (portrait only); the head; one line of acts -- 44 in portrait,
-     *  ONE line of 40 across the sheet in landscape; a refused act's line. */
+    /** The panel's rows, dp (§6): the grip to pull by (portrait only); the head; the one line Done's words stand on. */
     const val GRIP_DP = 16
     const val HEAD_DP = 40
     const val HEAD_LAND_DP = 36
-    const val ACT_ROW_DP = 44
-    const val ACT_ROW_LAND_DP = 40
     const val SAID_DP = 20
-    /** An act's cell is this high, centred in its row, dp: 36 in portrait's 44, 32 in landscape's 40. */
-    const val ACT_CELL_DP = 36
-    const val ACT_CELL_LAND_DP = 32
     /** Done, in the head, is this high, centred in the head's row, dp. */
     const val DONE_DP = 32
-    /** The acts stand in three columns, this far apart, dp ... */
-    const val ACT_COLUMNS = 3
-    const val ACT_GAP_DP = 8.0
-    /** ... and DELETE stands this far from the act before it, dp: more than [DeleteGuard.CLEAR_DP]. */
-    const val DELETE_GAP_DP = 24.0
-    /** In landscape the one line of acts ends this far short of Done's left edge, dp: nothing stands under Done. */
-    const val DONE_CLEAR_LAND_DP = 16.0
 
     /** The grip is drawn in portrait only: in landscape the panel opens whole, and there is nothing to pull. */
     fun hasGrip(land: Boolean): Boolean = !land
@@ -813,8 +743,8 @@ object MarkSheet {
     /**
      * How high the panel's CONTENT -- everything under its grip -- may stand, dp, in a window [windowDp] high; null: no
      * cap, the panel is as high as its rows (and the blocks scroll where the window is too short for them). In portrait,
-     * not [whole]: the half rest less the grip, so the panel's top is at half the window; the head and the acts stay,
-     * the blocks scroll under them.
+     * not [whole]: the half rest less the grip, so the panel's top is at half the window; the head stays, the blocks
+     * scroll under it.
      */
     fun contentCapDp(windowDp: Double, land: Boolean, whole: Boolean): Double? =
         if (land || whole) null else halfRestDp(windowDp) - GRIP_DP
@@ -831,10 +761,10 @@ object MarkSheet {
     /**
      * ... AND WHOLE WHILE A BOX OF IT HAS THE KEYBOARD ([typing]; port 63 slice I2b). The half rest is half the WINDOW,
      * and the keyboard takes the window's lower part: at the half rest the strip left between the panel's top and the
-     * keyboard is about 100 dp on the Mi A3 -- the grip, the head and part of the acts -- so a Why box or the note being
+     * keyboard is about 100 dp on the Mi A3 -- the grip, the head and a line or two -- so a Why box or the note being
      * typed in would be behind the keys. (This is the K4 review's fault from the other side: there the fold hid Done;
      * here it would hide the words.) So the panel stands whole from the moment a box takes the keyboard, and the blocks
-     * scroll under the head and the acts as they did before the half rest came back.
+     * scroll under the head as they did before the half rest came back.
      */
     fun standsWhole(land: Boolean, typing: Boolean): Boolean = opensWhole(land) || typing
 
@@ -857,76 +787,4 @@ object MarkSheet {
      *  rows need more than that, else at its own height; in landscape whole, never over the window. */
     fun opensAtDp(windowDp: Double, contentDp: Double, land: Boolean): Double =
         min(contentDp, if (land) windowDp else halfRestDp(windowDp))
-
-    /**
-     * HOW FAR LINE 2 IS MOVED DOWN, dp, so that DELETE STANDS [DeleteGuard.CLEAR_DP] CLEAR OF THE ACT OVER IT (the
-     * review of I2, finding 4). Two rows of 44 with cells of 36 leave 8 dp between the lines, and Delete -- the last
-     * column of line 2 -- stood 8 dp under `Fine move`, the last column of line 1 and the act pressed most: half of
-     * what "delete cannot be pressed by accident" asks. So where line 2 holds Delete, the whole line starts 16 dp under
-     * line 1's cells: 8 dp more. No Delete, no move.
-     */
-    fun deleteDropDp(acts: Acts): Int =
-        if (acts.rows == 2 && acts.delete != null) maxOf(0, DeleteGuard.CLEAR_DP - (ACT_ROW_DP - ACT_CELL_DP)) else 0
-
-    /** How high the acts stand, dp: in portrait their rows of 44 and, where line 2 holds Delete, [deleteDropDp] between
-     *  them (96 for two lines with Delete); in landscape their one line of 40. 0: there is no act. */
-    fun actsDp(acts: Acts, land: Boolean = false): Int =
-        if (land) (if (acts.rows > 0) ACT_ROW_LAND_DP else 0) else acts.rows * ACT_ROW_DP + deleteDropDp(acts)
-
-    /**
-     * WHAT MUST BE ABOVE THE FOLD, dp from the panel's top: the grip, the head WITH DONE, both lines of acts and a
-     * refused act's line -- 16 + 40 + 96 = 152 dp in portrait with both lines and Delete (§6 has 144: before
-     * [deleteDropDp]), against a half rest of 378. In landscape there is no fold; this is then how far down the acts end.
-     */
-    fun foldTopDp(acts: Acts, land: Boolean = false, said: Boolean = false): Int =
-        (if (land) HEAD_LAND_DP else GRIP_DP + HEAD_DP) + actsDp(acts, land) + (if (said) SAID_DP else 0)
-
-    /** Where Done's lower edge is, dp from the panel's top: in the head, so above every rest the panel has. */
-    fun doneBottomDp(land: Boolean): Int = if (land) HEAD_LAND_DP else GRIP_DP + HEAD_DP
-
-    /** One act as placed: its [cell], the row it is on (0 or 1; 0 in landscape), its left and right edge, dp from
-     *  the left edge of the panel's content, and its top and bottom edge, dp from the top of the acts ([actsDp] high). */
-    class Slot(val cell: Cell, val row: Int, val l: Double, val r: Double, val t: Double, val b: Double)
-
-    /** Where a row of acts' CELLS stand, dp from the top of the acts: [ACT_CELL_DP] high and centred in a row of
-     *  [ACT_ROW_DP] -- line 2 moved down by [deleteDropDp]; in landscape [ACT_CELL_LAND_DP] in the one row. */
-    private fun cellTopDp(acts: Acts, row: Int, land: Boolean): Double =
-        if (land) (ACT_ROW_LAND_DP - ACT_CELL_LAND_DP) / 2.0
-        else row * ACT_ROW_DP + (ACT_ROW_DP - ACT_CELL_DP) / 2.0 + (if (row > 0) deleteDropDp(acts) else 0)
-
-    /**
-     * WHERE EACH ACT STANDS across a panel whose content is [widthDp] wide (§6).
-     *
-     * PORTRAIT: [ACT_COLUMNS] equal columns, [ACT_GAP_DP] apart. Line 1's cells fill them from the left; so do line
-     * 2's -- but DELETE IS ALWAYS IN THE LAST COLUMN, AT THE RIGHT END, whatever stands before it, its left edge moved
-     * in so that it is [DELETE_GAP_DP] from the column beside it: last, apart, never the cell a hurried second tap
-     * lands on. It is then under Done's column, a whole act row below Done ([Acts.rows]) -- and [DeleteGuard.CLEAR_DP]
-     * under the act over it, line 2 being moved down for it ([deleteDropDp]). EVERY OTHER ACT, AND DONE, IS AT LEAST
-     * [DeleteGuard.CLEAR_DP] FROM DELETE, in both layouts (DeleteGuardTest).
-     *
-     * LANDSCAPE: ONE line -- line 1's cells, then line 2's, Delete last with [DELETE_GAP_DP] before it -- that ends
-     * [DONE_CLEAR_LAND_DP] short of Done's left edge ([doneLeftDp], dp from the content's left edge), so nothing,
-     * Delete least of all, stands under Done.
-     */
-    fun slots(acts: Acts, widthDp: Double, land: Boolean, doneLeftDp: Double = widthDp): List<Slot> {
-        if (land) {
-            val cells = acts.all; if (cells.isEmpty()) return emptyList()
-            val end = min(widthDp, doneLeftDp - DONE_CLEAR_LAND_DP)
-            val gaps = cells.indices.drop(1).sumOf { i -> if (cells[i].delete) DELETE_GAP_DP else ACT_GAP_DP }
-            val cw = (end - gaps) / cells.size
-            var x = 0.0
-            val t = cellTopDp(acts, 0, true)
-            return cells.mapIndexed { i, c -> if (i > 0) x += if (c.delete) DELETE_GAP_DP else ACT_GAP_DP; Slot(c, 0, x, x + cw, t, t + ACT_CELL_LAND_DP).also { x += cw } }
-        }
-        val cw = (widthDp - (ACT_COLUMNS - 1) * ACT_GAP_DP) / ACT_COLUMNS
-        fun col(i: Int) = i * (cw + ACT_GAP_DP)
-        val out = ArrayList<Slot>()
-        val t1 = cellTopDp(acts, 0, false)
-        acts.line1.forEachIndexed { i, c -> out += Slot(c, 0, col(i), col(i) + cw, t1, t1 + ACT_CELL_DP) }
-        val row2 = if (acts.rows == 2) 1 else 0
-        val t2 = cellTopDp(acts, row2, false)
-        acts.line2.filterNot { it.delete }.forEachIndexed { i, c -> out += Slot(c, row2, col(i), col(i) + cw, t2, t2 + ACT_CELL_DP) }
-        acts.delete?.let { c -> val last = col(ACT_COLUMNS - 1); out += Slot(c, row2, last + (DELETE_GAP_DP - ACT_GAP_DP), last + cw, t2, t2 + ACT_CELL_DP) }
-        return out
-    }
 }

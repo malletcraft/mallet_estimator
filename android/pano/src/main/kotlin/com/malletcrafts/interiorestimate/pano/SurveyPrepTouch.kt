@@ -129,13 +129,6 @@ object SurveyPrepTouch {
          *  slides up ([Pick.options], row 7). Where it stands is [codeChip]; it is the picked item's, whichever that
          *  is ([Pick.State.picked]), so it carries no id -- as [Body] carries none. */
         object Code : Hit()
-        /** THE PANEL'S GRIP AT THE FOOT OF THE PHOTO PANE (port 63 slice F3a; [PanelGrip]; DESIGN-imagemeter §24): a tap
-         *  on it opens the picked item's panel exactly as a tap on its code chip does ([Pick.options], row 7), and so
-         *  does a pull up from it ([PanelGrip.press]). The picked item's, so it carries no id -- as [Code] carries none.
-         *  [hit] NEVER ANSWERS IT: the grip is a control laid OVER the photo with a press of its own (slice F3b), so a
-         *  press on it never reaches the photo's gesture; the grip itself hands THIS to the tap's one function
-         *  ([Pick.tap]). (The review of F3 took the grip's place out of [hit]'s order: no caller handed it one.) */
-        object Grip : Hit()
     }
 
     /** A chain's points as drawn: its id and each point on the canvas, px (v52 slice 11). */
@@ -179,15 +172,6 @@ object SurveyPrepTouch {
      * [codeChip] never puts the chip within their reach -- and IT BEATS A FIGURE AND A BODY: a tag under the same finger
      * (step 3), the picked Tape's band (step 4) and every mark (step 5), the picked SPOT's own middle included, which is
      * its body and no handle. Null, which is what every caller before slice I2 hands, changes nothing in this order.
-     *
-     * THE PANEL'S GRIP IS NOT IN THIS ORDER (port 63 slices F3a, F3b and their review; DESIGN-imagemeter §24.8). On the
-     * screen it is a control laid OVER the photo with a press of its own ([PanelGrip.onPhoto], [PanelGrip.press]), so
-     * a press in its box never reaches this function: nothing under the grip takes its press -- a figure, a body, the
-     * empty tap that would let the pick go -- and no handle of the held item is under it ([PanelGrip.at] keeps its
-     * box [PanelGrip.CLEAR_DP], this order's `tol`, from every handle the item shows). Slice F3a gave it a place here,
-     * after the handles and before the chip, for a grip pressed through the photo's own gesture; no caller ever
-     * handed one, and a rule nothing calls is a second answer -- the review took it out. [Hit.Grip] stays: it is what
-     * the grip hands [Pick.tap].
      */
     fun hit(marks: List<Drawn>, selId: String?, tags: List<Tag>, x: Double, y: Double, tol: Double, dp: Double = tol / 16,
             nodes: List<Nodes> = emptyList(), nodeR: Double = tol, body: Boolean = false, chip: Box? = null): Hit? {

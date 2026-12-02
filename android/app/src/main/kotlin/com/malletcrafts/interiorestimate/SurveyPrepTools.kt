@@ -6,12 +6,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -57,12 +60,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.malletcrafts.interiorestimate.pano.DeleteGuard
+import com.malletcrafts.interiorestimate.pano.MarkSheet
 import com.malletcrafts.interiorestimate.pano.PhaseTools
 import com.malletcrafts.interiorestimate.pano.Phases
 import com.malletcrafts.interiorestimate.pano.PlusBar
 import com.malletcrafts.interiorestimate.pano.SurveyChain
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
+import com.malletcrafts.interiorestimate.pano.SurveyPrepEdit
 import com.malletcrafts.interiorestimate.pano.SurveyPrepPalette
+import com.malletcrafts.interiorestimate.pano.ToolBar
 import com.malletcrafts.interiorestimate.pano.i18n.Masters
 
 /**
@@ -91,9 +98,10 @@ import com.malletcrafts.interiorestimate.pano.i18n.Masters
  * asks row() with no list of its own; the Chain's and the Tape's icons and chips below are kept, and each is drawn
  * again by its one line in Features.
  *
- * SINCE 1 DEC 2026 THE ROW IS THE + ROW (SpPlusRow below; Amit, with 0.3.360 on his phone: the mark types "should
- * come up when i click +"): Undo, the + with the type used last beside it, `▸` and ✓ Save. The three pinned types
- * and the More slot are no longer drawn; the sheet of every type is the + panel and lists the Line as well. The
+ * SINCE 1 DEC 2026 THE ROW IS THE ONE TOOLBAR (SpToolBar below; Amit, with 0.3.360 on his phone: the mark types "should
+ * come up when i click +"; build 0.3.364 made it the + row, and his "Yes, this layout" the same night made that the
+ * toolbar): Add with the type used last beside it, Undo, Redo, `▸`, Delete and More. The three pinned types and the
+ * More slot of types are no longer drawn; the sheet of every type is the + panel and lists the Line as well. The
  * paragraphs above are the history of the row it replaced; the slot rule they name stays in :pano, undrawn.
  */
 /**
@@ -106,77 +114,221 @@ internal val spKinds = mutableStateMapOf<String, String>()
 
 /**
  * THE + REMEMBERS THE TYPE USED LAST (Amit, 1 Dec 2026): kind of surface -> the tool or type the + panel armed last
- * there, which the right half of the + shows and arms again with one tap. Kept PER APP RUN, like [spKinds] beside it --
+ * there, which the toolbar's second cell shows and arms again with one tap. Kept PER APP RUN, like [spKinds] beside it --
  * never in the prep file, and the kind's first type again after a restart. Read through PlusBar.last, written through
  * PlusBar.remember: the rule is theirs.
  */
 internal val spLastTool = mutableStateMapOf<String, String>()
 
 /**
- * THE + ROW (Amit, 1 Dec 2026, with build 0.3.360 on his phone: "I am happy with our current mark type but it should
- * come up when i click +"; after 0.3.362: "No + amit can find so mark types come"). ONE row under the photo in 2 · Mark:
- * Undo, the +, `▸` where a figure is still unread, and ✓ Save. THE + IS ONE RING WITH TWO HALVES: the gold left half
- * opens the panel of every mark type and the Line (SpMoreSheet); the right half shows the type used last ([last]) and
- * arms it again with one tap -- lit, like any tool that is on, while it is the one armed. The three pinned types and the
- * More slot are gone from the row; what a type places is as it was. No half is under PlusBar.HANDLE_DP, and nothing in
- * the row fires the laser or takes a mark away. [save] is the screen's own ✓ Save, drawn here and nowhere else while
- * this row stands (PlusBar.carries). What the row lists, remembers and measures is PlusBar's, tested in :pano.
+ * THE ONE TOOLBAR OF 2 · MARK (Amit, 1 Dec 2026, on the static pictures: "Yes, this layout"; "One build, colour next").
+ * It stands where the + row stood and takes over from the grip on the photo's bottom edge and from the slide-up panel's
+ * row of acts. Left to right, each an icon with a WORD under it: Add (+) and the type used last ([last]; the two halves
+ * of what was the + ring -- the first opens the panel of every mark type and the Line, SpMoreSheet, the second arms the
+ * type again with one tap and is lit while it is the one armed), Undo, Redo, `▸` where a figure is still unread, a thin
+ * divider, Delete and More. Delete is after the divider and apart from everything pressed often; it is red only when one
+ * tap deletes ([delete]), grey and silent with nothing picked, grey and answering with its reason when the model keeps
+ * the picked item. Where the phase places nothing new ([canAdd] false: Estimation, Client approved) Add and the last
+ * type are grey and take no tap; the rest of the bar is as everywhere. The HANDLE on the bar's top edge pulls up the second row (SpToolRow2). In landscape the bar is a
+ * COLUMN at the far right, its handle on its left edge, and has no `▸` cell. No cell is under PlusBar.HANDLE_DP wide and
+ * no word wraps. What the bar lists, measures and greys is ToolBar's, tested in :pano; the colour of a mark type is the
+ * next build and has no place here.
  */
 @Composable
-internal fun SpPlusRow(s: String, tool: String, land: Boolean, last: String, next: SurveyPrepPalette.NextSlot, canUndo: Boolean,
-                       onUndo: () -> Unit, onPlus: () -> Unit, onAgain: () -> Unit, onNext: () -> Unit, save: @Composable () -> Unit) {
-    val tx = LocalTx.current
-    val h = PlusBar.rowDp(land).dp
-    val shape = RoundedCornerShape(12.dp)
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = SurveyPrepPalette.TOP_DP.dp).height(h),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Undo: the screen's own, one step back -- dim while there is nothing to take back
-        Box(Modifier.size(PlusBar.HANDLE_DP.dp, h).clip(shape).background(SP_TILE)
-            .clickable(enabled = canUndo) { onUndo() }
-            .semantics { contentDescription = tx.sp_aria_undo; role = Role.Button },
-            contentAlignment = Alignment.Center) {
-            Text("↶", color = if (canUndo) Color.White else SP_BAND_DIM, fontSize = 22.sp, lineHeight = 24.sp, maxLines = 1) // text:value glyph
-        }
-        // the +: one gold ring round two halves
-        val col = Color(SurveyPrepDraw.argb(PlusBar.colour(s, last)))
-        val on = PlusBar.on(tool, last)
-        Row(Modifier.weight(1f).height(h).clip(shape).border(2.dp, SP_SELECT, shape)) {
-            Box(Modifier.width(56.dp).height(h).background(SP_SELECT)
-                .clickable { onPlus() }
-                .semantics { contentDescription = tx.sp_plus_aria_add; role = Role.Button },
-                contentAlignment = Alignment.Center) {
-                Text("+", color = SP_INK, fontSize = 28.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1) // text:value glyph
+internal fun SpToolBar(s: String, tool: String, land: Boolean, last: String, next: SurveyPrepPalette.NextSlot,
+                       canAdd: Boolean, canUndo: Boolean, canRedo: Boolean, delete: ToolBar.DeleteState, rowOpen: Boolean,
+                       onItem: (String) -> Unit, onHandle: (Boolean) -> Unit) {
+    val items = ToolBar.items(next.shown && !land)
+    if (land) Row(Modifier.fillMaxHeight().background(SP_SHEET_MORE)) {
+        SpBarHandle(true, rowOpen, onHandle)
+        Column(Modifier.width(ToolBar.LAND_WIDTH_DP.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+            for (item in items) {
+                if (item == ToolBar.DIVIDER_BEFORE) Box(Modifier.fillMaxWidth().height(ToolBar.DIVIDER_DP.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(1.dp).background(SP_BAND_DIM))
+                }
+                SpBarCell(item, s, tool, last, next, ToolBar.lit(item, canUndo, canRedo, delete, canAdd), delete,
+                    Modifier.fillMaxWidth().height(ToolBar.LAND_CELL_DP.dp), onItem)
             }
-            Column(
-                Modifier.weight(1f).height(h)
-                    .background(if (on) col.copy(alpha = 0.26f) else SP_TILE)
-                    .clickable { onAgain() }
-                    .semantics { contentDescription = PlusBar.aria(tx, s, last); role = Role.Button; selected = on }
-                    .padding(top = 4.dp, bottom = 3.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Canvas(Modifier.size(22.dp)) {
+        }
+    } else Column(Modifier.fillMaxWidth().background(SP_SHEET_MORE)) {
+        SpBarHandle(false, rowOpen, onHandle)
+        Row(Modifier.fillMaxWidth().height(ToolBar.ROW_DP.dp).padding(horizontal = ToolBar.SIDE_DP.dp)) {
+            for (item in items) {
+                if (item == ToolBar.DIVIDER_BEFORE) Box(Modifier.width(ToolBar.DIVIDER_DP.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 8.dp).background(SP_BAND_DIM))
+                }
+                SpBarCell(item, s, tool, last, next, ToolBar.lit(item, canUndo, canRedo, delete, canAdd), delete,
+                    Modifier.weight(1f).fillMaxHeight(), onItem)
+            }
+        }
+    }
+}
+
+/** The bar's handle: a short bar in its own strip, on the top edge (the left edge in landscape). A tap toggles the
+ *  second row; a drag up (leftwards in landscape) opens it and a drag back closes it -- ToolBar.pulled decides. */
+@Composable
+private fun SpBarHandle(land: Boolean, open: Boolean, onHandle: (Boolean) -> Unit) {
+    val tx = LocalTx.current
+    val now by rememberUpdatedState(open)
+    val set by rememberUpdatedState(onHandle)
+    val strip = if (land) Modifier.width(ToolBar.LAND_HANDLE_DP.dp).fillMaxHeight() else Modifier.fillMaxWidth().height(ToolBar.HANDLE_STRIP_DP.dp)
+    Box(strip
+        .pointerInput(land) {
+            var acc = 0f
+            if (land) detectHorizontalDragGestures(onDragStart = { acc = 0f }, onDragEnd = { set(ToolBar.pulled(now, acc.toDp().value)) }) { _, d -> acc += d }
+            else detectVerticalDragGestures(onDragStart = { acc = 0f }, onDragEnd = { set(ToolBar.pulled(now, acc.toDp().value)) }) { _, d -> acc += d }
+        }
+        .clickable { onHandle(!open) }
+        .semantics { contentDescription = if (open) tx.sp_bar_aria_hide_tools else tx.sp_bar_aria_more_tools; role = Role.Button },
+        contentAlignment = Alignment.Center) {
+        Box((if (land) Modifier.size(4.dp, 36.dp) else Modifier.size(36.dp, 4.dp)).clip(RoundedCornerShape(2.dp))
+            .background(if (open) SP_SELECT else SP_BAND_FG))
+    }
+}
+
+/** One cell of the bar: its icon and its word. [lit] false is grey; a grey Delete that the model guards still takes the
+ *  tap, to say why. */
+@Composable
+private fun SpBarCell(item: String, s: String, tool: String, last: String, next: SurveyPrepPalette.NextSlot, lit: Boolean,
+                      delete: ToolBar.DeleteState, modifier: Modifier, onItem: (String) -> Unit) {
+    val tx = LocalTx.current
+    val col = Color(SurveyPrepDraw.argb(PlusBar.colour(s, last)))
+    val on = item == ToolBar.LAST && lit && PlusBar.on(tool, last)
+    val ink = when {
+        !lit -> SP_BAND_DIM
+        item == ToolBar.ADD || item == ToolBar.NEXT -> SP_SELECT
+        item == ToolBar.LAST -> if (on) Color.White else col
+        item == ToolBar.DELETE -> SP_BAR_DEL
+        else -> Color.White
+    }
+    val word = when (item) {
+        ToolBar.ADD -> tx.common_add
+        ToolBar.LAST -> PlusBar.label(tx, s, last)
+        ToolBar.UNDO -> tx.sp_aria_undo
+        ToolBar.REDO -> tx.fp_redo
+        ToolBar.NEXT -> tx.common_next
+        ToolBar.DELETE -> tx.common_delete
+        else -> tx.common_more_2
+    }
+    val said = when (item) {
+        ToolBar.ADD -> tx.sp_plus_aria_add
+        ToolBar.LAST -> PlusBar.aria(tx, s, last)
+        ToolBar.NEXT -> next.label ?: word          // the count of unread figures is in its description alone
+        else -> word
+    }
+    val takes = when (item) {
+        ToolBar.ADD, ToolBar.LAST, ToolBar.UNDO, ToolBar.REDO -> lit
+        ToolBar.DELETE -> delete != ToolBar.DeleteState.NONE
+        else -> true
+    }
+    Column(
+        modifier.background(if (on) col.copy(alpha = 0.26f) else Color.Transparent)
+            .clickable(enabled = takes) { onItem(item) }
+            .semantics { contentDescription = said; role = Role.Button; if (item == ToolBar.LAST) selected = on },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            when (item) {
+                ToolBar.ADD -> Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(ink), contentAlignment = Alignment.Center) {
+                    Text("+", color = SP_INK, fontSize = 20.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1) // text:value glyph
+                }
+                ToolBar.LAST -> Canvas(Modifier.size(22.dp)) {
+                    val c = if (lit) col else ink
                     when (last) {
-                        SurveyPrepPalette.TAPE -> drawTapeIcon(col)
-                        SurveyPrepPalette.CHAIN -> drawChainIcon(col)
-                        SurveyPrepPalette.LINE -> drawLineIcon(col)
-                        else -> drawMarkIcon(SurveyPrep.typeOf(s, last).name, col)
+                        SurveyPrepPalette.TAPE -> drawTapeIcon(c)
+                        SurveyPrepPalette.CHAIN -> drawChainIcon(c)
+                        SurveyPrepPalette.LINE -> drawLineIcon(c)
+                        else -> drawMarkIcon(SurveyPrep.typeOf(s, last).name, c)
                     }
                 }
-                Spacer(Modifier.height(2.dp))
-                // the type's short name in its own colour; white while it is the one on -- never cut, never two lines
-                Text(PlusBar.label(tx, s, last), color = if (on) Color.White else col, fontSize = if (land) 9.sp else 9.5.sp, lineHeight = 12.sp,
-                    letterSpacing = (-0.2).sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
+                ToolBar.UNDO -> Text("↶", color = ink, fontSize = 21.sp, lineHeight = 24.sp, maxLines = 1) // text:value glyph
+                ToolBar.REDO -> Text("↷", color = ink, fontSize = 21.sp, lineHeight = 24.sp, maxLines = 1) // text:value glyph
+                ToolBar.NEXT -> Text(SurveyPrepPalette.NEXT_GLYPH, color = ink, fontSize = 21.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                else -> Canvas(Modifier.size(22.dp)) { drawBarIcon(item, ink) }
             }
         }
-        // `▸`: the gold to the open face's next unread figure; the count is in its description alone. Not drawn, it
-        // leaves its place to the +.
-        if (next.shown) Box(Modifier.size(PlusBar.HANDLE_DP.dp, h).clip(shape).border(1.5.dp, SP_SELECT, shape)
-            .clickable { onNext() }
-            .semantics { contentDescription = next.label ?: ""; role = Role.Button },
-            contentAlignment = Alignment.Center) {
-            Text(SurveyPrepPalette.NEXT_GLYPH, color = SP_SELECT, fontSize = 22.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Spacer(Modifier.height(1.dp))
+        // the word under the icon: never cut, never two lines
+        Text(word, color = ink, fontSize = if (item == ToolBar.LAST) 9.5.sp else 10.sp, lineHeight = 12.sp, letterSpacing = (-0.2).sp,
+            fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
+    }
+}
+
+/**
+ * THE SECOND ROW, pulled up by the bar's handle: Lock · Duplicate · Fine move · Four corners (or Rectangle) · Lock all ·
+ * Details -- always these six in this order, so nothing moves under the finger; a cell the picked item has no use for is
+ * grey (ToolBar.second). It lies over the photo's foot (a second column left of the bar in landscape), and a tap inside
+ * it never falls through to the photo, a grey cell's included.
+ */
+@Composable
+internal fun SpToolRow2(slots: List<ToolBar.Slot>, land: Boolean, modifier: Modifier, onSlot: (ToolBar.Slot) -> Unit) {
+    val quiet = remember { MutableInteractionSource() }
+    if (land) Column(modifier.width(ToolBar.LAND_ROW2_WIDTH_DP.dp).background(SP_SHEET_MORE)
+        .clickable(interactionSource = quiet, indication = null) { }) {   // a tap inside never falls through
+        for (slot in slots) SpRow2Cell(slot, Modifier.fillMaxWidth().height(ToolBar.LAND_CELL_DP.dp), onSlot)
+    } else Row(modifier.fillMaxWidth().height(ToolBar.ROW2_ROW_DP.dp).background(SP_SHEET_MORE)
+        .clickable(interactionSource = quiet, indication = null) { },     // a tap inside never falls through
+        horizontalArrangement = Arrangement.Center) {
+        slots.forEachIndexed { i, slot -> SpRow2Cell(slot, Modifier.width(ToolBar.ROW2_DP[i].dp).fillMaxHeight(), onSlot) }
+    }
+}
+
+@Composable
+private fun SpRow2Cell(slot: ToolBar.Slot, modifier: Modifier, onSlot: (ToolBar.Slot) -> Unit) {
+    val ink = if (slot.on) Color.White else SP_BAND_DIM
+    Column(
+        modifier.clickable(enabled = slot.on) { onSlot(slot) }
+            .semantics { contentDescription = slot.aria; role = Role.Button },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Canvas(Modifier.size(22.dp)) { drawBarIcon(slot.id, ink) }
+        Spacer(Modifier.height(2.dp))
+        Text(slot.text, color = ink, fontSize = 10.sp, lineHeight = 12.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.Medium,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
+    }
+}
+
+/** The bar's own icons, drawn on a 24-unit grid like the mark types' beside them: the bin, the three dots, and the six
+ *  of the second row. An id with no drawing gets the three dots. */
+private fun DrawScope.drawBarIcon(id: String, c: Color) {
+    val k = size.width / 24f
+    val pen = Stroke(1.8f * k, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    fun at(x: Float, y: Float) = Offset(x * k, y * k)
+    fun lockAt(x0: Float, y0: Float, w: Float, h: Float) {
+        // the body, and the shackle as the upper half of an oval standing on it
+        drawRoundRect(c, topLeft = at(x0, y0 + h * 0.45f), size = Size(w * k, h * 0.55f * k), cornerRadius = CornerRadius(1.6f * k), style = pen)
+        drawArc(c, 180f, 180f, false, topLeft = at(x0 + w * 0.2f, y0), size = Size(w * 0.6f * k, h * 0.9f * k), style = pen)
+    }
+    when (id) {
+        ToolBar.DELETE -> {
+            drawLine(c, at(5f, 7f), at(19f, 7f), 2f * k, StrokeCap.Round)
+            drawPath(Path().apply { moveTo(9.5f * k, 7f * k); lineTo(9.5f * k, 4.5f * k); lineTo(14.5f * k, 4.5f * k); lineTo(14.5f * k, 7f * k) }, c, style = pen)
+            drawPath(Path().apply { moveTo(6.5f * k, 7f * k); lineTo(7.5f * k, 20f * k); lineTo(16.5f * k, 20f * k); lineTo(17.5f * k, 7f * k) }, c, style = pen)
+            drawLine(c, at(10f, 10.5f), at(10f, 16.5f), 1.5f * k, StrokeCap.Round)
+            drawLine(c, at(14f, 10.5f), at(14f, 16.5f), 1.5f * k, StrokeCap.Round)
         }
-        save()
+        SurveyPrepEdit.LOCK -> lockAt(6f, 3.5f, 12f, 17f)
+        SurveyPrepEdit.LOCK_ALL -> { lockAt(2.5f, 8f, 10f, 13f); lockAt(12f, 3f, 10f, 13f) }
+        SurveyPrepEdit.DUPLICATE -> {
+            drawRoundRect(c, topLeft = at(4.5f, 4.5f), size = Size(11f * k, 11f * k), cornerRadius = CornerRadius(2f * k), style = pen)
+            drawRoundRect(c, topLeft = at(8.5f, 8.5f), size = Size(11f * k, 11f * k), cornerRadius = CornerRadius(2f * k), style = pen)
+        }
+        MarkSheet.FINE -> {
+            drawLine(c, at(12f, 4f), at(12f, 20f), 1.8f * k, StrokeCap.Round)
+            drawLine(c, at(4f, 12f), at(20f, 12f), 1.8f * k, StrokeCap.Round)
+            drawPath(Path().apply { moveTo(9.5f * k, 6.5f * k); lineTo(12f * k, 4f * k); lineTo(14.5f * k, 6.5f * k) }, c, style = pen)
+            drawPath(Path().apply { moveTo(9.5f * k, 17.5f * k); lineTo(12f * k, 20f * k); lineTo(14.5f * k, 17.5f * k) }, c, style = pen)
+            drawPath(Path().apply { moveTo(6.5f * k, 9.5f * k); lineTo(4f * k, 12f * k); lineTo(6.5f * k, 14.5f * k) }, c, style = pen)
+            drawPath(Path().apply { moveTo(17.5f * k, 9.5f * k); lineTo(20f * k, 12f * k); lineTo(17.5f * k, 14.5f * k) }, c, style = pen)
+        }
+        ToolBar.SHAPE -> {
+            drawPath(Path().apply { moveTo(5f * k, 7f * k); lineTo(18f * k, 4.5f * k); lineTo(19.5f * k, 19f * k); lineTo(6.5f * k, 17f * k); close() }, c, style = pen)
+            drawCircle(c, 2f * k, at(5f, 7f)); drawCircle(c, 2f * k, at(18f, 4.5f))
+            drawCircle(c, 2f * k, at(19.5f, 19f)); drawCircle(c, 2f * k, at(6.5f, 17f))
+        }
+        ToolBar.DETAILS -> for (y in listOf(7f, 12f, 17f)) {
+            drawCircle(c, 1.3f * k, at(5.5f, y))
+            drawLine(c, at(9f, y), at(19f, y), 1.8f * k, StrokeCap.Round)
+        }
+        else -> for (y in listOf(5f, 12f, 19f)) drawCircle(c, 1.9f * k, at(12f, y))
     }
 }
 
@@ -474,6 +626,8 @@ private fun DrawScope.drawChainIcon(c: Color) {
 }
 
 private val SP_SELECT = Color(0xFFE0B040)
+/** The lit Delete cell of the toolbar: the delete ink ([DeleteGuard.INK]), red and apart. */
+private val SP_BAR_DEL = Color(SurveyPrepDraw.argb(DeleteGuard.INK))
 private val SP_SHEET_MORE = Color(0xFF1E211B)
 private val SP_TILE = Color(0xFF2A2D25)
 /** The tape icon's ink, and the chip's amber caution line (sp.js .caut). */

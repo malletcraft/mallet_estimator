@@ -894,7 +894,7 @@ class MarkSheetTest {
         // function is visible only below its declaration: the app is compiled only by CI)
         assertTrue(prep.contains("fun notePlaced(e: SurveyPrep.Mark) { if (MarkLife.isNote(e)) openPanel(e.id, fresh = true) }"))
         assertEquals(2, Regex("""\n\s+changed\(\)\n\s+notePlaced\(e\)\n\s+return e\n""").findAll(prep).count(), "2 · Mark's placement and the 360's")
-        val order = listOf("var panel by remember", "fun openPanel(", "fun notePlaced(", "fun placeMark(", "fun place360(", "fun noteRemoved(", "fun panelDone(", "fun panelCancel(", "fun deleteMark(", "fun panelAct(").map { prep.indexOf(it) }
+        val order = listOf("var panel by remember", "fun openPanel(", "fun notePlaced(", "fun placeMark(", "fun place360(", "fun noteRemoved(", "fun panelDone(", "fun panelCancel(", "fun deleteMark(", "fun barAct(").map { prep.indexOf(it) }
         assertTrue(order.all { it > 0 } && order == order.sorted(), "declared in the order they are used: $order")
         // Done: a kind changed goes to the tool's memory; an empty new Note is removed
         val body = prep.substringAfter("fun panelDone(): MarkSheet.Outcome? {").substringBefore("fun panelCancel(")
@@ -907,7 +907,7 @@ class MarkSheetTest {
         assertTrue(prep.contains("onCancel = { panelCancel() },")); assertEquals(0, Regex("""onCancel = \{ panel = null \}""").findAll(prep).count())
         assertTrue(prep.contains("onKind = { sub -> typed { cur -> MarkSheet.pickSub(prep, cur, sub) } },"))
         // removed: the placement's undo step taken back while it is the last, the pick let go, saved, and said with no UNDO
-        assertTrue(prep.contains("fun noteRemoved(st: MarkSheet.State) {\n        if (MarkSheet.takesBackUndo(st, hist.size)) hist.removeAt(hist.size - 1)\n" +
+        assertTrue(prep.contains("fun noteRemoved(st: MarkSheet.State) {\n        if (MarkSheet.takesBackUndo(st, hist.size)) steps.drop()\n" +
             "        took(Pick.deleted(pick, st.id))\n        changed()\n        snack(MarkSheet.emptyRemoved(tx), undo = false)\n    }"))
         // the sheet draws KIND first, in both orientations, and a new Note's field takes the keyboard
         val sheet = code("MarkSheet.kt")

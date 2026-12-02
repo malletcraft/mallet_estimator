@@ -594,8 +594,9 @@ class PickTest {
             val s = sc(p, st); val t = Pick.body(s, Pick.NONE, id).state
             assertFalse(t.held, "$id at $st"); chip(s, t, id)
             assertFalse(MarkSheet.fineOk(p, id, st), "$id at $st: nothing moves there")
-            // ... and with no tool row there, NOTHING stands under the photo: the chip is on the photo
-            assertEquals(StepRoute.Under.NOTHING, StepRoute.underMark(PhaseTools.can(PhaseTools.Tool.PALETTE, st), keypad = false), "$st")
+            // ... and the toolbar stands there too, its Add and its last type grey: nothing new is placed in that phase
+            assertEquals(StepRoute.Under.TOOLS, StepRoute.underMark(keypad = false), "$st")
+            assertFalse(ToolBar.lit(ToolBar.ADD, false, false, ToolBar.DeleteState.NONE, PhaseTools.can(PhaseTools.Tool.PALETTE, st)), "$st")
         }
         // a LOCKED mark at Survey: picked, never held -- its panel's first act unlocks it, and it has no Fine move
         lock(p, D1)
@@ -630,7 +631,7 @@ class PickTest {
         assertEquals(State(D1, true, "FD1.w"), Pick.shaped(sc(p), walked, D1).state)
         // nothing picked, or an id that is no item: nothing opens
         assertFalse(Pick.options(Pick.NONE).options); assertFalse(MarkSheet.panelOpens(p, "no-such-id")); assertNull(MarkSheet.openPanel(p, "no-such-id", 0L))
-        // and UNDER THE PHOTO there are three things only, none of them the picked item's
-        assertEquals(listOf("NOTHING", "TOOLS", "KEYPAD"), StepRoute.Under.values().map { it.name })
+        // and UNDER THE PHOTO there are two things only, neither of them a row of the picked item's
+        assertEquals(listOf("TOOLS", "KEYPAD"), StepRoute.Under.values().map { it.name })
     }
 }

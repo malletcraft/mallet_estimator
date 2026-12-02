@@ -1,6 +1,5 @@
 package com.malletcrafts.interiorestimate.pano
 
-import com.malletcrafts.interiorestimate.pano.MarkSheet.ActStep
 import com.malletcrafts.interiorestimate.pano.MarkSheet.Outcome
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import java.time.Instant
@@ -252,8 +251,6 @@ class MarkSheetPanelTest {
             assertEquals(said(MarkSheet.acts(en, p, id, st, null)), said(pv.acts)); assertNull(pv.said)
         }
         assertEquals(listOf("FD1", "Door"), MarkSheet.panel(en, p, MarkSheet.openPanel(p, D1, 0L)!!, 0, null)!!.head.let { listOf(it.code, it.name) })
-        // Done's lower edge is in the head: 56 dp down in portrait, 36 in landscape -- above every rest the panel has
-        assertEquals(56, MarkSheet.doneBottomDp(false)); assertEquals(36, MarkSheet.doneBottomDp(true))
         // a tap or a keystroke in a block replaces the draft, through the sheet's own pure functions
         val pn = MarkSheet.openPanel(p, D1, 0L)!!
         val typed = pn.with { MarkSheet.typeNote(it, "hinge side") }
@@ -299,224 +296,81 @@ class MarkSheetPanelTest {
         assertEquals(10_000L, pn.with { MarkSheet.typeNote(it, "x") }.openedAt)
     }
 
-    // ------------------------------------------------------------------ an act picked
+    // ------------------------------------------------------------------ the acts moved to the one toolbar (1 Dec 2026)
 
-    @Test fun `an act is Done followed by the act, in ONE undo step - what was typed is kept`() {
+    @Test fun `the sheet has no act of its own - Lock, Duplicate, Fine move and Lock all are the second row's, lit by this list, and run on the item picked`() {
         val p = wall()
-        val hist = ArrayList<SurveyPrep.Prep>()
-        fun snapshot() { hist += p.copy() }
-        val pn = MarkSheet.openPanel(p, D1, 0L)!!.with { MarkSheet.typeNote(it, "hinge side") }
-        val step = MarkSheet.actStep(en, p, pn, SurveyPrepEdit.LOCK, 0, null)
-        assertTrue(step is ActStep.Run && step.act == SurveyPrepEdit.LOCK)
-        val before = hist.size
-        val done = MarkSheet.panelDone(p, pn, 0, at, ::snapshot)
-        val afterDone = hist.size
-        assertEquals(Outcome.DONE, done.outcome); assertNull(done.state, "the panel closes"); assertTrue(MarkSheet.actRuns(done.outcome)); assertEquals(1, afterDone)
-        // the act, as the screen's own Lock does it: its step, then the lock
-        snapshot(); assertEquals(true, SurveyPrepEdit.setLocked(p, D1, null))
-        assertEquals(2, hist.size)
-        val drop = MarkSheet.stepsToDrop(before, afterDone, hist.size)
-        assertEquals(1, drop); repeat(drop) { hist.removeAt(hist.size - 1) }
-        assertEquals(1, hist.size, "Done's step and the act's are ONE")
-        // now: the note written AND locked; one undo: neither
-        val now = p.markById(D1)!!.second
-        assertEquals("hinge side", MarkLife.noteOf(now.extra)); assertTrue(SurveyPrep.isLocked(now))
-        val back = SurveyPrepEdit.undoTo(p, hist.last()).markById(D1)!!.second
-        assertEquals("", MarkLife.noteOf(back.extra)); assertFalse(SurveyPrep.isLocked(back))
-        // which steps are dropped: only the act's own, and only when BOTH took one
-        assertEquals(0, MarkSheet.stepsToDrop(4, 4, 5), "nothing was typed: the act's step is the one step")
-        assertEquals(0, MarkSheet.stepsToDrop(4, 5, 5), "the act took none (refused, or it had nothing to do): Done's is the one step")
-        assertEquals(0, MarkSheet.stepsToDrop(4, 4, 4)); assertEquals(1, MarkSheet.stepsToDrop(4, 5, 6)); assertEquals(2, MarkSheet.stepsToDrop(4, 5, 7))
-        // every act but Delete is Done first
-        for (act in listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, SurveyPrepEdit.LOCK_ALL)) {
-            val s = MarkSheet.actStep(en, wall(), MarkSheet.openPanel(wall(), W1, 0L)!!, act, 0, null)
-            assertTrue(s is ActStep.Run && s.act == act, act)
+        // the second row reads THIS list ([MarkSheet.acts]): a cell is lit exactly when the list has its act
+        for (id in ALL) for (st in STAGES) {
+            val a = MarkSheet.acts(en, p, id, st, null, shape = true)
+            for (slot in ToolBar.second(en, p, id, st, null)) when (slot.id) {
+                ToolBar.DETAILS -> { assertNull(slot.act); assertEquals(MarkSheet.opens(p, id), slot.on, "$id at $st") }
+                ToolBar.SHAPE -> assertEquals(a.has(SurveyPrepEdit.SHAPE_FREE) || a.has(SurveyPrepEdit.SHAPE_BOX), slot.on, "$id at $st")
+                else -> { assertEquals(a.has(slot.id), slot.on, "${slot.id} on $id at $st"); assertEquals(if (slot.on) slot.id else null, slot.act) }
+            }
         }
-        val shaped = MarkSheet.actStep(en, wall(), MarkSheet.openPanel(wall(), W1, 0L)!!, SurveyPrepEdit.SHAPE_FREE, 0, null, shape = true)
-        assertTrue(shaped is ActStep.Run && shaped.act == SurveyPrepEdit.SHAPE_FREE)
-    }
-
-    @Test fun `the act does not run when Done leaves the sheet open, nor when the item went with it`() {
-        assertEquals(listOf(true, true, false, false, false, false),
-            listOf(Outcome.DONE, Outcome.UNCHANGED, Outcome.STAYS, Outcome.NEEDS_WORDS, Outcome.REMOVED, Outcome.GONE).map { MarkSheet.actRuns(it) })
-        assertEquals(6, Outcome.entries.size)
-        // a Note whose words were emptied: Done says so and stays, and the Lock that was picked does nothing
-        val p = wall()
-        val pn = MarkSheet.openPanel(p, N1, 0L)!!.with { MarkSheet.typeNote(it, "  ") }
-        assertTrue(MarkSheet.actStep(en, p, pn, SurveyPrepEdit.LOCK, 0, null) is ActStep.Run)
+        // the act, as the screen's own Lock does it: ONE step of its own, with no Done before it -- the sheet is not open
+        val hist = ArrayList<SurveyPrep.Prep>()
+        hist += p.copy(); assertEquals(true, SurveyPrepEdit.setLocked(p, D1, null))
+        assertEquals(1, hist.size); assertTrue(SurveyPrep.isLocked(p.markById(D1)!!.second))
+        assertFalse(SurveyPrep.isLocked(SurveyPrepEdit.undoTo(p, hist.last()).markById(D1)!!.second))
+        // Details is the one way to the sheet from the bar, and Done there still writes what was typed in one step
+        val q = wall()
+        val pn = MarkSheet.openPanel(q, D1, 0L)!!.with { MarkSheet.typeNote(it, "hinge side") }
         var steps = 0
-        val done = MarkSheet.panelDone(p, pn, 0, at) { steps++ }
-        assertEquals(Outcome.NEEDS_WORDS, done.outcome); assertNotNull(done.state, "the panel stays open"); assertFalse(MarkSheet.actRuns(done.outcome)); assertEquals(0, steps)
-        assertFalse(SurveyPrep.isLocked(p.markById(N1)!!.second))
+        val done = MarkSheet.panelDone(q, pn, 0, at) { steps++ }
+        assertEquals(Outcome.DONE, done.outcome); assertNull(done.state, "the panel closes"); assertEquals(1, steps)
+        assertEquals("hinge side", MarkLife.noteOf(q.markById(D1)!!.second.extra))
+        // a Note whose words were emptied: Done says so and stays
+        val n = MarkSheet.openPanel(q, N1, 0L)!!.with { MarkSheet.typeNote(it, "  ") }
+        val stays = MarkSheet.panelDone(q, n, 0, at) { steps++ }
+        assertEquals(Outcome.NEEDS_WORDS, stays.outcome); assertNotNull(stays.state, "the panel stays open"); assertEquals(1, steps)
+        assertEquals(6, Outcome.entries.size)
     }
 
-    @Test fun `Delete drops the draft and deletes - and on a locked item it answers the lock's words and the panel stays, with what was typed`() {
+    @Test fun `the bar's Delete on a locked item is grey and answers the lock's words - nothing is deleted, and Duplicate is not refused by the lock`() {
         val p = wall()
-        val pn = MarkSheet.openPanel(p, D1, 0L)!!.with { MarkSheet.typeNote(it, "never written") }
-        assertSame(ActStep.Delete, MarkSheet.actStep(en, p, pn, SurveyPrepEdit.DELETE, 0, null))
-        assertFalse(MarkSheet.panelCancel(p, pn)); assertEquals("", MarkLife.noteOf(p.markById(D1)!!.second.extra), "the draft is dropped, not written")
-        assertTrue(p.deleteMark(D1)); assertNull(MarkSheet.panel(en, p, pn, 0, null), "its item gone, the panel closes")
-        assertEquals("FD1 deleted", SurveyPrepEdit.deleted(en, "FD1"))
-        // locked: refused IN THE PANEL, nothing changed, the draft as typed
+        assertEquals(ToolBar.DeleteState.READY, ToolBar.delete(en, p, D1, 0).state)
+        assertTrue(p.deleteMark(D1)); assertEquals("FD1 deleted", SurveyPrepEdit.deleted(en, "FD1"))
+        assertEquals(ToolBar.DeleteState.NONE, ToolBar.delete(en, p, D1, 0).state, "its item gone, the cell is grey and silent")
+        // locked: GUARDED, in the lock's own words, nothing changed
         val q = wall(); lock(q, W1)
-        val qn = MarkSheet.openPanel(q, W1, 0L)!!.with { MarkSheet.typeNote(it, "keep me") }
-        val no = MarkSheet.actStep(en, q, qn, SurveyPrepEdit.DELETE, 0, null)
-        assertTrue(no is ActStep.Refused)
-        val stays = (no as ActStep.Refused).panel
-        assertEquals("FW1 is locked — unlock first", stays.said); assertEquals("keep me", stays.draft!!.note); assertEquals(qn.copy(said = stays.said), stays)
-        assertNotNull(q.markById(W1)); assertEquals("FW1 is locked — unlock first", MarkSheet.panel(en, q, stays, 0, null)!!.said)
-        // the next tap or keystroke in the panel takes the words away
-        assertNull(stays.with { MarkSheet.typeNote(it, "keep me too") }.said)
-        // the shape row is drawn on a locked mark too (slice Q2's switch on), and answers the same words
-        val sh = MarkSheet.actStep(en, q, qn, SurveyPrepEdit.SHAPE_FREE, 0, null, shape = true)
-        assertEquals("FW1 is locked — unlock first", (sh as ActStep.Refused).panel.said)
+        val no = ToolBar.delete(en, q, W1, 0)
+        assertEquals(ToolBar.DeleteState.GUARDED, no.state); assertEquals("FW1 is locked — unlock first", no.reason)
+        assertFalse(ToolBar.lit(ToolBar.DELETE, canUndo = true, canRedo = true, delete = no.state, canAdd = true)); assertNotNull(q.markById(W1))
+        // the shape cell is lit on a locked mark too, and answers the same words
+        assertTrue(ToolBar.second(en, q, W1, 0, null).single { it.id == ToolBar.SHAPE }.on)
+        val sh = MarkSheet.shapeStep(en, q, W1, SurveyPrepEdit.SHAPE_FREE, 0, null, NudgePad.BODY) { error("a refused act takes no undo step") }
+        assertEquals("FW1 is locked — unlock first", sh.said); assertNull(sh.freeId)
         // Duplicate is not refused by the lock: the copy is a new, unlocked thing
-        assertTrue(MarkSheet.actStep(en, q, qn, SurveyPrepEdit.DUPLICATE, 0, null) is ActStep.Run)
+        assertTrue(ToolBar.second(en, q, W1, 0, null).single { it.id == SurveyPrepEdit.DUPLICATE }.on)
+        assertNull(ToolBar.refusal(en, q, W1, SurveyPrepEdit.DUPLICATE, 0))
         // a locked Tape the same
         lock(q, "t1")
-        val t = MarkSheet.actStep(en, q, MarkSheet.openPanel(q, "t1", 0L)!!, SurveyPrepEdit.DELETE, 0, null)
-        assertEquals("F-T1 is locked — unlock first", (t as ActStep.Refused).panel.said)
+        assertEquals("F-T1 is locked — unlock first", ToolBar.delete(en, q, "t1", 0).reason)
     }
 
-    @Test fun `a refused act changes nothing and says why in the panel - Unlock in Scope, Lock all outside Survey, an act that is not drawn`() {
+    @Test fun `a refused second-row act changes nothing and says why - Unlock in Scope, Lock all outside Survey - and an act the item has not is a grey cell that runs nothing`() {
         val p = wall()
         // a wish taken into Scope is locked by its state: Unlock answers the Scope's words
         val scope = p.put("front", "W", 3, 100.0, 300.0, 2300.0, 2600.0,
             mapOf(MarkLife.KEY_BORN to MarkLife.WISH, MarkLife.KEY_LIFE to MarkLife.SCOPE, SurveyPrep.LOCKED to true))
-        val sn = MarkSheet.openPanel(p, scope.id, 0L)!!
-        assertTrue(MarkSheet.acts(en, p, scope.id, 1, null).has(SurveyPrepEdit.LOCK))
-        val un = MarkSheet.actStep(en, p, sn, SurveyPrepEdit.LOCK, 1, null)
-        assertEquals(SurveyPrepEdit.unlockRefusal(en, p, scope.id), (un as ActStep.Refused).panel.said); assertNotNull(un.panel.said)
-        assertTrue(un.panel.said!!.contains("FW3"), un.panel.said)
+        assertTrue(ToolBar.second(en, p, scope.id, 1, null).single { it.id == SurveyPrepEdit.LOCK }.on)
+        val un = ToolBar.refusal(en, p, scope.id, SurveyPrepEdit.LOCK, 1)
+        assertEquals(SurveyPrepEdit.unlockRefusal(en, p, scope.id), un); assertNotNull(un); assertTrue(un.contains("FW3"), un)
         // Lock all is a Survey tool: where the phase still draws it (a wish at the Wish list), it says so and locks nothing
-        val dn = MarkSheet.openPanel(p, D2, 0L)!!
-        val la = MarkSheet.actStep(en, p, dn, SurveyPrepEdit.LOCK_ALL, 1, null)
-        assertEquals(PhaseTools.refuseBulk(en, 1), (la as ActStep.Refused).panel.said)
-        assertTrue(MarkSheet.actStep(en, p, dn, SurveyPrepEdit.LOCK_ALL, 0, null) is ActStep.Run, "at Survey it runs")
-        // an act the panel does not draw -- the stage moved under it, a stale tap: nothing, and nothing said
-        for ((id, act, st) in listOf(Triple(D1, SurveyPrepEdit.LOCK, 1), Triple(D2, SurveyPrepEdit.DELETE, 0), Triple(D2, SurveyPrepEdit.DUPLICATE, 1),
-            Triple(W1, SurveyPrepEdit.SHAPE_FREE, 0), Triple("k1", MarkSheet.FINE, 0), Triple(D1, SurveyPrepEdit.CANCEL, 0), Triple(D1, "nonsense", 0))) {
-            val pn = MarkSheet.openPanel(p, id, 0L)!!
-            val r = MarkSheet.actStep(en, p, pn, act, st, null)
-            assertTrue(r is ActStep.Refused, "$act on $id at $st"); assertSame(pn, (r as ActStep.Refused).panel)
+        assertEquals(PhaseTools.refuseBulk(en, 1), ToolBar.refusal(en, p, D2, SurveyPrepEdit.LOCK_ALL, 1))
+        assertNull(ToolBar.refusal(en, p, D2, SurveyPrepEdit.LOCK_ALL, 0), "at Survey it runs")
+        // an act the item has not -- the stage moved under it: the cell is grey and carries nothing to run
+        for ((id, act, st) in listOf(Triple(D1, SurveyPrepEdit.LOCK, 1), Triple(D2, SurveyPrepEdit.DUPLICATE, 1), Triple("k1", MarkSheet.FINE, 0))) {
+            val slot = ToolBar.second(en, p, id, st, null).single { it.id == act }
+            assertFalse(slot.on, "$act on $id at $st"); assertNull(slot.act)
         }
-        // an item that is gone
-        val gone = MarkSheet.openPanel(p, E1, 0L)!!; assertTrue(p.deleteMark(E1))
-        assertSame(gone, (MarkSheet.actStep(en, p, gone, SurveyPrepEdit.LOCK, 0, null) as ActStep.Refused).panel)
-    }
-
-    // ------------------------------------------------------------------ where it rests, and the fold
-
-    @Test fun `at the half rest in portrait the grip, the head with Done and both lines of acts are above the fold`() {
-        assertEquals(listOf(16, 40, 44, 36, 40), listOf(MarkSheet.GRIP_DP, MarkSheet.HEAD_DP, MarkSheet.ACT_ROW_DP, MarkSheet.HEAD_LAND_DP, MarkSheet.ACT_ROW_LAND_DP))
-        // the Mi A3: a 756 dp window, the half rest at 378
-        assertEquals(378.0, MarkSheet.halfRestDp(756.0))
-        val p = wall()
-        val two = MarkSheet.acts(en, p, D1, 0, null)
-        // 16 + 40 + 88 is the design's own sum (§6: 144); since the review of I2 (finding 4) the line that holds Delete
-        // stands 8 dp further down, 16 dp under the cells over it: 152
-        assertEquals(152, MarkSheet.foldTopDp(two), "16 + 40 + 96")
-        assertEquals(172, MarkSheet.foldTopDp(two, said = true))
-        assertEquals(96, MarkSheet.actsDp(two)); assertEquals(8, MarkSheet.deleteDropDp(two)); assertEquals(0, MarkSheet.deleteDropDp(MarkSheet.Acts.NONE))
-        assertEquals(listOf(36, 32, 32), listOf(MarkSheet.ACT_CELL_DP, MarkSheet.ACT_CELL_LAND_DP, MarkSheet.DONE_DP))
-        var most = 0
-        for (st in STAGES) for (id in ALL) for (shape in listOf(false, true)) for (said in listOf(false, true)) {
-            val a = MarkSheet.acts(en, p, id, st, null, shape = shape)
-            val top = MarkSheet.foldTopDp(a, said = said); most = maxOf(most, top)
-            assertEquals(16 + 40 + 44 * a.rows + (if (a.delete != null) 8 else 0) + (if (said) 20 else 0), top)
-            // ... on the Mi A3, and on a window as short as 480 dp
-            for (win in listOf(756.0, 640.0, 480.0)) assertTrue(top <= MarkSheet.halfRestDp(win), "$id at $st: $top dp of grip, head and acts under a half rest of ${MarkSheet.halfRestDp(win)}")
-            assertTrue(MarkSheet.doneBottomDp(false) <= top)
-        }
-        assertEquals(172, most)
-        // it opens at the half rest when its rows need more than that, else at its own height; whole in landscape
-        assertEquals(378.0, MarkSheet.opensAtDp(756.0, 520.0, land = false)); assertEquals(232.0, MarkSheet.opensAtDp(756.0, 232.0, land = false))
-        assertEquals(300.0, MarkSheet.opensAtDp(336.0, 300.0, land = true)); assertEquals(336.0, MarkSheet.opensAtDp(336.0, 400.0, land = true))
-        assertEquals(listOf(false, true), listOf(false, true).map { MarkSheet.opensWhole(it) })
-        assertEquals(listOf(true, false), listOf(false, true).map { MarkSheet.hasGrip(it) })
-        // THE HALF REST IS A CAP ON THE PANEL'S OWN CONTENT (the review of I2, finding 1): the grip and the capped content
-        // are the half rest together; no cap in landscape, none once the panel is whole; and under every cap the head
-        // with Done, both lines of acts and a refused act's line still fit, so only the blocks ever scroll
-        assertEquals(362.0, MarkSheet.contentCapDp(756.0, land = false, whole = false)); assertEquals(378.0, MarkSheet.GRIP_DP + MarkSheet.contentCapDp(756.0, false, false)!!)
-        assertNull(MarkSheet.contentCapDp(756.0, land = false, whole = true)); assertNull(MarkSheet.contentCapDp(336.0, land = true, whole = false)); assertNull(MarkSheet.contentCapDp(336.0, land = true, whole = true))
-        for (win in listOf(756.0, 640.0, 480.0)) assertTrue(most - MarkSheet.GRIP_DP <= MarkSheet.contentCapDp(win, false, false)!!, "$win")
-        assertTrue(MarkSheet.SKIPS_LIBRARY_HALF, "the library's sheet is given no half anchor to fall back to")
-        // landscape: no grip, ONE line of acts of 40 dp under a 36 dp head
-        assertEquals(76, MarkSheet.foldTopDp(two, land = true)); assertEquals(36, MarkSheet.foldTopDp(MarkSheet.Acts.NONE, land = true))
-        assertEquals(56, MarkSheet.foldTopDp(MarkSheet.Acts.NONE))
-    }
-
-    @Test fun `in portrait Delete is last, at the right end, 24 dp from its neighbour and a whole act row below Done`() {
-        assertEquals(24.0, MarkSheet.DELETE_GAP_DP); assertTrue(MarkSheet.DELETE_GAP_DP > DeleteGuard.CLEAR_DP)
-        val p = wall()
-        val width = 336.0   // a 360 dp sheet, 12 dp in at each side
-        val col = (336.0 - 16) / 3
-        for (shape in listOf(false, true)) {
-            val a = MarkSheet.acts(en, p, W1, 0, null, shape = shape)
-            val s = MarkSheet.slots(a, width, land = false)
-            assertEquals(a.all.map { it.id }, s.map { it.cell.id })
-            val l1 = s.filter { it.row == 0 }; val l2 = s.filter { it.row == 1 }
-            assertEquals(listOf("Lock", "Duplicate", "Fine move"), l1.map { it.cell.text })
-            // line 1: three equal columns, 8 dp apart, edge to edge
-            assertEquals(0.0, l1[0].l); assertEquals(336.0, l1[2].r, 1e-9)
-            for (x in l1) assertEquals(col, x.r - x.l, 1e-9)
-            assertEquals(8.0, l1[1].l - l1[0].r, 1e-9); assertEquals(8.0, l1[2].l - l1[1].r, 1e-9)
-            // line 2: Delete is its last cell, its right edge the panel's, 24 dp from the column beside it
-            val del = l2.last(); assertTrue(del.cell.delete); assertEquals(336.0, del.r, 1e-9)
-            assertEquals(2 * (col + 8) + 16, del.l, 1e-9); assertEquals(24.0, del.l - (2 * col + 8), 1e-9)
-            for (o in l2.dropLast(1)) assertTrue(del.l - o.r >= 24.0 - 1e-9, "Delete stands ${del.l - o.r} dp from ${o.cell.text}")
-            assertEquals(if (shape) listOf("Four corners", "Lock all", "Delete") else listOf("Lock all", "Delete"), l2.map { it.cell.text })
-            // with no shape row Lock all is in the first column and the middle one is empty: Delete does not move in
-            if (!shape) assertEquals(0.0, l2[0].l)
-        }
-        // Delete is on the SECOND row whatever line 1 holds -- a whole act row (44 dp) under the head, where Done is
-        for (st in STAGES) for (id in ALL) {
-            val a = MarkSheet.acts(en, p, id, st, null)
-            val s = MarkSheet.slots(a, width, land = false)
-            val del = s.firstOrNull { it.cell.delete } ?: continue
-            assertEquals(1, del.row, "$id at $st"); assertSame(s.last(), del); assertEquals(336.0, del.r, 1e-9)
-            assertTrue(s.filter { it.row == 1 && it !== del }.all { del.l - it.r >= 24.0 - 1e-9 }, "$id at $st")
-            assertTrue(MarkSheet.doneBottomDp(false) + MarkSheet.ACT_ROW_DP <= MarkSheet.GRIP_DP + MarkSheet.HEAD_DP + MarkSheet.ACT_ROW_DP * del.row)
-            // EVERY CELL HAS ITS TOP AND BOTTOM TOO (the review of I2, finding 4): 36 dp high; line 1 at 4..40; the line
-            // that holds Delete 16 dp under those cells, at 56..92 -- not at 48, 8 dp under `Fine move`
-            for (x in s) assertEquals(36.0, x.b - x.t, 1e-9, "$id at $st: ${x.cell.text}")
-            for (x in s.filter { it.row == 0 }) { assertEquals(4.0, x.t, 1e-9); assertEquals(40.0, x.b, 1e-9) }
-            for (x in s.filter { it.row == 1 }) { assertEquals(56.0, x.t, 1e-9, "$id at $st: ${x.cell.text}"); assertEquals(92.0, x.b, 1e-9) }
-            assertEquals(96, MarkSheet.actsDp(a), "$id at $st"); assertTrue(s.all { it.b <= MarkSheet.actsDp(a) })
-        }
-        // no two cells of a row overlap, and none leaves the panel
-        for (st in STAGES) for (id in ALL) for (shape in listOf(false, true)) {
-            val s = MarkSheet.slots(MarkSheet.acts(en, p, id, st, null, shape = shape), width, land = false)
-            for (x in s) assertTrue(x.l >= 0 && x.r <= width + 1e-9 && x.r - x.l >= 80, "$id at $st: ${x.cell.text} ${x.l}..${x.r}")
-            for (r in 0..1) s.filter { it.row == r }.zipWithNext { a, b -> assertTrue(b.l - a.r >= 8.0 - 1e-9, "$id at $st") }
-        }
-        // one line only (a vendor's window at Client approved: Lock, and Lock all): both on rows 0 and 1, no gap row
-        val w2 = MarkSheet.slots(MarkSheet.acts(en, p, W2, 5, null), width, land = false)
-        assertEquals(listOf("Lock" to 0, "Lock all" to 1), w2.map { it.cell.text to it.row })
-        assertTrue(MarkSheet.slots(MarkSheet.Acts.NONE, width, land = false).isEmpty())
-    }
-
-    @Test fun `in landscape the acts are one line, Delete last, ending 16 dp short of Done's left edge`() {
-        val p = wall()
-        val width = 756.0; val doneLeft = 676.0     // a 780 dp sheet, 12 dp in at each side; Done 80 dp wide at the head's right end
-        for (shape in listOf(false, true)) {
-            val a = MarkSheet.acts(en, p, W1, 0, null, shape = shape)
-            val s = MarkSheet.slots(a, width, land = true, doneLeftDp = doneLeft)
-            assertEquals(a.all.map { it.id }, s.map { it.cell.id }); assertTrue(s.all { it.row == 0 })
-            assertEquals(0.0, s.first().l); assertEquals(doneLeft - 16, s.last().r, 1e-9)
-            assertTrue(s.last().cell.delete)
-            assertEquals(24.0, s.last().l - s[s.size - 2].r, 1e-9)
-            s.dropLast(1).zipWithNext { x, y -> assertEquals(8.0, y.l - x.r, 1e-9) }
-            val cw = s.first().r - s.first().l
-            for (x in s) assertEquals(cw, x.r - x.l, 1e-9)
-            // nothing stands under Done, Delete least of all
-            for (x in s) assertTrue(x.r <= doneLeft - 16 + 1e-9, x.cell.text)
-        }
-        // with no Delete the line still ends short of Done
-        val w2 = MarkSheet.slots(MarkSheet.acts(en, p, W2, 4, null), width, land = true, doneLeftDp = doneLeft)
-        assertEquals(listOf("Lock", "Fine move", "Lock all"), w2.map { it.cell.text }); assertEquals(doneLeft - 16, w2.last().r, 1e-9)
-        assertTrue(MarkSheet.slots(MarkSheet.Acts.NONE, width, land = true, doneLeftDp = doneLeft).isEmpty())
-        assertEquals(16.0, MarkSheet.DONE_CLEAR_LAND_DP)
+        // a mark past Existing: Delete is grey and says why, never READY
+        assertEquals(ToolBar.DeleteState.GUARDED, ToolBar.delete(en, p, D2, 0).state)
+        // an item that is gone: six grey cells, and a grey, silent Delete
+        assertTrue(p.deleteMark(E1))
+        assertTrue(ToolBar.second(en, p, E1, 0, null).none { it.on }); assertEquals(ToolBar.DeleteState.NONE, ToolBar.delete(en, p, E1, 0).state)
     }
 
     // ------------------------------------------------------------------ while a box has the keyboard (port 63 slice I2b)
@@ -524,9 +378,9 @@ class MarkSheetPanelTest {
     @Test fun `the panel stands whole while a box has the keyboard - it opens whole on a Note just placed and on a Drop's why, half way on anything else`() {
         // THE HALF REST IS HALF THE WINDOW, and the keyboard takes the window's lower part: of the Mi A3's 756 dp the keys
         // take about 280, so at the half rest only the 98 dp between the panel's top and the keys would show -- the grip, the
-        // head and part of the acts (152 dp) -- and never the box being typed in
+        // head (56 dp) and the top of the first block -- and never the box being typed in
         val keys = 280.0
-        assertTrue(756.0 - MarkSheet.halfRestDp(756.0) - keys < MarkSheet.foldTopDp(MarkSheet.acts(en, wall(), D1, 0, null)))
+        assertEquals(98.0, 756.0 - MarkSheet.halfRestDp(756.0) - keys); assertTrue(MarkSheet.GRIP_DP + MarkSheet.HEAD_DP < 98)
         assertTrue(MarkSheet.standsWhole(false, typing = true)); assertFalse(MarkSheet.standsWhole(false, typing = false))
         assertTrue(MarkSheet.standsWhole(true, typing = false)); assertTrue(MarkSheet.standsWhole(true, typing = true))
         val p = wall()

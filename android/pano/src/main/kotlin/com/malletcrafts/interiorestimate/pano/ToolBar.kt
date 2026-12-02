@@ -100,10 +100,11 @@ object ToolBar {
      * THE SECOND ROW with [id] picked (null: nothing). Always six cells in [ROW2]'s order, so nothing moves under the
      * finger: a cell is lit exactly when the picked item has that act ([MarkSheet.acts], the same rule the slide-up
      * panel's cells had -- the phase, the lock and the kind of item decide), and Details when the item has a sheet
-     * ([MarkSheet.opens]). With nothing picked all six are grey: Lock all works from a picked item.
+     * ([MarkSheet.opens]). With nothing picked all six are grey: Lock all works from a picked item. [placedAs] is
+     * what this capture's chip was cycled to ([PhaseTools.copyOk]: Duplicate asks it), and has no default.
      */
-    fun second(tx: Tx, p: SurveyPrep.Prep, id: String?, stage: Int?): List<Slot> {
-        val a = if (id != null && p.itemById(id) != null) MarkSheet.acts(tx, p, id, stage, id, shape = true) else MarkSheet.Acts.NONE
+    fun second(tx: Tx, p: SurveyPrep.Prep, id: String?, stage: Int?, placedAs: String?): List<Slot> {
+        val a = if (id != null && p.itemById(id) != null) MarkSheet.acts(tx, p, id, stage, placedAs, shape = true) else MarkSheet.Acts.NONE
         fun cell(k: String): MarkSheet.Cell? = a.all.firstOrNull { it.id == k }
         fun slot(k: String, grey: String): Slot = cell(k)?.let { Slot(k, k, it.text, it.aria, true) } ?: Slot(k, null, grey, grey, false)
         val shaped = cell(SurveyPrepEdit.SHAPE_FREE) ?: cell(SurveyPrepEdit.SHAPE_BOX)
@@ -153,9 +154,12 @@ object ToolBar {
         return Delete(DeleteState.READY, null)
     }
 
-    /** Whether the bar's cell [item] is lit: Undo and Redo by their stacks, Delete only when [READY]; the rest
-     *  always. A grey Delete that is [GUARDED] still takes the tap, to say its reason. */
-    fun lit(item: String, canUndo: Boolean, canRedo: Boolean, delete: DeleteState): Boolean = when (item) {
+    /** Whether the bar's cell [item] is lit: Add and the type used last only where the phase places anything
+     *  ([canAdd]: the bar stands in every phase, and at Estimation and Client approved, where nothing new is marked,
+     *  its first two cells are grey and take no tap), Undo and Redo by their stacks, Delete only when [READY]; the
+     *  rest always. A grey Delete that is [GUARDED] still takes the tap, to say its reason. */
+    fun lit(item: String, canUndo: Boolean, canRedo: Boolean, delete: DeleteState, canAdd: Boolean): Boolean = when (item) {
+        ADD, LAST -> canAdd
         UNDO -> canUndo
         REDO -> canRedo
         DELETE -> delete == DeleteState.READY

@@ -158,18 +158,20 @@ class MeasureScreenTest {
 
     // ---- nothing under the photo shows a measurement, deletes, or fires the laser -----------------------------
 
-    @Test fun `nothing stands under the photo but the tool row - no figure text in any state, and the picked item's row is gone`() {
+    @Test fun `nothing stands under the photo but the keypad - the toolbar is the screen's foot - no figure text in any state, and the picked item's row is gone`() {
         val c = code(sps)
         val panel = body(c, "val markPanel: @Composable () -> Unit =")
-        // what stands there is StepRoute's answer, and WHAT IS PICKED OR HELD IS NOT ASKED: the tool row, the keypad in its
-        // place, or nothing (port 63 slice I2b -- for the one build I1 the picked item's row stood over the tool row)
-        assertEquals(1, count(panel, "when (StepRoute.underMark(toolRow, keypad = padOpen && pick.gold != null)) {"))
-        assertEquals(1, count(panel, "StepRoute.Under.TOOLS -> SpPlusRow(tab, tool, land,")); assertEquals(1, count(panel, "StepRoute.Under.KEYPAD ->"))
-        assertEquals(1, count(panel, "SpMeasurePad(land,")); assertEquals(1, count(panel, "StepRoute.Under.NOTHING -> Unit"))
+        // what stands there is StepRoute's answer, and WHAT IS PICKED OR HELD IS NOT ASKED: the keypad while it is open,
+        // and otherwise nothing -- the ONE TOOLBAR is the screen's own foot, in every phase (Amit, 1 Dec 2026)
+        assertEquals(1, count(panel, "when (StepRoute.underMark(keypad = padOpen && pick.gold != null)) {"))
+        assertEquals(1, count(panel, "StepRoute.Under.TOOLS -> Unit")); assertEquals(1, count(panel, "StepRoute.Under.KEYPAD ->"))
+        assertEquals(1, count(panel, "SpMeasurePad(land,")); assertEquals(0, count(c, "Under.NOTHING")); assertEquals(0, count(c, "SpPlusRow"))
         // nothing of the picked item is drawn there: no label, no code, no nudge, no padlock, no way to its sheet
-        // (the + row is SpPlusRow, a call: its name is taken out so that "Row(" still means a row laid out HERE)
-        for (gone in listOf("Row(", "Text(", "SpButton(", "SpPadlock(", "selNow()", "openPanel(", "toggleLock(", "sm.code", "PhotoFigures.nameOf", "Pick."))
-            assertEquals(0, count(panel.replace("SpPlusRow(", "SpPlus("), gone), "under the photo: $gone")
+        for (gone in listOf("Row(", "Text(", "SpButton(", "SpPadlock(", "SpToolBar(", "selNow()", "openPanel(", "toggleLock(", "sm.code", "PhotoFigures.nameOf", "Pick."))
+            assertEquals(0, count(panel, gone), "under the photo: $gone")
+        // the toolbar is drawn ONCE, by the one lambda, which each layout calls where barUp says it stands
+        assertEquals(1, count(c, "SpToolBar(tab, tool, land,")); assertEquals(2, count(c, "if (barUp) toolBar()"), "portrait's foot and landscape's far right")
+        assertEquals(1, count(c, "StepRoute.underMark(keypad = padOpen && pick.gold != null) == StepRoute.Under.TOOLS"), "barUp: not while the keypad is up")
         // none of it reads a reading, a figure, an estimate or the keypad's digits
         for (figure in listOf("prep.actual", "rowValue", "MarkDims", "MeasurePad.live", "SurveyChain.vals", "SurveyMeas.plen", "MeasureText",
             "PhotoFigures.ofMark", "padNow()"))
@@ -180,58 +182,64 @@ class MeasureScreenTest {
         assertEquals(0, count(k, "Text(live"), "a display line on the keypad"); assertEquals(0, count(k, "MeasurePad.live"))
         val t = code(tools)
         assertEquals(1, count(t, "Text(SurveyPrepPalette.NEXT_GLYPH,"), "`▸` is the glyph alone")
-        assertEquals(1, count(t, "contentDescription = next.label ?:"), "its count is in its description only")
-        // the pure half, in every state: under the photo it is the tool row whatever is picked, held or gold, and the photo
-        // keeps its 514 dp -- "picking a mark changes nothing under the photo" (§14 I2)
+        assertEquals(1, count(t, "ToolBar.NEXT -> next.label ?: word"), "its count is in its description only")
+        // the pure half, in every state: the toolbar stands whatever is picked, held or gold, and the photo keeps its
+        // 502 dp -- "picking a mark changes nothing under the photo" (§14 I2)
         val p = wall(); p.actual["FD1.w"] = 905.0
         for (st in listOf(Pick.NONE, State("d1", true, "FD1.h"), State("d1", false, "FD1.h"), State("m1", true, "F-M1.len"))) {
-            val under = StepRoute.underMark(toolRow = true, keypad = false)
+            val under = StepRoute.underMark(keypad = false)
             assertEquals(StepRoute.Under.TOOLS, under, "$st"); assertEquals(502, StepRoute.markPhotoDp(under), "$st")
             val next = SurveyPrepPalette.nextSlot(Tx.EN, p, "front", st.gold, 0, StepRoute.MARK, ::ab)
             assertFalse(next.label.orEmpty().isEmpty() && next.shown, "$st")
         }
-        assertEquals(listOf("NOTHING", "TOOLS", "KEYPAD"), StepRoute.Under.values().map { it.name })
+        assertEquals(listOf("TOOLS", "KEYPAD"), StepRoute.Under.values().map { it.name })
         assertEquals(SurveyPrepPalette.NEXT_GLYPH, "▸")
     }
 
-    @Test fun `no delete control anywhere but the panel - no row, no disc on the photo or the 360, no menu - and there it is the last act`() {
+    @Test fun `no delete control anywhere but the toolbar - no disc on the photo or the 360, no menu, no act in the sheet - and there it is after the divider`() {
         val c = code(sps); val p3 = code(s360); val sheet = code(app + "MarkSheet.kt")
         val panel = body(c, "val markPanel: @Composable () -> Unit =")
         assertEquals(0, count(panel, "deleteMark("), "a row under the photo deletes"); assertEquals(0, count(panel, "SP_DELETE"))
-        assertEquals(0, count(code(pad), "elete")); assertEquals(0, count(body(code(tools), "internal fun SpPlusRow("), "elete"))
+        assertEquals(0, count(code(pad), "elete"))
         // THE FLOATING TRASH AND THE LONG-PRESS MENU ARE GONE from every source of the app (port 63 slice I2b)
         for (rel in appSources()) for (gone in listOf("trashAt", "trashSpot(", "Pick.trash(", "onDeleteS", "SpCtxMenu", "ctxPick(", "DeleteGuard.menuTop(", "trashOf("))
             assertEquals(0, count(code(rel), gone), "$rel still has $gone")
         assertEquals(0, count(p3, "elete("), "the 360 deletes nothing by itself")
-        // ONE WAY IN: the panel's act, where MarkSheet.actStep answers Delete -- and the panel's own file only hands the id back
-        assertEquals(3, count(c, "deleteMark("), "its declaration, the model's own call, and the panel's Delete")
-        assertEquals(1, count(body(c, "fun panelAct(act: String)"), "deleteMark(pn.id)"))
-        assertEquals(1, count(c, "onPanelAct = { act -> panelAct(act) },"))
-        assertEquals(0, count(sheet, "deleteMark")); assertEquals(1, count(sheet, ".clickable(role = Role.Button) { onAct(c.id) }"))
-        // the pure half: for every kind of item the delete cell is the LAST act, on line 2 -- and it is picked by a deliberate
-        // tap on the code chip or a long press, held or not, never by a control that stands beside the laser's thumb
+        // ONE WAY IN: the toolbar's Delete cell, where ToolBar.delete answers what it is -- red and one tap, or grey with
+        // its reason -- and the sheet has no delete at all (Amit, 1 Dec 2026: "Delete in the bar")
+        assertEquals(3, count(c, "deleteMark("), "its declaration, the model's own call, and the toolbar's Delete")
+        val bar = body(c, "val toolBar: @Composable () -> Unit =")
+        assertEquals(1, count(bar, "val del = ToolBar.delete(tx, prep, pick.picked, quoteStage)"))
+        assertEquals(1, count(bar, "ToolBar.DeleteState.READY -> pick.picked?.let { id -> deleteMark(id) }"))
+        assertEquals(1, count(bar, "ToolBar.DeleteState.GUARDED -> del.reason?.let { t -> say(t) }"))
+        assertEquals(1, count(bar, "ToolBar.DeleteState.NONE -> Unit"))
+        for (gone in listOf("deleteMark", "onPanelAct", "MsActs", "MS_DEL", "DeleteGuard")) assertEquals(0, count(sheet, gone), "the sheet still has $gone")
+        assertEquals(0, count(c, "fun panelAct(")); assertEquals(0, count(c, "onPanelAct"))
+        // the pure half: for every kind of item Delete is the cell AFTER the divider, apart from everything pressed
+        // often, and red -- one tap -- for an item the model lets go
         val p = wall()
-        for (id in listOf("d1", "m1", "t1")) {
-            val acts = MarkSheet.acts(Tx.EN, p, id, 0, null)
-            assertEquals(SurveyPrepEdit.DELETE, acts.all.last().id, id); assertTrue(acts.line2.last().delete && acts.line1.none { it.delete }, id)
-            assertTrue(MarkSheet.actStep(Tx.EN, p, MarkSheet.openPanel(p, id, -1000L)!!, SurveyPrepEdit.DELETE, 0, null) is MarkSheet.ActStep.Delete, id)
-        }
-        assertFalse(MarkSheet.acts(Tx.EN, p, "d1", 1, null).has(SurveyPrepEdit.DELETE), "a surveyed mark after Survey has no act at all")
+        assertEquals(ToolBar.DELETE, ToolBar.DIVIDER_BEFORE); assertTrue(ToolBar.DIVIDER_DP > DeleteGuard.CLEAR_DP)
+        for (next in listOf(false, true)) assertEquals(listOf(ToolBar.DELETE, ToolBar.MORE), ToolBar.items(next).takeLast(2), "$next")
+        for (id in listOf("d1", "m1", "t1")) assertEquals(ToolBar.DeleteState.READY, ToolBar.delete(Tx.EN, p, id, 0).state, id)
+        assertEquals(ToolBar.DeleteState.NONE, ToolBar.delete(Tx.EN, p, null, 0).state)
+        val past = ToolBar.delete(Tx.EN, p, "d1", 1)
+        assertEquals(ToolBar.DeleteState.GUARDED, past.state, "a surveyed mark after Survey is the phase's"); assertFalse(past.reason.isNullOrEmpty())
     }
 
     @Test fun `Done is in the panel's head - no close glyph and no foot Done - and the panel rests half way in portrait, whole in landscape and while typing`() {
         val sheet = code(app + "MarkSheet.kt"); val st = text(app + "MarkSheet.kt"); val c = code(sps)
         // DONE AT THE RIGHT END OF THE HEAD, where no fold can hide it; the foot's Done and the ✕ are gone
-        val head = body(sheet, "private fun MsHead(h: MarkSheet.Head, tall: Dp, onWide: (Int) -> Unit, onDoneWide: (Int) -> Unit, onDone: () -> Unit)")
+        val head = body(sheet, "private fun MsHead(h: MarkSheet.Head, tall: Dp, onDone: () -> Unit)")
         assertEquals(1, count(head, "Text(h.done, color = MS_INK,")); assertEquals(1, count(head, ".clickable(enabled = h.doneEnabled, role = Role.Button) { onDone() }"))
         assertTrue(head.indexOf("Text(buildAnnotatedString {") in 0 until head.indexOf("Text(h.done,"), "the name first, Done last in the row")
         assertEquals(1, count(sheet, "Text(h.done,"), "ONE Done"); assertEquals(0, count(sheet, "MsDone")); assertEquals(0, count(sheet, "v.close")); assertEquals(0, count(st, "\"✕\""))
         assertEquals(2, count(sheet, "MsHead(v.head, MarkSheet.HEAD"), "portrait and landscape, each its head")
-        // the head and the acts are OUTSIDE what scrolls: in each layout MsHead and MsActs come before the scrolling column
+        // the head and what the sheet said are OUTSIDE what scrolls: in each layout MsHead and MsSaid come before the
+        // scrolling column -- and the sheet has NO row of acts: they are the toolbar's and its second row's
         val port = "private fun MsPortrait(v: MarkSheet.PanelView, a: MarkSheetActions, cap: Double?, typing: () -> Unit, pulled: () -> Unit)"
         for ((layout, scrolls) in listOf(port to "verticalScroll(scroll)", "private fun MsLandscape(v: MarkSheet.PanelView, a: MarkSheetActions, typing: () -> Unit)" to "verticalScroll(rememberScrollState())")) {
             val b = body(sheet, layout)
-            assertTrue(b.indexOf("MsHead(") in 0 until b.indexOf("MsActs(")); assertTrue(b.indexOf("MsActs(") < b.indexOf(scrolls), layout)
+            assertTrue(b.indexOf("MsHead(") in 0 until b.indexOf("MsSaid(v.said)")); assertTrue(b.indexOf("MsSaid(v.said)") < b.indexOf(scrolls), layout)
             assertEquals(1, count(b, "verticalScroll("), layout); assertEquals(1, count(b, scrolls), layout)
         }
         // WHERE IT RESTS is MarkSheet's answer, asked once as it opens; the grip is the sheet's own handle in portrait only
@@ -251,7 +259,7 @@ class MeasureScreenTest {
         assertEquals(1, count(sp, "if (land) MsLandscape(v, a, boxFocused) else MsPortrait(v, a, cap, boxFocused, pulled)"))
         val pb = body(sheet, port)
         assertEquals(1, count(pb, "val rest = if (cap != null) Modifier.heightIn(max = cap.toFloat().dp) else Modifier"))
-        assertEquals(1, count(pb, "Column(rest.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {"), "the cap is on the head, the acts and the blocks together")
+        assertEquals(1, count(pb, "Column(rest.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {"), "the cap is on the head and the blocks together")
         assertEquals(1, count(pb, "val up by remember { derivedStateOf { scroll.value > 0 } }")); assertEquals(1, count(pb, "LaunchedEffect(up) { if (up) pulled() }"))
         // a box that takes the keyboard makes it whole: both boxes say so
         assertEquals(2, count(sheet, ".onFocusChanged { f -> if (f.isFocused) typing() }"), "a Why box and the note")
@@ -259,14 +267,12 @@ class MeasureScreenTest {
         assertEquals(1, count(sp, "remember { { to: SheetValue -> to != SheetValue.Hidden || answersS() } }"))
         assertEquals(1, count(c, "if (MarkSheet.answers(cur, SystemClock.uptimeMillis())) panel = cur.with(f)"))
         assertEquals(9, count(c, " typed { cur -> MarkSheet."), "every chip, box and keystroke of the blocks goes through the one gate")
-        assertEquals(1, count(c, "if (!MarkSheet.answers(pn, SystemClock.uptimeMillis())) return"), "an act")
+        assertEquals(1, count(body(c, "fun barAct(slot: ToolBar.Slot)"), "if (!slot.on || panel != null) return"), "no act of the second row runs under an open sheet")
         assertEquals(1, count(c, "onDone = { if (panel?.let { cur -> MarkSheet.answers(cur, SystemClock.uptimeMillis()) } == true) panelDone() },"))
         assertEquals(1, count(c, "panel = MarkSheet.openPanel(prep, mid, SystemClock.uptimeMillis(), longPress, focusMove, fresh, hist.size)"), "the one place it opens, by the clock it is asked by")
         // the pure half: where Done is, and where the panel rests
-        val p = wall(); val acts = MarkSheet.acts(Tx.EN, p, "d1", 0, null)
-        assertEquals(56, MarkSheet.doneBottomDp(false)); assertEquals(36, MarkSheet.doneBottomDp(true))
-        assertTrue(MarkSheet.doneBottomDp(false) < MarkSheet.foldTopDp(acts)); assertEquals(152, MarkSheet.foldTopDp(acts))
-        assertTrue(MarkSheet.foldTopDp(acts) < MarkSheet.halfRestDp(756.0), "Done and both lines of acts are above the half rest")
+        val p = wall()
+        assertTrue(MarkSheet.GRIP_DP + MarkSheet.HEAD_DP < MarkSheet.halfRestDp(756.0), "Done, in the head, is above the half rest")
         val view = MarkSheet.panel(Tx.EN, p, MarkSheet.openPanel(p, "d1", 0L)!!, 0, null)!!
         assertEquals("Done", view.head.done); assertTrue(view.head.doneEnabled)
         assertFalse(MarkSheet.opensWhole(false, view), "portrait: half way"); assertTrue(MarkSheet.opensWhole(true, view), "landscape: whole")
@@ -311,11 +317,12 @@ class MeasureScreenTest {
         // FINE MOVE: the pad is NudgePad's, over the photo, and it follows every Pick event
         // (port 63 slice Q2 moved this pin: Fine move is told whether the mark's corners are free, by the screen's one rule --
         //  a tab pressed before `Four corners` is then the whole mark, never an edge with no handle on screen)
-        assertEquals(1, count(c, "pad = NudgePad.start(prep, mid, quoteStage, last, box, shown.w, shown.h, pxPerDp, stepTaken,\n" +
+        assertEquals(1, count(c, "pad = NudgePad.start(prep, mid, quoteStage, last, box, shown.w, shown.h, pxPerDp,\n" +
             "            free = Quad.freeIn(prep, mid, freeId, pick.picked, last))"))
-        // DONE'S UNDO STEP IS THE FINE MOVE'S (the review of I2, finding 2): typed in the panel, then Fine move, is one step
-        assertEquals(1, count(c, "MarkSheet.FINE -> fineMove(pn.id, NudgePad.doneTookStep(before, mid))")); assertEquals(1, count(c, "fun fineMove(mid: String, stepTaken: Boolean) {"))
-        assertEquals(2, count(c, "fineMove("), "its declaration and the panel's act: nothing starts one any other way")
+        // FINE MOVE IS THE SECOND ROW'S (Amit, 1 Dec 2026): the row closes and the pad opens; the sheet is not in its way
+        // any more, so there is no step of Done's for it to share
+        assertEquals(1, count(c, "MarkSheet.FINE -> { rowOpen = false; fineMove(id) }")); assertEquals(1, count(c, "fun fineMove(mid: String) {"))
+        assertEquals(2, count(c, "fineMove("), "its declaration and the second row's act: nothing starts one any other way")
         assertEquals(1, count(c, "val r = NudgePad.press(prep, st, key, a[0], a[1]) { snapshot() }"))
         assertEquals(1, count(c, "pad = NudgePad.afterEvent(prep, pad, pick, quoteStage, o.nudge, body)")); assertEquals(1, count(c, "part = NudgePad.touched(part, before, o, body)"))
         assertEquals(1, count(c, "val fineNow = if (marking) NudgePad.after(prep, pad, pick, quoteStage) else null"))
@@ -347,142 +354,30 @@ class MeasureScreenTest {
         assertEquals(0.0, PhotoLift.lift(180.0, 694.0, 378.0, 400.0, 500.0, 12.0, land = true), "nothing lifts in landscape")
     }
 
-    // ---- the panel's grip (port 63 slice F3b) ---------------------------------------------------------------------
+    // ---- the toolbar's second row (Amit, 1 Dec 2026: it replaces the grip on the photo's bottom edge) -----------------
 
-    @Test fun `the grip opens the panel by the one function - a control of its own over the photo that hands the tap's function Hit Grip - and nothing new stands under the photo`() {
-        val c = code(sps); val p3 = code(s360)
-        // WHETHER IT IS THERE AND WHERE is ONE question of :pano, asked where the photo is COMPOSED -- so it follows the
-        // zoom, the pan and the pick in the same frame -- with what the screen already knows: the panel open, the keypad
-        // under the photo, Fine move's pad, the magnifier (up exactly while a grab moves), a pinch, the one `free`
-        assertEquals(1, count(c, "PanelGrip.onPhoto(prep, pick, mode, tool, panelUp, keypadUp, padUp = fine != null, dragging = loupe != null || pinching, s = tab, free = free,"))
-        // ... and A SECOND FINGER ON THE PHOTO HIDES IT. (The review of F3, finding 4, MOVED these pins. F3b had the photo's
-        // own gesture say it -- `pinching = true` where it saw two fingers, `pinching = false` in its finally -- and that
-        // gesture never starts while the first finger is on the grip, which took its press: the finger on the grip could
-        // drift up 12 dp during a "pinch" and open the panel. ONE counter says it now, on the photo's box, which sees
-        // every finger on the photo -- the grip is its child -- on the way DOWN to the children, so the grip reads this
-        // event's answer; what the count means is PanelGrip.twoDown. The gesture is not edited for the grip at all.)
-        assertEquals(1, count(c, "var pinching by remember { mutableStateOf(false) }")); assertEquals(0, count(c, "pinching = true")); assertEquals(0, count(c, "pinching = false"))
-        assertEquals(1, count(c, "pinching = "), "ONE place writes it")
-        assertEquals(1, count(c, "pinching = PanelGrip.twoDown(pinching, ev.changes.count { it.pressed })"))
-        assertEquals(1, count(c, "val ev = awaitPointerEvent(PointerEventPass.Initial)")); assertEquals(1, count(c, "PointerEventPass.Initial"))
-        assertEquals(1, count(c, "import androidx.compose.ui.input.pointer.PointerEventPass\n"))
-        val counter = c.indexOf("pinching = PanelGrip.twoDown("); val gesture = c.indexOf(".pointerInput(tab, mode, if (mode == ")
-        val photoBox = c.indexOf(".onGloballyPositioned { photoAt = it.positionInRoot() }")
-        assertTrue(photoBox in 0 until counter && counter < gesture, "on the photo's own box, beside its gesture -- so the grip, its child, is counted too")
-        assertEquals(1, count(c.substring(photoBox, gesture), ".pointerInput("), "the counter's -- and the gesture's is the next one")
-        assertEquals(1, count(c.substring(photoBox, gesture), ".pointerInput(Unit) {\n            awaitPointerEventScope {\n                while (true) {"))
-        assertEquals(0, count(c.substring(photoBox, gesture), "consume"), "it only looks: it takes no press")
-        // ... AND THE PHOTO'S OWN GESTURE IS NOT THE GRIP'S TO EDIT: from its first line to its last it names neither
-        val busyOff = c.indexOf("onBusyS(false)")
-        assertEquals(1, count(c, "onBusyS(false)")); assertTrue(gesture in 0 until busyOff)
-        for (none in listOf("pinching", "PanelGrip", "gripAt")) assertEquals(0, count(c.substring(gesture, busyOff), none), "the photo's gesture names $none")
-        // the pure half: two fingers hide the grip until every finger is up, whichever went down first
-        assertTrue(PanelGrip.twoDown(false, 2)); assertTrue(PanelGrip.twoDown(true, 1)); assertFalse(PanelGrip.twoDown(true, 0)); assertFalse(PanelGrip.twoDown(false, 1))
-        assertEquals(1, count(c, "toPx = { x, y -> toS(r.sq.x(x), r.sq.y(y)).let { at -> doubleArrayOf(at[0].toDouble(), at[1].toDouble()) } },"), "the gesture's own mapping, which is the painter's")
-        assertEquals(1, count(c, "w = boxW.toDouble(), h = boxH.toDouble(), dp = density.density.toDouble(),"))
-        assertEquals(1, count(c, "foot = PanelGrip.foot(land, density.density.toDouble(), notesPx.toDouble()))"))
-        assertEquals(1, count(c, "PanelGrip.onPhoto("), "asked once"); assertEquals(0, count(c, "PanelGrip.shows(")); assertEquals(0, count(c, "PanelGrip.at(")); assertEquals(0, count(c, "PanelGrip.handles("))
-        assertEquals(1, count(c, "panelUp = panel != null, keypadUp = padOpen && pick.gold != null,"), "the keypad's own condition (StepRoute.underMark's)")
-        assertEquals(1, count(c, "notesPx = if (note != null || snackText != null) notesPx else 0,"), "a note or the snackbar lifts it; neither, nothing does")
-        assertEquals(1, count(c, "Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { notesPx = it.height }.padding(8.dp),"), "their column measures itself, margins and all")
-        // IT IS LAID OVER THE PHOTO, LAST -- after the canvas, the tool chip and the fit column -- at the place the rule gave
-        val photo = body(c, "private fun SpPhoto(")
-        // (the review of F3 moved this pin: the control is no longer handed its Place -- its press is judged by how far the
-        //  finger moved, not by where the grip stands, finding 3 -- and is told whether a second finger is on the photo, finding 4)
-        assertEquals(1, count(photo, "gripAt?.let { g ->")); assertEquals(1, count(photo, "SpPanelGrip(PanelGrip.said(tx, prep, pick), { pinching },"))
-        assertEquals(1, count(photo, "Modifier.offset { IntOffset(g.touch.l.roundToInt(), g.touch.t.roundToInt()) }) { onTap(SurveyPrepTouch.Hit.Grip, null) }"))
-        assertTrue(photo.indexOf("Text(tx.sp_fit,") in 0 until photo.indexOf("gripAt?.let { g ->"), "drawn after the fit column: its press is its own")
-        assertTrue(photo.indexOf("Canvas(Modifier.fillMaxSize()) {") in 0 until photo.indexOf("gripAt?.let { g ->"))
-        assertEquals(2, count(c, "SpPanelGrip("), "its declaration and its one call"); assertEquals(0, count(p3, "PanelGrip"), "not on the 360: no chip is drawn there either")
-        // THE ONE FUNCTION: what it hands is the TAP's own function, with the grip's hit -- the dialog asks Pick.tap, and
-        // the chip's own line opens the panel. No second openPanel call was written for it.
-        assertEquals(1, count(c, "onTap(SurveyPrepTouch.Hit.Grip, null)")); assertEquals(1, count(c, "Hit.Grip, null"))
-        assertEquals(1, count(c, "val o = Pick.tap(scene(), pick, hit, line)")); assertEquals(1, count(c, "if (o.options) pick.picked?.let { pid -> openPanel(pid) }"))
-        assertEquals(6, count(c, "openPanel("), "its declaration and the model's call inside it, the tap's line, the long press's lift, a placed Note, a refused delete's Why -- as before the grip")
-        assertEquals(1, count(c, "panel = MarkSheet.openPanel(prep, mid, SystemClock.uptimeMillis(), longPress, focusMove, fresh, hist.size)"))
-        // ITS PRESS IS ITS OWN: the control takes the finger as it goes down and every move after, asks PanelGrip.press,
-        // and opens on OPEN alone -- a tap, or a rise of 12 dp with the finger still down. It knows nothing of the
-        // panel: it calls what it was handed.
-        // (The review of F3, finding 3, MOVED the three pins of what it feeds. F3b fed `at.touch.l + ch.position.x` and
-        // `at.touch.t + ch.position.y` -- the finger's place INSIDE the control as it stands NOW, added to where the grip
-        // stood WHEN THE FINGER WENT DOWN -- so a grip re-placed under a resting finger read as the finger moving. It
-        // feeds where the finger went down in its own box and THE SUM OF THE FINGER'S OWN MOVES: each event's place less
-        // its place before, both as the control stands at that event. No Place, and no name of the pane, is in it.)
-        val grip = body(c, "private fun SpPanelGrip(said: String, second: () -> Boolean, modifier: Modifier, onOpen: () -> Unit)")
-        assertEquals(1, count(grip, ".pointerInput(Unit) {")); assertEquals(1, count(grip, "val first = awaitFirstDown()")); assertEquals(1, count(grip, "first.consume()")); assertEquals(1, count(grip, "ch.consume()"))
-        assertEquals(1, count(grip, "var moved = Offset.Zero")); assertEquals(1, count(grip, "moved += ch.position - ch.previousPosition"))
-        assertEquals(1, count(grip, "out = PanelGrip.press(first.position.x.toDouble(), first.position.y.toDouble(), moved.x.toDouble(), moved.y.toDouble(), lifted, secondS(), pxPerDp)"))
-        assertEquals(1, count(grip, "if (out == PanelGrip.Press.OPEN) onOpenS()"))
-        for (none in listOf("touch.", "PanelGrip.Place", "val gS", "val at ", "downY", "photoAt", "positionInRoot")) assertEquals(0, count(grip, none), "the grip's press reads $none: a place on the pane")
-        assertTrue(grip.indexOf("moved += ch.position - ch.previousPosition") in 0 until grip.indexOf("out = PanelGrip.press("), "summed before it is asked")
-        // ... IT TAKES ONLY A PRESS THAT WENT DOWN ON ITS BOX: one handed to it from the few dp over a control this low is
-        // left untouched -- asked BEFORE it consumes the finger -- and is the photo's, so the touch box is the rule's box
-        assertEquals(1, count(grip, "if (!PanelGrip.onBox(first.position.x.toDouble(), first.position.y.toDouble(), pxPerDp)) return@awaitEachGesture"))
-        assertTrue(grip.indexOf("if (!PanelGrip.onBox(") in 0 until grip.indexOf("first.consume()"), "an off-box press is never consumed")
-        assertTrue(grip.indexOf("val first = awaitFirstDown()") < grip.indexOf("if (!PanelGrip.onBox("))
-        // ... and A SECOND FINGER LOSES IT (finding 4): the control is told by the caller's one counter, read as the rule is asked
-        assertEquals(1, count(grip, "val secondS by rememberUpdatedState(second)")); assertEquals(1, count(grip, "secondS()"))
-        assertEquals(1, count(grip, "if (lifted && ch.isConsumed) break"), "a system cancel is no lift: it opens nothing")
-        assertTrue(grip.indexOf("if (lifted && ch.isConsumed) break") < grip.indexOf("ch.consume()"), "asked BEFORE this control consumes the change itself")
-        for (none in listOf("openPanel(", "MarkSheet.", "Pick.", "panel =", "onTap", "detectTapGestures", ".clickable(")) assertEquals(0, count(grip, none), "the grip's control has $none")
-        // a screen reader finds it as a button named as the panel is, and its activation is the same function
-        assertEquals(1, count(grip, ".semantics { contentDescription = said; role = Role.Button; onClick { onOpenS(); true } }")); assertEquals(2, count(grip, "onOpenS()"))
-        // it is drawn by the rule's own numbers: the touch box, the tab at its bottom centre, the dash in the tab's middle
-        assertEquals(1, count(grip, "Box(modifier.width(PanelGrip.TOUCH_W_DP.toFloat().dp).height(PanelGrip.TOUCH_H_DP.toFloat().dp)"))
-        assertEquals(1, count(grip, "}, contentAlignment = Alignment.BottomCenter) {"))
-        assertEquals(1, count(grip, "Box(Modifier.width(PanelGrip.TAB_W_DP.toFloat().dp).height(PanelGrip.TAB_H_DP.toFloat().dp)"))
-        assertEquals(1, count(grip, ".clip(RoundedCornerShape(topStart = PanelGrip.TAB_RADIUS_DP.toFloat().dp, topEnd = PanelGrip.TAB_RADIUS_DP.toFloat().dp))"))
-        assertEquals(1, count(grip, ".background(Color(PanelGrip.TAB_COLOUR or (PanelGrip.TAB_ALPHA shl 24))), contentAlignment = Alignment.Center) {"))
-        assertEquals(1, count(grip, "Box(Modifier.width(PanelGrip.DASH_W_DP.toFloat().dp).height(PanelGrip.DASH_H_DP.toFloat().dp)"))
-        assertEquals(0, count(grip, "Text("), "no word and no figure on it")
-        // THE PHOTO'S OWN GESTURE NEVER SEES IT: the hit test is handed no grip (the control stands over the canvas), so
-        // the photo's press, pan, pinch and long press are what they were -- and the chip and every plate keep off it,
-        // because the painter is handed its touch box among the boxes they keep clear of
-        assertEquals(1, count(c, "nodes, SurveyChain.NODE_HIT_DP * density.density, body = bodyGrab(sx, sy) != null, chip = shown.chip?.tap)")); assertEquals(0, count(c, "grip = "))
-        assertEquals(1, count(c, "(f.right - photoAt.x).toDouble(), (f.bottom - photoAt.y).toDouble()) } + listOfNotNull(gripAt?.touch)"))
-        assertEquals(1, count(c, "live = live, keep = figKeep, pick = pick, ready = laserReady, ring = ring,"))
-        assertEquals(1, count(code(spd), "cw, ch, dpx, SurveyPrepTouch.chipLift(hand, chipFs, u.toDouble(), dpx), o.keep)")); assertEquals(1, count(code(spd), "cw, ch, dpx, o.keep)"))
-        // THE HANDLES IT KEEPS CLEAR OF ARE THE ONES THE SCREEN DRAWS (the review of F3, finding 5): PanelGrip.handles asks
-        // Pick.handles -- held, and the picked item -- and a mark's lock, which is THE PAINTER'S OWN CONDITION, read here as
-        // written: a mark shows its tabs or corners while it is the picked one, on the editing photo, not locked, and
-        // `tabs`, which the screen hands as "held, in 2 · Mark"; a Tape's, a Line's and an area's ends while `ends` --
-        // held, in 2 · Mark, no tool on; and only the held item's handles take a press. If one of these lines moves,
-        // PanelGrip.handles moves with it. (Before the review the grip kept clear of every tab of the picked item, held or
-        // not: after Survey, and for a locked mark, it stepped aside for handles nobody could see or press.)
-        val drawn = text(spd); val screenText = text(sps)
-        assertEquals(1, count(drawn, "val handles = Quad.handles(e, sel && o.mode == \"main\" && !locked && o.tabs, o.free(e))"))
-        assertEquals(1, count(drawn, "val hd = o.ends && o.mode == \"main\""))
-        assertEquals(1, count(screenText, "tabs = mode == StepRoute.MARK && pick.held,")); assertEquals(1, count(screenText, "ends = mode == StepRoute.MARK && !SurveyPrepPalette.armed(tool) && pick.held,"))
-        assertEquals(1, count(screenText, "val hid = Pick.handleId(pickS)"), "only the held item's handles take a press")
-        assertEquals(1, count(code(pano + "PanelGrip.kt"), "val held = Pick.handles(pick, id)")); assertEquals(1, count(code(pano + "PanelGrip.kt"), "if (!held || SurveyPrep.isLocked(e)) return emptyList()"))
-        // NOTHING STANDS IN A ROW UNDER THE PHOTO BUT THE TOOL ROW, STILL: the panel under the photo names no grip, what
-        // may stand there is the three answers it was, and the photo keeps its 514 dp
-        val panel = body(c, "val markPanel: @Composable () -> Unit =")
-        for (none in listOf("PanelGrip", "SpPanelGrip", "gripAt")) assertEquals(0, count(panel, none), "under the photo: $none")
-        assertEquals(1, count(panel, "when (StepRoute.underMark(toolRow, keypad = padOpen && pick.gold != null)) {"))
-        assertEquals(listOf("NOTHING", "TOOLS", "KEYPAD"), StepRoute.Under.values().map { it.name })
-        assertEquals(502, StepRoute.markPhotoDp(StepRoute.underMark(toolRow = true, keypad = false)))
-        // the pure half, on the wall: every item picked has a grip on the Mi A3's pane, at the pane's foot, and a tap on it
-        // answers as a tap on the chip does -- the options open, and nothing picked, held or gold changes
-        val p = wall(); val dp = 2.0; val w = 348 * dp; val h = 514 * dp
-        val toPx: (Double, Double) -> DoubleArray = { x, y -> doubleArrayOf(x * w / W, (H - y) * w / W) }
-        for (id in listOf("d1", "w1", "m1", "t1")) for (held in listOf(true, false)) {
-            val st = State(id, held, null)
-            val g = PanelGrip.onPhoto(p, st, StepRoute.MARK, SurveyPrepPalette.SEL, false, false, false, false, "front", { false }, toPx, w, h, dp)
-            assertTrue(g != null && g.touch.b == h, "$st"); assertEquals(96.0, g!!.touch.w / dp)
-            // (finding 5) not held, the item shows no handle: nothing is in the grip's way, and it stands centred
-            if (!held) assertEquals(PanelGrip.CENTRE, g.how, "$st")
-            val o = Pick.tap(sc(p), st, SurveyPrepTouch.Hit.Grip)
-            assertTrue(o.options); assertEquals(st, o.state); assertEquals(Pick.tap(sc(p), st, SurveyPrepTouch.Hit.Code).options, o.options)
-            assertTrue(MarkSheet.openPanel(p, id, 0L) != null, "$id: the panel the chip's line then opens")
-            assertEquals("Options for " + PhotoFigures.nameOf(p, st), PanelGrip.said(Tx.EN, p, st))
-        }
-        // and none with the panel up, the keypad up, Fine move's pad up, a tool on, a drag, or nothing picked
-        val d = State("d1", true, null)
-        fun on(panelUp: Boolean = false, keypadUp: Boolean = false, padUp: Boolean = false, dragging: Boolean = false, tool: String = SurveyPrepPalette.SEL, st: State = d) =
-            PanelGrip.onPhoto(p, st, StepRoute.MARK, tool, panelUp, keypadUp, padUp, dragging, "front", { false }, toPx, w, h, dp)
-        assertTrue(on() != null)
-        for (g in listOf(on(panelUp = true), on(keypadUp = true), on(padUp = true), on(dragging = true), on(tool = SurveyPrepPalette.LINE), on(st = Pick.NONE))) assertTrue(g == null)
+    @Test fun `the handle pulls up the second row over the photo's foot - six cells that never move - and no grip is left on the photo`() {
+        val c = code(sps)
+        // ONE WAY IN, AND IT IS VISIBLE: the row is drawn once, only while the toolbar stands and its handle is pulled
+        assertEquals(1, count(c, "if (barUp && rowOpen) {"))
+        assertEquals(1, count(c, "SpToolRow2(ToolBar.second(tx, prep, pick.picked, quoteStage, asPicked), land, m) { slot -> barAct(slot) }"))
+        assertEquals(1, count(c, "onHandle = { open -> if (open) { moreOpen = false; menuOpen = false }; rowOpen = open })"))
+        // directly above the toolbar in portrait; in landscape a second column directly left of the toolbar's handle
+        assertEquals(1, count(c, "toolRow2(if (land) Modifier.align(Alignment.CenterEnd).padding(end = (8 + ToolBar.landTakesDp()).dp)\n" +
+            "                    else Modifier.align(Alignment.BottomCenter).padding(bottom = ToolBar.heightDp().dp))"))
+        // THE GRIP IS GONE, with everything that was written for it: nothing in the app names it
+        for (src in appSources()) for (gone in listOf("PanelGrip", "SpPanelGrip", "gripAt", "pinching", "notesPx")) assertEquals(0, count(code(src), gone), "$src names $gone")
+        // a tap toggles; a drag up (leftwards in landscape) opens and a drag down closes; a short one changes nothing
+        assertTrue(ToolBar.pulled(false, -ToolBar.PULL_DP)); assertFalse(ToolBar.pulled(true, ToolBar.PULL_DP))
+        assertFalse(ToolBar.pulled(false, -ToolBar.PULL_DP + 1f)); assertTrue(ToolBar.pulled(true, ToolBar.PULL_DP - 1f))
+        // SIX CELLS IN ONE ORDER whatever is picked, so nothing moves under the finger; with nothing picked all are grey
+        val p = wall()
+        val ids = listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, ToolBar.SHAPE, SurveyPrepEdit.LOCK_ALL, ToolBar.DETAILS)
+        assertEquals(ids, ToolBar.ROW2)
+        for (id in listOf<String?>(null, "d1", "w1", "m1", "t1")) assertEquals(ids, ToolBar.second(Tx.EN, p, id, 0, null).map { it.id }, "$id")
+        assertTrue(ToolBar.second(Tx.EN, p, null, 0, null).none { it.on })
+        assertTrue(ToolBar.second(Tx.EN, p, "d1", 0, null).all { it.on }, "a mark at Survey has every one")
+        assertEquals(ToolBar.ROW2.size, ToolBar.ROW2_DP.size); assertTrue(ToolBar.ROW2_DP.all { it >= ToolBar.CELL_MIN_DP }); assertTrue(ToolBar.ROW2_DP.sum() <= ToolBar.PHONE_DP)
     }
 
     @Test fun `no Tape tool is offered - not in the row, not as the tool that is on - and a Tape a room already has is drawn by the rules as its plain band with its code`() {
@@ -518,14 +413,14 @@ class MeasureScreenTest {
         val shown = DimLayout.placeShown(PhotoFigures.items(p, "front", W, H, Pick.NONE, toPx, 1.0, textW), W / 10, H / 10, emptyList(), 1.0, 1.0)
         assertEquals(listOf("F-T1"), shown.plates.filter { it.markId == "t1" }.map { it.fig.text }); assertTrue(shown.tags.none { it.code.startsWith("t1") }, "its name takes no tap")
         assertTrue(PhotoFigures.items(p, "front", W, H, State("t1", true, null), toPx, 1.0, textW).none { it.id == "t1" }, "picked: its chip names it")
-        // STILL PICKED, MOVED AND DELETED THROUGH THE PANEL: a tap on its line picks and holds it, its panel opens with
-        // Lock, Fine move, Lock all and Delete -- no Duplicate -- and its grip is there to pull the panel up
+        // STILL PICKED, MOVED AND DELETED: a tap on its line picks and holds it, the second row lights Lock, Fine move and
+        // Lock all for it -- no Duplicate -- and the toolbar's Delete is ready
         val held = Pick.tap(sc(p), Pick.NONE, null, "t1").state
         assertEquals(State("t1", true, null), held)
         assertEquals(listOf(SurveyPrepEdit.LOCK, MarkSheet.FINE, SurveyPrepEdit.LOCK_ALL, SurveyPrepEdit.DELETE), MarkSheet.acts(Tx.EN, p, "t1", 0, null).all.map { it.id })
-        assertTrue(MarkSheet.actStep(Tx.EN, p, MarkSheet.openPanel(p, "t1", -1000L)!!, SurveyPrepEdit.DELETE, 0, null) is MarkSheet.ActStep.Delete)
+        assertEquals(listOf(SurveyPrepEdit.LOCK, MarkSheet.FINE, SurveyPrepEdit.LOCK_ALL), ToolBar.second(Tx.EN, p, "t1", 0, null).filter { it.on && it.act != null }.map { it.id })
+        assertEquals(ToolBar.DeleteState.READY, ToolBar.delete(Tx.EN, p, "t1", 0).state)
         assertTrue(PhaseTools.editable(p, "t1", 0) && MarkSheet.fineOk(p, "t1", 0))
-        assertTrue(PanelGrip.shows(p, held, StepRoute.MARK, SurveyPrepPalette.SEL, panelUp = false, keypadUp = false, padUp = false))
         assertTrue(p.deleteMark("t1")); assertTrue(p.measById("t1") == null)
     }
 

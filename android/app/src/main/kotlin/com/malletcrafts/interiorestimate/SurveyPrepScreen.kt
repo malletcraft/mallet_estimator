@@ -67,7 +67,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -114,7 +113,6 @@ import com.malletcrafts.interiorestimate.pano.MeasureFlow
 import com.malletcrafts.interiorestimate.pano.MeasurePad
 import com.malletcrafts.interiorestimate.pano.MeasureText
 import com.malletcrafts.interiorestimate.pano.NudgePad
-import com.malletcrafts.interiorestimate.pano.PanelGrip
 import com.malletcrafts.interiorestimate.pano.Pano360
 import com.malletcrafts.interiorestimate.pano.Panorama
 import com.malletcrafts.interiorestimate.pano.PhaseTools
@@ -138,6 +136,8 @@ import com.malletcrafts.interiorestimate.pano.SurveyPrepFile
 import com.malletcrafts.interiorestimate.pano.SurveyPrepPalette
 import com.malletcrafts.interiorestimate.pano.SurveyPrepTouch
 import com.malletcrafts.interiorestimate.pano.SurveyRef
+import com.malletcrafts.interiorestimate.pano.ToolBar
+import com.malletcrafts.interiorestimate.pano.UndoRedo
 import com.malletcrafts.interiorestimate.pano.UploadNote
 import com.malletcrafts.interiorestimate.pano.i18n.Masters
 import com.malletcrafts.interiorestimate.pano.i18n.Msg
@@ -194,11 +194,9 @@ import kotlin.math.roundToInt
  *    measured dimensions on fone.", then "Plain band, no figure"): no new Tape
  *    can be laid, and one a room already has is kept as its plain band with
  *    its code -- no ticks, no length -- and is picked, moved and deleted.
- *    THE PANEL'S GRIP (port 63 slice F3b; PanelGrip -- Amit, the same day:
- *    "there should be a simple pull out dash which will let me pull up those
- *    optios."): while an item is picked a dark tab with a dash stands on the
- *    photo's foot; a tap or a pull up on it opens the panel the code chip
- *    opens, by the chip's own line.
+ *    THE ONE TOOLBAR (Amit, 1 Dec 2026: "Yes, this layout"; ToolBar): at the foot of 2 · Mark, Add | the type
+ *    used last, Undo, Redo, a divider, Delete, More, and a handle on its top edge that pulls up the second row --
+ *    Lock, Duplicate, Fine move, Four corners, Lock all, Details. It replaces the grip that stood on the photo's foot.
  *    THE CHAIN TOOL IS OFF (port 63 slice F1; Features.CHAINS -- Amit, 16 Nov
  *    2026: "chain mark is rarely used. get rid of it."): no new chain can be
  *    drawn, and one a room already has is kept, drawn, measured (FK1.1 … and
@@ -393,15 +391,16 @@ internal fun SurveyPrepDialog(
     // what the photo last drew of the picked item -- its box, its code chip, the canvas's size: written by the drawing,
     // read by the press (the chip's tap box), the lift and Fine move's corner. Never read by composition.
     val shown = remember { SurveyPrepDraw.Shown() }
-    // how high the note line and the snackbar stand over the photo's foot, px, as laid out (their column with its
-    // margins): the panel's grip is lifted clear of them while either shows (port 63 slice F3b; PanelGrip.foot)
-    var notesPx by remember { mutableIntStateOf(0) }
     // px a dp, for Fine move's corner -- read HERE, above the local functions that use it
     val pxPerDp = LocalDensity.current.density.toDouble()
     // what the hand feels when a laser reading lands, fails the guard or is thrown away (Landing.pulses) -- his eyes are
     // on the laser dot, not the phone. Read once, here.
     val haptic = LocalHapticFeedback.current
     val hist = remember { mutableStateListOf<SurveyPrep.Prep>() }
+    // UNDO AND REDO ARE ONE PAIR OF STACKS (UndoRedo, tested): every push goes through steps.push -- the one place a
+    // new edit empties the redo stack -- and a push that turned out to be no edit is taken back with steps.drop()
+    val redoHist = remember { mutableStateListOf<SurveyPrep.Prep>() }
+    val steps = remember { UndoRedo(hist, redoHist) }
     // "N points re-centred" (v52 slice 4): said once, on the open that made older points 50 mm spots -- a Msg,
     // rendered with the open-time tx (say() keeps a String: M3a's rule)
     var note by remember { mutableStateOf(SurveyPrepFile.pointsNote(opened)?.invoke(tx)) }
@@ -424,6 +423,8 @@ internal fun SurveyPrepDialog(
     var toolSet by remember { mutableStateOf(SurveyPrepPalette.SEL) }
     val tool = PhaseTools.toolFor(toolSet, quoteStage)
     var moreOpen by remember { mutableStateOf(false) }
+    // THE TOOLBAR'S SECOND ROW (ToolBar.ROW2), pulled up by the handle on the toolbar's top edge and put away by it
+    var rowOpen by remember { mutableStateOf(false) }
     // LINE AND TAPE (v52 slice 9): a Tape or a Line being pulled (the Draft changes as the finger moves; rev follows
     // it), and the corners of a Line area tapped so far, on [areaS]
     var mdrag by remember { mutableStateOf<SurveyMeas.Draft?>(null) }
@@ -574,7 +575,7 @@ internal fun SurveyPrepDialog(
 
     // A NEW UNDO STEP HIDES THE SNACKBAR (sp.js snapshot: hideSnack() first), so its UNDO can never undo a later,
     // different change than the one it names; deleteMark, lockAllOf and clearTap show theirs after it
-    fun snapshot() { hideSnack(); hist.add(prep.copy()); if (hist.size > 40) hist.removeAt(0) }
+    fun snapshot() { hideSnack(); steps.push(prep.copy()) }
     // THE D2 INTO A REFERENCE BOX (v52 slice 12): the face and the box ("w" / "h") its D2 button armed and when; the next
     // reading sets that reference's W or H -- never prep.actual, never a reading key -- with an undo step, as a typed
     // figure. Where a reading goes is decided when it ARRIVES (SurveyRef.route, tested): a box left before its reading
@@ -586,8 +587,7 @@ internal fun SurveyPrepDialog(
      * snapped, no undo entry, nothing to save (sp.js never opened its menu on a grab that moved). Readings are kept.
      */
     fun revertPress() {
-        if (hist.isEmpty()) return
-        val old = hist.removeAt(hist.size - 1)
+        val old = steps.drop() ?: return
         val back = SurveyPrep.Prep(old.surfaces, mutableMapOf(), old.extra, old.extraSurfaces)
         for ((k, v) in prep.actual) if (back.ownerOf(k) != null) back.actual[k] = v
         SurveyPrepEdit.keepSeq(prep, back)
@@ -753,8 +753,7 @@ internal fun SurveyPrepDialog(
         landed(Landing.released(scene(), pick, code))
     }
     fun undo() {
-        if (hist.isEmpty()) return
-        val old = hist.removeAt(hist.size - 1)
+        val old = steps.undo(prep.copy()) ?: return
         // Readings are not geometry: the ones taken since stay, and a reading a delete took away comes back with its
         // owner -- a mark, a Line's or an area's (v52 slice 9), a chain's FK1.1 … FK1.t (slice 11); and a code handed
         // out since is not handed out again: the web may hold readings under it (v52 slice 8). SurveyPrepEdit.undoTo, tested
@@ -769,12 +768,24 @@ internal fun SurveyPrepDialog(
         refShot = SurveyRef.leave(refShot)
         changed()
     }
+    /** ↷, THE MIRROR OF ↶ (Amit, 1 Dec 2026: "easy undo / redo"): the step ↶ took back is put forward again -- its
+     *  geometry, with the readings of now kept exactly as ↶ keeps them (SurveyPrepEdit.undoTo) -- and what stood is one
+     *  undo step again. The redo stack is emptied by any new edit (UndoRedo.push). */
+    fun redo() {
+        val next = steps.redo(prep.copy()) ?: return
+        val fwd = SurveyPrepEdit.undoTo(prep, next)
+        hideSnack()
+        prep = fwd; lineSel = null
+        took(Pick.undone(scene(), pick))
+        refShot = SurveyRef.leave(refShot)
+        changed()
+    }
     /** A REFERENCE'S W OR H SET (v52 slice 12, sp.js setRefDim) -- typed into its box or read by its own D2 -- on face
      *  [s]: the reference's figure, rounded to the mm, never a reading; one undo step, none when nothing changed.
      *  Declared here, above the D2's reading handler that calls it. */
     fun setRefDimS(k: String, v: Double?, s: String) {
         snapshot()
-        if (!SurveyRef.setDim(prep.surface(s), k, v)) { hist.removeAt(hist.size - 1); return }
+        if (!SurveyRef.setDim(prep.surface(s), k, v)) { steps.drop(); return }
         changed()
     }
     // the laser's words rendered LIVE on the one keyed screen that says them (port 61c slice M6) -- and only when
@@ -1089,7 +1100,7 @@ internal fun SurveyPrepDialog(
      * screen says "Empty note removed", with no UNDO.
      */
     fun noteRemoved(st: MarkSheet.State) {
-        if (MarkSheet.takesBackUndo(st, hist.size)) hist.removeAt(hist.size - 1)
+        if (MarkSheet.takesBackUndo(st, hist.size)) steps.drop()
         took(Pick.deleted(pick, st.id))
         changed()
         snack(MarkSheet.emptyRemoved(tx), undo = false)
@@ -1159,7 +1170,7 @@ internal fun SurveyPrepDialog(
                 if (gate != null) { snack(PhaseTools.gateText(tx, gate), undo = false); return }
                 snapshot()
                 val moved = MarkLife.restore(lifeMark, quoteStage, java.time.Instant.now())
-                if (!moved.ok) { hist.removeAt(hist.size - 1); snack(MarkLife.refusalText(tx, lifeMark, moved).orEmpty(), undo = false); return }
+                if (!moved.ok) { steps.drop(); snack(MarkLife.refusalText(tx, lifeMark, moved).orEmpty(), undo = false); return }
                 snack(MarkLife.restoredText(tx, lifeMark)); changed()
                 return
             }
@@ -1208,7 +1219,7 @@ internal fun SurveyPrepDialog(
         val s = tab
         if (s !in SurveyPrep.SURFACES) return
         snapshot()
-        if (!SurveyRef.setMode(prep, s, on, roomSize[0], roomSize[1], roomSize[2])) { hist.removeAt(hist.size - 1); return }
+        if (!SurveyRef.setMode(prep, s, on, roomSize[0], roomSize[1], roomSize[2])) { steps.drop(); return }
         if (!on && SurveyRef.isId(lineSel?.id)) lineSel = null
         refShot = SurveyRef.leave(refShot)
         changed()
@@ -1219,7 +1230,7 @@ internal fun SurveyPrepDialog(
         if (s !in SurveyPrep.SURFACES) return
         snapshot()
         val v = SurveyRef.setShown(prep.surface(s), null)
-        if (v == null) { hist.removeAt(hist.size - 1); return }
+        if (v == null) { steps.drop(); return }
         say(SurveyRef.shownOnRoute(tx, s, v)); changed()
     }
     /** A reference box's own D2 (sp.js data-reffire): the next reading is that box's -- its W or H, never a reading.
@@ -1245,7 +1256,7 @@ internal fun SurveyPrepDialog(
         // locked, and the snackbar says how many -- after what it unlocked, or alone and with no UNDO when it unlocked nothing
         val scopeKept = SurveyPrepEdit.scopeKept(prep, s, t, on, kind)
         if (n == 0) {
-            hist.removeAt(hist.size - 1)
+            steps.drop()
             if (scopeKept > 0) snack(MarkLife.scopeKeptText(tx, scopeKept), undo = false)
             return
         }
@@ -1268,37 +1279,35 @@ internal fun SurveyPrepDialog(
         val nid = java.util.UUID.randomUUID().toString().take(8)
         if (prep.markById(mid) != null) {
             val c = SurveyPrepEdit.duplicate(prep, mid, a[0], a[1], nid)
-            if (c == null) { hist.removeAt(hist.size - 1); return }
+            if (c == null) { steps.drop(); return }
             took(Pick.duplicated(scene(), c.id))
         } else if (prep.chainById(mid) != null) {
             // a chain (v52 slice 11): 100 mm across its axis, the next K number, picked, its first segment active
             val c = SurveyPrepEdit.duplicateChain(prep, mid, a[0], a[1], nid)
-            if (c == null) { hist.removeAt(hist.size - 1); return }
+            if (c == null) { steps.drop(); return }
             took(Pick.duplicated(scene(), c.id))
         } else {
             // a Tape, a Line or an area (v52 slice 9): the next number of its own prefix, picked, its reading active
             val c = SurveyPrepEdit.duplicateMeas(prep, mid, a[0], a[1], nid)
-            if (c == null) { hist.removeAt(hist.size - 1); return }
+            if (c == null) { steps.drop(); return }
             took(Pick.duplicated(scene(), c.id))
         }
         changed()
     }
     /**
-     * FINE MOVE BEGINS (the panel's act; NudgePad; DESIGN-imagemeter §6): the item is HELD (Pick row 16) -- a mark the
+     * FINE MOVE BEGINS (the toolbar's second row; NudgePad; DESIGN-imagemeter §6): the item is HELD (Pick row 16) -- a mark the
      * walk had reached shows the handles the act needs -- and the pad stands over the photo, in the bottom corner
      * farthest from the item, nudging the part last touched. It is there only while he is using it: ✓, a tap on empty
-     * photo or a reading that lands ends it (NudgePad.after). [stepTaken]: the panel's Done has just taken an undo
-     * step for what was typed in it -- that step is this Fine move's too, so its first nudge takes no second one (the
-     * review of I2, finding 2: Done's step and the act's are ONE ↶ step, for Fine move as for Lock and Duplicate).
+     * photo or a reading that lands ends it (NudgePad.after). Its first nudge takes the one ↶ step.
      */
-    fun fineMove(mid: String, stepTaken: Boolean) {
+    fun fineMove(mid: String) {
         val last = part
         took(Pick.shaped(scene(), pick, mid))
         // the item's box as the photo last drew it, on 2 · Mark; on the 360 there is none, and the pad stands on the right
         val box = if (mode == StepRoute.MARK && shown.id == mid) shown.item else null
         // a mark whose corners are free shows four corners and no tab: a tab pressed before `Four corners` is the whole
         // mark, a corner is its own part (port 63 slice Q2; NudgePad.start's `free`, by the screen's one rule)
-        pad = NudgePad.start(prep, mid, quoteStage, last, box, shown.w, shown.h, pxPerDp, stepTaken,
+        pad = NudgePad.start(prep, mid, quoteStage, last, box, shown.w, shown.h, pxPerDp,
             free = Quad.freeIn(prep, mid, freeId, pick.picked, last))
         rev++
     }
@@ -1319,64 +1328,43 @@ internal fun SurveyPrepDialog(
         if (r.moved) { changed(); reshaped() } else rev++
     }
     /**
-     * ONE OF THE PANEL'S ACTS TAPPED (DESIGN-imagemeter §6: "An act is Done followed by the act ... except Delete, which
-     * drops the draft and deletes. Each act closes the panel."). What the tap does first is MarkSheet.actStep's answer:
-     * REFUSED -- nothing happens and the panel stays, saying why in its own line; DELETE -- the panel closes, what was
-     * typed is dropped, and the item is deleted ("FW1 deleted", with UNDO); every other act -- Done, and where that
-     * closed the panel with its item still there (MarkSheet.actRuns), the act: Lock / Unlock, Duplicate, Lock all, Fine
-     * move, and FOUR CORNERS / RECTANGLE (port 63 slice Q2; MarkSheet.shapeStep).
-     * DONE'S UNDO STEP AND THE ACT'S ARE ONE ↶ STEP (MarkSheet.stepsToDrop): when both took one the act's own is
-     * taken off again, and a snackbar the act showed keeps its UNDO on the step that is left. FINE MOVE takes its step
-     * later, at its first nudge -- so where Done took one, the Fine move is told it is already taken
-     * (NudgePad.doneTookStep) and its nudges ride on Done's.
+     * ONE CELL OF THE TOOLBAR'S SECOND ROW TAPPED (ToolBar.second; Amit, 1 Dec 2026: "Yes, this layout"). The act runs
+     * on the PICKED item, at once and in its own ↶ step: Lock / Unlock, Duplicate, Lock all, Fine move, and FOUR
+     * CORNERS / RECTANGLE (port 63 slice Q2; MarkSheet.shapeStep). A lock the model does not open and Lock all in a
+     * phase without bulk acts say their one line and change nothing (ToolBar.refusal). DETAILS opens the item's sheet --
+     * Kind, Trade, State, Note -- which is all the sheet holds now; Details and Fine move put the second row away, so
+     * the sheet and the nudge pad have the photo's foot to themselves.
      */
-    fun panelAct(act: String) {
-        val pn = panel ?: return
-        if (!MarkSheet.answers(pn, SystemClock.uptimeMillis())) return
-        when (val step = MarkSheet.actStep(tx, prep, pn, act, quoteStage, asPicked, shape = true)) {
-            is MarkSheet.ActStep.Refused -> panel = step.panel
-            is MarkSheet.ActStep.Delete -> {
-                panel = null
-                if (MarkSheet.panelCancel(prep, pn)) pn.draft?.let { st -> noteRemoved(st) } else deleteMark(pn.id)
+    fun barAct(slot: ToolBar.Slot) {
+        if (!slot.on || panel != null) return
+        val id = pick.picked ?: return
+        if (slot.id == ToolBar.DETAILS) { rowOpen = false; openPanel(id); return }
+        val act = slot.act ?: return
+        ToolBar.refusal(tx, prep, id, act, quoteStage)?.let { t -> say(t); return }
+        when (act) {
+            SurveyPrepEdit.LOCK -> toggleLock(id)
+            SurveyPrepEdit.DUPLICATE -> duplicateMark(id)
+            // a mark's type, or every tape, or every Line mark -- never the other (SurveyPrepEdit.lockGroupOf)
+            SurveyPrepEdit.LOCK_ALL -> SurveyPrepEdit.lockGroupOf(prep, id)?.let { (s, g) -> lockAllOf(s, g.t, !g.all, g.kind) }
+            MarkSheet.FINE -> { rowOpen = false; fineMove(id) }
+            // FOUR CORNERS / RECTANGLE (port 63 slice Q2; DESIGN-quad §3.1): ONE step, MarkSheet.shapeStep's --
+            // `Four corners` changes nothing in the record, frees the mark's corners and says to drag one;
+            // `Rectangle` removes the shape in one ↶ step. It answers the phase and the lock itself. The mark
+            // is then HELD (Pick row 16), so it shows the corners or the tabs the act left it with.
+            SurveyPrepEdit.SHAPE_FREE, SurveyPrepEdit.SHAPE_BOX -> {
+                val r = MarkSheet.shapeStep(tx, prep, id, act, quoteStage, freeId, part) { snapshot() }
+                freeId = r.freeId; part = r.part
+                r.said?.let { t -> say(t) }
+                if (r.hold) took(Pick.shaped(scene(), pick, id))
+                if (r.changed) changed()
+                // FINE MOVE'S PAD CAN BE UP ACROSS THE ACT: it never nudges a part the mark no longer shows -- a
+                // corner after `Rectangle`, whose next arrow would write the shape straight back, or a tab after
+                // `Four corners` (the review of Q2, finding 1; NudgePad.reshaped, by the screen's one free)
+                pad = NudgePad.reshaped(pad, id, Quad.freeIn(prep, id, freeId, pick.picked, part))
+                // ... and after `Rectangle` the mark asks `w` and `h` again: the gold follows (finding 2)
+                if (r.changed) reshaped()
             }
-            is MarkSheet.ActStep.Run -> {
-                val before = hist.size
-                val out = panelDone() ?: return
-                val mid = hist.size
-                if (panel == null && MarkSheet.actRuns(out)) {
-                    when (step.act) {
-                        SurveyPrepEdit.LOCK -> toggleLock(pn.id)
-                        SurveyPrepEdit.DUPLICATE -> duplicateMark(pn.id)
-                        // a mark's type, or every tape, or every Line mark -- never the other (SurveyPrepEdit.lockGroupOf)
-                        SurveyPrepEdit.LOCK_ALL -> SurveyPrepEdit.lockGroupOf(prep, pn.id)?.let { (s, g) -> lockAllOf(s, g.t, !g.all, g.kind) }
-                        MarkSheet.FINE -> fineMove(pn.id, NudgePad.doneTookStep(before, mid))
-                        // FOUR CORNERS / RECTANGLE (port 63 slice Q2; DESIGN-quad §3.1): ONE step, MarkSheet.shapeStep's --
-                        // `Four corners` changes nothing in the record, frees the mark's corners and says to drag one;
-                        // `Rectangle` removes the shape in one ↶ step. It answers the phase and the lock itself. The mark
-                        // is then HELD (Pick row 16), so it shows the corners or the tabs the act left it with.
-                        SurveyPrepEdit.SHAPE_FREE, SurveyPrepEdit.SHAPE_BOX -> {
-                            val r = MarkSheet.shapeStep(tx, prep, pn.id, step.act, quoteStage, freeId, part) { snapshot() }
-                            freeId = r.freeId; part = r.part
-                            r.said?.let { t -> say(t) }
-                            if (r.hold) took(Pick.shaped(scene(), pick, pn.id))
-                            if (r.changed) changed()
-                            // FINE MOVE'S PAD CAN BE UP ACROSS THE ACT (the code chip opens the panel without ending it):
-                            // it never nudges a part the mark no longer shows -- a corner after `Rectangle`, whose next
-                            // arrow would write the shape straight back, or a tab after `Four corners` (the review of
-                            // Q2, finding 1; NudgePad.reshaped, by the screen's one free)
-                            pad = NudgePad.reshaped(pad, pn.id, Quad.freeIn(prep, pn.id, freeId, pick.picked, part))
-                            // ... and after `Rectangle` the mark asks `w` and `h` again: the gold follows (finding 2)
-                            if (r.changed) reshaped()
-                        }
-                        else -> Unit
-                    }
-                    val drop = MarkSheet.stepsToDrop(before, mid, hist.size)
-                    if (drop > 0) {
-                        repeat(drop) { hist.removeAt(hist.size - 1) }
-                        if (snackHist > hist.size) snackHist = hist.size
-                    }
-                }
-            }
+            else -> Unit
         }
     }
     /**
@@ -1447,7 +1435,7 @@ internal fun SurveyPrepDialog(
         armedClear = null
         snapshot()
         val r = SurveyPrepEdit.clearItems(prep, scope, tab)
-        if (r.n == 0) { hist.removeAt(hist.size - 1); return }
+        if (r.n == 0) { steps.drop(); return }
         lineSel = null; settled(); menuOpen = false; dropDrafts()
         // a mark past Existing is kept, locked or not, and the snackbar names it (port 62 slice L2; SurveyPrepEdit.clearedSnack)
         snack(SurveyPrepEdit.clearedSnack(tx, r))
@@ -1675,31 +1663,36 @@ internal fun SurveyPrepDialog(
         else if (saveBox.contains(pt)) saveNow()
     })
 
-    // ✓ SAVE: gold once ONE surface is bounded (SaveStay.may, port 63 slice M3), and only then does it do anything. ONE
-    // button, drawn in ONE place at a time: in the + row under the photo while that row stands (inRow), in the bar
-    // otherwise -- so its box and its tour anchor are always the one on screen.
-    val saveUi: @Composable (Boolean) -> Unit = { inRow ->
-        Box(Modifier.padding(start = if (inRow) 0.dp else 2.dp).onGloballyPositioned { saveBox = it.boundsInRoot() }
+    // ✓ SAVE: green once ONE surface is bounded (SaveStay.may, port 63 slice M3), and only then does it do anything. ONE
+    // button in ONE place: the last thing in the top bar, where the ⋮ stood (Amit, 1 Dec 2026: "Yes, this layout") -- so
+    // its box and its tour anchor are always the one on screen. It saves and stays. The pill is 36 dp high; what takes
+    // the finger is the bar's whole height and never under 48 dp wide.
+    val saveUi: @Composable () -> Unit = {
+        Box(Modifier.onGloballyPositioned { saveBox = it.boundsInRoot() }
             // the guided tour's `save` anchor (port 61c §31): shown, never pressed (a look step)
             .tourAnchor("save", TourState.HOST_SURVEY)
-            .height(if (inRow) PlusBar.rowDp(land).dp else if (land) 28.dp else 32.dp).clip(RoundedCornerShape(16.dp))
-            .background(if (SaveStay.may(done)) SP_GOLD else SP_LINE_BORDER)
+            .height(if (land) 32.dp else 40.dp).widthIn(min = 48.dp)
             .clickable(enabled = SaveStay.may(done)) { saveNow() }
             .semantics { contentDescription = tx.sp_save_aria }
-            .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-            Text(tx.sp_save, color = if (SaveStay.may(done)) Color(0xFF1A1A12) else Color(0xFF7D8278), fontWeight = FontWeight.Bold,
-                fontSize = 13.sp, maxLines = 1)
+            .padding(start = 2.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.height(if (land) 28.dp else 36.dp).clip(RoundedCornerShape(18.dp))
+                .background(if (SaveStay.may(done)) SP_OK else SP_LINE_BORDER)
+                .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                Text(tx.sp_save, color = if (SaveStay.may(done)) Color(0xFF10210F) else Color(0xFF7D8278), fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp, maxLines = 1)
+            }
         }
     }
-    // THE + ROW CARRIES UNDO AND ✓ SAVE (Amit, 1 Dec 2026): true exactly where markPanel draws SpPlusRow -- a wall, the
-    // floor or the ceiling in 2 · Mark, in a phase that has a tool row, with the keypad down. There the bar leaves both
-    // to the row under the photo; everywhere else (1 · Lines, the keypad, the Plan tab, a phase that marks nothing new)
-    // they stand in the bar as before, so neither is ever off the screen and neither is ever on it twice.
-    val plusRow = !planTab && mode != StepRoute.LINES &&
-        PlusBar.carries(StepRoute.underMark(PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage), keypad = padOpen && pick.gold != null))
+    // WHERE THE ONE TOOLBAR STANDS (Amit, 1 Dec 2026): a wall, the floor or the ceiling in 2 · Mark and 3 · 360, with the
+    // keypad down -- IN EVERY PHASE, since the picked item's acts have no other way in (where the phase marks nothing new
+    // its Add and its last type are grey). There Undo and the menu are the toolbar's (Undo, More); everywhere else
+    // (1 · Lines, the keypad, the Plan tab) they stand in the top bar as before, so neither is ever off the screen and
+    // neither is ever on it twice.
+    val barUp = !planTab && mode != StepRoute.LINES &&
+        StepRoute.underMark(keypad = padOpen && pick.gold != null) == StepRoute.Under.TOOLS
 
-    // ---- the bar: ← · title (and the save state under it) · the laser chip · ↶ · ⋮ · ✓ Save (↶ and ✓ Save only while
-    // the + row does not carry them)
+    // ---- the top bar: ← · title (and the save state under it) · the laser chip · ↶ · ⋮ · ✓ Save (↶ and ⋮ only where
+    // the toolbar does not stand)
     val bar: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().height(if (land) 32.dp else 40.dp), verticalAlignment = Alignment.CenterVertically) {
             SpText("←", SP_FG, 20, Modifier.onGloballyPositioned { backBox = it.boundsInRoot() } // text:value glyph
@@ -1716,14 +1709,14 @@ internal fun SurveyPrepDialog(
             // reach while measuring, and beside nothing he presses often. Every rule is LaserChip's.
             if (LaserChip.shown(quoteStage)) SpLaserChip(link(), land) {
                 chipDo(LaserChip.tap(laserMem, link(), blePermitted(), System.currentTimeMillis())) }
-            if (!plusRow) SpText("↶", if (hist.isEmpty()) SP_DIM else SP_FG, 20, // text:value glyph
+            if (!barUp) SpText("↶", if (hist.isEmpty()) SP_DIM else SP_FG, 20, // text:value glyph
                 Modifier.clip(CircleShape).clickable(enabled = hist.isNotEmpty()) { undo() }.padding(horizontal = 6.dp, vertical = 2.dp))
-            Text("⋮", color = SP_FG, fontSize = 20.sp, fontWeight = FontWeight.Bold, // text:value glyph
+            if (!barUp) Text("⋮", color = SP_FG, fontSize = 20.sp, fontWeight = FontWeight.Bold, // text:value glyph
                 modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (menuOpen) SP_LINE_BORDER else Color.Transparent)
                     .clickable { menuOpen = !menuOpen }
                     .semantics { contentDescription = tx.sp_aria_more_status_start_over }
                     .padding(horizontal = 8.dp, vertical = 2.dp))
-            if (!plusRow) saveUi(false)
+            saveUi()
         }
     }
 
@@ -1833,7 +1826,7 @@ internal fun SurveyPrepDialog(
         if (land) SpPhaseBand(band, true, Modifier.align(Alignment.BottomCenter))
     }
     val notesOver: @Composable BoxScope.() -> Unit = {
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { notesPx = it.height }.padding(8.dp),
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             note?.let { SpNote(it, Modifier) }
             snackText?.let { t -> SpSnack(t, snackUndo, Modifier.fillMaxWidth()) { if (snackText != null && snackUndo && hist.size == snackHist) { hideSnack(); undo() } else hideSnack() } }
@@ -1897,10 +1890,6 @@ internal fun SurveyPrepDialog(
                     shown = shown, panelTop = { panelTop },
                     // Fine move, while its pad is up: the photo draws the part it nudges solid (NudgePad.solid)
                     fine = fineNow,
-                    // THE PANEL'S GRIP at the photo's foot (port 63 slice F3b; PanelGrip.onPhoto): not while the panel is
-                    // open or the keypad stands under the photo, and lifted clear of a note or the snackbar while one shows
-                    panelUp = panel != null, keypadUp = padOpen && pick.gold != null,
-                    notesPx = if (note != null || snackText != null) notesPx else 0,
                     // the keypad's uncommitted digits for the gold plate; the hollow glyph while the laser is not ready;
                     // the plate that has just taken a reading; and the bump that pans to a gold figure off screen
                     live = MeasurePad.live(padNow()),
@@ -2123,33 +2112,60 @@ internal fun SurveyPrepDialog(
     }
 
     // ---- under the photo in 2 · Mark and 3 · 360 (port 63 slices I1 and I2b; DESIGN-imagemeter §2.1, §2.3, §14). NOTHING
-    // HERE SHOWS A MEASUREMENT -- no bar, no figure box, no number, no word about a dimension -- NOTHING HERE DELETES,
-    // nothing here fires the laser, AND NOTHING HERE IS THE PICKED ITEM'S: its row went with slice I2b, so picking a
-    // mark changes nothing under the photo. What stands here is StepRoute.underMark's answer: THE TOOL ROW, the one row
-    // under the photo; the KEYPAD in its place while it is open; and nothing at all where the phase has no tool row.
-    // The picked item's name is its code chip on the photo, and its padlock, its nudges and its Delete are the acts of
-    // the panel that chip opens.
+    // HERE SHOWS A MEASUREMENT -- no bar, no figure box, no number, no word about a dimension -- and nothing here fires
+    // the laser. What stands here is StepRoute.underMark's answer: the KEYPAD while it is open, and otherwise nothing --
+    // the one toolbar is the screen's own foot (toolBar, below), in every phase. The picked item's name is its code chip on the photo; its Delete is the toolbar's cell after the
+    // divider, and its padlock, its copy, its nudges and its shape are the toolbar's second row.
     val markPanel: @Composable () -> Unit = {
         rev    // read: the gold follows every change
-        val toolRow = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)
-        when (StepRoute.underMark(toolRow, keypad = padOpen && pick.gold != null)) {
+        when (StepRoute.underMark(keypad = padOpen && pick.gold != null)) {
             // THE KEYPAD (DESIGN-imagemeter §5): no display line -- the digits are on the gold plate. Next ▸ stores and
             // moves the gold on as a reading does; ⌄ stores and hides it.
             StepRoute.Under.KEYPAD ->
                 SpMeasurePad(land, onKey = { k -> padPress(k) }, onNext = { nextFigure() }, onHide = { commitPad(); padOpen = false; rev++ })
-            // THE + ROW (Amit, 1 Dec 2026; it replaces the tool row of v52 slice 7 and port 63 slice I1): Undo, the +,
-            // `▸` and ✓ Save -- no Select slot: with no tool on, a touch selects. The + opens the panel of every mark
-            // type and the Line (SpMoreSheet, below); its right half arms the one used last again. Where the phase has
-            // a tool row (port 62 slice L4): at Estimated and at Client approved nothing new is marked, and the band
-            // over the screen says so.
-            StepRoute.Under.TOOLS -> SpPlusRow(tab, tool, land,
-                last = PlusBar.last(spLastTool, tab),
-                next = SurveyPrepPalette.nextSlot(tx, prep, tab, pick.gold, quoteStage, mode) { s -> ab(s) },
-                canUndo = hist.isNotEmpty(), onUndo = { undo() },
-                onPlus = { moreOpen = !moreOpen }, onAgain = { pickTool(PlusBar.last(spLastTool, tab)) },
-                onNext = { nextFigure() }, save = { saveUi(true) })
-            StepRoute.Under.NOTHING -> Unit
+            // THE ONE TOOLBAR'S PLACE (Amit, 1 Dec 2026: "Yes, this layout"): nothing is drawn HERE -- the toolbar is the
+            // screen's own foot (toolBar, below; the far-right column in landscape), so the photo keeps this panel's
+            // room. At Estimated and at Client approved nothing new is marked (port 62 slice L4): the band over the
+            // screen says so, and the toolbar's Add and last type are grey there.
+            StepRoute.Under.TOOLS -> Unit
         }
+    }
+
+    // THE ONE TOOLBAR (ToolBar; Amit, 1 Dec 2026): Add | the type used last · Undo · Redo · `▸` while a figure waits ·
+    // the divider · Delete · More, and the handle that pulls up the second row. Delete takes ONE tap: the picked item
+    // goes in one undo step and the line that says what went carries Undo (deleteMark); a Delete the model does not
+    // allow is grey, and its tap says why (ToolBar.delete) -- the guard is not one rule weaker for being on the bar.
+    val toolBar: @Composable () -> Unit = {
+        rev    // read: the cells follow every change
+        val del = ToolBar.delete(tx, prep, pick.picked, quoteStage)
+        SpToolBar(tab, tool, land,
+            last = PlusBar.last(spLastTool, tab),
+            next = SurveyPrepPalette.nextSlot(tx, prep, tab, pick.gold, quoteStage, mode) { s -> ab(s) },
+            canAdd = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage),
+            canUndo = hist.isNotEmpty(), canRedo = redoHist.isNotEmpty(), delete = del.state, rowOpen = rowOpen,
+            onItem = { item ->
+                when (item) {
+                    ToolBar.ADD -> { menuOpen = false; rowOpen = false; moreOpen = !moreOpen }
+                    ToolBar.LAST -> pickTool(PlusBar.last(spLastTool, tab))
+                    ToolBar.UNDO -> undo()
+                    ToolBar.REDO -> redo()
+                    ToolBar.NEXT -> nextFigure()
+                    ToolBar.DELETE -> when (del.state) {
+                        ToolBar.DeleteState.READY -> pick.picked?.let { id -> deleteMark(id) }
+                        ToolBar.DeleteState.GUARDED -> del.reason?.let { t -> say(t) }
+                        ToolBar.DeleteState.NONE -> Unit
+                    }
+                    ToolBar.MORE -> { moreOpen = false; rowOpen = false; menuOpen = !menuOpen }
+                    else -> Unit
+                }
+            },
+            onHandle = { open -> if (open) { moreOpen = false; menuOpen = false }; rowOpen = open })
+    }
+    // THE SECOND ROW, pulled up by the toolbar's handle: Lock · Duplicate · Fine move · Four corners (or Rectangle) ·
+    // Lock all · Details. Six cells always; grey with nothing picked.
+    val toolRow2: @Composable (Modifier) -> Unit = { m ->
+        rev    // read: the cells follow every change
+        SpToolRow2(ToolBar.second(tx, prep, pick.picked, quoteStage, asPicked), land, m) { slot -> barAct(slot) }
     }
 
     // The sizes half: the status, then the laser L/W/H with its caption. Every Text carries its own line height, or it
@@ -2246,7 +2262,7 @@ internal fun SurveyPrepDialog(
                     else {
                         armed = false
                         val r = SurveyPrepEdit.startOver(prep, roomSize[0], roomSize[1], roomSize[2])
-                        hist.clear(); lineSel = null; toolSet = SurveyPrepPalette.SEL; moreOpen = false
+                        steps.clear(); lineSel = null; toolSet = SurveyPrepPalette.SEL; moreOpen = false
                         armedClear = null; menuOpen = false; hideSnack(); dropDrafts()
                         // ... and every mark past Existing, locked or not (port 62 slice L2): the note names those first
                         prep = r.prep; settled(); SurveyPrepEdit.startedOver(tx, r)?.let { say(it) }; changed()
@@ -2300,11 +2316,13 @@ internal fun SurveyPrepDialog(
     LaunchedEffect(held0) { if (!held0) released() }
 
     // The phone's Back is the screen's own ←: nothing is lost, the work is already saved.
-    // ... and with the size sheet open, Back closes the sheet only; with ⋮ open, the menu only.
+    // ... and with the size sheet open, Back closes the sheet only; with the menu open, the menu only; with the + card
+    // open, the card only; with the toolbar's second row up, the row only.
     Dialog(onDismissRequest = {
             if (lwhOpen) lwhOpen = false
             else if (menuOpen) menuOpen = false
             else if (moreOpen) moreOpen = false
+            else if (rowOpen) rowOpen = false
             else back()
         },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
@@ -2314,24 +2332,30 @@ internal fun SurveyPrepDialog(
             rev    // read, so every model change recomposes the screen
             if (!land) {
                 // PORTRAIT, 360 x 780: bar 40 · tabs 64 + strip 28 = 92 · caption · THE PHOTO · what works on it
-                // ... and since port 62 slice L4 the phase band over them all, 20 dp: the screen's first line
-                Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp)) {
-                    SpPhaseBand(band, false)
-                    bar()
-                    openedLine()
-                    tabsUi()
-                    if (face) stripUi()
-                    if (planTab) { planPane(); planFoot() }
-                    else {
-                        caption()
-                        photoPane()
-                        if (mode == StepRoute.LINES) linesPanel() else markPanel()
+                // ... and since port 62 slice L4 the phase band over them all, 20 dp: the screen's first line. THE ONE
+                // TOOLBAR is the screen's foot, the whole 360 dp wide (ToolBar.cellDp is cut from that width), outside
+                // the 10 dp the rest of the screen keeps at each side.
+                Column(Modifier.fillMaxSize()) {
+                    Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
+                        SpPhaseBand(band, false)
+                        bar()
+                        openedLine()
+                        tabsUi()
+                        if (face) stripUi()
+                        if (planTab) { planPane(); planFoot() }
+                        else {
+                            caption()
+                            photoPane()
+                            if (mode == StepRoute.LINES) linesPanel() else markPanel()
+                        }
                     }
+                    if (barUp) toolBar()
                 }
             } else {
                 // LANDSCAPE, 780 x 360 (a ~336 dp window under the status bar): the photo on the left at full height;
                 // on the right, 318 dp of controls -- bar 32 · tabs 56 + strip 24 = 80 · gap · what works on it (in
-                // 2 · Mark the tool row, or the keypad in its place: StepRoute.landFits holds that each fits).
+                // 2 · Mark the keypad while it is open: StepRoute.landFits holds that it fits); and at the far right
+                // THE ONE TOOLBAR as a column, its handle on its left edge (ToolBar.landTakesDp; StepRoute.landBarFits).
                 // The salvaged-prep line sits on the left in landscape too, where it shortens the photo rather than
                 // clipping the panel under the controls.
                 Row(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp)) {
@@ -2356,25 +2380,44 @@ internal fun SurveyPrepDialog(
                         if (planTab) planFoot()
                         else if (mode == StepRoute.LINES) linesPanel() else markPanel()
                     }
+                    if (barUp) toolBar()
                 }
+            }
+            // ---- THE TOOLBAR'S SECOND ROW (ToolBar.ROW2), pulled up by the handle: directly above the toolbar over the
+            // photo's foot in portrait; in landscape a second column directly to the left of the toolbar's handle
+            if (barUp && rowOpen) {
+                toolRow2(if (land) Modifier.align(Alignment.CenterEnd).padding(end = (8 + ToolBar.landTakesDp()).dp)
+                    else Modifier.align(Alignment.BottomCenter).padding(bottom = ToolBar.heightDp().dp))
             }
             // ---- THE + PANEL (Amit, 1 Dec 2026; MORE ▸ of v52 slice 7, by trade since port 62 slice L6): "Add to <Face>"
             // over the bottom of the screen, the Line first and then every mark type, one row per trade -- the whole
             // width in portrait; in landscape two columns, 700 dp at the right (trades53.css .moresheet.ms53.two53),
-            // the whole width on a screen narrower than that; a pick or ✕ closes it
+            // the whole width on a screen narrower than that; a pick or ✕ closes it. It is anchored to the toolbar's Add:
+            // directly above the toolbar in portrait, directly beside it in landscape, so the toolbar stays in view.
             if (moreOpen && marking && PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)) {
+                val cardEnd = if (barUp) (8 + ToolBar.landTakesDp()).dp else 0.dp
+                val cardFoot = if (barUp) ToolBar.heightDp().dp else 0.dp
                 SpMoreSheet(tab, tool, land,
-                    if (land) Modifier.align(Alignment.BottomEnd).widthIn(max = 700.dp).fillMaxWidth() else Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                    if (land) Modifier.align(Alignment.BottomEnd).padding(end = cardEnd).widthIn(max = 700.dp).fillMaxWidth()
+                    else Modifier.align(Alignment.BottomCenter).padding(bottom = cardFoot).fillMaxWidth(),
                     onPick = { t -> pickTool(t) }, onClose = { moreOpen = false })
             }
-            // ---- ⋮: a tap anywhere outside the menu closes it; one on ← or ✓ Save then goes on to Back or Save
+            // ---- THE MENU (More on the toolbar; ⋮ in the top bar where the toolbar does not stand): a tap anywhere
+            // outside the menu closes it; one on ← or ✓ Save then goes on to Back or Save
             // (sp.js 1559: `if(!ev.target.closest('#save,#spBack')) return;`), anything else does nothing more
             if (menuOpen) {
                 Box(Modifier.fillMaxSize().onGloballyPositioned { overlayAt = it.positionInRoot() }
                     .pointerInput(Unit) { detectTapGestures { off -> outsideTapS(off) } }
                     .semantics { onClick(label = tx.sp_aria_close_menu) { menuOpen = false; true } })
-                // in portrait the band has moved the bar, and ⋮ with it, 20 dp down (phase54.css 1283)
-                Box(Modifier.align(Alignment.TopEnd).padding(start = 10.dp, end = 10.dp, bottom = 10.dp, top = if (land) 40.dp else 68.dp)) {
+                // Opened from More it stands at More: over the toolbar's right end in portrait, beside the column in
+                // landscape. Opened from ⋮ it hangs under the top bar; in portrait the band has moved the bar, and ⋮ with
+                // it, 20 dp down (phase54.css 1283)
+                val menuAt = when {
+                    !barUp -> Modifier.align(Alignment.TopEnd).padding(start = 10.dp, end = 10.dp, bottom = 10.dp, top = if (land) 40.dp else 68.dp)
+                    land -> Modifier.align(Alignment.BottomEnd).padding(start = 10.dp, top = 6.dp, bottom = 10.dp, end = (8 + ToolBar.landTakesDp() + 4).dp)
+                    else -> Modifier.align(Alignment.BottomEnd).padding(start = 10.dp, top = 6.dp, end = 10.dp, bottom = (ToolBar.heightDp() + 4).dp)
+                }
+                Box(menuAt) {
                     menu()
                 }
             }
@@ -2412,7 +2455,6 @@ internal fun SurveyPrepDialog(
                         if (MarkSheet.answers(cur, SystemClock.uptimeMillis())) panel = cur.with(f)
                     }
                     SpMarkSheet(drawn, land, MarkSheetActions(
-                        onPanelAct = { act -> panelAct(act) },
                         onKind = { sub -> typed { cur -> MarkSheet.pickSub(prep, cur, sub) } },
                         onMove = { to -> typed { cur -> MarkSheet.pickMove(prep, cur, quoteStage, to) } },
                         onWhy = { to, text -> typed { cur -> MarkSheet.typeWhy(prep, cur, quoteStage, to, text) } },
@@ -2563,11 +2605,6 @@ private class SpLoupe(val points: List<DoubleArray>, val finger: Offset)
  * magnifier (Quad.drag: a side near upright or level snaps straight, its guide
  * ray bold; a corner that would break the shape stops), and its body is pressed
  * only inside its shape.
- * THE PANEL HAS A GRIP (port 63 slice F3b; DESIGN-imagemeter §24.7; PanelGrip):
- * while an item is picked, a dark tab with a dash stands on the photo's foot
- * (SpPanelGrip, laid over the photo as the fit and grid buttons are, with a
- * press of its own); a tap or a pull up on it is handed to onTap as
- * SurveyPrepTouch.Hit.Grip, which is the way the code chip's tap opens the panel.
  */
 @Composable
 private fun SpPhoto(
@@ -2607,10 +2644,6 @@ private fun SpPhoto(
     /** FINE MOVE WHILE ITS PAD IS UP, else null: the part it nudges is drawn SOLID on the held item (NudgePad.solid) --
      *  one tab, corner or end, or every handle when the arrows move the whole item. */
     fine: NudgePad.State?,
-    /** THE PANEL'S GRIP (port 63 slice F3b; PanelGrip.onPhoto): whether the panel is open, and whether the keypad stands
-     *  under the photo -- with either there is no grip -- and how high the note line and the snackbar stand over the
-     *  photo's foot just now, px (0: neither is drawn), which lifts the grip clear of them (PanelGrip.foot). */
-    panelUp: Boolean, keypadUp: Boolean, notesPx: Int,
     /** 1 · Lines: a press took a line, its end or the reference rectangle -- the lines' own selection. */
     onLineGrab: (SpSel) -> Unit,
     /** The keypad's uncommitted digits (MeasurePad.live), drawn on the gold plate; null: none. */
@@ -2737,11 +2770,6 @@ private fun SpPhoto(
     val viewKey: Any = if (mode == "lines") "lines:$tab" else img
     var view by remember(viewKey) { mutableStateOf(SurveyPrep.PhotoView()) }
     var loupe by remember { mutableStateOf<SpLoupe?>(null) }
-    // A SECOND FINGER IS ON THE PHOTO IN THIS TOUCH -- a pinch (port 63 slice F3b, and its review, finding 4): the
-    // panel's grip is not shown meanwhile, and a press already on it is lost (PanelGrip.press), WHICHEVER finger went
-    // down first. It is kept by ONE counter of the fingers on the photo's box, the grip's own among them (below, over
-    // the gesture; PanelGrip.twoDown) -- not by the gesture, which never starts while the first finger is the grip's.
-    var pinching by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
     val tags = remember { mutableListOf<SurveyPrepTouch.Tag>() }
     var boxW by remember { mutableStateOf(1f) }
@@ -3001,11 +3029,8 @@ private fun SpPhoto(
         is SurveyPrepTouch.Hit.Mark -> h.id
         is SurveyPrepTouch.Hit.Node -> h.id
         is SurveyPrepTouch.Hit.Body -> pickS.picked
-        // the picked item's code chip: the picked item's -- a long press on it is a long press on the item; and the
-        // panel's grip at the photo's foot is the picked item's too (PanelGrip; port 63 slice F3: this branch is the
-        // sealed class's -- the grip is laid OVER the photo with a press of its own (SpPanelGrip), SurveyPrepTouch.hit
-        // never answers Hit.Grip, and so no press of the photo's own gesture is ever one)
-        is SurveyPrepTouch.Hit.Code, is SurveyPrepTouch.Hit.Grip -> pickS.picked
+        // the picked item's code chip: the picked item's -- a long press on it is a long press on the item
+        is SurveyPrepTouch.Hit.Code -> pickS.picked
         is SurveyPrepTouch.Hit.Tag -> prepS.ownerOf(h.code)?.id
         null -> line
     }
@@ -3020,10 +3045,8 @@ private fun SpPhoto(
     fun markGrab(h: SurveyPrepTouch.Hit?, sx: Float, sy: Float): SpGrab? {
         val r = rectS ?: return null; val sq = r.sq; val ab = abS
         return when (h) {
-            // a press on the code chip grabs nothing, as one on a figure: a drag from it pans -- and one on the panel's
-            // grip grabs no item either (port 63 slice F3: the sealed class's branch -- the grip takes its own press,
-            // SpPanelGrip, so the photo's gesture never sees one)
-            null, is SurveyPrepTouch.Hit.Tag, is SurveyPrepTouch.Hit.Code, is SurveyPrepTouch.Hit.Grip -> null
+            // a press on the code chip grabs nothing, as one on a figure: a drag from it pans
+            null, is SurveyPrepTouch.Hit.Tag, is SurveyPrepTouch.Hit.Code -> null
             is SurveyPrepTouch.Hit.Body -> bodyGrab(sx, sy)
             is SurveyPrepTouch.Hit.Node -> if (Pick.handles(pickS, h.id)) nodeGrab(h.id, h.i) else null
             is SurveyPrepTouch.Hit.Mark -> {
@@ -3166,22 +3189,6 @@ private fun SpPhoto(
         }
     }
 
-    // THE PANEL'S GRIP, AS THE PHOTO IS COMPOSED (port 63 slice F3b; DESIGN-imagemeter §24.7). Amit, 23 Nov 2026, with
-    // 0.3.350 on his phone: "options like unlock duplicate etc are coming when i tap the mark type very hard. there
-    // should be a simple pull out dash which will let me pull up those optios." Whether it is there and where it stands
-    // along the foot is ONE question of :pano (PanelGrip.onPhoto: an item picked on this face in 2 · Mark, no tool on,
-    // no panel, keypad or Fine move's pad up, nothing being dragged -- the magnifier is up exactly while a grab moves --
-    // and no second finger on the photo, and a place 16 dp clear of every handle the picked item SHOWS -- a held
-    // item's, as the painter's own mapping puts them; one that is not held shows none). It is asked
-    // HERE, before the photo is drawn, so it follows the zoom, the pan and the pick in the same frame; the painter is
-    // then handed its touch box as one more box the code chip and every plate keep off (figKeep, below).
-    val gripAt: PanelGrip.Place? = rect?.let { r ->
-        PanelGrip.onPhoto(prep, pick, mode, tool, panelUp, keypadUp, padUp = fine != null, dragging = loupe != null || pinching, s = tab, free = free,
-            toPx = { x, y -> toS(r.sq.x(x), r.sq.y(y)).let { at -> doubleArrayOf(at[0].toDouble(), at[1].toDouble()) } },
-            w = boxW.toDouble(), h = boxH.toDouble(), dp = density.density.toDouble(),
-            foot = PanelGrip.foot(land, density.density.toDouble(), notesPx.toDouble()))
-    }
-
     // THE PHOTO'S PLACE, AND THE PHOTO IN IT (port 63 slice I2b): the outer box keeps its place and cuts what leaves it;
     // the photo inside is moved UP by the lift while the panel stands over its foot (liftPx; PhotoLift) -- a layout
     // offset, so everything on the photo, drawn and pressed, moves with it and every touch maps through the lift.
@@ -3189,19 +3196,6 @@ private fun SpPhoto(
     Box(Modifier.fillMaxSize().offset { IntOffset(0, -liftPx()) }.background(Color.Black)
         .onSizeChanged { boxW = it.width.toFloat(); boxH = it.height.toFloat() }
         .onGloballyPositioned { photoAt = it.positionInRoot() }
-        // EVERY FINGER ON THE PHOTO IS COUNTED HERE, the grip's own among them (the review of port 63 slice F3, finding
-        // 4): the grip is this box's child, so a finger on it is in this box's events as well, while the gesture below
-        // never starts for it (the grip took its press). It only looks -- it takes no press and changes none -- and it
-        // looks on the way DOWN to the children, so the grip reads this event's answer, not the last one's. What the
-        // count means is PanelGrip.twoDown: two fingers hide the grip and lose a press on it, until every finger is up.
-        .pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    val ev = awaitPointerEvent(PointerEventPass.Initial)
-                    pinching = PanelGrip.twoDown(pinching, ev.changes.count { it.pressed })
-                }
-            }
-        }
         // NOT KEYED ON THE PICTURE (review): in 1 · Lines a wider cut of the same wall is a new bitmap, and a restart
         // under a held finger dropped the drag; the gesture reads the picture through States instead. Off 1 · Lines a new
         // squaring is a new face (its rect), as before; in 1 · Lines the rect is not read, so it restarts nothing.
@@ -3592,11 +3586,9 @@ private fun SpPhoto(
                 // grid column, which no plate may cover (canvas px). There is no `all`: every mark shows what it has.
                 // The item the pick names, on THIS face (the 360 can leave it on another)
                 val pickedHere = pick.picked?.takeIf { pid -> prep.itemById(pid)?.s == tab }
-                // ... and THE PANEL'S GRIP (port 63 slice F3b): its touch box, where it was placed as this frame was
-                // composed -- the code chip and every plate keep off it, so the chip and the grip never overlap
                 val figKeep = listOfNotNull(fitAt).map { f ->
                     SurveyPrepTouch.Box((f.left - photoAt.x).toDouble(), (f.top - photoAt.y).toDouble(),
-                        (f.right - photoAt.x).toDouble(), (f.bottom - photoAt.y).toDouble()) } + listOfNotNull(gripAt?.touch)
+                        (f.right - photoAt.x).toDouble(), (f.bottom - photoAt.y).toDouble()) }
                 fun overlay(c: android.graphics.Canvas, mm: (Double, Double) -> FloatArray, which: String) {
                     if (mode == "lines") {
                         // the plane grid in 1 · Lines (its button on), through the face's own mapping, so it leans with
@@ -3725,78 +3717,7 @@ private fun SpPhoto(
                     modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xAA000000)).padding(horizontal = 6.dp, vertical = 3.dp)) }
             }
         }
-        // THE PANEL'S GRIP (port 63 slice F3b; PanelGrip): laid over the photo at the place the rule gave, its touch box's
-        // top-left on the canvas -- which is this box -- and drawn LAST, so its press is its own and never the photo's.
-        // A tap or a pull up on it is handed to onTap as Hit.Grip: Pick.tap answers Pick.options for it, as for the code
-        // chip, and the dialog then opens the panel by the chip's own line. NO SECOND WAY IN. A screen reader calls it
-        // what it calls the panel it opens, "Options for FW1" (PanelGrip.said: MarkSheet.optionsLabel of the item's code).
-        // It is told whether a second finger is on the photo (`pinching`, the counter's): its press is lost then.
-        gripAt?.let { g ->
-            SpPanelGrip(PanelGrip.said(tx, prep, pick), { pinching },
-                Modifier.offset { IntOffset(g.touch.l.roundToInt(), g.touch.t.roundToInt()) }) { onTap(SurveyPrepTouch.Hit.Grip, null) }
-        }
     }
-    }
-}
-
-/**
- * THE PANEL'S GRIP (port 63 slice F3b; DESIGN-imagemeter §24.7; every rule is PanelGrip in :pano). Amit, 23 Nov 2026,
- * with build 0.3.350 on his phone: "there should be a simple pull out dash which will let me pull up those optios." A
- * box the size of its touch box (PanelGrip.TOUCH_W_DP x TOUCH_H_DP; the caller puts it where PanelGrip.onPhoto said),
- * and in it, at its bottom centre, the dark tab with its top corners round (TAB_W_DP x TAB_H_DP, TAB_RADIUS_DP) and the
- * light dash in the tab's middle (DASH_W_DP x DASH_H_DP) -- where Place.tab and Place.dash are. No word and no figure.
- * ITS PRESS IS ITS OWN, AND NOTHING OF IT IS THE PHOTO'S: it takes the finger as it goes down and every move of it
- * after, so the photo under it neither pans, nor picks, nor lets the pick go. What the press comes to is
- * PanelGrip.press, asked at every move and at the lift. IT IS JUDGED BY HOW FAR THE FINGER HAS MOVED SINCE IT WENT DOWN
- * (the review of F3, finding 3): the sum of the finger's own moves, each the place it is at less the place it was at
- * as THIS control stands now -- which is the finger's move and nothing else, wherever the control is put meanwhile. The
- * grip is re-placed under a resting finger when a note line or the snackbar comes or goes; a place read against where
- * the grip stood at the press took that for the finger moving. A rise of 12 dp opens AT ONCE, the finger still down; a
- * lift on the box as it stood at the press is a tap and opens; a slip off it does nothing; A SECOND FINGER ON THE PHOTO
- * ([second], finding 4) loses the press; a system cancel (every pointer up, already consumed) is no lift and opens
- * nothing. IT TAKES ONLY A PRESS THAT WENT DOWN ON ITS BOX (PanelGrip.onBox): one the system hands it from the few dp
- * over a control this low is left untouched, and is the photo's -- so the touch box is the rule's 96 x 32 dp, which is
- * what the handles, the code chip and every plate are kept clear of. [onOpen] is the tap's own function -- the caller
- * hands it Hit.Grip -- so this file has no second way to open the panel. A screen reader finds it as a button named
- * [said], and its activation is the same [onOpen].
- */
-@Composable
-private fun SpPanelGrip(said: String, second: () -> Boolean, modifier: Modifier, onOpen: () -> Unit) {
-    val secondS by rememberUpdatedState(second)
-    val onOpenS by rememberUpdatedState(onOpen)
-    val pxPerDp = LocalDensity.current.density.toDouble()
-    Box(modifier.width(PanelGrip.TOUCH_W_DP.toFloat().dp).height(PanelGrip.TOUCH_H_DP.toFloat().dp)
-        .semantics { contentDescription = said; role = Role.Button; onClick { onOpenS(); true } }
-        .pointerInput(Unit) {
-            awaitEachGesture {
-                val first = awaitFirstDown()
-                // a press the system hands this control from just outside its box (a control this low is given the few dp
-                // over it) is NOT the grip's: left untouched, it is the photo's (PanelGrip.onBox)
-                if (!PanelGrip.onBox(first.position.x.toDouble(), first.position.y.toDouble(), pxPerDp)) return@awaitEachGesture
-                first.consume()
-                // how far the finger has moved since it went down: the sum of its own moves, never a place on the pane
-                var moved = Offset.Zero
-                var out = PanelGrip.Press.WAIT
-                while (out == PanelGrip.Press.WAIT) {
-                    val ev = awaitPointerEvent()
-                    val ch = ev.changes.firstOrNull { it.id == first.id } ?: break
-                    val lifted = !ch.pressed
-                    // a system cancel arrives as the pointer up AND already consumed: it is no lift, so no tap
-                    if (lifted && ch.isConsumed) break
-                    moved += ch.position - ch.previousPosition
-                    ch.consume()
-                    out = PanelGrip.press(first.position.x.toDouble(), first.position.y.toDouble(), moved.x.toDouble(), moved.y.toDouble(), lifted, secondS(), pxPerDp)
-                    if (lifted) break
-                }
-                if (out == PanelGrip.Press.OPEN) onOpenS()
-            }
-        }, contentAlignment = Alignment.BottomCenter) {
-        Box(Modifier.width(PanelGrip.TAB_W_DP.toFloat().dp).height(PanelGrip.TAB_H_DP.toFloat().dp)
-            .clip(RoundedCornerShape(topStart = PanelGrip.TAB_RADIUS_DP.toFloat().dp, topEnd = PanelGrip.TAB_RADIUS_DP.toFloat().dp))
-            .background(Color(PanelGrip.TAB_COLOUR or (PanelGrip.TAB_ALPHA shl 24))), contentAlignment = Alignment.Center) {
-            Box(Modifier.width(PanelGrip.DASH_W_DP.toFloat().dp).height(PanelGrip.DASH_H_DP.toFloat().dp)
-                .clip(CircleShape).background(Color(0xFF000000.toInt() or PanelGrip.DASH_COLOUR)))
-        }
     }
 }
 

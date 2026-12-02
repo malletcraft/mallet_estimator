@@ -597,9 +597,10 @@ class FeaturesTest {
             pano + "SurveyPrepPalette.kt" to 1,   // offered: what the palette draws
             pano + "PhaseTools.kt" to 2,          // toolFor: the tool that is on; copyOk: Duplicate on a chain
             pano + "SurveyPrepEdit.kt" to 1,      // menuItemsOf: the menu's Duplicate row, through copyOk
-            // port 63 slice I2a: the panel that slides up carries the menu's rows -- acts, panel and actStep hand the
-            // switch on to menuItemsOf, each as the default of its last parameter but one (shape is the last, as there)
-            pano + "MarkSheet.kt" to 3,
+            // port 63 slice I2a: the sheet's rule carries the menu's rows -- acts and panel hand the switch on to
+            // menuItemsOf, each as the default of its last parameter but one (shape is the last, as there); the third
+            // reader, actStep, went with the panel's row of acts when they moved to the one toolbar (1 Dec 2026)
+            pano + "MarkSheet.kt" to 2,
             pano + "PlusBar.kt" to 1,             // tools: what the + panel lists first, through offered
         ).toSortedMap(), found.toSortedMap(), "the sources that read Features.CHAINS, and how often")
         val declared = all.filter { Regex("""\bCHAINS\b\s*(?::\s*Boolean\s*)?=[^=]""").containsMatchIn(code(it)) }
@@ -615,7 +616,7 @@ class FeaturesTest {
         assertEquals(1, count(code(pano + "SurveyPrepEdit.kt"), "DUPLICATE -> PhaseTools.copyOk(p, id, stage, picked, chains, tapes)"))
         assertEquals(1, count(code(pano + "MarkSheet.kt"), "fun acts(tx: Tx, p: SurveyPrep.Prep, id: String, stage: Int?, picked: String?, chains: Boolean = Features.CHAINS, shape: Boolean = false,"))
         assertEquals(1, count(code(pano + "MarkSheet.kt"), "val rows = SurveyPrepEdit.menuItemsOf(tx, p, id, stage, picked, chains, shape, tapes)"))
-        assertEquals(3, count(code(pano + "MarkSheet.kt"), "chains: Boolean = Features.CHAINS, shape: Boolean = false,"), "acts, panel and actStep")
+        assertEquals(2, count(code(pano + "MarkSheet.kt"), "chains: Boolean = Features.CHAINS, shape: Boolean = false,"), "acts and panel")
         // :app NEVER OVERRIDES IT: no app source names the switch or hands a rule its own answer
         val apps = all.filter { it.startsWith("app/") || it.startsWith("camera/") }
         assertTrue(apps.size > 40, "the app's sources were walked (${apps.size})")
@@ -629,15 +630,15 @@ class FeaturesTest {
         assertEquals(1, count(tools, "SpMoreRow(row, tool, if (row === head) PlusBar.tools() else emptyList(), onPick)"))
         assertEquals(PlusBar.tools(chains = Features.CHAINS), PlusBar.tools())
         for (rel in apps) assertEquals(0, count(code(rel), "SurveyPrepPalette.row("), rel)
-        assertEquals(1, count(tools, "val h = PlusBar.rowDp(land).dp"), "the + row is as tall as the rule says")
+        assertEquals(1, count(tools, "Row(Modifier.fillMaxWidth().height(ToolBar.ROW_DP.dp).padding(horizontal = ToolBar.SIDE_DP.dp)) {"), "the toolbar is as tall as the rule says")
         // ENTRY 2: ONE tool is on, the rule's answer, and both views, the palette and More are handed that one
         assertEquals(1, count(screen, "val tool = PhaseTools.toolFor(toolSet, quoteStage)"))
         for (rel in apps) assertEquals(if (rel == app + "SurveyPrepScreen.kt") 1 else 0, count(code(rel), "PhaseTools.toolFor("), rel)
         assertEquals(1, count(screen, "Sp360(Modifier.fillMaxSize(), previewPano, p3Look, tab, rev, prep, roomSize, selNow(), pick.gold, tool,"))
         assertEquals(1, count(screen, "tool = tool,"), "2 - Mark's photo")
-        assertEquals(1, count(screen, "SpPlusRow(tab, tool, land,"))
-        assertEquals(1, count(screen, "onPlus = { moreOpen = !moreOpen }, onAgain = { pickTool(PlusBar.last(spLastTool, tab)) },"))
-        assertEquals(1, count(screen, "onNext = { nextFigure() }, save = { saveUi(true) })"))
+        assertEquals(1, count(screen, "SpToolBar(tab, tool, land,"))
+        assertEquals(1, count(screen, "ToolBar.LAST -> pickTool(PlusBar.last(spLastTool, tab))"))
+        assertEquals(1, count(screen, "ToolBar.NEXT -> nextFigure()"))
         assertEquals(1, count(screen, "SpMoreSheet(tab, tool, land,"))
         // ... and the tool last picked is only ever what a slot gave, the tool that is on, or Select
         assertEquals(10, count(screen, "toolSet = "), "pickTool, the phase's move, a face, a step, Start over, and the five placings")
@@ -651,11 +652,12 @@ class FeaturesTest {
         assertTrue(Regex("""val chainOn = mode == "[^"]*" && tool0 == SurveyPrepPalette\.CHAIN""").containsMatchIn(screen))
         assertEquals(1, count(p3, "val order = Pano360.order(tool0, drafting)"))
         for (rel in apps) assertEquals(if (rel == app + "SurveyPrepScreen.kt") 1 else 0, count(code(rel), "prep.addChain("), "$rel plots a chain")
-        // ENTRY 3: the panel's acts (the long-press menu's rows until port 63 slice I2b) and the act both ask the copy
-        // rule, with no answer of their own: drawn and asked through MarkSheet, which hands the menu's rule the switch
-        // (port 63 slice Q2 moved this pin: both calls name `shape = true`; the chain switch they hand on is untouched)
-        assertEquals(1, count(screen, "MarkSheet.panel(tx, prep, pn, quoteStage, asPicked, shape = true)")); assertEquals(1, count(screen, "MarkSheet.actStep(tx, prep, pn, act, quoteStage, asPicked, shape = true)"))
-        assertEquals(1, count(screen, "MarkSheet.panel(")); assertEquals(1, count(screen, "MarkSheet.actStep("))
+        // ENTRY 3: the toolbar's second row (the panel's acts until 1 Dec 2026, the long-press menu's rows until port 63
+        // slice I2b) and the sheet both ask the copy rule, with no answer of their own: drawn and asked through
+        // MarkSheet, which hands the menu's rule the switch (ToolBar.second names `shape = true` itself)
+        assertEquals(1, count(screen, "MarkSheet.panel(tx, prep, pn, quoteStage, asPicked, shape = true)")); assertEquals(1, count(screen, "ToolBar.second(tx, prep, pick.picked, quoteStage, asPicked)"))
+        assertEquals(1, count(screen, "MarkSheet.panel(")); assertEquals(0, count(screen, "MarkSheet.actStep(")); assertEquals(1, count(screen, "ToolBar.second("))
+        assertEquals(1, count(code(pano + "ToolBar.kt"), "MarkSheet.acts(tx, p, id, stage, placedAs, shape = true)"))
         assertEquals(0, count(screen, "menuItemsOf("))
         val dup = screen.indexOf("if (!PhaseTools.copyOk(prep, mid, quoteStage, asPicked)) { phaseRefuse(null); return }")
         val made = screen.indexOf("SurveyPrepEdit.duplicateChain(prep, mid, a[0], a[1], nid)")
@@ -751,7 +753,7 @@ class FeaturesTest {
             assertEquals(PhaseTools.copyOk(room, "t1", st, picked, tapes = Features.TAPES), PhaseTools.copyOk(room, "t1", st, picked))
             assertFalse(SurveyPrepEdit.DUPLICATE in SurveyPrepEdit.menuItemsOf(Tx.EN, room, "t1", st, picked).map { it.first }, "the menu at $st, $picked")
             assertFalse(MarkSheet.acts(Tx.EN, room, "t1", st, picked).has(SurveyPrepEdit.DUPLICATE), "the panel at $st, $picked")
-            assertTrue(MarkSheet.actStep(Tx.EN, room, MarkSheet.openPanel(room, "t1", 0L)!!, SurveyPrepEdit.DUPLICATE, st, picked) is MarkSheet.ActStep.Refused, "the act at $st, $picked")
+            assertFalse(ToolBar.second(Tx.EN, room, "t1", st, picked).first { it.id == SurveyPrepEdit.DUPLICATE }.on, "the second row at $st, $picked")
             for (id in listOf("m1", "m2", "d1")) for (on in listOf(true, false))
                 assertEquals(PhaseTools.copyOk(room, id, st, picked, tapes = true), PhaseTools.copyOk(room, id, st, picked, tapes = on), "$id at $st: the switch moves the Tape alone")
         }
@@ -900,7 +902,7 @@ class FeaturesTest {
             pano + "SurveyPrepPalette.kt" to 1,   // offered: what the palette draws
             pano + "PhaseTools.kt" to 2,          // toolFor: the tool that is on; copyOk: Duplicate on a Tape
             pano + "SurveyPrepEdit.kt" to 1,      // menuItemsOf: the menu's Duplicate row, through copyOk
-            pano + "MarkSheet.kt" to 3,           // acts, panel, actStep: the panel's acts, through menuItemsOf
+            pano + "MarkSheet.kt" to 2,           // acts, panel: the sheet's acts, through menuItemsOf
             // (slice F3b moved these two counts, 2 -> 4 and 3 -> 4: the plain band's CODE is three more rules, each reading
             //  the switch as the default of its last parameter -- Amit's selector answer, "Plain band, no figure")
             pano + "SurveyMeas.kt" to 4,          // ticksOf: its graduations on the screen's painters; tapeFigure: its length there; tapeName: its code in the length's place; tapeSays: the one label of the two

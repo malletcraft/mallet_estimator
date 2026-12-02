@@ -100,13 +100,9 @@ class PlusBarTest {
         assertFalse(PlusBar.on(SurveyPrepPalette.SEL, SurveyPrepPalette.SEL))
     }
 
-    @Test fun `the row is a finger's height, and Undo and Save stand in it only where it is drawn`() {
+    @Test fun `the handle of a type in the + card is a finger's width`() {
         assertEquals(48, PlusBar.HANDLE_DP)
-        assertEquals(50, PlusBar.rowDp(false)); assertEquals(48, PlusBar.rowDp(true))
-        for (land in listOf(false, true)) {
-            assertTrue(PlusBar.rowDp(land) >= PlusBar.HANDLE_DP)
-        }
-        assertEquals(listOf(false, true, false), StepRoute.Under.values().map { PlusBar.carries(it) })
+        assertEquals(PlusBar.HANDLE_DP, ToolBar.CELL_MIN_DP)
     }
 
     @Test fun `what the + says -- the panel's title, the right half's name and what a screen reader hears`() {
