@@ -123,7 +123,8 @@ object StepRoute {
     const val LAND_TOPBAR_DP = 32
 
     /** ... and the column's whole height, dp. The bar, the tabs, the strip and whatever 2 · Mark stands under them --
-     *  the tool row, or the keypad in its place -- must fit in it ([landFits]). */
+     *  the keypad -- must fit in it ([landFits]); the toolbar's own column at the far right is as tall
+     *  ([landBarFits]). */
     const val LAND_COLUMN_DP = 324
 
     // ------------------------------------------------------------------ ONE STEP TO MARK AND MEASURE (port 63 slice I1a)
@@ -162,9 +163,10 @@ object StepRoute {
      */
     fun routeOf(mode: String): String = if (mode in ROUTE) mode else LINES
 
-    /** The + row under the photo, dp: 6 over 50 in portrait, 6 over 48 in landscape ([PlusBar.rowDp] -- the + is a
-     *  48 dp target, so landscape is two over the 46 of the row it replaced). */
-    fun toolRowDp(land: Boolean): Int = SurveyPrepPalette.TOP_DP + PlusBar.rowDp(land)
+    /** THE ONE TOOLBAR under the photo, dp ([ToolBar.heightDp]): 68 in portrait -- the 18 dp strip its handle stands
+     *  in over the 50 dp row of cells. In landscape the bar is a COLUMN at the far right ([ToolBar.landTakesDp] of the
+     *  photo's width) and takes nothing of the middle column: 0. */
+    fun toolRowDp(land: Boolean): Int = if (land) 0 else ToolBar.heightDp()
 
     /** The keypad, dp: 6 over its four rows -- 182 in portrait (6 + 4 x 44), 150 in landscape (6 + 4 x 36). It stands
      *  IN THE COLUMN in place of the tool row (DESIGN-imagemeter §2.3 E, §5), with no display line. */
@@ -199,7 +201,7 @@ object StepRoute {
      * row's place; else the tool row; and where the phase has no tool row ([toolRow] false: Estimation and Client
      * approved, [PhaseTools.can] of the palette) nothing at all -- but for a keypad, which is never open there. WHAT IS
      * PICKED OR HELD DOES NOT ENTER IT: the picked item's row stood here for the one build I1 and is gone (slice I2b) --
-     * its code is a chip on the photo, and its padlock, its nudges and its Delete are the panel's acts. NOTHING HERE
+     * its code is a chip on the photo, and its padlock, its nudges and its Delete are the toolbar's ([ToolBar]). NOTHING HERE
      * SHOWS A MEASUREMENT: no bar, no figure box, no number.
      */
     fun underMark(toolRow: Boolean, keypad: Boolean): Under = when {
@@ -208,9 +210,10 @@ object StepRoute {
         else -> Under.NOTHING
     }
 
-    /** The photo's height in 2 · Mark in PORTRAIT on the Mi A3, dp, with [under] under it: 514 with the tool row --
+    /** The photo's height in 2 · Mark in PORTRAIT on the Mi A3, dp, with [under] under it: 502 with the toolbar --
      *  picked, held or not -- 388 with the keypad up, 570 with no row (DESIGN-imagemeter §2.4, "After I2"). In
-     *  landscape every row lives in the right column and the photo keeps its height: [landFits] is the question there. */
+     *  landscape the keypad lives in the middle column and the toolbar in its own, so the photo keeps its height:
+     *  [landFits] and [landBarFits] are the questions there. */
     fun markPhotoDp(under: Under): Int = PORTRAIT_WINDOW_DP - PORTRAIT_CHROME_DP - underDp(under, false)
 
     /** Landscape's column under its top bar, the tabs and the strip: 212 dp for whatever 2 · Mark stands there. */
@@ -218,4 +221,8 @@ object StepRoute {
 
     /** Whether what is [under] the photo fits landscape's column ([landUnderDp]). */
     fun landFits(under: Under): Boolean = underDp(under, true) <= landUnderDp()
+
+    /** Whether the toolbar's column -- and its second column, six cells -- fits landscape's height ([LAND_COLUMN_DP]). */
+    fun landBarFits(): Boolean =
+        ToolBar.landHeightDp() <= LAND_COLUMN_DP && ToolBar.ROW2.size * ToolBar.LAND_CELL_DP <= LAND_COLUMN_DP
 }

@@ -149,7 +149,7 @@ class PanelGripTest {
         assertEquals(listOf(156.0, 502.0, 192.0, 506.0), dpOf(g.dash)); assertEquals(PanelGrip.CENTRE, g.how)
         // FLUSH ABOVE THE TOOL ROW: its foot is the pane's own bottom edge, and it takes nothing from the photo's height
         assertEquals(h, g.tab.b); assertEquals(h, g.touch.b)
-        assertEquals(514, StepRoute.markPhotoDp(StepRoute.Under.TOOLS), "the photo keeps its height: nothing new stands in a row under it")
+        assertEquals(502, StepRoute.markPhotoDp(StepRoute.Under.TOOLS), "the photo keeps its height: nothing new stands in a row under it")
         assertEquals(listOf("NOTHING", "TOOLS", "KEYPAD"), StepRoute.Under.values().map { it.name }, "under the photo is what it was: no row for the grip")
         // the brief's 360 x 514 dp
         val b = assertNotNull(PanelGrip.at(360 * dp, 514 * dp, dp))

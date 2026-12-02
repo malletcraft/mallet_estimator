@@ -105,7 +105,6 @@ class PlusBarTest {
         assertEquals(50, PlusBar.rowDp(false)); assertEquals(48, PlusBar.rowDp(true))
         for (land in listOf(false, true)) {
             assertTrue(PlusBar.rowDp(land) >= PlusBar.HANDLE_DP)
-            assertEquals(SurveyPrepPalette.TOP_DP + PlusBar.rowDp(land), StepRoute.toolRowDp(land))
         }
         assertEquals(listOf(false, true, false), StepRoute.Under.values().map { PlusBar.carries(it) })
     }

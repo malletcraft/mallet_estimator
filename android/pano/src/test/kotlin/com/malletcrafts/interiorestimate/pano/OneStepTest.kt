@@ -87,12 +87,12 @@ class OneStepTest {
         assertEquals(2, StepRoute::class.java.declaredMethods.single { it.name == "underMark" }.parameterCount)
     }
 
-    @Test fun `the photo's height in portrait - 514 with the row whatever is picked, 388 with the keypad, 570 with no row`() {
-        assertEquals(56, StepRoute.toolRowDp(false)); assertEquals(54, StepRoute.toolRowDp(true))            // the + row: 6 + 50, 6 + 48
+    @Test fun `the photo's height in portrait - 502 with the toolbar whatever is picked, 388 with the keypad, 570 with no row`() {
+        assertEquals(68, StepRoute.toolRowDp(false)); assertEquals(0, StepRoute.toolRowDp(true))             // the toolbar: 18 + 50; a column in landscape
         assertEquals(182, StepRoute.keypadDp(false)); assertEquals(150, StepRoute.keypadDp(true))   // 6 + 4 x 44, 6 + 4 x 36
-        // DESIGN-imagemeter §2.4, "After I2": picking a mark changes nothing under the photo -- 514 dp in every state but
+        // DESIGN-imagemeter §2.4, "After I2": picking a mark changes nothing under the photo -- 502 dp in every state but
         // the keypad's (it was 466 while an item was picked, for the one build I1)
-        assertEquals(514, StepRoute.markPhotoDp(Under.TOOLS))
+        assertEquals(502, StepRoute.markPhotoDp(Under.TOOLS))
         assertEquals(388, StepRoute.markPhotoDp(Under.KEYPAD)); assertEquals(570, StepRoute.markPhotoDp(Under.NOTHING))
         // the chrome above the photo: the padding 12, the band 20, the top bar 40, tabs and strip 92, the caption 22
         assertEquals(186, StepRoute.PORTRAIT_CHROME_DP); assertEquals(12 + 20 + 40 + StepRoute.budgetDp(false, "front") + 22, StepRoute.PORTRAIT_CHROME_DP)
@@ -100,8 +100,8 @@ class OneStepTest {
         // photo is 60 dp taller while he types (328 -> 388), and a mark being measured by the walk costs no height at all
         val was = StepRoute.PORTRAIT_WINDOW_DP - StepRoute.PORTRAIT_CHROME_DP - 56 - StepRoute.PAD_ROWS * StepRoute.padRowDp(false) - 4 - 6
         assertEquals(328, was); assertEquals(60, StepRoute.markPhotoDp(Under.KEYPAD) - was)
-        // THE PANEL AT ITS HALF REST covers the tool row and the photo's lower part: 756 / 2 = 378 dp of panel over the
-        // 56 dp tool row and 322 of the photo's 514 -- 192 dp of photo above it (§2.4, §6), lifted so the item shows
+        // THE DETAILS SHEET AT ITS HALF REST covers the toolbar and the photo's lower part: 756 / 2 = 378 dp of sheet over
+        // the 68 dp toolbar and 310 of the photo's 502 -- 192 dp of photo above it (§2.4, §6), lifted so the item shows
         assertEquals(378.0, MarkSheet.halfRestDp(StepRoute.PORTRAIT_WINDOW_DP.toDouble()))
         assertEquals(192.0, StepRoute.markPhotoDp(Under.TOOLS) - (MarkSheet.halfRestDp(StepRoute.PORTRAIT_WINDOW_DP.toDouble()) - StepRoute.toolRowDp(false)))
     }
@@ -109,10 +109,13 @@ class OneStepTest {
     @Test fun `in landscape everything 2 Mark can stand under the photo fits the column, and the photo keeps its height`() {
         assertEquals(212, StepRoute.landUnderDp())
         for (u in Under.values()) assertTrue(StepRoute.landFits(u), "$u: ${StepRoute.underDp(u, true)} dp")
-        assertEquals(listOf(0, 54, 150), Under.values().map { StepRoute.underDp(it, true) })
-        assertEquals(listOf(0, 56, 182), Under.values().map { StepRoute.underDp(it, false) })
-        // the keypad and the tool row do NOT both fit there with anything else: which is why the keypad takes the row's place
-        assertTrue(StepRoute.keypadDp(true) + StepRoute.toolRowDp(true) + 34 > StepRoute.landUnderDp())
+        assertEquals(listOf(0, 0, 150), Under.values().map { StepRoute.underDp(it, true) })
+        assertEquals(listOf(0, 68, 182), Under.values().map { StepRoute.underDp(it, false) })
+        // the toolbar is a column of its own at the far right, so the keypad has the middle column's 212 dp to itself;
+        // the bar's six cells and its divider (305 dp), and the six cells of its second column (288), fit the height
+        assertTrue(StepRoute.landBarFits())
+        assertEquals(305, ToolBar.landHeightDp()); assertTrue(ToolBar.landHeightDp() <= StepRoute.LAND_COLUMN_DP)
+        assertEquals(72, ToolBar.landTakesDp())
     }
 
     // ------------------------------------------------------------------ the row, and the tool that goes off

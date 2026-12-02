@@ -1452,6 +1452,9 @@ sp.placing_x_tap_360	sp_placing_x_tap_360	template	tool: String
 sp.placing_x_tap_photo	sp_placing_x_tap_photo	template	tool: String
 sp.placing_x_tap_x	-	refused	{v2} is the English '360' / 'photo', chosen in code; split into two whole keys in the table
 sp.plan	sp_plan	static	-
+sp.bar.aria.hide_tools	sp_bar_aria_hide_tools	static	-
+sp.bar.aria.more_tools	sp_bar_aria_more_tools	static	-
+sp.bar.delete_past	sp_bar_delete_past	static	-
 sp.plus.add_to_x	sp_plus_add_to_x	template	T: String
 sp.plus.add_x	sp_plus_add_x	template	T: String
 sp.plus.aria.add	sp_plus_aria_add	static	-

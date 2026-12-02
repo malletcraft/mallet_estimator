@@ -186,7 +186,7 @@ class MeasureScreenTest {
         val p = wall(); p.actual["FD1.w"] = 905.0
         for (st in listOf(Pick.NONE, State("d1", true, "FD1.h"), State("d1", false, "FD1.h"), State("m1", true, "F-M1.len"))) {
             val under = StepRoute.underMark(toolRow = true, keypad = false)
-            assertEquals(StepRoute.Under.TOOLS, under, "$st"); assertEquals(514, StepRoute.markPhotoDp(under), "$st")
+            assertEquals(StepRoute.Under.TOOLS, under, "$st"); assertEquals(502, StepRoute.markPhotoDp(under), "$st")
             val next = SurveyPrepPalette.nextSlot(Tx.EN, p, "front", st.gold, 0, StepRoute.MARK, ::ab)
             assertFalse(next.label.orEmpty().isEmpty() && next.shown, "$st")
         }
@@ -461,7 +461,7 @@ class MeasureScreenTest {
         for (none in listOf("PanelGrip", "SpPanelGrip", "gripAt")) assertEquals(0, count(panel, none), "under the photo: $none")
         assertEquals(1, count(panel, "when (StepRoute.underMark(toolRow, keypad = padOpen && pick.gold != null)) {"))
         assertEquals(listOf("NOTHING", "TOOLS", "KEYPAD"), StepRoute.Under.values().map { it.name })
-        assertEquals(514, StepRoute.markPhotoDp(StepRoute.underMark(toolRow = true, keypad = false)))
+        assertEquals(502, StepRoute.markPhotoDp(StepRoute.underMark(toolRow = true, keypad = false)))
         // the pure half, on the wall: every item picked has a grip on the Mi A3's pane, at the pane's foot, and a tap on it
         // answers as a tap on the chip does -- the options open, and nothing picked, held or gold changes
         val p = wall(); val dp = 2.0; val w = 348 * dp; val h = 514 * dp
