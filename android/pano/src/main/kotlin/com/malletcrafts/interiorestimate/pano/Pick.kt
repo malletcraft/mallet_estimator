@@ -233,12 +233,12 @@ object Pick {
 
     /**
      * THE PICKED ITEM WAS MOVED OR RESHAPED UNDER THE PICK (the review of Q2, finding 2; 23 Nov 2026) -- asked when a
-     * drag ENDS, after a nudge of Fine move's pad that moved something, and after the panel's `Rectangle`. Picked and
+     * drag ENDS, after a nudge of Fine move's pad that moved something, and after the second row's `Rectangle`. Picked and
      * held are unchanged. THE GOLD IS KEPT WHILE ITS FIGURE IS STILL ASKED; else it becomes the item's first unread
      * figure, as a tap on its body would make it ([body]); else nothing is gold.
      *
      * Why it exists: what a mark ASKS follows its shape and its place. A corner dragged off its box stores `quad`, and
-     * the mark then asks its four sides where it asked `w` and `h` ([Quad.asked]); the panel's `Rectangle` goes the
+     * the mark then asks its four sides where it asked `w` and `h` ([Quad.asked]); the second row's `Rectangle` goes the
      * other way; and a mark carried across the middle of its wall, or onto the wall's edge, asks the other one of
      * `l` / `r` or none ([SurveyPrep.measures]). Until this rule the gold stayed on the key the mark had stopped asking:
      * a gold frame round the mark, no gold figure on it, and the laser's next reading refused ("tap a measurement

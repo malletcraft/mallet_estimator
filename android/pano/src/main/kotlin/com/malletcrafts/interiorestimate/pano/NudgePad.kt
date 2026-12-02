@@ -10,7 +10,7 @@ import kotlin.math.min
 /**
  * FINE MOVE'S PAD (port 63 slice I2a, 23 Nov 2026; DESIGN-imagemeter §6, §8.1, §13). Until slice I2 a row of nudges
  * stands under the photo whenever a mark is held (◀ ▶ ▼ ▲, or ▼5 ▼1 ▲1 ▲5 for an edge) -- one of the "explicit box
- * below foto" rows Amit asked to be rid of (16 Nov 2026: "very less clutter"). Fine move is the panel's act that
+ * below foto" rows Amit asked to be rid of (16 Nov 2026: "very less clutter"). Fine move is the toolbar's second-row act that
  * replaces it: the panel closes, the item is held, and a small pad stands OVER THE PHOTO only while he is using it --
  * ▲ ◀ ▶ ▼ round a centre cell that switches the step between 1 and 5 mm, and ✓ -- in the bottom corner FARTHEST from
  * the item. It nudges the part LAST TOUCHED (the whole item, an edge, a corner, an end), and while it is up a tap on

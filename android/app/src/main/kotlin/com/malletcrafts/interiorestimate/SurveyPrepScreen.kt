@@ -354,10 +354,10 @@ internal fun SurveyPrepDialog(
     // the part of the held item LAST TOUCHED -- the tab, corner or end last pressed (Pick.handle), else its body: what
     // Fine move nudges as it starts (NudgePad.touched keeps it from one event to the next)
     var part by remember { mutableStateOf(NudgePad.BODY) }
-    // THE MARK WHOSE FOUR CORNERS ARE FREE WITH NO `quad` STORED (port 63 slice Q2; DESIGN-quad §3.1): set by the panel's
-    // `Four corners` (MarkSheet.shapeStep) and by a corner grabbed, kept while that mark stays picked, cleared when the
+    // THE MARK WHOSE FOUR CORNERS ARE FREE WITH NO `quad` STORED (port 63 slice Q2; DESIGN-quad §3.1): set by the second
+    // row's `Four corners` (MarkSheet.shapeStep) and by a corner grabbed, kept while that mark stays picked, cleared when the
     // selection leaves it. This screen holds no rule for it: after every event that can move the pick or the part it
-    // asks Quad.freed, and nothing else writes it but the panel's act.
+    // asks Quad.freed, and nothing else writes it but the second row's act (barAct).
     var freeId by remember { mutableStateOf<String?>(null) }
     /** WHETHER A MARK'S FOUR CORNERS ARE FREE -- THE ONE VALUE (Quad.freeOf) the photo's painter, its press, the figures'
      *  layout and the 360 are all handed, so no two of them can work it out differently. Read from state on every call. */
@@ -386,7 +386,7 @@ internal fun SurveyPrepDialog(
     var panel by remember { mutableStateOf<MarkSheet.Panel?>(null) }
     // where the open panel's top edge is on the SCREEN, px, as it moves (null: no panel): the photo lifts from it (PhotoLift)
     var panelTop by remember { mutableStateOf<Float?>(null) }
-    // FINE MOVE (the panel's act; NudgePad): the pad over the photo while he is using it, or null
+    // FINE MOVE (the second row's act; NudgePad): the pad over the photo while he is using it, or null
     var pad by remember { mutableStateOf<NudgePad.State?>(null) }
     // what the photo last drew of the picked item -- its box, its code chip, the canvas's size: written by the drawing,
     // read by the press (the chip's tap box), the lift and Fine move's corner. Never read by composition.
@@ -719,7 +719,7 @@ internal fun SurveyPrepDialog(
      * -- a corner dragged off its box asks its four sides where it asked `w` and `h`, `Rectangle` the other way, a mark
      * carried to the wall's edge or across its middle another of `l` / `r` -- so the gold is asked again (Pick.reshaped:
      * kept while its figure is still asked, else the item's first unread one). Asked when a drag ends, after a nudge
-     * that moved something, and after the panel's `Rectangle`; it changes nothing at all for a move that left the asked
+     * that moved something, and after the second row's `Rectangle`; it changes nothing at all for a move that left the asked
      * figures as they were (Pick.Out.stay).
      */
     fun reshaped() = took(Pick.reshaped(scene(), pick))
@@ -947,7 +947,7 @@ internal fun SurveyPrepDialog(
     // ---- THE PANEL THAT SLIDES UP (port 63 slice I2b; DESIGN-imagemeter §6; the prototype's L53 sheet, index61c2.html
     // 3012-3115, with the acts): open on one item, or null. It is MarkSheet.Panel in :pano, a value: every tap and
     // keystroke REPLACES it through MarkSheet's pure functions, and nothing reaches the prep until Done (panelDone) or
-    // an act (panelAct). Its state is declared with the screen's; its opening HERE, above the two placements, which
+    // a shape step (MarkSheet.shapeStep); the acts are the toolbar's (barAct). Its state is declared with the screen's; its opening HERE, above the two placements, which
     // open a new Note's panel -- a local function is visible only below its declaration.
     /**
      * THE PANEL OPENS FOR THE ITEM [mid] -- by a tap on its code chip, when a long press on it lifts ([longPress]), for
@@ -1136,7 +1136,7 @@ internal fun SurveyPrepDialog(
         panel = null
         if (MarkSheet.panelCancel(prep, pn)) pn.draft?.let { st -> noteRemoved(st) }
     }
-    /** DELETE -- THE PANEL'S LAST ACT, AND NOTHING ELSE (port 63 slice I2b; DESIGN-imagemeter §6: the floating trash and
+    /** DELETE -- THE TOOLBAR'S CELL AFTER THE DIVIDER, AND NOTHING ELSE (Amit, 1 Dec 2026: "Delete in the bar"; the floating trash and
      *  the long-press menu are gone, and no row under the photo deletes): '<code> deleted' with
      *  UNDO, which brings the mark back with its readings; a LOCKED mark is refused, with no undo entry. A Tape, a
      *  Line or an area (v52 slice 9) the same: F-M1 takes F-M1.len with it, and the readings sync deletes it on the web. */
@@ -1157,7 +1157,7 @@ internal fun SurveyPrepDialog(
         // no undo entry. DROP needs its why, which is typed in the panel: it opens HERE, on Dropped (slice
         // L3; interceptDelete's `openSheet(id,{focusMove:'drop'})`), with no undo step of its own -- its Done takes
         // the one step. Nothing is ever deleted (SurveyPrep.Prep.deleteMark refuses too).
-        // (Since port 63 slice I2b the panel draws NO delete cell on a mark past Existing -- Drop and Restore are its
+        // (The toolbar's Delete is grey on a mark past Existing (ToolBar.delete) -- Drop and Restore are its
         // STATE moves -- so neither branch is reached from the screen; they stand for a delete that arrives any other way.)
         val lifeMark = prep.markById(mid)?.second
         if (lifeMark != null) when (MarkLife.deleteAct(lifeMark)) {
@@ -1176,7 +1176,7 @@ internal fun SurveyPrepDialog(
             }
             MarkLife.DeleteAct.DROP_SHEET -> { openPanel(mid, MarkLife.DROP); return }
         }
-        // ONE ↶ STEP, AND THE SCREEN SAYS WHAT WENT (port 63 slice F1): the one one-tap delete -- the panel's last act,
+        // ONE ↶ STEP, AND THE SCREEN SAYS WHAT WENT (port 63 slice F1): the one one-tap delete -- the toolbar's Delete,
         // for an item on the photo or on the 360 -- comes through here, takes exactly this one
         // snapshot and answers "FD1 deleted" with UNDO, so a slip is seen and taken back at once.
         // NO STEP IS TAKEN AND THEN TAKEN BACK (the F1 review, finding 4; the note in RESTORE above): the model refuses
@@ -1188,7 +1188,7 @@ internal fun SurveyPrepDialog(
         snack(SurveyPrepEdit.deleted(tx, code))
         changed()
     }
-    /** Lock or unlock one item (the panel's Lock / Unlock; the reference's padlock in 1 · Lines): one undo step,
+    /** Lock or unlock one item (the second row's Lock / Unlock; the reference's padlock in 1 · Lines): one undo step,
      *  nothing said (sp.js setLock). */
     fun toggleLock(mid: String) {
         // ... or the reference rectangle's padlock (v52 slice 12): one undo step, nothing said, as a mark's
@@ -1197,8 +1197,8 @@ internal fun SurveyPrepDialog(
         // never the reference's padlock, which is not the phase's (PhaseTools.editable answers true for it)
         if (!PhaseTools.editable(prep, mid, quoteStage)) { phaseRefuse(PhaseTools.refuseText(tx, prep, mid, quoteStage)); return }
         // A MARK IN SCOPE STAYS LOCKED (port 62 slice L2; the prototype's setLock, index61c2.html 5053): its padlock
-        // and the panel's Unlock answer "FW1 is in Scope — take it Out of scope in its sheet", with no UNDO and no
-        // undo entry (SurveyPrepEdit.setLocked refuses the unlock as well; the panel says it first, MarkSheet.actStep)
+        // and the second row's Unlock answer "FW1 is in Scope — take it Out of scope in its sheet", with no UNDO and no
+        // undo entry (SurveyPrepEdit.setLocked refuses the unlock as well; the second row says it first, ToolBar.refusal)
         val scopeNo = SurveyPrepEdit.unlockRefusal(tx, prep, mid)
         if (scopeNo != null) { snack(scopeNo, undo = false); return }
         snapshot(); SurveyPrepEdit.setLocked(prep, mid, null); changed()
@@ -1246,9 +1246,9 @@ internal fun SurveyPrepDialog(
     /** Lock all / Unlock all of type [t] on [s] -- or, with [kind], every tape or every Line mark (v52 slice 9): "Locked
      *  N items · front wall" with UNDO; no change, no undo entry. */
     fun lockAllOf(s: String, t: String?, on: Boolean, kind: String? = null) {
-        // LOCK ALL IS A SURVEY TOOL (slice L4; sp.js lockAll's `!P54.spBulk()`): outside Survey -- where the panel still
-        // draws it on a mark the phase lets be edited, as the prototype's menu does, and refuses it in its own line
-        // (MarkSheet.actStep) -- it says so and locks nothing
+        // LOCK ALL IS A SURVEY TOOL (slice L4; sp.js lockAll's `!P54.spBulk()`): outside Survey -- where the second row
+        // still draws it on a mark the phase lets be edited, as the prototype's menu does, and refuses it in one line
+        // (ToolBar.refusal) -- it says so and locks nothing
         if (!PhaseTools.bulk(quoteStage)) { phaseRefuse(PhaseTools.refuseBulk(tx, quoteStage)); return }
         snapshot()
         val n = SurveyPrepEdit.lockAll(prep, s, t, on, kind)
@@ -2599,7 +2599,7 @@ private class SpLoupe(val points: List<DoubleArray>, val finger: Offset)
  * panel; the lift is a layout offset of the whole photo, so every touch maps
  * through it by construction.
  * A MARK MAY HAVE FOUR CORNERS (port 63 slice Q2; DESIGN-quad §3): one whose
- * corners are [free] -- it has a shape, or the panel's `Four corners` freed it, or
+ * corners are [free] -- it has a shape, or the second row's `Four corners` freed it, or
  * a corner of it was grabbed (Quad.freeOf) -- shows, held, four ROUND handles
  * where a rectangle shows eight square tabs; each drags its own corner under the
  * magnifier (Quad.drag: a side near upright or level snaps straight, its guide

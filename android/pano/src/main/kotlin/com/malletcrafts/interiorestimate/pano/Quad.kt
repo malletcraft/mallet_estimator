@@ -178,7 +178,7 @@ object Quad {
      *  - nothing picked: null;
      *  - the part last touched is one of its CORNERS ([PARTS]): [picked] -- a grab of a corner frees the mark, so a shape
      *    dragged or snapped back to its box keeps its four corners, also after a later press on its body;
-     *  - [freeId] is still the picked one: kept -- it was set by the panel's `Four corners` ([MarkSheet.shapeStep]) or by
+     *  - [freeId] is still the picked one: kept -- it was set by the second row's `Four corners` ([MarkSheet.shapeStep]) or by
      *    an earlier corner grab;
      *  - THE SELECTION LEFT THAT MARK: null. Only then is a shape that is its box a rectangle with eight tabs again.
      * ONE FUNCTION, asked by the screen after every event that can move the pick or the part, on the photo and on the
@@ -202,7 +202,7 @@ object Quad {
         { e -> free(e, freeId, if (e.id == picked) part else null) }
 
     /** [freeOf] for the item [id] of [p] -- what Fine move is told as it starts ([NudgePad.start]'s `free`), by the id
-     *  the panel's act carries. False for an id that is no mark (a Tape, a Line, a chain: none has corners to free). */
+     *  the second row's act carries. False for an id that is no mark (a Tape, a Line, a chain: none has corners to free). */
     fun freeIn(p: SurveyPrep.Prep, id: String, freeId: String?, picked: String?, part: String?): Boolean =
         p.markById(id)?.second?.let { freeOf(freeId, picked, part)(it) } == true
 

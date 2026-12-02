@@ -213,7 +213,7 @@ internal fun Sp360(
     grid: Boolean,
     act: P3Actions,
     /** Port 63 slice Q2 (DESIGN-quad §3.6): the screen's ONE `freeId` -- the mark whose four corners are free with no
-     *  `quad` stored (the panel's `Four corners`, or a corner grabbed; Quad.freed) -- beside [sel], whose part is the
+     *  `quad` stored (the second row's `Four corners`, or a corner grabbed; Quad.freed) -- beside [sel], whose part is the
      *  part last touched. Whether a mark's corners are free is worked out from the two by ONE function here ([free]),
      *  which both the press and the painter ask. */
     freeId: String?,

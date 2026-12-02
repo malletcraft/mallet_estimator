@@ -24,6 +24,11 @@ import kotlin.test.assertTrue
  * (app/MarkSheet.kt, read as source by MeasureScreenTest, MarkSheetTest and DeleteGuardTest): :app is compiled only by
  * CI. And from that slice: the panel stands WHOLE while a box of it has the keyboard.
  *
+ * SINCE THE ONE TOOLBAR (Amit, 1 Dec 2026: "Yes, this layout"; "Delete in the bar") the panel is DETAILS: :app draws
+ * its head, its Done and its blocks and NO row of acts -- Delete is the toolbar's cell and Lock, Duplicate, Fine move,
+ * the shape and Lock all are its second row ([ToolBar.second], ToolBarTest). [MarkSheet.acts] is kept as the pure list
+ * those cells are read from, so what is pinned of it here still holds; the fold and an act's own Done are gone.
+ *
  * (Test names are plain ASCII: MeasureWalkTest's header says why.)
  */
 class MarkSheetPanelTest {

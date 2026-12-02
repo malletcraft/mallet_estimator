@@ -847,6 +847,9 @@ shows the type used last on that kind of surface (remembered for the app run, ne
 tap. A pick closes the panel and arms the type as the old row did. `⋯`, Redo and keep-on are not in this build. What
 follows is the design as it stood.
 
+**AND THE + ROW ITSELF IS REPLACED BY THE ONE TOOLBAR (Amit, 1 Dec 2026: "Yes, this layout") — §26.** `SpPlusRow` is
+gone; the panel the `+` opens is kept as it is.
+
 `＋`, three pinned types, the last-used slot, `⋯`, a long press to keep a tool on, the Add sheet in place of
 More ▸.
 *Amit sees:* Door, Window, Switch plate one tap away; every other type under `＋`; six sockets without six arms.
@@ -2926,3 +2929,60 @@ gains an image delete or its page honours `surfaces[s].image`.
 **Build note for Amit:** bound ONE wall, ✓ Save — it saves; open the gallery: only that wall's pictures. Laser two
 sides of a four-corner window: the saved picture prints those two and nothing for the others. A Tape on a picture is
 its code on a plain band.
+
+## 26. The one toolbar on the Mark screen (2 Dec 2026)
+
+Amit, 1 Dec 2026, on 0.3.364: "Use exact ui like image meter app"; on the static pictures, 22:35 IST: "Yes, this
+layout"; and "Delete in the bar". One Play build. The placement and the behaviour are that editor's; the icons, the
+colours and the name are MCFT's, and the mark types are the ones the phone already has. **Colour is the next build**,
+after his phone test of this one; then the room export.
+
+**What the build changes.**
+- **The top bar** ends in the green ✓ Save where the `⋮` stood. It saves and stays. What the `⋮` held is under `More`.
+  Where the toolbar does not stand — 1 · Lines, the Plan tab, and while the keypad is up — `↶` and `⋮` are in the top
+  bar as before, so neither is ever off the screen and neither is on it twice.
+- **One toolbar under the photo** replaces the + row (§14, I3): Add (`+`) | the type used last · Undo · Redo · a
+  divider · Delete · More — six cells of 56 dp on the 360 dp phone, each a glyph or a small Canvas drawing with ONE
+  word under it that never wraps. While a figure waits unread, `▸` (the next one) stands after Redo, and the seven
+  cells are 48 dp: no cell is ever under 48 dp (`ToolBar.cellDp`). In landscape `▸` is not drawn.
+- **A handle on the toolbar's top edge** pulls up a SECOND ROW: Lock · Duplicate · Fine move · Four corners (or
+  Rectangle) · Lock all · Details. A tap on the handle does the same as the pull (`ToolBar.pulled`). A cell is lit
+  exactly when the picked item has that act — the same rule the slide-up panel's row of acts had (`ToolBar.second`
+  reads `MarkSheet.acts`) — and a grey cell answers a tap with ONE line saying why (`ToolBar.refusal`).
+- **Undo and Redo** are one pair of stacks (`UndoRedo` in `:pano`): a new step empties Redo; Undo of a step puts it on
+  Redo; neither is lit with nothing to take.
+- **Delete** is grey with nothing picked and red with an item picked: one tap, ONE undo step, the screen says what
+  went, no confirm tap.
+- **Replaced, and deleted with their tests:** the grip on the photo's bottom edge (`PanelGrip`, `SpPanelGrip`), the +
+  row (`SpPlusRow`), the panel's row of acts and its fold (`MsActs`, `MarkSheet.actStep` and what served only them).
+  A tap on a code chip and a long press still open the panel, which is now Details alone.
+
+**Decided by the writer** (each Amit's to turn round):
+- **Delete on a mark the model will not delete** — a mark past Existing, whose way out is Drop and Restore in its
+  State — stays GREY, and a tap says so in one line (`sp_bar_delete_past`); a locked item and a phase that forbids the
+  edit answer with the words they already had. The guard itself is untouched: `SurveyPrep.Prep.deleteMark` and the
+  screen's `deleteMark` refuse as before (`ToolBar.delete`, `DeleteGuard`).
+- **Details** is the Mark sheet as it was — head, Done, State, Trades, the note, the move — WITHOUT a row of action
+  buttons: every act it had is a cell of the toolbar now, so nothing is offered twice.
+- **More** opens the menu the `⋮` opened, the same rows in the same order, standing at More (over the toolbar's right
+  end; beside the column in landscape); nothing was added or dropped.
+- **Landscape:** the toolbar is a COLUMN at the far right, its handle on its LEFT edge, and the second row is a second
+  column to its left. The photo keeps the full height.
+- **The handle is a thin strip, and that is the one target under 48 dp:** the full width of the toolbar and 18 dp
+  high in portrait (`ToolBar.HANDLE_STRIP_DP`), 16 dp wide and the full height in landscape (`LAND_HANDLE_DP`). It is
+  kept as small as on the approved picture so the photo keeps its height; a tap opens or closes the second row and
+  so does a drag. Every CELL is 48 dp or more. Amit's to turn round after the phone test.
+- **The toolbar stands in every phase**, not only in Survey — on a wall, the floor or the ceiling, in 2 · Mark and
+  3 · 360, with the keypad down: at Estimation and at Client approved the photo keeps the
+  same height, Undo, Redo and More work, Add and the last type are grey (`ToolBar.lit` with `canAdd` false) and the
+  second row offers only what that phase lets be done. One layout to learn; no row that comes and goes.
+- **The shape acts from the second row are their own step:** `Four corners` takes no undo step (nothing is stored
+  until a corner moves); `Rectangle` takes one (`MarkSheet.shapeStep`, unchanged).
+- **The picked mark** was already gold over a dark casing with the rest of the photo dimmed (§20, `SurveyPrepDraw`),
+  and `?` already stands only on the picked mark's unread figures (§18); neither needed a change.
+- **English first:** the new words are keyed with English as their Marathi value and listed in `mr-pending.tsv`. The
+  help tours stay off (`Features.HELP_TOURS`), the site-progress flag is untouched, and no `≈` is drawn.
+
+**Build note for Amit:** open a room at 2 · Mark. The row under the photo is the toolbar; ✓ Save is at the top right.
+Tap `+` and pick a type; draw it; tap it — Delete turns red, and the handle above the toolbar brings up Lock,
+Duplicate, Fine move, Four corners, Lock all and Details. Undo, then Redo. Delete says what went; Undo brings it back.

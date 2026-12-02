@@ -423,7 +423,7 @@ class QuadMeetsF1Test {
 
         // THE REVIEW OF Q2, finding 2 -- THE GOLD FOLLOWS WHAT THE MARK ASKS: ONE function of the screen, Pick.reshaped
         // through took, asked wherever the picked item can have moved or changed shape -- the photo's drag end, a nudge
-        // of Fine move's pad that moved something, the 360's drag end, and the panel's `Rectangle` (above)
+        // of Fine move's pad that moved something, the 360's drag end, and the second row's `Rectangle` (above)
         assertEquals(1, count(screen, "fun reshaped() = took(Pick.reshaped(scene(), pick))")); assertEquals(1, count(screen, "Pick.reshaped("))
         assertEquals(1, count(screen, "onChanged = { changed(); reshaped() },"), "the photo's drag end"); assertEquals(0, count(screen, "onChanged = { changed() }"))
         assertEquals(1, count(screen, "if (r.moved) { changed(); reshaped() } else rev++"), "Fine move's pad")
