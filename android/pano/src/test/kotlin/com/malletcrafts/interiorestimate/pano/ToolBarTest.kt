@@ -10,7 +10,8 @@ import kotlin.test.assertTrue
 
 /**
  * THE ONE TOOLBAR OF 2 · MARK (Amit, 1 Dec 2026: "Yes, this layout"; "One build, colour next"): its order, its widths
- * on the 360 dp phone, what is grey, what a grey Delete says, the second row and the handle -- [ToolBar], pure.
+ * on the 360 dp phone, what is grey, what a grey Delete says, the second row and the Tools cell that opens it
+ * (the pictures of 3 Dec 2026: "Yes, build this") -- [ToolBar], pure.
  */
 class ToolBarTest {
 
@@ -51,14 +52,16 @@ class ToolBarTest {
 
     // ------------------------------------------------------------------ the bar
 
-    @Test fun `the bar's cells in order - Add, the last type, Undo, Redo, then Delete and More after the divider`() {
-        assertEquals(listOf("add", "last", "undo", "redo", "delete", "more"), ToolBar.items(false))
-        assertEquals(listOf("add", "last", "undo", "redo", "next", "delete", "more"), ToolBar.items(true))
+    @Test fun `the bar's cells in order - Add, the last type, Undo, Redo, Next while one waits, Tools, then Delete alone after the divider`() {
+        assertEquals(listOf("add", "last", "undo", "redo", "tools", "delete"), ToolBar.items(false))
+        assertEquals(listOf("add", "last", "undo", "redo", "next", "tools", "delete"), ToolBar.items(true))
+        // More is not a cell of the bar any more: it is the last cell of the second row
+        for (n in listOf(false, true)) assertFalse(ToolBar.MORE in ToolBar.items(n))
         // no place is kept for the colour of a mark type: that is the next build
         for (n in listOf(false, true)) assertFalse(ToolBar.items(n).any { it.contains("col") })
     }
 
-    @Test fun `Delete stands after the divider, with only More beside it - never Add, Undo, Redo or Next`() {
+    @Test fun `Delete stands last and alone after the divider - never beside Add, Undo, Redo, Next or Tools`() {
         assertEquals(ToolBar.DELETE, ToolBar.DIVIDER_BEFORE)
         for (n in listOf(false, true)) {
             val it = ToolBar.items(n)
@@ -66,10 +69,11 @@ class ToolBarTest {
             assertTrue(i > 0)
             // what stands before it is on the far side of the divider ...
             assertTrue(it.indexOf(ToolBar.DIVIDER_BEFORE) == i)
-            // ... and the only cell that touches it is More, which fires nothing
-            assertEquals(ToolBar.MORE, it[i + 1])
-            assertEquals(i + 2, it.size)
-            for (often in listOf(ToolBar.ADD, ToolBar.LAST, ToolBar.UNDO, ToolBar.REDO, ToolBar.NEXT))
+            // ... and nothing stands beyond it: it is the bar's last cell
+            assertEquals(it.lastIndex, i)
+            // the cell on the near side of the divider is Tools, which fires nothing
+            assertEquals(ToolBar.TOOLS, it[i - 1])
+            for (often in listOf(ToolBar.ADD, ToolBar.LAST, ToolBar.UNDO, ToolBar.REDO, ToolBar.NEXT, ToolBar.TOOLS))
                 if (often in it) assertTrue(it.indexOf(often) < i, often)
         }
         // the divider carries the clear space every Delete has had
@@ -93,23 +97,28 @@ class ToolBarTest {
         }
     }
 
-    @Test fun `the bar is 68 dp tall - a handle strip over a row of icons with a word - and that is the photo's budget`() {
-        assertEquals(18, ToolBar.HANDLE_STRIP_DP); assertEquals(50, ToolBar.ROW_DP)
-        assertEquals(68, ToolBar.heightDp())
+    @Test fun `the bar is 52 dp tall - one row of icons with a word, no handle strip over it - and that is the photo's budget`() {
+        assertEquals(52, ToolBar.ROW_DP)
+        // 16 dp lower than the bar with the handle strip (18 + 50): the photo gains them
+        assertEquals(52, ToolBar.heightDp()); assertEquals(68 - 16, ToolBar.heightDp())
         assertTrue(ToolBar.ROW_DP >= ToolBar.CELL_MIN_DP)
         assertEquals(ToolBar.heightDp(), StepRoute.toolRowDp(false))
     }
 
     @Test fun `in landscape the bar is a column at the far right that fits the window, with no Next cell`() {
-        assertEquals(56, ToolBar.LAND_WIDTH_DP); assertEquals(16, ToolBar.LAND_HANDLE_DP); assertEquals(48, ToolBar.LAND_CELL_DP)
-        assertEquals(72, ToolBar.landTakesDp())
+        assertEquals(56, ToolBar.LAND_WIDTH_DP); assertEquals(48, ToolBar.LAND_CELL_DP)
+        // no handle strip on its left edge: the column is all it takes
+        assertEquals(56, ToolBar.landTakesDp())
         assertTrue(ToolBar.LAND_WIDTH_DP >= ToolBar.CELL_MIN_DP); assertTrue(ToolBar.LAND_CELL_DP >= ToolBar.CELL_MIN_DP)
         assertEquals(305, ToolBar.landHeightDp())
         assertTrue(ToolBar.landHeightDp() <= StepRoute.LAND_COLUMN_DP)
         // seven cells would not: the next unmeasured figure is the top bar's there
         assertTrue(ToolBar.items(true).size * ToolBar.LAND_CELL_DP + ToolBar.DIVIDER_DP > StepRoute.LAND_COLUMN_DP)
-        // the second column beside it
-        assertTrue(ToolBar.ROW2.size * ToolBar.LAND_CELL_DP <= StepRoute.LAND_COLUMN_DP)
+        // the second column beside it: seven cells of 48 dp would be 336 dp, so its cells are 46 dp tall and 72 wide
+        assertTrue(ToolBar.ROW2.size * ToolBar.LAND_CELL_DP > StepRoute.LAND_COLUMN_DP)
+        assertEquals(46, ToolBar.LAND_ROW2_CELL_DP); assertEquals(322, ToolBar.landRow2HeightDp())
+        assertTrue(ToolBar.landRow2HeightDp() <= StepRoute.LAND_COLUMN_DP)
+        assertTrue(StepRoute.landBarFits())
         assertTrue(ToolBar.LAND_ROW2_WIDTH_DP >= ToolBar.CELL_MIN_DP)
         // the column takes nothing from the middle column's height
         assertEquals(0, StepRoute.toolRowDp(true))
@@ -131,13 +140,13 @@ class ToolBarTest {
         assertFalse(lit(ToolBar.DELETE, ToolBar.DeleteState.NONE))
         assertFalse(lit(ToolBar.DELETE, ToolBar.DeleteState.GUARDED))
         assertTrue(lit(ToolBar.DELETE, ToolBar.DeleteState.READY))
-        for (d in ToolBar.DeleteState.values()) for (i in listOf(ToolBar.ADD, ToolBar.LAST, ToolBar.NEXT, ToolBar.MORE)) assertTrue(lit(i, d))
+        for (d in ToolBar.DeleteState.values()) for (i in listOf(ToolBar.ADD, ToolBar.LAST, ToolBar.NEXT, ToolBar.TOOLS)) assertTrue(lit(i, d))
         // THE BAR STANDS IN EVERY PHASE: where the phase places nothing new (Estimation, Client approved) Add and the type
         // used last are grey, and nothing else of the bar changes with it -- Delete of a note and the second row of a
         // vendor-added mark have no other way in at Client approved.
         for (d in ToolBar.DeleteState.values()) {
             assertFalse(lit(ToolBar.ADD, d, canAdd = false)); assertFalse(lit(ToolBar.LAST, d, canAdd = false))
-            assertTrue(lit(ToolBar.MORE, d, canAdd = false)); assertTrue(lit(ToolBar.NEXT, d, canAdd = false))
+            assertTrue(lit(ToolBar.TOOLS, d, canAdd = false)); assertTrue(lit(ToolBar.NEXT, d, canAdd = false))
             assertEquals(d == ToolBar.DeleteState.READY, lit(ToolBar.DELETE, d, canAdd = false))
         }
         assertEquals(listOf(true, true, true, false, true, false),
@@ -229,12 +238,18 @@ class ToolBarTest {
 
     // ------------------------------------------------------------------ the second row
 
-    @Test fun `the second row is always six cells in one order - Lock, Duplicate, Fine move, Four corners, Lock all, Details`() {
-        assertEquals(listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, ToolBar.SHAPE, SurveyPrepEdit.LOCK_ALL, ToolBar.DETAILS), ToolBar.ROW2)
-        assertEquals(ToolBar.ROW2.size, ToolBar.ROW2_DP.size)
-        assertTrue(ToolBar.ROW2_DP.sum() <= ToolBar.PHONE_DP, "${ToolBar.ROW2_DP.sum()} dp")
-        for (w in ToolBar.ROW2_DP) assertTrue(w >= ToolBar.CELL_MIN_DP)
-        assertTrue(ToolBar.ROW2_ROW_DP >= ToolBar.CELL_MIN_DP)
+    @Test fun `the second row is always seven equal cells in one order - Lock, Duplicate, Fine move, Four corners, Lock all, Details, More`() {
+        assertEquals(listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, ToolBar.SHAPE, SurveyPrepEdit.LOCK_ALL, ToolBar.DETAILS, ToolBar.MORE),
+            ToolBar.ROW2)
+        assertEquals(7, ToolBar.ROW2.size); assertEquals(ToolBar.MORE, ToolBar.ROW2.last())
+        // seven equal cells on the 360 dp phone: 51 dp each, a finger's target, and never wider than the phone
+        assertEquals(51, ToolBar.row2CellDp(ToolBar.PHONE_DP))
+        for (w in listOf(360, 393, 412)) {
+            assertTrue(ToolBar.row2CellDp(w) >= ToolBar.CELL_MIN_DP, "$w dp")
+            assertTrue(ToolBar.row2CellDp(w) * ToolBar.ROW2.size <= w, "$w dp")
+        }
+        // 60 dp tall: "Fine move" and "Four corners" stand on two lines
+        assertEquals(60, ToolBar.ROW2_ROW_DP)
         val p = wall()
         for (id in ids + listOf(null)) for (st in stages)
             assertEquals(ToolBar.ROW2, ToolBar.second(en, p, id, st, null).map { it.id }, "$id at $st")
@@ -242,10 +257,21 @@ class ToolBarTest {
         assertFalse(ToolBar.ROW2.contains(SurveyPrepEdit.DELETE))
     }
 
-    @Test fun `nothing picked - all six are grey, in plain words, and none runs`() {
+    @Test fun `nothing picked - the six acts are grey, in plain words, and none runs - More alone is lit`() {
         val row = ToolBar.second(en, wall(), null, 0, null)
-        assertEquals(listOf("Lock", "Duplicate", "Fine move", "Four corners", "Lock all", "Details"), row.map { it.text })
-        for (s in row) { assertFalse(s.on, s.id); assertNull(s.act, s.id) }
+        assertEquals(listOf("Lock", "Duplicate", "Fine move", "Four corners", "Lock all", "Details", "More"), row.map { it.text })
+        for (s in row.dropLast(1)) { assertFalse(s.on, s.id); assertNull(s.act, s.id) }
+        assertEquals(ToolBar.MORE, row.last().id)
+    }
+
+    @Test fun `More is always lit and runs no act of the model - picked or not, in every phase`() {
+        val p = wall()
+        for (id in ids + listOf(null)) for (st in stages) {
+            val more = ToolBar.second(en, p, id, st, null).last()
+            assertEquals(ToolBar.MORE, more.id, "$id at $st")
+            assertTrue(more.on, "$id at $st"); assertNull(more.act, "$id at $st")
+            assertEquals(en.common_more_2, more.text); assertEquals(en.common_more_2, more.aria)
+        }
     }
 
     @Test fun `a picked item lights exactly the acts the model gives it, and Details where it has a sheet`() {
@@ -292,29 +318,21 @@ class ToolBarTest {
         }
     }
 
-    // ------------------------------------------------------------------ the handle
+    // ------------------------------------------------------------------ the Tools cell
 
-    @Test fun `the handle - a drag up opens the second row, a drag down closes it, a twitch leaves it`() {
-        assertEquals(10f, ToolBar.PULL_DP)
-        assertTrue(ToolBar.pulled(false, -10f)); assertTrue(ToolBar.pulled(true, -40f))
-        assertFalse(ToolBar.pulled(true, 10f)); assertFalse(ToolBar.pulled(false, 40f))
-        for (open in listOf(false, true)) for (d in listOf(-9.9f, 0f, 9.9f)) assertEquals(open, ToolBar.pulled(open, d))
+    @Test fun `the second row opens by a cell of the bar's own size - one tap, nothing dragged, and it is never grey`() {
+        // a cell like the others: it has the bar's cell width and the bar's whole height under a finger
+        for (n in listOf(false, true)) {
+            assertTrue(ToolBar.TOOLS in ToolBar.items(n))
+            assertTrue(ToolBar.cellDp(ToolBar.PHONE_DP, n) >= ToolBar.HIT_DP, "next=$n")
+        }
+        assertTrue(ToolBar.HIT_DP >= 48); assertTrue(ToolBar.ROW_DP >= ToolBar.HIT_DP); assertTrue(ToolBar.LAND_CELL_DP >= ToolBar.HIT_DP)
+        // it stands in every phase and with nothing picked: More is behind it
+        for (d in ToolBar.DeleteState.values()) for (add in listOf(false, true))
+            assertTrue(ToolBar.lit(ToolBar.TOOLS, canUndo = false, canRedo = false, delete = d, canAdd = add))
     }
 
     // ------------------------------------------------------------------ its words
-
-    @Test fun `the handle takes a finger - 48 dp deep past its thin strip, and no wider than leaves the photo beside it`() {
-        assertTrue(ToolBar.HIT_DP >= 48)
-        // the strip is drawn as thin as before: the photo loses no more room
-        assertEquals(18, ToolBar.HANDLE_STRIP_DP); assertEquals(16, ToolBar.LAND_HANDLE_DP)
-        assertEquals(ToolBar.HIT_DP, ToolBar.HANDLE_STRIP_DP + ToolBar.handleReachDp(land = false))
-        assertEquals(ToolBar.HIT_DP, ToolBar.LAND_HANDLE_DP + ToolBar.handleReachDp(land = true))
-        assertEquals(30, ToolBar.handleReachDp(land = false)); assertEquals(32, ToolBar.handleReachDp(land = true))
-        // along the bar: a finger's width and more, centred on the 36 dp pill, and never over 96 dp
-        assertTrue(ToolBar.HANDLE_HIT_ALONG_DP >= 48); assertTrue(ToolBar.HANDLE_HIT_ALONG_DP <= 96)
-        // in landscape it stands inside the column's height
-        assertTrue(ToolBar.HANDLE_HIT_ALONG_DP <= ToolBar.landHeightDp())
-    }
 
     @Test fun `Save in landscape - what the 32 dp bar and the 6 dp over it leave short of 48 is taken under the bar`() {
         assertEquals(10f, ToolBar.reachBelowDp(aboveDp = 6f, ownDp = 32f))
@@ -328,6 +346,7 @@ class ToolBarTest {
         assertEquals("Delete", en.common_delete); assertEquals("More", en.common_more_2); assertEquals("Details", en.app_details)
         assertEquals("Show the second row of tools", en.sp_bar_aria_more_tools)
         assertEquals("Hide the second row of tools", en.sp_bar_aria_hide_tools)
+        assertEquals("Tools", en.sp_bar_tools)
         val banned = "image" + "meter"
         for (t in listOf(en.sp_bar_aria_more_tools, en.sp_bar_aria_hide_tools, en.sp_bar_delete_past)) assertFalse(t.lowercase().contains(banned))
     }

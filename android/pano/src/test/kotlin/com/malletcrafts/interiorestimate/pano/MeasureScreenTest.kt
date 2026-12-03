@@ -184,11 +184,11 @@ class MeasureScreenTest {
         assertEquals(1, count(t, "Text(SurveyPrepPalette.NEXT_GLYPH,"), "`▸` is the glyph alone")
         assertEquals(1, count(t, "ToolBar.NEXT -> next.label ?: word"), "its count is in its description only")
         // the pure half, in every state: the toolbar stands whatever is picked, held or gold, and the photo keeps its
-        // 502 dp -- "picking a mark changes nothing under the photo" (§14 I2)
+        // 518 dp -- "picking a mark changes nothing under the photo" (§14 I2)
         val p = wall(); p.actual["FD1.w"] = 905.0
         for (st in listOf(Pick.NONE, State("d1", true, "FD1.h"), State("d1", false, "FD1.h"), State("m1", true, "F-M1.len"))) {
             val under = StepRoute.underMark(keypad = false)
-            assertEquals(StepRoute.Under.TOOLS, under, "$st"); assertEquals(502, StepRoute.markPhotoDp(under), "$st")
+            assertEquals(StepRoute.Under.TOOLS, under, "$st"); assertEquals(518, StepRoute.markPhotoDp(under), "$st")
             val next = SurveyPrepPalette.nextSlot(Tx.EN, p, "front", st.gold, 0, StepRoute.MARK, ::ab)
             assertFalse(next.label.orEmpty().isEmpty() && next.shown, "$st")
         }
@@ -219,7 +219,8 @@ class MeasureScreenTest {
         // often, and red -- one tap -- for an item the model lets go
         val p = wall()
         assertEquals(ToolBar.DELETE, ToolBar.DIVIDER_BEFORE); assertTrue(ToolBar.DIVIDER_DP > DeleteGuard.CLEAR_DP)
-        for (next in listOf(false, true)) assertEquals(listOf(ToolBar.DELETE, ToolBar.MORE), ToolBar.items(next).takeLast(2), "$next")
+        // ... and LAST and ALONE since 3 Dec 2026: More went to the end of the second row, Tools stands before the divider
+        for (next in listOf(false, true)) assertEquals(listOf(ToolBar.TOOLS, ToolBar.DELETE), ToolBar.items(next).takeLast(2), "$next")
         for (id in listOf("d1", "m1", "t1")) assertEquals(ToolBar.DeleteState.READY, ToolBar.delete(Tx.EN, p, id, 0).state, id)
         assertEquals(ToolBar.DeleteState.NONE, ToolBar.delete(Tx.EN, p, null, 0).state)
         val past = ToolBar.delete(Tx.EN, p, "d1", 1)
@@ -356,48 +357,51 @@ class MeasureScreenTest {
 
     // ---- the toolbar's second row (Amit, 1 Dec 2026: it replaces the grip on the photo's bottom edge) -----------------
 
-    @Test fun `the handle pulls up the second row over the photo's foot - six cells that never move - and no grip is left on the photo`() {
+    @Test fun `Tools opens the second row over the photo's foot - seven cells that never move, More last - and no handle and no grip is left`() {
         val c = code(sps)
-        // ONE WAY IN, AND IT IS VISIBLE: the row is drawn once, only while the toolbar stands and its handle is pulled
+        // ONE WAY IN, AND IT IS VISIBLE: the row is drawn once, only while the toolbar stands and Tools has opened it
         assertEquals(1, count(c, "if (barUp && rowOpen) {"))
         assertEquals(1, count(c, "SpToolRow2(ToolBar.second(tx, prep, pick.picked, quoteStage, asPicked), land, m) { slot -> barAct(slot) }"))
-        // the handle's act is ONE, the strip's and its 48 dp touch area's alike: the row comes up alone
-        assertEquals(1, count(c, "val barHandle: (Boolean) -> Unit = { open -> if (open) { moreOpen = false; menuOpen = false }; rowOpen = open }"))
-        assertEquals(1, count(c, "onHandle = barHandle)"))
-        // WHAT TAKES THE FINGER: the touch area lies over the strip and past it, only while the row is down and no
-        // passing line stands at the photo's foot; it is placed before the row and every sheet, so each lies over it
-        assertEquals(1, count(c, "if (barUp && !rowOpen && snackText == null) {"))
-        assertEquals(1, count(c, "SpBarHandleReach(land, rowOpen, if (land) Modifier.align(Alignment.CenterEnd).padding(end = (8 + ToolBar.LAND_WIDTH_DP).dp)\n" +
-            "                    else Modifier.align(Alignment.BottomCenter).padding(bottom = ToolBar.ROW_DP.dp), barHandle)"))
-        assertTrue(c.indexOf("SpBarHandleReach(land, rowOpen,") < c.indexOf("if (barUp && rowOpen) {"), "the touch area is under the second row")
+        // Tools' act is ONE tap (Amit, 2 Dec 2026, of the handle: "not easy to pull"): the row comes up alone -- the +
+        // strip and the menu shut -- and the same tap puts it away; the bar is told when the strip is open, to light +
+        assertEquals(1, count(c, "ToolBar.TOOLS -> { if (!rowOpen) { moreOpen = false; menuOpen = false }; rowOpen = !rowOpen }"))
+        assertEquals(1, count(c, "plusOpen = moreOpen,"))
+        // THE THIN HANDLE IS GONE, with its 48 dp touch area and everything written for it: nothing in the app names it
+        for (src in appSources()) for (gone in listOf("barHandle", "SpBarHandle", "HANDLE_STRIP_DP", "LAND_HANDLE_DP", "HANDLE_HIT_ALONG_DP",
+            "handleReachDp", "ToolBar.pulled", "PULL_DP", "ROW2_DP")) assertEquals(0, count(code(src), gone), "$src names $gone")
+        // More, the row's last cell, opens the menu and puts the row away -- with or without a pick
+        assertEquals(1, count(c, "if (slot.id == ToolBar.MORE) { rowOpen = false; moreOpen = false; menuOpen = true; return }"))
+        assertTrue(c.indexOf("if (slot.id == ToolBar.MORE) {") < c.indexOf("val id = pick.picked ?: return\n        if (slot.id == ToolBar.DETAILS)"), "More is asked before the pick is")
+        assertEquals(0, count(c, "ToolBar.MORE ->"), "More is no cell of the bar")
         // a sheet is up: the bar under it does not undo, redo or delete behind it (the guard barAct has)
         assertEquals(1, count(c, "val held = panel != null && (item == ToolBar.UNDO || item == ToolBar.REDO || item == ToolBar.DELETE)"))
         // Save in landscape: the bar stays 32 dp and what is short of 48 dp is taken over and under it
         assertEquals(1, count(c, "val below = ToolBar.reachBelowDp(above, own)"))
         assertEquals(2, count(c, "SpTapReach(Modifier.align(Alignment.TopEnd)"))
-        // directly above the toolbar in portrait; in landscape a second column directly left of the toolbar's handle
+        // directly above the toolbar in portrait; in landscape a second column directly left of the toolbar's column
         assertEquals(1, count(c, "toolRow2(if (land) Modifier.align(Alignment.CenterEnd).padding(end = (8 + ToolBar.landTakesDp()).dp)\n" +
             "                    else Modifier.align(Alignment.BottomCenter).padding(bottom = ToolBar.heightDp().dp))"))
         // THE GRIP IS GONE, with everything that was written for it: nothing in the app names it
         for (src in appSources()) for (gone in listOf("PanelGrip", "SpPanelGrip", "gripAt", "pinching", "notesPx")) assertEquals(0, count(code(src), gone), "$src names $gone")
-        // a tap toggles; a drag up (leftwards in landscape) opens and a drag down closes; a short one changes nothing
-        assertTrue(ToolBar.pulled(false, -ToolBar.PULL_DP)); assertFalse(ToolBar.pulled(true, ToolBar.PULL_DP))
-        assertFalse(ToolBar.pulled(false, -ToolBar.PULL_DP + 1f)); assertTrue(ToolBar.pulled(true, ToolBar.PULL_DP - 1f))
-        // SIX CELLS IN ONE ORDER whatever is picked, so nothing moves under the finger; with nothing picked all are grey
+        // SEVEN CELLS IN ONE ORDER whatever is picked, so nothing moves under the finger; with nothing picked the six
+        // that act on a pick are grey and More alone is live
         val p = wall()
-        val ids = listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, ToolBar.SHAPE, SurveyPrepEdit.LOCK_ALL, ToolBar.DETAILS)
+        val ids = listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, ToolBar.SHAPE, SurveyPrepEdit.LOCK_ALL, ToolBar.DETAILS, ToolBar.MORE)
         assertEquals(ids, ToolBar.ROW2)
         for (id in listOf<String?>(null, "d1", "w1", "m1", "t1")) assertEquals(ids, ToolBar.second(Tx.EN, p, id, 0, null).map { it.id }, "$id")
-        assertTrue(ToolBar.second(Tx.EN, p, null, 0, null).none { it.on })
+        assertEquals(listOf(ToolBar.MORE), ToolBar.second(Tx.EN, p, null, 0, null).filter { it.on }.map { it.id })
         assertTrue(ToolBar.second(Tx.EN, p, "d1", 0, null).all { it.on }, "a mark at Survey has every one")
-        assertEquals(ToolBar.ROW2.size, ToolBar.ROW2_DP.size); assertTrue(ToolBar.ROW2_DP.all { it >= ToolBar.CELL_MIN_DP }); assertTrue(ToolBar.ROW2_DP.sum() <= ToolBar.PHONE_DP)
+        // seven EQUAL cells across the 360 dp phone, none under a finger's width
+        assertTrue(ToolBar.row2CellDp(ToolBar.PHONE_DP) >= ToolBar.CELL_MIN_DP); assertTrue(ToolBar.ROW2.size * ToolBar.row2CellDp(ToolBar.PHONE_DP) <= ToolBar.PHONE_DP)
     }
 
     @Test fun `no Tape tool is offered - not in the row, not as the tool that is on - and a Tape a room already has is drawn by the rules as its plain band with its code`() {
         val c = code(sps); val d = code(spd); val p3 = code(s360); val t = code(tools)
         // THE ROW IS THE RULE'S, and the rule offers no Tape: Line, three types, More and the next figure
-        // (since 1 Dec 2026 the + panel lists them: its tools are PlusBar.tools(), and that list has no Tape either)
-        assertEquals(1, count(t, "if (row === head) PlusBar.tools() else emptyList()"), "the panel leads with what the rule gives")
+        // (since 1 Dec 2026 the + panel lists them: its tools are PlusBar.tools(), and that list has no Tape either;
+        // since 3 Dec 2026 the panel is the strip, whose first group carries those tools and no other)
+        assertEquals(1, count(t, "for (key in group.tools) {"), "the strip leads with what the rule gives")
+        assertEquals(PlusBar.tools(), PlusBar.strip(Tx.EN, "front").flatten().flatMap { it.tools })
         assertFalse(SurveyPrepPalette.TAPE in PlusBar.tools()); for (s in SurveyPrep.SURFACES) assertFalse(SurveyPrepPalette.TAPE in PlusBar.keys(s), s)
         for (kind in listOf("wall", "floor", "ceil")) {
             val row = SurveyPrepPalette.row(kind)

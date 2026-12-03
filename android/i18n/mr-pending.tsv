@@ -107,7 +107,7 @@ sp.measure.x_to_measure	{n} to measure
 sp.bar.aria.hide_tools	Hide the second row of tools
 sp.bar.aria.more_tools	Show the second row of tools
 sp.bar.delete_past	Past Existing: change its state under Details
-sp.plus.add_to_x	Add to {T}
+sp.bar.tools	Tools
 sp.plus.add_x	Add {T}
 sp.plus.aria.add	Add a mark or a line
 sp.reference_shown_mark	Reference shown on 2 · Mark and 3 · 360

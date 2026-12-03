@@ -1416,7 +1416,7 @@ internal object TxMr {
         a[1388] = "Hide the second row of tools"
         a[1389] = "Show the second row of tools"
         a[1390] = "Past Existing: change its state under Details"
-        a[1391] = "Add to {T}"
+        a[1391] = "Tools"
         a[1392] = "Add {T}"
         a[1393] = "Add a mark or a line"
         a[1394] = " पॉइंट"

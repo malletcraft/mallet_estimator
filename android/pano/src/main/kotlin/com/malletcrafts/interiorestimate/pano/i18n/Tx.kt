@@ -4671,9 +4671,8 @@ class Tx private constructor(val lang: Lang, private val tab: Array<String>) {
     /** `sp.bar.delete_past` — Past Existing: change its state under Details */
     val sp_bar_delete_past: String get() = tab[1390]
 
-    /** `sp.plus.add_to_x` — Add to {T}
-     * @param T as given */
-    fun sp_plus_add_to_x(T: String): String = f(tab[1391], "T", T)
+    /** `sp.bar.tools` — Tools */
+    val sp_bar_tools: String get() = tab[1391]
 
     /** `sp.plus.add_x` — Add {T}
      * @param T as given */

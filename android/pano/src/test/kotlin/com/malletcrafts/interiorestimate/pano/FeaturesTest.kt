@@ -625,12 +625,14 @@ class FeaturesTest {
             assertEquals(0, count(code(rel), "offered("), "$rel asks what is offered by itself")
         }
         val screen = code(app + "SurveyPrepScreen.kt"); val tools = code(app + "SurveyPrepTools.kt"); val p3 = code(app + "SurveyPrep360.kt")
-        // ENTRY 1: the + panel leads with the tools the rule gives (PlusBar.tools, which reads the constant) -- no list of
-        // its own, so no gap; the row of pinned slots went with the + (Amit, 1 Dec 2026)
-        assertEquals(1, count(tools, "SpMoreRow(row, tool, if (row === head) PlusBar.tools() else emptyList(), onPick)"))
+        // ENTRY 1: the + strip leads with the tools the rule gives (PlusBar.strip, whose first group carries PlusBar.tools,
+        // which reads the constant) -- no list of its own, so no gap; the row of pinned slots went with the + (Amit, 1 Dec 2026)
+        assertEquals(1, count(tools, "val rows = PlusBar.strip(tx, s)"))
+        assertEquals(1, count(tools, "for (key in group.tools) {"))
+        assertEquals(PlusBar.tools(), PlusBar.strip(Tx.EN, "front").first().first().tools)
         assertEquals(PlusBar.tools(chains = Features.CHAINS), PlusBar.tools())
         for (rel in apps) assertEquals(0, count(code(rel), "SurveyPrepPalette.row("), rel)
-        assertEquals(1, count(tools, "Row(Modifier.fillMaxWidth().height(ToolBar.ROW_DP.dp).padding(horizontal = ToolBar.SIDE_DP.dp)) {"), "the toolbar is as tall as the rule says")
+        assertEquals(1, count(tools, "Row(Modifier.fillMaxWidth().height(ToolBar.ROW_DP.dp).background(SP_SHEET_MORE).padding(horizontal = ToolBar.SIDE_DP.dp)) {"), "the toolbar is as tall as the rule says")
         // ENTRY 2: ONE tool is on, the rule's answer, and both views, the palette and More are handed that one
         assertEquals(1, count(screen, "val tool = PhaseTools.toolFor(toolSet, quoteStage)"))
         for (rel in apps) assertEquals(if (rel == app + "SurveyPrepScreen.kt") 1 else 0, count(code(rel), "PhaseTools.toolFor("), rel)
@@ -639,7 +641,7 @@ class FeaturesTest {
         assertEquals(1, count(screen, "SpToolBar(tab, tool, land,"))
         assertEquals(1, count(screen, "ToolBar.LAST -> pickTool(PlusBar.last(spLastTool, tab))"))
         assertEquals(1, count(screen, "ToolBar.NEXT -> nextFigure()"))
-        assertEquals(1, count(screen, "SpMoreSheet(tab, tool, land,"))
+        assertEquals(1, count(screen, "SpPlusStrip(tab, tool, PlusBar.last(spLastTool, tab),"))
         // ... and the tool last picked is only ever what a slot gave, the tool that is on, or Select
         assertEquals(10, count(screen, "toolSet = "), "pickTool, the phase's move, a face, a step, Start over, and the five placings")
         // A TOOL PLACES ONE ITEM AND GOES OFF (port 63 slice I1b): a mark on the photo and on the 360, a chain, a Tape or a Line, an area

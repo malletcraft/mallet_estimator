@@ -310,6 +310,8 @@ class MarkSheetPanelTest {
             val a = MarkSheet.acts(en, p, id, st, null, shape = true)
             for (slot in ToolBar.second(en, p, id, st, null)) when (slot.id) {
                 ToolBar.DETAILS -> { assertNull(slot.act); assertEquals(MarkSheet.opens(p, id), slot.on, "$id at $st") }
+                // More is no act of the item's: the row's last cell opens the menu, live whatever is picked
+                ToolBar.MORE -> { assertNull(slot.act); assertTrue(slot.on, "$id at $st") }
                 ToolBar.SHAPE -> assertEquals(a.has(SurveyPrepEdit.SHAPE_FREE) || a.has(SurveyPrepEdit.SHAPE_BOX), slot.on, "$id at $st")
                 else -> { assertEquals(a.has(slot.id), slot.on, "${slot.id} on $id at $st"); assertEquals(if (slot.on) slot.id else null, slot.act) }
             }
@@ -373,9 +375,9 @@ class MarkSheetPanelTest {
         }
         // a mark past Existing: Delete is grey and says why, never READY
         assertEquals(ToolBar.DeleteState.GUARDED, ToolBar.delete(en, p, D2, 0).state)
-        // an item that is gone: six grey cells, and a grey, silent Delete
+        // an item that is gone: six grey cells -- More alone is live -- and a grey, silent Delete
         assertTrue(p.deleteMark(E1))
-        assertTrue(ToolBar.second(en, p, E1, 0, null).none { it.on }); assertEquals(ToolBar.DeleteState.NONE, ToolBar.delete(en, p, E1, 0).state)
+        assertEquals(listOf(ToolBar.MORE), ToolBar.second(en, p, E1, 0, null).filter { it.on }.map { it.id }); assertEquals(ToolBar.DeleteState.NONE, ToolBar.delete(en, p, E1, 0).state)
     }
 
     // ------------------------------------------------------------------ while a box has the keyboard (port 63 slice I2b)

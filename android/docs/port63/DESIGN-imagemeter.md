@@ -2998,3 +2998,37 @@ after his phone test of this one; then the room export.
 **Build note for Amit:** open a room at 2 · Mark. The row under the photo is the toolbar; ✓ Save is at the top right.
 Tap `+` and pick a type; draw it; tap it — Delete turns red, and the handle above the toolbar brings up Lock,
 Duplicate, Fine move, Four corners, Lock all and Details. Undo, then Redo. Delete says what went; Undo brings it back.
+
+## 27. The + strip and the Tools cell (3 Dec 2026)
+
+Amit tested the one toolbar (0.3.367) on 2 Dec 2026: `+` did not show "a nice toolbar of mark types", and the handle
+was "not easy to pull". His answers the same day: "+ toolbar first", "Icon strip above bar", "▲ button in the bar";
+the static pictures (`mcft-workspace` `docs/s2-proposals/2026-12-02/`) on 3 Dec 2026: "Yes, build this". This section
+supersedes what §26 says of the `+` panel, the handle and the place of More; the rest of §26 stands.
+
+- **`+` opens an icon strip standing on the bar** (`SpPlusStrip`, rules in `PlusBar`). Two rows of tiles, 52 x 54 dp —
+  the type's own icon in its own colour over its short name — 134 dp tall in all. No title, no trade names, no scrim:
+  the photo and its figures stay in sight. The trades survive only as ORDER, a 7 dp gap and a hairline between groups.
+  Both rows ride ONE sideways scroll; dots and a fade at the right edge stand only while there is more to see.
+- **Where the rows break is a rule, not a layout** (`PlusBar.split`): on a trade boundary, the last one at which the
+  first row holds no more than half the tiles. Wall 10 + 12, floor 6 + 6, ceiling 6 + 8. The Line leads the first
+  group; the Chain and the Tape get no tile while their flags are off.
+- **Only the type used last is outlined.** A tile tap is `pickTool`, as before: it arms the type, closes the strip and
+  is remembered as the bar's last-type cell. `+` is lit while the strip is open; `+` again, or a finger on the photo,
+  closes it — the photo's own gesture goes on, since nothing is drawn over it.
+- **The handle is gone, with its touch area and its drag** — no second way in is kept. A normal cell, ▲ "Tools" (▼ and
+  lit when open), toggles the second row with one tap and closes the strip and the menu when it opens.
+- **The bar:** `+` | last type · Undo · Redo · (`Next ▸` while a figure is unread) · Tools · divider · Delete. Delete
+  is last and alone. Cells are 56 dp, 48 dp with `Next ▸`. The bar is `ToolBar.ROW_DP` = 52 dp, 16 dp lower than with
+  the handle, and the photo gains them (518 dp on the 360 x 780 dp phone).
+- **More is the LAST cell of the second row:** Lock · Duplicate · Fine move · Four corners · Lock all · Details | More —
+  seven equal cells, 60 dp tall, labels on two lines where needed. More is live with nothing picked; it puts the row
+  away and opens the menu. In landscape the second column's cells are 46 dp so that seven fit the 324 dp height.
+- **Removed, one path only:** the trade-grouped sheet (`SpMoreSheet`, `SpMoreRow`, `SurveyPrepPalette.moreColumns`), the
+  handle (`SpBarHandle`, `SpBarHandleReach`, `ToolBar.pulled` and its constants) and the text `sp.plus.add_to_x`.
+- **English first:** the one new text, `sp.bar.tools`, is keyed with English as its Marathi value and listed in
+  `mr-pending.tsv`. Lines, the Plan and the keypad-up screen are untouched; ✓ Save stays in the top bar.
+
+**Build note for Amit:** open a room at 2 · Mark. Tap `+`: the mark types stand in two rows just above the bar; swipe
+sideways for the rest, tap one to arm it. Tap ▲ Tools for Lock, Duplicate, Fine move, Four corners, Lock all, Details
+and More; tap it again to put the row away. Delete stands alone at the right end.

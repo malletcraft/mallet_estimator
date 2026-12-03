@@ -215,7 +215,7 @@ object TourFlows {
 
     private fun existing(tx: Tx) = TourFlow(
         id = "existing", name = tx.tour_existing_name, line = tx.tour_existing_line, ships = false,
-        missing = "more:electrical — the phone's More is a type grid (SpMoreSheet), no per-trade rows (step 7); chips — the phone's 3 · List is a checklist of rows, not the prototype's mark chips (step 9)", // text:value a blocked flow's missing-anchor note, developer-facing
+        missing = "more:electrical — the phone's + is an icon strip (SpPlusStrip), no per-trade rows (step 7); chips — the phone's 3 · List is a checklist of rows, not the prototype's mark chips (step 9)", // text:value a blocked flow's missing-anchor note, developer-facing
         steps = listOf(
             TourStep("existing.1", "survey", "palette", "look",
                 listOf(m("close"), m("phase", "0"), m("survey", "Guest Bedroom"), m("tab", "front"), m("mode", "mark"), m("tool", "sel"), m("more", "false")), // text:value the demo room's stored name, a position argument

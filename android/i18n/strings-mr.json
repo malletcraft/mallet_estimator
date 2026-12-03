@@ -4802,9 +4802,9 @@
   "mr": "Past Existing: change its state under Details",
   "note": "the one toolbar (1 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
- "sp.plus.add_to_x": {
-  "mr": "Add to {T}",
-  "note": "the + (1 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ "sp.bar.tools": {
+  "mr": "Tools",
+  "note": "the one toolbar's Tools cell (3 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "sp.plus.add_x": {
   "mr": "Add {T}",

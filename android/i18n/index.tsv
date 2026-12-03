@@ -1455,7 +1455,7 @@ sp.plan	sp_plan	static	-
 sp.bar.aria.hide_tools	sp_bar_aria_hide_tools	static	-
 sp.bar.aria.more_tools	sp_bar_aria_more_tools	static	-
 sp.bar.delete_past	sp_bar_delete_past	static	-
-sp.plus.add_to_x	sp_plus_add_to_x	template	T: String
+sp.bar.tools	sp_bar_tools	static	-
 sp.plus.add_x	sp_plus_add_x	template	T: String
 sp.plus.aria.add	sp_plus_aria_add	static	-
 sp.point	sp_point	static	-

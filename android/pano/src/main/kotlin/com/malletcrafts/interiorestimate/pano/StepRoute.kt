@@ -163,8 +163,8 @@ object StepRoute {
      */
     fun routeOf(mode: String): String = if (mode in ROUTE) mode else LINES
 
-    /** THE ONE TOOLBAR under the photo, dp ([ToolBar.heightDp]): 68 in portrait -- the 18 dp strip its handle stands
-     *  in over the 50 dp row of cells. In landscape the bar is a COLUMN at the far right ([ToolBar.landTakesDp] of the
+    /** THE ONE TOOLBAR under the photo, dp ([ToolBar.heightDp]): 52 in portrait -- its one row of cells, with no
+     *  handle strip over it. In landscape the bar is a COLUMN at the far right ([ToolBar.landTakesDp] of the
      *  photo's width) and takes nothing of the middle column: 0. */
     fun toolRowDp(land: Boolean): Int = if (land) 0 else ToolBar.heightDp()
 
@@ -205,7 +205,7 @@ object StepRoute {
      */
     fun underMark(keypad: Boolean): Under = if (keypad) Under.KEYPAD else Under.TOOLS
 
-    /** The photo's height in 2 · Mark in PORTRAIT on the Mi A3, dp, with [under] under it: 502 with the toolbar --
+    /** The photo's height in 2 · Mark in PORTRAIT on the Mi A3, dp, with [under] under it: 518 with the toolbar --
      *  picked, held or not -- 388 with the keypad up (DESIGN-imagemeter §2.4, "After I2"). In
      *  landscape the keypad lives in the middle column and the toolbar in its own, so the photo keeps its height:
      *  [landFits] and [landBarFits] are the questions there. */
@@ -217,7 +217,7 @@ object StepRoute {
     /** Whether what is [under] the photo fits landscape's column ([landUnderDp]). */
     fun landFits(under: Under): Boolean = underDp(under, true) <= landUnderDp()
 
-    /** Whether the toolbar's column -- and its second column, six cells -- fits landscape's height ([LAND_COLUMN_DP]). */
+    /** Whether the toolbar's column -- and its second column, seven cells -- fits landscape's height ([LAND_COLUMN_DP]). */
     fun landBarFits(): Boolean =
-        ToolBar.landHeightDp() <= LAND_COLUMN_DP && ToolBar.ROW2.size * ToolBar.LAND_CELL_DP <= LAND_COLUMN_DP
+        ToolBar.landHeightDp() <= LAND_COLUMN_DP && ToolBar.landRow2HeightDp() <= LAND_COLUMN_DP
 }

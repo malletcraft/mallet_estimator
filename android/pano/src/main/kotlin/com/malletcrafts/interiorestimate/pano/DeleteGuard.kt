@@ -11,8 +11,9 @@ package com.malletcrafts.interiorestimate.pano
  * deleted", with UNDO), so a slip is seen and taken back at once.
  *
  * DELETE HAS ONE PLACE (Amit, 1 Dec 2026: "Delete in the bar"; it replaces the slide-up panel's last act of port 63
- * slice I2b): THE ONE TOOLBAR's Delete cell ([ToolBar.DELETE]), LAST BUT ONE and APART -- after a divider that stands
- * [CLEAR_DP] wide ([ToolBar.DIVIDER_DP]) from Redo, with only More beyond it -- in this ink ([INK]) while an item that
+ * slice I2b): THE ONE TOOLBAR's Delete cell ([ToolBar.DELETE]), LAST and APART -- after a divider that stands
+ * [CLEAR_DP] wide ([ToolBar.DIVIDER_DP]) from the cell before it, with nothing beyond it (since the pictures of
+ * 3 Dec 2026 More is the last cell of the second row) -- in this ink ([INK]) while an item that
  * may be deleted is picked, and grey otherwise ([ToolBar.delete]). Everything else that deleted by one tap is GONE,
  * not hidden:
  *  - the slide-up panel has no acts, so no Delete (it is what the second row's Details opens);

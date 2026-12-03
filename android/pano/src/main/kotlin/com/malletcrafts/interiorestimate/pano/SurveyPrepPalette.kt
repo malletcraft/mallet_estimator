@@ -145,13 +145,6 @@ object SurveyPrepPalette {
         MoreRow(r.trade, Trades.short(tx, r.trade), Trades.byId(r.trade)?.dot ?: 0xadb5bd, r.types.map { SurveyPrep.typeOf(s, it) })
     }
 
-    /**
-     * The rows as the sheet lays them out: ONE column in portrait; in landscape TWO, filled column by column -- the
-     * first takes the first half, rounded up (CSS 959: `grid-auto-flow:column`, `repeat(ceil(n / 2), 44px)`).
-     */
-    fun moreColumns(rows: List<MoreRow>, land: Boolean): List<List<MoreRow>> =
-        if (!land || rows.size < 2) listOf(rows) else rows.chunked((rows.size + 1) / 2)
-
     // ------------------------------------------------------------------ the tool's remembered sub-kind (port 62 slice L6)
 
     /**

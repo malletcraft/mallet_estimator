@@ -7,10 +7,16 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
  *
  * One bar at the foot of the Mark screen replaces the + row, the grip on the photo's bottom edge and the slide-up
  * panel's row of acts. Left to right, each an icon with a WORD under it: Add (+) | the type used last (the two are the
- * split button of [PlusBar]) · Undo · Redo · a thin divider · Delete · More. A small HANDLE on its top edge pulls up a
- * SECOND ROW over the photo's foot: Lock · Duplicate · Fine move · Four corners (or Rectangle) · Lock all · Details.
- * In landscape the bar is a COLUMN at the far right, its handle on its left edge, the second row a second column.
- * The colour of a mark type is the NEXT build: there is no place kept for it here.
+ * split button of [PlusBar]) · Undo · Redo · (Next, while a figure is unread) · Tools · a thin divider · Delete.
+ *
+ * THE TOOLS CELL OPENS THE SECOND ROW (Amit, 2 Dec 2026, with 0.3.367 on his phone: the handle was "not easy to
+ * pull"; his answer: "▲ button in the bar"; the pictures, 3 Dec 2026: "Yes, build this"). The thin handle that stood
+ * on the bar's top edge is gone, and nothing is dragged: [TOOLS] is a cell of the bar's own size, ▲ while the second
+ * row is down and ▼, lit, while it is up, and one tap toggles it. THE SECOND ROW, over the photo's foot: Lock ·
+ * Duplicate · Fine move · Four corners (or Rectangle) · Lock all · Details · More -- More left the bar for the row's
+ * end, so that Delete is the bar's LAST cell and stands alone beyond the divider.
+ * In landscape the bar is a COLUMN at the far right, the second row a second column beside it.
+ * The colour of a mark type is a LATER build: there is no place kept for it here.
  *
  * Pure: the order, the widths on the 360 dp phone, what is grey and what a grey Delete says are tested here; the
  * screen only draws.
@@ -22,12 +28,16 @@ object ToolBar {
     const val UNDO = "undo"
     const val REDO = "redo"
     const val NEXT = "next"
+    const val TOOLS = "tools"
     const val DELETE = "delete"
+
+    /** The last cell of the SECOND row ([ROW2]): what the ⋮ menu held. Not a cell of the bar. */
     const val MORE = "more"
 
     /** The bar's cells in order -- left to right, top to bottom in landscape. [NEXT] (the next unmeasured figure)
-     *  stands only while one waits ([next]), after Redo and before the divider. */
-    fun items(next: Boolean): List<String> = listOfNotNull(ADD, LAST, UNDO, REDO, if (next) NEXT else null, DELETE, MORE)
+     *  stands only while one waits ([next]), after Redo; [TOOLS] closes the cells pressed often, and [DELETE] is
+     *  last, alone beyond the divider. */
+    fun items(next: Boolean): List<String> = listOfNotNull(ADD, LAST, UNDO, REDO, if (next) NEXT else null, TOOLS, DELETE)
 
     /** The thin divider stands directly BEFORE this cell: Delete is apart from everything pressed often. */
     const val DIVIDER_BEFORE = DELETE
@@ -50,39 +60,28 @@ object ToolBar {
     /** What the bar takes with cells [cellDp] wide: never over the width it was cut from. */
     fun widthDp(cellDp: Int, next: Boolean): Int = 2 * SIDE_DP + DIVIDER_DP + cellDp * items(next).size
 
-    /** The strip the handle stands in, on the bar's top edge, dp. */
-    const val HANDLE_STRIP_DP = 18
+    /** The bar's one row of cells, dp: an icon and one line of a word. With the 18 dp handle strip gone the bar is
+     *  16 dp lower than the 68 dp it was, as the approved picture has it, and the photo has those 16 dp. */
+    const val ROW_DP = 52
 
-    /** The row of cells under it, dp: an icon and one line of a word. */
-    const val ROW_DP = 50
-
-    /** The portrait bar's whole height, dp -- what [StepRoute.toolRowDp] gives the photo's budget. */
-    fun heightDp(): Int = HANDLE_STRIP_DP + ROW_DP
+    /** The portrait bar's whole height, dp -- what [StepRoute.toolRowDp] gives the photo's budget: the row alone. */
+    fun heightDp(): Int = ROW_DP
 
     /** LANDSCAPE: the column's width, dp. */
     const val LAND_WIDTH_DP = 56
 
-    /** LANDSCAPE: the strip on the column's LEFT edge the handle stands in, dp. */
-    const val LAND_HANDLE_DP = 16
-
     /** LANDSCAPE: one cell's height, dp. */
     const val LAND_CELL_DP = 48
 
-    /** LANDSCAPE: what the photo gives up at the far right, dp. */
-    fun landTakesDp(): Int = LAND_HANDLE_DP + LAND_WIDTH_DP
+    /** LANDSCAPE: what the photo gives up at the far right, dp -- the column alone. */
+    fun landTakesDp(): Int = LAND_WIDTH_DP
 
     /**
-     * WHAT TAKES THE FINGER, dp: the least a touch area is in its short dimension. The handle's strip is DRAWN
-     * [HANDLE_STRIP_DP] thin ([LAND_HANDLE_DP] in landscape) so the photo keeps its room; its touch area is this deep,
-     * reaching past the strip by [handleReachDp]. The top bar's Save is this high to the finger in landscape too.
+     * WHAT TAKES THE FINGER, dp: the least a touch area is in its short dimension. Every cell of the bar is at least
+     * this on both sides ([cellDp], [ROW_DP]); the top bar's Save is this high to the finger in landscape too
+     * ([reachBelowDp]).
      */
     const val HIT_DP = 48
-
-    /** The handle's touch area ALONG the bar, dp, centred on the pill: a tap on the photo beside it still reaches the photo. */
-    const val HANDLE_HIT_ALONG_DP = 64
-
-    /** How far the handle's touch area reaches past its strip, dp: up over the photo's foot in portrait, left in landscape. */
-    fun handleReachDp(land: Boolean): Int = HIT_DP - if (land) LAND_HANDLE_DP else HANDLE_STRIP_DP
 
     /** What a control [ownDp] high, with [aboveDp] of touch area over it already, still needs under it to be [HIT_DP] high, dp. */
     fun reachBelowDp(aboveDp: Float, ownDp: Float): Float = (HIT_DP - aboveDp - ownDp).coerceAtLeast(0f)
@@ -96,28 +95,39 @@ object ToolBar {
     const val SHAPE = "shape"
     const val DETAILS = "details"
 
-    /** The second row's cells in order. */
-    val ROW2: List<String> = listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, SHAPE, SurveyPrepEdit.LOCK_ALL, DETAILS)
+    /** The second row's cells in order: the six acts on a picked item, and [MORE] last. */
+    val ROW2: List<String> = listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, SHAPE, SurveyPrepEdit.LOCK_ALL, DETAILS, MORE)
 
-    /** Their widths in portrait, dp, in that order: each a finger's target, together within the phone. */
-    val ROW2_DP: List<Int> = listOf(52, 58, 58, 72, 62, 54)
+    /** One cell's width in portrait on a row [widthDp] wide, dp: SEVEN EQUAL cells -- 51 on the 360 dp phone, each a
+     *  finger's target. */
+    fun row2CellDp(widthDp: Int): Int = widthDp / ROW2.size
 
-    /** The second row's height in portrait, dp. */
-    const val ROW2_ROW_DP = 50
+    /** The second row's height in portrait, dp: an icon over a word of up to TWO lines ("Fine move", "Four corners"),
+     *  which an equal cell has no width to write on one. */
+    const val ROW2_ROW_DP = 60
 
-    /** LANDSCAPE: the second column's width, dp; its cells are [LAND_CELL_DP] high. */
+    /** LANDSCAPE: the second column's width, dp. */
     const val LAND_ROW2_WIDTH_DP = 72
 
-    /** One cell of the second row: [act] is what the screen runs (null: [DETAILS], or nothing to run), [on] false
-     *  is grey. */
+    /** LANDSCAPE: one cell's height in the second column, dp. Seven cells of [LAND_CELL_DP] would stand 336 dp high
+     *  in a column of 324 ([StepRoute.LAND_COLUMN_DP]); at 46 they take 322. The cell is [LAND_ROW2_WIDTH_DP] wide,
+     *  so the finger still has more than [HIT_DP] one way. */
+    const val LAND_ROW2_CELL_DP = 46
+
+    /** LANDSCAPE: the second column's height, dp. It must fit [StepRoute.LAND_COLUMN_DP]. */
+    fun landRow2HeightDp(): Int = ROW2.size * LAND_ROW2_CELL_DP
+
+    /** One cell of the second row: [act] is what the screen runs (null: [DETAILS], [MORE], or nothing to run), [on]
+     *  false is grey. */
     class Slot(val id: String, val act: String?, val text: String, val aria: String, val on: Boolean)
 
     /**
-     * THE SECOND ROW with [id] picked (null: nothing). Always six cells in [ROW2]'s order, so nothing moves under the
-     * finger: a cell is lit exactly when the picked item has that act ([MarkSheet.acts], the same rule the slide-up
+     * THE SECOND ROW with [id] picked (null: nothing). Always seven cells in [ROW2]'s order, so nothing moves under
+     * the finger: a cell is lit exactly when the picked item has that act ([MarkSheet.acts], the same rule the slide-up
      * panel's cells had -- the phase, the lock and the kind of item decide), and Details when the item has a sheet
-     * ([MarkSheet.opens]). With nothing picked all six are grey: Lock all works from a picked item. [placedAs] is
-     * what this capture's chip was cycled to ([PhaseTools.copyOk]: Duplicate asks it), and has no default.
+     * ([MarkSheet.opens]). With nothing picked the six acts are grey: Lock all works from a picked item. [MORE], the
+     * last, opens the menu and asks for no picked item: it is ALWAYS lit. [placedAs] is what this capture's chip was
+     * cycled to ([PhaseTools.copyOk]: Duplicate asks it), and has no default.
      */
     fun second(tx: Tx, p: SurveyPrep.Prep, id: String?, stage: Int?, placedAs: String?): List<Slot> {
         val a = if (id != null && p.itemById(id) != null) MarkSheet.acts(tx, p, id, stage, placedAs, shape = true) else MarkSheet.Acts.NONE
@@ -133,6 +143,7 @@ object ToolBar {
                 ?: Slot(SHAPE, null, tx.sp_shape_four_corners, tx.sp_shape_four_corners, false),
             slot(SurveyPrepEdit.LOCK_ALL, tx.common_lock_all),
             Slot(DETAILS, null, tx.app_details, tx.app_details, details),
+            Slot(MORE, null, tx.common_more_2, tx.common_more_2, true),
         )
     }
 
@@ -172,26 +183,13 @@ object ToolBar {
 
     /** Whether the bar's cell [item] is lit: Add and the type used last only where the phase places anything
      *  ([canAdd]: the bar stands in every phase, and at Estimation and Client approved, where nothing new is marked,
-     *  its first two cells are grey and take no tap), Undo and Redo by their stacks, Delete only when [READY]; the
-     *  rest always. A grey Delete that is [GUARDED] still takes the tap, to say its reason. */
+     *  its first two cells are grey and take no tap), Undo and Redo by their stacks, Delete only when [READY]; Next
+     *  and Tools always. A grey Delete that is [GUARDED] still takes the tap, to say its reason. */
     fun lit(item: String, canUndo: Boolean, canRedo: Boolean, delete: DeleteState, canAdd: Boolean): Boolean = when (item) {
         ADD, LAST -> canAdd
         UNDO -> canUndo
         REDO -> canRedo
         DELETE -> delete == DeleteState.READY
         else -> true
-    }
-
-    // ---- the handle ----
-
-    /** How far the handle is dragged before the second row answers, dp. */
-    const val PULL_DP = 10f
-
-    /** The second row after a drag of [dragDp] along the handle's way -- NEGATIVE is up (leftwards in landscape),
-     *  which opens; positive closes; a shorter drag leaves it as it was. A tap toggles. */
-    fun pulled(open: Boolean, dragDp: Float): Boolean = when {
-        dragDp <= -PULL_DP -> true
-        dragDp >= PULL_DP -> false
-        else -> open
     }
 }

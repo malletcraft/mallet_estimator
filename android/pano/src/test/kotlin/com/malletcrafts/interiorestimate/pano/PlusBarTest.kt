@@ -32,15 +32,71 @@ class PlusBarTest {
         }
     }
 
-    @Test fun `the Line stands in the General row and that row still fits a 360 dp phone -- no row is added to the panel`() {
-        // a row of the panel: 360 - 2 x 10 (the panel's padding) - 2 x 4 (the row's) - 80 (the trade's name) - 4 = 248 dp
-        // for tiles of 48 dp, 4 dp apart -- four of them (204 dp), never five (256 dp)
-        val room = 360 - 20 - 8 - 80 - 4
-        for (s in six) {
-            val first = PlusBar.tools().size + PlusBar.rows(Tx.EN, s).first().tiles.size
-            assertTrue(first * 48 + (first - 1) * 4 <= room, "$s: $first tiles in the first row")
-            assertEquals(SurveyPrepPalette.moreRows(Tx.EN, s).size, PlusBar.rows(Tx.EN, s).size, s)
+    // ------------------------------------------------------------------ the icon strip (Amit, 3 Dec 2026: "Yes, build this")
+
+    private fun sizes(s: String) = PlusBar.strip(Tx.EN, s).map { r -> r.map { it.size } }
+
+    @Test fun `the strip is two rows of every key in the panel's order, broken on a trade boundary - wall 10 + 12, floor 6 + 6, ceiling 6 + 8`() {
+        val tiles = mapOf("front" to listOf(10, 12), "floor" to listOf(6, 6), "ceil" to listOf(6, 8))
+        val groups = mapOf("front" to 11, "floor" to 6, "ceil" to 8)
+        for ((s, want) in tiles) {
+            val rows = PlusBar.strip(Tx.EN, s)
+            assertEquals(2, rows.size, s)
+            assertEquals(want, rows.map { r -> r.sumOf { it.size } }, s)
+            assertEquals(groups.getValue(s), rows[0].size + rows[1].size, s)
         }
+        for (s in six) {
+            val rows = PlusBar.strip(Tx.EN, s); val all = rows.flatten()
+            assertTrue(rows.all { it.isNotEmpty() }, "$s: neither row is empty")
+            // every key once, in the panel's own order -- the Line first, standing with General
+            assertEquals(PlusBar.keys(s), all.flatMap { g -> g.tools + g.tiles.map { it.letter } }, s)
+            assertEquals(Trades.GENERAL, all.first().trade, s); assertEquals(listOf(SurveyPrepPalette.LINE), all.first().tools, s)
+            assertTrue(all.drop(1).all { it.tools.isEmpty() }, s)
+            // a trade is never cut in two: the groups are the trade rows, whole and in their order
+            assertEquals(PlusBar.rows(Tx.EN, s).map { it.trade }, all.map { it.trade }, s)
+            assertEquals(PlusBar.rows(Tx.EN, s).map { r -> r.tiles.map { it.letter } }, all.map { g -> g.tiles.map { it.letter } }, s)
+            // the second row is never the shorter one, and the break is the same in Marathi
+            assertTrue(rows[0].sumOf { it.size } <= rows[1].sumOf { it.size }, s)
+            assertEquals(sizes(s), PlusBar.strip(Tx.MR, s).map { r -> r.map { it.size } }, s)
+            // the four walls have one strip
+            if (SurveyPrep.kind(s) == SurveyPrep.kind("front")) assertEquals(sizes("front"), sizes(s), s)
+        }
+    }
+
+    @Test fun `where the rows break - the last trade boundary at which the first row holds no more than half the tiles`() {
+        assertEquals(0, PlusBar.split(emptyList())); assertEquals(1, PlusBar.split(listOf(5)))                 // nothing, or one group: no second row
+        assertEquals(1, PlusBar.split(listOf(3, 3))); assertEquals(2, PlusBar.split(listOf(2, 2, 2, 2)))
+        assertEquals(2, PlusBar.split(listOf(2, 2, 3, 2)))                                                      // nine tiles: 4 + 5, the second the longer
+        assertEquals(3, PlusBar.split(listOf(1, 1, 1, 9)))
+        // a first group of more than half still stands in the first row, and the last group always in the second
+        assertEquals(1, PlusBar.split(listOf(9, 1))); assertEquals(1, PlusBar.split(listOf(1, 9))); assertEquals(1, PlusBar.split(listOf(4, 1, 1, 1)))
+        for (z in listOf(listOf(1, 1), listOf(1, 1, 1), listOf(7, 1, 1), listOf(1, 1, 7), listOf(2, 4, 1, 3, 2))) {
+            val n = PlusBar.split(z)
+            assertTrue(n in 1 until z.size, "$z -> $n")
+            if (z.first() <= z.sum() / 2) assertTrue(z.take(n).sum() <= z.sum() / 2, "$z -> $n")
+        }
+    }
+
+    @Test fun `the strip is 134 dp tall, six tiles stand whole across the phone and a seventh in part, and the dots say how far it goes`() {
+        assertEquals(52, PlusBar.TILE_W_DP); assertEquals(54, PlusBar.TILE_H_DP)
+        assertEquals(134, PlusBar.STRIP_DP); assertEquals(6 + 2 * 54 + 4 + 16, PlusBar.STRIP_DP)
+        assertEquals(7, PlusBar.GROUP_GAP_DP)
+        // a tile is a finger's target both ways
+        assertTrue(PlusBar.TILE_W_DP >= PlusBar.HANDLE_DP && PlusBar.TILE_H_DP >= PlusBar.HANDLE_DP)
+        assertTrue(PlusBar.STRIP_SIDE_DP + 6 * PlusBar.TILE_W_DP <= 360); assertTrue(PlusBar.STRIP_SIDE_DP + 7 * PlusBar.TILE_W_DP > 360)
+        // a row: its tiles and a gap between groups; the content: the longer row and both ends
+        assertEquals(0, PlusBar.rowDp(emptyList())); assertEquals(52, PlusBar.rowDp(listOf(1))); assertEquals(3 * 52 + 7, PlusBar.rowDp(listOf(1, 2)))
+        assertEquals(2 * 6 + 3 * 52 + 7, PlusBar.contentDp(listOf(listOf(1), listOf(1, 2)))); assertEquals(2 * 6, PlusBar.contentDp(emptyList()))
+        // the dots: as many as the widths of the view the content takes; one means no dots and no fade
+        assertEquals(1, PlusBar.pages(360, 360)); assertEquals(2, PlusBar.pages(361, 360)); assertEquals(2, PlusBar.pages(720, 360))
+        assertEquals(3, PlusBar.pages(721, 360)); assertEquals(1, PlusBar.pages(500, 0))
+        // which dot is lit: the first at rest, the last at the end, the nearest between -- and never out of range
+        assertEquals(0, PlusBar.page(0, 300, 2)); assertEquals(0, PlusBar.page(149, 300, 2)); assertEquals(1, PlusBar.page(150, 300, 2))
+        assertEquals(1, PlusBar.page(300, 300, 2)); assertEquals(1, PlusBar.page(999, 300, 2)); assertEquals(0, PlusBar.page(-5, 300, 2))
+        assertEquals(listOf(0, 1, 1, 2), listOf(74, 75, 150, 300).map { PlusBar.page(it, 300, 3) })
+        assertEquals(0, PlusBar.page(50, 0, 2)); assertEquals(0, PlusBar.page(100, 300, 1))
+        // on the 360 dp phone: the floor's twelve tiles are all in sight -- no dots; a wall and the ceiling go on
+        assertEquals(listOf(2, 1, 2), listOf("front", "floor", "ceil").map { PlusBar.pages(PlusBar.contentDp(sizes(it)), 360) })
     }
 
     @Test fun `a tool that is switched off is not listed, and comes back with its flag`() {
@@ -105,9 +161,7 @@ class PlusBarTest {
         assertEquals(PlusBar.HANDLE_DP, ToolBar.CELL_MIN_DP)
     }
 
-    @Test fun `what the + says -- the panel's title, the right half's name and what a screen reader hears`() {
-        assertEquals("Add to Front wall", PlusBar.title(Tx.EN, "front"))
-        assertEquals("Add to Floor", PlusBar.title(Tx.EN, "floor"))
+    @Test fun `what the + says -- the last type's name and what a screen reader hears, and the strip has no title`() {
         assertEquals("Add Window", PlusBar.aria(Tx.EN, "front", "W"))
         assertEquals("Add " + SurveyPrepPalette.toolName(Tx.EN, SurveyPrepPalette.LINE), PlusBar.aria(Tx.EN, "front", SurveyPrepPalette.LINE))
         assertEquals("Add a mark or a line", Tx.EN.sp_plus_aria_add)
@@ -119,8 +173,7 @@ class PlusBarTest {
         }
         assertEquals(SurveyPrepPalette.short(Tx.EN, SurveyPrep.typeOf("front", "W").name), PlusBar.label(Tx.EN, "front", "W"))
         assertEquals(SurveyPrepPalette.toolColour(SurveyPrepPalette.LINE), PlusBar.colour("front", SurveyPrepPalette.LINE))
-        // English first: the Marathi of the three new texts is their English until the journey is verified
-        assertTrue(PlusBar.title(Tx.MR, "front").startsWith("Add to "))
+        // English first: the Marathi of the new texts is their English until the journey is verified
         assertTrue(PlusBar.aria(Tx.MR, "front", "W").startsWith("Add "))
         assertEquals("Add a mark or a line", Tx.MR.sp_plus_aria_add)
     }

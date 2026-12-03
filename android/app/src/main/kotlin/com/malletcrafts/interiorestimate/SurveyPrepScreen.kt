@@ -195,8 +195,9 @@ import kotlin.math.roundToInt
  *    can be laid, and one a room already has is kept as its plain band with
  *    its code -- no ticks, no length -- and is picked, moved and deleted.
  *    THE ONE TOOLBAR (Amit, 1 Dec 2026: "Yes, this layout"; ToolBar): at the foot of 2 · Mark, Add | the type
- *    used last, Undo, Redo, a divider, Delete, More, and a handle on its top edge that pulls up the second row --
- *    Lock, Duplicate, Fine move, Four corners, Lock all, Details. It replaces the grip that stood on the photo's foot.
+ *    used last, Undo, Redo, ▲ Tools, a divider, Delete. Tools opens the second row -- Lock, Duplicate, Fine move,
+ *    Four corners, Lock all, Details, More (Amit, 3 Dec 2026: "Yes, build this"; the thin handle that pulled the row
+ *    up is gone, and + opens an icon strip standing on the bar). It replaces the grip that stood on the photo's foot.
  *    THE CHAIN TOOL IS OFF (port 63 slice F1; Features.CHAINS -- Amit, 16 Nov
  *    2026: "chain mark is rarely used. get rid of it."): no new chain can be
  *    drawn, and one a room already has is kept, drawn, measured (FK1.1 … and
@@ -417,13 +418,13 @@ internal fun SurveyPrepDialog(
     // ⋮ (v52 slice 6): the status, the laser sizes, the web lines, Start over and Discard
     var menuOpen by remember { mutableStateOf(false) }
     // THE PALETTE (v52 slice 7): the tool on in 2 · Mark -- Select, or a type's letter, STICKY until another is
-    // picked or the one on is tapped again -- and whether the More sheet is open
+    // picked or the one on is tapped again -- and whether the + strip is open
     // ... as it was last picked; `tool` is the one that is ON: Select wherever the phase has no palette (port 62 slice
     // L4; the prototype's spPre, index61c2.html 4210), so at Estimated and at Client approved nothing is placed or drawn
     var toolSet by remember { mutableStateOf(SurveyPrepPalette.SEL) }
     val tool = PhaseTools.toolFor(toolSet, quoteStage)
     var moreOpen by remember { mutableStateOf(false) }
-    // THE TOOLBAR'S SECOND ROW (ToolBar.ROW2), pulled up by the handle on the toolbar's top edge and put away by it
+    // THE TOOLBAR'S SECOND ROW (ToolBar.ROW2), opened by the toolbar's Tools cell and put away by it
     var rowOpen by remember { mutableStateOf(false) }
     // LINE AND TAPE (v52 slice 9): a Tape or a Line being pulled (the Draft changes as the finger moves; rev follows
     // it), and the corners of a Line area tapped so far, on [areaS]
@@ -742,7 +743,7 @@ internal fun SurveyPrepDialog(
         goldTurned(before)
         rev++
     }
-    /** The panel or the More sheet is open, or a finger is on the photo: a reading that lands now is written, and the
+    /** The panel or the + strip is open, or a finger is on the photo: a reading that lands now is written, and the
      *  gold WAITS for the release (Pick row 20). Fine move's pad holds nothing back: it is no sheet (NudgePad.after). */
     fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen
     /** The sheet closed, or the finger lifted: a reading that landed meanwhile moves the gold on now (Landing.released). */
@@ -1085,7 +1086,7 @@ internal fun SurveyPrepDialog(
     // THE STEP'S AND THE TOOL'S MOVE IS MADE FOR GOOD (spPre writes st.mode and st.tool, 4208-4210): once a step or a
     // tool has been moved on, the one last set is forgotten -- so a face whose lines did not close keeps 1 · Lines open
     // while its fourth line is dragged into place, and a stage moved back later does not bring a tool back by itself. A
-    // chain half drawn is ended as any tool change ends it; the More sheet shuts.
+    // chain half drawn is ended as any tool change ends it; the + strip shuts.
     LaunchedEffect(modeSet, toolSet, quoteStage, mode) {
         if (modeSet != mode) modeSet = mode
         if (toolSet != tool) { flushChain(); toolSet = tool; moreOpen = false; dropDrafts() }
@@ -1333,10 +1334,12 @@ internal fun SurveyPrepDialog(
      * CORNERS / RECTANGLE (port 63 slice Q2; MarkSheet.shapeStep). A lock the model does not open and Lock all in a
      * phase without bulk acts say their one line and change nothing (ToolBar.refusal). DETAILS opens the item's sheet --
      * Kind, Trade, State, Note -- which is all the sheet holds now; Details and Fine move put the second row away, so
-     * the sheet and the nudge pad have the photo's foot to themselves.
+     * the sheet and the nudge pad have the photo's foot to themselves. MORE, the row's last cell, needs no pick: it
+     * puts the row away and opens the menu the bar's own More opened before (Amit, 3 Dec 2026).
      */
     fun barAct(slot: ToolBar.Slot) {
         if (!slot.on || panel != null) return
+        if (slot.id == ToolBar.MORE) { rowOpen = false; moreOpen = false; menuOpen = true; return }
         val id = pick.picked ?: return
         if (slot.id == ToolBar.DETAILS) { rowOpen = false; openPanel(id); return }
         val act = slot.act ?: return
@@ -1455,7 +1458,7 @@ internal fun SurveyPrepDialog(
         sf.set[slot] = true
         changed()
     }
-    // a face or a step changed: no tool on, the More sheet shut, a chain half drawn ended first (sp.js showTab /
+    // a face or a step changed: no tool on, the + strip shut, a chain half drawn ended first (sp.js showTab /
     // setMode: kFlush, then gClear) -- and NOTHING IS PICKED, HELD OR GOLD ON ENTRY (Pick row 25): he may be about to
     // mark; `▸` or a tap on a figure starts the measuring
     fun showTab(t: String) {
@@ -1932,7 +1935,8 @@ internal fun SurveyPrepDialog(
                     onSay = { t -> say(t) },
                     // a finger on the photo: the next touch takes a note that stayed; and when it lifts, a reading that
                     // landed under it moves the gold on (released, through the effect on sheetOrFinger below)
-                    onBusy = { b -> photoBusy = b; if (b) touched() },
+                    // a finger on the photo also closes the + strip, which draws nothing over the photo to catch it
+                    onBusy = { b -> photoBusy = b; if (b) { touched(); moreOpen = false } },
                     // port 62 slice L4: the phase -- which marks may be changed, and the chip's "as …"
                     stage = quoteStage, asPicked = asPicked, onAs = { cycleAs() })
             }
@@ -2133,11 +2137,10 @@ internal fun SurveyPrepDialog(
     }
 
     // THE ONE TOOLBAR (ToolBar; Amit, 1 Dec 2026): Add | the type used last · Undo · Redo · `▸` while a figure waits ·
-    // the divider · Delete · More, and the handle that pulls up the second row. Delete takes ONE tap: the picked item
-    // goes in one undo step and the line that says what went carries Undo (deleteMark); a Delete the model does not
+    // ▲ Tools · the divider · Delete (the order of 3 Dec 2026: Delete last and alone). Delete takes ONE tap: the picked
+    // item goes in one undo step and the line that says what went carries Undo (deleteMark); a Delete the model does not
     // allow is grey, and its tap says why (ToolBar.delete) -- the guard is not one rule weaker for being on the bar.
-    // The handle's act, the strip's and its reach's alike: the second row comes up alone, never beside ＋ or the menu.
-    val barHandle: (Boolean) -> Unit = { open -> if (open) { moreOpen = false; menuOpen = false }; rowOpen = open }
+    // Tools opens and shuts the second row with one tap; the row comes up alone, never beside the + strip or the menu.
     val toolBar: @Composable () -> Unit = {
         rev    // read: the cells follow every change
         val del = ToolBar.delete(tx, prep, pick.picked, quoteStage)
@@ -2146,6 +2149,7 @@ internal fun SurveyPrepDialog(
             next = SurveyPrepPalette.nextSlot(tx, prep, tab, pick.gold, quoteStage, mode) { s -> ab(s) },
             canAdd = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage),
             canUndo = hist.isNotEmpty(), canRedo = redoHist.isNotEmpty(), delete = del.state, rowOpen = rowOpen,
+            plusOpen = moreOpen,
             onItem = { item ->
                 // with a sheet up the bar under it does not undo, redo or delete behind it -- the guard barAct has
                 val held = panel != null && (item == ToolBar.UNDO || item == ToolBar.REDO || item == ToolBar.DELETE)
@@ -2161,15 +2165,14 @@ internal fun SurveyPrepDialog(
                             ToolBar.DeleteState.GUARDED -> del.reason?.let { t -> say(t) }
                             ToolBar.DeleteState.NONE -> Unit
                         }
-                        ToolBar.MORE -> { moreOpen = false; rowOpen = false; menuOpen = !menuOpen }
+                        ToolBar.TOOLS -> { if (!rowOpen) { moreOpen = false; menuOpen = false }; rowOpen = !rowOpen }
                         else -> Unit
                     }
                 }
-            },
-            onHandle = barHandle)
+            })
     }
-    // THE SECOND ROW, pulled up by the toolbar's handle: Lock · Duplicate · Fine move · Four corners (or Rectangle) ·
-    // Lock all · Details. Six cells always; grey with nothing picked.
+    // THE SECOND ROW, opened by the toolbar's Tools: Lock · Duplicate · Fine move · Four corners (or Rectangle) ·
+    // Lock all · Details · More. Seven cells always; the six that act on a pick are grey with nothing picked, More never.
     val toolRow2: @Composable (Modifier) -> Unit = { m ->
         rev    // read: the cells follow every change
         SpToolRow2(ToolBar.second(tx, prep, pick.picked, quoteStage, asPicked), land, m) { slot -> barAct(slot) }
@@ -2318,12 +2321,12 @@ internal fun SurveyPrepDialog(
     }
 
     // A READING THAT LANDED UNDER A SHEET OR A FINGER MOVES THE GOLD ON AT THE RELEASE (Pick row 20; Landing.released):
-    // asked whenever the last of them goes -- the panel, the More sheet, the finger on the photo
+    // asked whenever the last of them goes -- the panel, the + strip, the finger on the photo
     val held0 = sheetOrFinger()
     LaunchedEffect(held0) { if (!held0) released() }
 
     // The phone's Back is the screen's own ←: nothing is lost, the work is already saved.
-    // ... and with the size sheet open, Back closes the sheet only; with the menu open, the menu only; with the + card
+    // ... and with the size sheet open, Back closes the sheet only; with the menu open, the menu only; with the + strip
     // open, the card only; with the toolbar's second row up, the row only.
     Dialog(onDismissRequest = {
             if (lwhOpen) lwhOpen = false
@@ -2362,7 +2365,7 @@ internal fun SurveyPrepDialog(
                 // LANDSCAPE, 780 x 360 (a ~336 dp window under the status bar): the photo on the left at full height;
                 // on the right, 318 dp of controls -- bar 32 · tabs 56 + strip 24 = 80 · gap · what works on it (in
                 // 2 · Mark the keypad while it is open: StepRoute.landFits holds that it fits); and at the far right
-                // THE ONE TOOLBAR as a column, its handle on its left edge (ToolBar.landTakesDp; StepRoute.landBarFits).
+                // THE ONE TOOLBAR as a column (ToolBar.landTakesDp; StepRoute.landBarFits).
                 // The salvaged-prep line sits on the left in landscape too, where it shortens the photo rather than
                 // clipping the panel under the controls.
                 Row(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp)) {
@@ -2390,15 +2393,6 @@ internal fun SurveyPrepDialog(
                     if (barUp) toolBar()
                 }
             }
-            // ---- WHAT TAKES THE FINGER FOR THE HANDLE (ToolBar.HIT_DP): the strip is drawn 18 dp thin (16 in landscape)
-            // and its touch area is 48 dp deep -- a box that draws nothing, over the strip and 30 dp up over the photo's
-            // foot (32 dp left over the gap under the tabs in landscape), 64 dp along the bar, centred on the pill. Under
-            // every sheet, which is composed after it. Not while the second row is up (it would lie over that row's
-            // cells; the strip itself closes the row), and not while the passing line that can carry Undo is up.
-            if (barUp && !rowOpen && snackText == null) {
-                SpBarHandleReach(land, rowOpen, if (land) Modifier.align(Alignment.CenterEnd).padding(end = (8 + ToolBar.LAND_WIDTH_DP).dp)
-                    else Modifier.align(Alignment.BottomCenter).padding(bottom = ToolBar.ROW_DP.dp), barHandle)
-            }
             // ---- WHAT TAKES THE FINGER FOR ✓ SAVE IN LANDSCAPE: the bar stays 32 dp, and two boxes that draw nothing add
             // what is short of 48 dp -- the 6 dp over the bar, and under it the top of the tab row for Save's own width
             // (ToolBar.reachBelowDp). A tap on either is Save's own tap, and does nothing where Save does nothing.
@@ -2412,33 +2406,34 @@ internal fun SurveyPrepDialog(
                 if (above > 0f) SpTapReach(Modifier.align(Alignment.TopEnd).padding(end = endDp.dp).size(wide.dp, above.dp), saveTap)
                 if (below > 0f) SpTapReach(Modifier.align(Alignment.TopEnd).padding(top = (above + own).dp, end = endDp.dp).size(wide.dp, below.dp), saveTap)
             }
-            // ---- THE TOOLBAR'S SECOND ROW (ToolBar.ROW2), pulled up by the handle: directly above the toolbar over the
-            // photo's foot in portrait; in landscape a second column directly to the left of the toolbar's handle
+            // ---- THE TOOLBAR'S SECOND ROW (ToolBar.ROW2), opened by Tools: directly above the toolbar over the
+            // photo's foot in portrait; in landscape a second column directly to the left of the toolbar's column
             if (barUp && rowOpen) {
                 toolRow2(if (land) Modifier.align(Alignment.CenterEnd).padding(end = (8 + ToolBar.landTakesDp()).dp)
                     else Modifier.align(Alignment.BottomCenter).padding(bottom = ToolBar.heightDp().dp))
             }
-            // ---- THE + PANEL (Amit, 1 Dec 2026; MORE ▸ of v52 slice 7, by trade since port 62 slice L6): "Add to <Face>"
-            // over the bottom of the screen, the Line first and then every mark type, one row per trade -- the whole
-            // width in portrait; in landscape two columns, 700 dp at the right (trades53.css .moresheet.ms53.two53),
-            // the whole width on a screen narrower than that; a pick or ✕ closes it. It is anchored to the toolbar's Add:
-            // directly above the toolbar in portrait, directly beside it in landscape, so the toolbar stays in view.
+            // ---- THE + STRIP (Amit, 2 Dec 2026: "Icon strip above bar"; 3 Dec: "Yes, build this"; the + panel of 1 Dec,
+            // MORE ▸ of v52 slice 7): two rows of icon tiles, the Line first and then every mark type of the surface in
+            // the trades' order (PlusBar.strip) -- no title, no trade names, nothing drawn over the photo above it. A
+            // tile, + again, Back or a finger on the photo closes it. It stands on the toolbar: directly above it the
+            // whole width in portrait; in landscape at the foot beside the column, 700 dp at most.
             if (moreOpen && marking && PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)) {
                 val cardEnd = if (barUp) (8 + ToolBar.landTakesDp()).dp else 0.dp
                 val cardFoot = if (barUp) ToolBar.heightDp().dp else 0.dp
-                SpMoreSheet(tab, tool, land,
+                SpPlusStrip(tab, tool, PlusBar.last(spLastTool, tab),
                     if (land) Modifier.align(Alignment.BottomEnd).padding(end = cardEnd).widthIn(max = 700.dp).fillMaxWidth()
                     else Modifier.align(Alignment.BottomCenter).padding(bottom = cardFoot).fillMaxWidth(),
-                    onPick = { t -> pickTool(t) }, onClose = { moreOpen = false })
+                    onPick = { t -> pickTool(t) })
             }
-            // ---- THE MENU (More on the toolbar; ⋮ in the top bar where the toolbar does not stand): a tap anywhere
+            // ---- THE MENU (More, the last cell of the toolbar's second row; ⋮ in the top bar where the toolbar does
+            // not stand): a tap anywhere
             // outside the menu closes it; one on ← or ✓ Save then goes on to Back or Save
             // (sp.js 1559: `if(!ev.target.closest('#save,#spBack')) return;`), anything else does nothing more
             if (menuOpen) {
                 Box(Modifier.fillMaxSize().onGloballyPositioned { overlayAt = it.positionInRoot() }
                     .pointerInput(Unit) { detectTapGestures { off -> outsideTapS(off) } }
                     .semantics { onClick(label = tx.sp_aria_close_menu) { menuOpen = false; true } })
-                // Opened from More it stands at More: over the toolbar's right end in portrait, beside the column in
+                // Opened from the second row's More it stands over the toolbar's right end in portrait, beside the column in
                 // landscape. Opened from ⋮ it hangs under the top bar; in portrait the band has moved the bar, and ⋮ with
                 // it, 20 dp down (phase54.css 1283)
                 val menuAt = when {

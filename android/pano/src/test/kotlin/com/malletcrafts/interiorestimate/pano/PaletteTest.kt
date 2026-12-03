@@ -333,8 +333,8 @@ class PaletteTest {
     private fun rows6(): List<String> {
         val out = ArrayList<String>()
         for ((lang, tx) in listOf("en" to Tx.EN, "mr" to Tx.MR)) for (k in KINDS6) {
-            val rows = SurveyPrepPalette.moreRows(tx, SURF6.getValue(k)); val cols = SurveyPrepPalette.moreColumns(rows, true)
-            out += "more $lang $k ${rows.size} rows, landscape ${cols[0].size} + ${cols.getOrNull(1)?.size ?: 0}"
+            val rows = SurveyPrepPalette.moreRows(tx, SURF6.getValue(k))
+            out += "more $lang $k ${rows.size} rows"
             for (r in rows) out += "more $lang $k ${r.label} ${hex6(r.colour)}: " + r.tiles.joinToString(", ") { "${it.letter} ${SurveyPrepPalette.short(tx, it.name)}" }
         }
         for (k in KINDS6) out += "slot $k: " + SurveyPrepPalette.paletteFor(k).more.joinToString(" ") { ty ->
@@ -350,7 +350,10 @@ class PaletteTest {
     }
 
     @Test fun `L6 - More by trade, the More slot's name, the chip's kind button and the list of kinds are the page's own, row for row`() {
-        val want = golden6(); val got = rows6()
+        // the page laid its trades out in two columns in landscape; the phone's + strip has no columns (3 Dec 2026), so
+        // that half of the page's heading row is not the phone's to match
+        val want = golden6().map { it.replace(Regex(", landscape \\d+ \\+ \\d+$"), "") }; val got = rows6()
+        assertEquals(6, golden6().count { it.contains(", landscape ") }, "the six heading rows, and no other, carry the page's columns")
         for (i in 0 until minOf(want.size, got.size)) assertEquals(want[i], got[i], "row ${i + 1}")
         assertEquals(want.size, got.size, "as many rows")
         assertEquals(122, got.size)
@@ -376,12 +379,6 @@ class PaletteTest {
         }
         assertEquals("Step", SurveyPrepPalette.moreRows(Tx.EN, "floor").single { it.trade == Trades.CIVIL }.tiles.single { it.letter == "S" }.name)
         assertEquals("Switch plate", SurveyPrepPalette.moreRows(Tx.EN, "left").single { it.trade == Trades.ELECTRICAL }.tiles.single { it.letter == "S" }.name)
-        // portrait: one column; landscape: two, the first the longer -- and nothing to split when there is one row or none
-        val wall = SurveyPrepPalette.moreRows(Tx.EN, "front")
-        assertEquals(listOf(wall), SurveyPrepPalette.moreColumns(wall, false))
-        assertEquals(listOf(wall.take(6), wall.drop(6)), SurveyPrepPalette.moreColumns(wall, true))
-        assertEquals(listOf(wall.take(1)), SurveyPrepPalette.moreColumns(wall.take(1), true)); assertEquals(listOf(emptyList()), SurveyPrepPalette.moreColumns(emptyList(), true))
-        assertEquals(listOf(2, 1), SurveyPrepPalette.moreColumns(wall.take(3), true).map { it.size })
     }
 
     @Test fun `L6 - the More slot names an armed More type, and is drawn tight only past nine characters`() {
@@ -543,9 +540,9 @@ class PaletteTest {
             assertEquals(1, count6(src, "SurveyPrepPalette.rememberSub(spKinds, tool, tab, id); kindOpen.value = false }"))
             assertTrue(Regex("""val first = awaitFirstDown\(\)\n\s+first\.consume\(\)\n\s+kindOpenS\.value = false\n""").containsMatchIn(src), "any press on the photo shuts the list of kinds")
         }
-        // More ▸ is drawn from the rows and columns, and the screen hands it the orientation; 700 dp at the right in landscape
-        assertTrue(tools.contains("val columns = SurveyPrepPalette.moreColumns(SurveyPrepPalette.moreRows(tx, s), land)"))
-        assertTrue(screen.contains("SpMoreSheet(tab, tool, land,\n                    if (land) Modifier.align(Alignment.BottomEnd).padding(end = cardEnd).widthIn(max = 700.dp).fillMaxWidth()\n                    else Modifier.align(Alignment.BottomCenter).padding(bottom = cardFoot).fillMaxWidth(),"))
+        // the + strip is drawn from the rule's two rows of groups; 700 dp at the right in landscape
+        assertTrue(tools.contains("val rows = PlusBar.strip(tx, s)"))
+        assertTrue(screen.contains("SpPlusStrip(tab, tool, PlusBar.last(spLastTool, tab),\n                    if (land) Modifier.align(Alignment.BottomEnd).padding(end = cardEnd).widthIn(max = 700.dp).fillMaxWidth()\n                    else Modifier.align(Alignment.BottomCenter).padding(bottom = cardFoot).fillMaxWidth(),"))
         assertFalse(tools.contains("chunked(5)"), "v52's grid of five is gone")
         // the row of pinned slots went with the + (Amit, 1 Dec 2026): the sheet is its panel, and the toolbar's last-type
         // cell names the type under its icon

@@ -12477,7 +12477,7 @@
  "sp.bar.aria.hide_tools": {
   "en": "Hide the second row of tools",
   "where": [
-   "S2 APK phone text · SurveyPrepTools.kt SpToolBar · Survey prep · 2 · Mark, the one toolbar (Amit, 1 Dec 2026: \"Yes, this layout\"): what a screen reader is told for the handle on the toolbar's edge while the second row (Lock, Duplicate, Fine move, Four corners, Lock all, Details) is up · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+   "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 3 Dec 2026: \"Yes, build this\"): what a screen reader is told for the toolbar's Tools cell (▼) while the second row (Lock, Duplicate, Fine move, Four corners, Lock all, Details, More) is open -- the cell took the place of the handle on the toolbar's edge · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [
@@ -12487,7 +12487,7 @@
  "sp.bar.aria.more_tools": {
   "en": "Show the second row of tools",
   "where": [
-   "S2 APK phone text · SurveyPrepTools.kt SpToolBar · Survey prep · 2 · Mark, the one toolbar (Amit, 1 Dec 2026: \"Yes, this layout\"): what a screen reader is told for the handle on the toolbar's edge, which pulls up the second row (Lock, Duplicate, Fine move, Four corners, Lock all, Details) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+   "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 3 Dec 2026: \"Yes, build this\"): what a screen reader is told for the toolbar's Tools cell (▲), which opens the second row (Lock, Duplicate, Fine move, Four corners, Lock all, Details, More) -- the cell took the place of the handle on the toolbar's edge · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [
@@ -12504,15 +12504,12 @@
    "phone-text"
   ]
  },
- "sp.plus.add_to_x": {
-  "en": "Add to {T}",
+ "sp.bar.tools": {
+  "en": "Tools",
   "where": [
-   "S2 APK phone text · SurveyPrepTools.kt SpMoreSheet · Survey prep · 2 · Mark, the + and its panel (Amit, 1 Dec 2026: the mark types come up on tapping +): the title of the panel that rises from the bottom when + is tapped, naming the open surface · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+   "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 3 Dec 2026: \"Yes, build this\"): the word under the toolbar's ▲ / ▼ cell, which opens and closes the second row of tools for the picked item (\"▲ button in the bar\", his answer of 2 Dec 2026) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
-  "kind": "template",
-  "placeholders": {
-   "T": "the surface's name through Masters.surface (surface.*)"
-  },
+  "kind": "static",
   "flags": [
    "phone-text"
   ]
@@ -12533,7 +12530,7 @@
  "sp.plus.aria.add": {
   "en": "Add a mark or a line",
   "where": [
-   "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 1 Dec 2026: the mark types come up on tapping +): what a screen reader is told for the toolbar's + cell, which opens the panel of every mark type and the Line · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+   "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 1 Dec 2026: the mark types come up on tapping +): what a screen reader is told for the toolbar's + cell, which opens the strip of every mark type and the Line just above the toolbar (3 Dec 2026) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [

@@ -106,7 +106,7 @@ class DeleteGuardTest {
         // with only More behind it -- and More opens a menu, it changes nothing
         for (next in listOf(false, true)) {
             val items = ToolBar.items(next)
-            assertEquals(listOf(ToolBar.DELETE, ToolBar.MORE), items.takeLast(2), "next=$next")
+            assertEquals(listOf(ToolBar.TOOLS, ToolBar.DELETE), items.takeLast(2), "next=$next")
             assertEquals(1, items.count { it == ToolBar.DELETE })
             assertTrue(ToolBar.cellDp(ToolBar.PHONE_DP, next) >= ToolBar.CELL_MIN_DP, "next=$next: a finger's target on the phone")
         }
