@@ -138,6 +138,9 @@ internal class P3Actions(
     /** A press just under the step strip is that step's (StepRoute.stepFor), root px; and opening it. */
     val stepAt: (Float, Float) -> String?,
     val step: (String) -> Unit,
+    /** Asked once at every press on the 360: true when that touch was spent on closing the + strip, and the whole
+     *  gesture then does nothing more. */
+    val swallow: () -> Boolean,
 )
 
 /** One drawn view: its pixels and the look they were drawn for (the overlay is drawn with the same look, so the marks
@@ -333,6 +336,16 @@ internal fun Sp360(
                 first.consume()
                 // a press anywhere on the 360 shuts the chip's list of kinds, and goes on to do its own work (sp.js 6811)
                 kindOpenS.value = false
+                // WITH THE + STRIP OPEN THE TOUCH CLOSES IT AND IS SPENT, as on the photo: nothing is placed, picked,
+                // moved or turned until every finger is up
+                if (actS.swallow()) {
+                    gc.reset()
+                    do {
+                        val ev = awaitPointerEvent()
+                        ev.changes.forEach { it.consume() }
+                    } while (ev.changes.any { it.pressed })
+                    return@awaitEachGesture
+                }
                 // A PRESS JUST UNDER THE STEP STRIP IS THE STEP'S (v52 slice 6), as on the photo
                 val routed = actS.stepAt(first.position.x + boxAt.x, first.position.y + boxAt.y)
                 if (routed != null) {

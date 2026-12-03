@@ -292,9 +292,10 @@ regenerated and the tables hold 1,792 keys as before.
   हा 360 and मागे घ्या are untouched (the M3a review: the slice's first version drew `Undo` / `This 360`, which the card's two
   'case only' rows had compared with the key text rather than with the prototype's screen).
 - **The four Marathi-only line heights** (design-marathi §4, each `if (tx.mr) … else <today's value>`, `Tx.mr` being the one
-  layout flag): the face tabs 17 sp (SpTab), the reading rows 17 sp (the table's reading and chain rows) and the More ▸ tile
-  names 14 sp (SpMoreSheet). The fourth, More ▸'s ROW LABELS, has no element on the phone: the prototype's v53 More sheet groups
-  the types by trade with a label per row, and the phone's More ▸ is one grid with no rows, so there is nothing to size.
+  layout flag): the face tabs 17 sp (SpTab), the reading rows 17 sp (the table's reading and chain rows) and the + strip's tile
+  names 14 sp (SpPlusStrip, which took the More ▸ sheet's place). The fourth, More ▸'s ROW LABELS, has no element on the
+  phone: the prototype's v53 More sheet groups the types by trade with a label per row, and the phone's + strip shows no
+  trade names (a hairline stands between two trades), so there is nothing to size.
 - **Long-lived messages are a `Msg`**: `savedMsg` (the bar's `Saved ✓ 12:34`) and `readingsMsg` (⋮'s web line) are drawn in the
   language on when they are drawn. `say()` and the snackbar keep a String (2.6 s and 5 s): a note raised before a language flip
   is not redrawn. **Still English under मराठी on survey prep**, each a later slice's: the opened file's own words

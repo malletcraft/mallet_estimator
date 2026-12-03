@@ -640,7 +640,8 @@ class FeaturesTest {
         assertEquals(1, count(screen, "tool = tool,"), "2 - Mark's photo")
         assertEquals(1, count(screen, "SpToolBar(tab, tool, land,"))
         assertEquals(1, count(screen, "ToolBar.LAST -> pickTool(PlusBar.last(spLastTool, tab))"))
-        assertEquals(1, count(screen, "ToolBar.NEXT -> nextFigure()"))
+        // Next closes the strip and the second row before it moves on: the next figure may bring the keypad up over them
+        assertEquals(1, count(screen, "ToolBar.NEXT -> { moreOpen = false; rowOpen = false; nextFigure() }"))
         assertEquals(1, count(screen, "SpPlusStrip(tab, tool, PlusBar.last(spLastTool, tab),"))
         // ... and the tool last picked is only ever what a slot gave, the tool that is on, or Select
         assertEquals(10, count(screen, "toolSet = "), "pickTool, the phase's move, a face, a step, Start over, and the five placings")

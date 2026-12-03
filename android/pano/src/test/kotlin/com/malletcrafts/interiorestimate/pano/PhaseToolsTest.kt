@@ -793,7 +793,9 @@ class PhaseToolsTest {
         // picked item's row, which stood over it for one build, went with slice I2b)
         assertTrue(screen.contains("canAdd = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage),")); assertTrue(screen.contains("SpToolBar(tab, tool, land,"))
         assertTrue(screen.contains("StepRoute.underMark(keypad = padOpen && pick.gold != null) == StepRoute.Under.TOOLS"))
-        assertTrue(screen.contains("if (moreOpen && marking && PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage))"))
+        // the strip stands on the bar: it is drawn only while the bar is up, never over the keypad, and is closed with it
+        assertTrue(screen.contains("if (barUp && moreOpen && marking && PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage))"))
+        assertEquals(1, count(screen, "LaunchedEffect(barUp) { if (!barUp) moreOpen = false }"))
         // the band: one line from one rule, drawn in both orientations
         assertEquals(1, count(screen, "val band = PhaseTools.band(tx, quoteStage, projectLine)"))
         assertEquals(1, count(screen, "SpPhaseBand(band, false)")); assertEquals(1, count(screen, "SpPhaseBand(band, true, Modifier.align(Alignment.BottomCenter))"))

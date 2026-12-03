@@ -593,6 +593,16 @@ class PaletteTest {
         // a palette slot or a More tile changes the tool or lets it go (SurveyPrepPalette.next); each is a new state
         assertTrue(screen.contains("tab = t; lineSel = null; menuOpen = false; toolSet = SurveyPrepPalette.SEL; moreOpen = false;"), "showTab: back to Select")
         assertTrue(screen.contains("modeSet = m; lineSel = null; toolSet = SurveyPrepPalette.SEL; moreOpen = false;"), "setMode: back to Select")
+        // ... and both close the bar's second row with the strip
+        assertTrue(screen.contains("toolSet = SurveyPrepPalette.SEL; moreOpen = false; rowOpen = false; armedClear = null;"), "showTab: the second row too")
+        assertTrue(screen.contains("modeSet = m; lineSel = null; toolSet = SurveyPrepPalette.SEL; moreOpen = false; rowOpen = false;"), "setMode: the second row too")
+        // A FINGER ON THE PHOTO OR THE 360 WITH THE STRIP OPEN CLOSES IT AND IS SPENT: both gestures ask at the press,
+        // before anything else is decided, and the photo's busy report no longer closes the strip behind a live gesture
+        assertEquals(1, count6(screen, "fun stripTouch(): Boolean {")); assertEquals(2, count6(screen, "swallow = { stripTouch() },"))
+        assertEquals(1, count6(screen, "if (swallowS()) {")); assertEquals(1, count6(p3, "if (actS.swallow()) {"))
+        assertEquals(1, count6(screen, "val swallowS by rememberUpdatedState(swallow)")); assertEquals(1, count6(p3, "val swallow: () -> Boolean,"))
+        assertEquals(1, count6(screen, "onBusy = { b -> photoBusy = b; if (b) touched() },"))
+        assertTrue(screen.indexOf("if (swallowS()) {") < screen.indexOf("onBusyS(true)"), "the swallowed touch never reports the photo busy")
         assertTrue(screen.contains("ref = refT, land = land, left = left) { showTab(t) }"), "a tab pressed is showTab, the open tab too (port 63 slice M2: the tab carries its count of what is left to measure)")
         assertEquals(SurveyPrepPalette.SEL, SurveyPrepPalette.next("CRP", "CRP"), "the same type picked again lets the tool go")
         assertEquals("CRP", SurveyPrepPalette.next("W", "CRP"))

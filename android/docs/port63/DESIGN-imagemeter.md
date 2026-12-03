@@ -3032,3 +3032,19 @@ supersedes what §26 says of the `+` panel, the handle and the place of More; th
 **Build note for Amit:** open a room at 2 · Mark. Tap `+`: the mark types stand in two rows just above the bar; swipe
 sideways for the rest, tap one to arm it. Tap ▲ Tools for Lock, Duplicate, Fine move, Four corners, Lock all, Details
 and More; tap it again to put the row away. Delete stands alone at the right end.
+
+### 27.1 The review of the strip, and what was done (3 Dec 2026)
+
+- **The strip stands on the bar and goes with it.** `Next ▸` closes the strip and the second row before it moves on, the
+  strip is drawn only while the bar is up (`barUp`), and when the keypad takes the bar's place the strip is CLOSED, not
+  hidden (`LaunchedEffect(barUp)`): it never stands over the keypad and never comes back by itself.
+- **The touch that closes the strip is spent.** With the strip open, a finger on the photo or on the 360 closes it and
+  that whole gesture, from its press until every finger is up, does nothing else — no place, no pick, no move, no pan,
+  no zoom, and no tap kept for a double tap (`stripTouch`, asked at the press through `swallow` in both gestures). The
+  next touch is an ordinary one. Nothing is drawn over the photo to catch it. Before this, the photo's own gesture went
+  on after closing the strip, and a finger on the 360 did not close it at all.
+- **A face or a step pressed** puts the second row away with the strip (`showTab`, `setMode`).
+- **Turning the phone** rebuilds the screen (the manifest keeps no `configChanges`), so the strip and the second row are
+  closed afterwards; neither state is saved across it.
+- Tested in `:pano`: no Chain and no Tape tile on any surface and every other type there (wall 22, floor 12, ceiling
+  14, the Line included); a trade is never cut in two by the break, also when one trade is more than half the tiles.

@@ -77,6 +77,45 @@ class PlusBarTest {
         }
     }
 
+    @Test fun `the strip has no Chain tile and no Tape tile on any surface, and every other type - wall 22, floor 12, ceiling 14 with the Line`() {
+        for (s in six) {
+            val all = PlusBar.strip(Tx.EN, s).flatten()
+            val tiles = all.flatMap { g -> g.tools + g.tiles.map { it.letter } }
+            assertFalse(SurveyPrepPalette.CHAIN in tiles, "$s: a Chain tile"); assertFalse(SurveyPrepPalette.TAPE in tiles, "$s: a Tape tile")
+            // the Line, and then every mark type the surface has -- none left out, none twice, none made up
+            assertEquals(listOf(SurveyPrepPalette.LINE), all.flatMap { it.tools }, s)
+            assertEquals(SurveyPrep.types(s).map { it.letter }.sorted(), all.flatMap { g -> g.tiles.map { it.letter } }.sorted(), s)
+            val want = when (SurveyPrep.kind(s)) { SurveyPrep.kind("front") -> 22; SurveyPrep.kind("floor") -> 12; else -> 14 }
+            assertEquals(want, tiles.size, s); assertEquals(want, 1 + SurveyPrep.types(s).size, s)
+        }
+        assertEquals(listOf(22, 12, 14), listOf("front", "floor", "ceil").map { s -> PlusBar.strip(Tx.EN, s).flatten().sumOf { it.size } })
+    }
+
+    @Test fun `a trade is never cut in two by the break - not one of more than half the tiles, wherever it stands, and not with every tool on`() {
+        // split answers in WHOLE GROUPS, so a row can only end where a group ends: one to size - 1 of them in the first row
+        val big = listOf(listOf(2, 10, 2), listOf(1, 9, 1), listOf(10, 2, 2), listOf(2, 2, 10), listOf(1, 20), listOf(20, 1),
+            listOf(1, 1, 30, 1, 1), listOf(3, 3, 3, 40), listOf(40, 3, 3, 3), listOf(5, 5), listOf(1, 1, 1, 1, 1, 1, 1))
+        for (z in big) {
+            val n = PlusBar.split(z)
+            assertTrue(n in 1 until z.size, "$z -> $n")
+            assertEquals(z.sum(), z.take(n).sum() + z.drop(n).sum(), "$z -> $n")
+            // a group of more than half that is not the first one starts the second row; the first row is what stands before it
+            val at = z.indexOfFirst { it > z.sum() / 2 }
+            if (at > 0) assertEquals(at, n, "$z: the big group opens the second row")
+            if (at == 0) assertEquals(1, n, "$z: the big group is the first row")
+        }
+        // on the phone's own surfaces, with the tools as they are and with every tool on: each group is in one row, whole
+        val every = PlusBar.tools(chains = true, tapes = true)
+        for (s in six) for (tools in listOf(PlusBar.tools(), every)) {
+            val groups = PlusBar.groups(Tx.EN, s, tools)
+            val rows = PlusBar.strip(Tx.EN, s, tools)
+            assertEquals(2, rows.size, s)
+            assertEquals(groups.map { it.trade to it.size }, rows.flatten().map { it.trade to it.size }, s)
+            assertEquals(groups.map { it.trade }.toSet().size, groups.size, "$s: one group per trade")
+            assertTrue(rows[0].map { it.trade }.intersect(rows[1].map { it.trade }.toSet()).isEmpty(), "$s: a trade in both rows")
+        }
+    }
+
     @Test fun `the strip is 134 dp tall, six tiles stand whole across the phone and a seventh in part, and the dots say how far it goes`() {
         assertEquals(52, PlusBar.TILE_W_DP); assertEquals(54, PlusBar.TILE_H_DP)
         assertEquals(134, PlusBar.STRIP_DP); assertEquals(6 + 2 * 54 + 4 + 16, PlusBar.STRIP_DP)

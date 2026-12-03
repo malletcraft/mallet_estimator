@@ -753,6 +753,14 @@ internal fun SurveyPrepDialog(
         waiting = null
         landed(Landing.released(scene(), pick, code))
     }
+    /** A finger came down on the photo or the 360 with the + strip open: the strip closes and that touch is spent on
+     *  closing it -- the gesture asks this at its press and, on true, does nothing else until every finger is up (no
+     *  place, no pick, no move, no pan, no zoom). The strip draws nothing over the photo to catch the touch itself. */
+    fun stripTouch(): Boolean {
+        if (!moreOpen) return false
+        touched(); moreOpen = false
+        return true
+    }
     fun undo() {
         val old = steps.undo(prep.copy()) ?: return
         // Readings are not geometry: the ones taken since stay, and a reading a delete took away comes back with its
@@ -1474,7 +1482,7 @@ internal fun SurveyPrepDialog(
         // THE FACE OPENS ON 2 · MARK ONCE ITS LINES ARE SET (port 63 slice I1b, P1), on 1 · Lines while they are not; the
         // Plan keeps the step, and 3 · 360 stays 3 · 360 (PhaseTools.openStep). 1 · Lines is one tap away on the strip.
         modeSet = PhaseTools.openStep(t, mode, quoteStage, linesSetOf(t))
-        tab = t; lineSel = null; menuOpen = false; toolSet = SurveyPrepPalette.SEL; moreOpen = false; armedClear = null; dropDrafts(); rev++
+        tab = t; lineSel = null; menuOpen = false; toolSet = SurveyPrepPalette.SEL; moreOpen = false; rowOpen = false; armedClear = null; dropDrafts(); rev++
     }
     fun setMode(m: String) {
         // a step the phase does not show cannot be opened, and 2 · MARK ON A FACE WHOSE FOUR LINES DO NOT CLOSE is refused
@@ -1488,7 +1496,7 @@ internal fun SurveyPrepDialog(
         // 3 · 360 opens facing the open face (sp.js setMode: P3.face)
         if (m == StepRoute.PANO) p3Look = Pano360.faceView(tab, 1.0, 1.0)
         took(o)
-        modeSet = m; lineSel = null; toolSet = SurveyPrepPalette.SEL; moreOpen = false; dropDrafts(); rev++
+        modeSet = m; lineSel = null; toolSet = SurveyPrepPalette.SEL; moreOpen = false; rowOpen = false; dropDrafts(); rev++
     }
 
     fun openLwh() {
@@ -1591,6 +1599,7 @@ internal fun SurveyPrepDialog(
         grid = { grid = !grid; rev++ },
         stepAt = { x, y -> routeS(x, y) },
         step = { k -> goStepS(k) },
+        swallow = { stripTouch() },
     )
 
     val statusText = when {
@@ -1694,6 +1703,10 @@ internal fun SurveyPrepDialog(
     // neither is ever on it twice.
     val barUp = !planTab && mode != StepRoute.LINES &&
         StepRoute.underMark(keypad = padOpen && pick.gold != null) == StepRoute.Under.TOOLS
+    // THE + STRIP STANDS ON THE BAR AND GOES WITH IT: where the bar is not up (the keypad took its place) the strip is
+    // not drawn, and it is CLOSED rather than hidden -- an open strip nobody can see would hold a reading's gold back
+    // (sheetOrFinger) and come back by itself when the keypad shuts
+    LaunchedEffect(barUp) { if (!barUp) moreOpen = false }
 
     // ---- the top bar: ← · title (and the save state under it) · the laser chip · ↶ · ⋮ · ✓ Save (↶ and ⋮ only where
     // the toolbar does not stand)
@@ -1935,8 +1948,9 @@ internal fun SurveyPrepDialog(
                     onSay = { t -> say(t) },
                     // a finger on the photo: the next touch takes a note that stayed; and when it lifts, a reading that
                     // landed under it moves the gold on (released, through the effect on sheetOrFinger below)
-                    // a finger on the photo also closes the + strip, which draws nothing over the photo to catch it
-                    onBusy = { b -> photoBusy = b; if (b) { touched(); moreOpen = false } },
+                    onBusy = { b -> photoBusy = b; if (b) touched() },
+                    // a finger on the photo with the + strip open closes the strip and does nothing else (stripTouch)
+                    swallow = { stripTouch() },
                     // port 62 slice L4: the phase -- which marks may be changed, and the chip's "as …"
                     stage = quoteStage, asPicked = asPicked, onAs = { cycleAs() })
             }
@@ -2159,7 +2173,7 @@ internal fun SurveyPrepDialog(
                         ToolBar.LAST -> pickTool(PlusBar.last(spLastTool, tab))
                         ToolBar.UNDO -> undo()
                         ToolBar.REDO -> redo()
-                        ToolBar.NEXT -> nextFigure()
+                        ToolBar.NEXT -> { moreOpen = false; rowOpen = false; nextFigure() }
                         ToolBar.DELETE -> when (del.state) {
                             ToolBar.DeleteState.READY -> pick.picked?.let { id -> deleteMark(id) }
                             ToolBar.DeleteState.GUARDED -> del.reason?.let { t -> say(t) }
@@ -2415,11 +2429,12 @@ internal fun SurveyPrepDialog(
             // ---- THE + STRIP (Amit, 2 Dec 2026: "Icon strip above bar"; 3 Dec: "Yes, build this"; the + panel of 1 Dec,
             // MORE ▸ of v52 slice 7): two rows of icon tiles, the Line first and then every mark type of the surface in
             // the trades' order (PlusBar.strip) -- no title, no trade names, nothing drawn over the photo above it. A
-            // tile, + again, Back or a finger on the photo closes it. It stands on the toolbar: directly above it the
-            // whole width in portrait; in landscape at the foot beside the column, 700 dp at most.
-            if (moreOpen && marking && PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)) {
-                val cardEnd = if (barUp) (8 + ToolBar.landTakesDp()).dp else 0.dp
-                val cardFoot = if (barUp) ToolBar.heightDp().dp else 0.dp
+            // tile, + again, Next ▸, Back or a finger on the photo closes it (that touch does nothing else: stripTouch).
+            // It stands on the toolbar and is drawn only while the bar is up, never over the keypad: directly above the
+            // bar the whole width in portrait; in landscape at the foot beside the column, 700 dp at most.
+            if (barUp && moreOpen && marking && PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)) {
+                val cardEnd = (8 + ToolBar.landTakesDp()).dp
+                val cardFoot = ToolBar.heightDp().dp
                 SpPlusStrip(tab, tool, PlusBar.last(spLastTool, tab),
                     if (land) Modifier.align(Alignment.BottomEnd).padding(end = cardEnd).widthIn(max = 700.dp).fillMaxWidth()
                     else Modifier.align(Alignment.BottomCenter).padding(bottom = cardFoot).fillMaxWidth(),
@@ -2739,6 +2754,9 @@ private fun SpPhoto(
     /** A finger is on the photo (true at the first down, false when the gesture ends however it ends): a wider cut waits
      *  for it to lift (sp.js surfV.busy). */
     onBusy: (Boolean) -> Unit,
+    /** Asked once at every press on the photo: true when that touch was spent on closing the + strip, and the whole
+     *  gesture then does nothing more. */
+    swallow: () -> Boolean,
     /** Port 62 slice L4: the project's quote stage, as the dialog was given it. A mark the phase holds read-only
      *  (PhaseTools.editable) is picked by a press and does not move -- a drag says why, once -- and has no tabs;
      *  the chip's second half says what a tap places a mark as. */
@@ -2762,6 +2780,7 @@ private fun SpPhoto(
     val oxS by rememberUpdatedState(ox); val oyS by rememberUpdatedState(oy)
     val iwS by rememberUpdatedState(iw); val ihS by rememberUpdatedState(ih)
     val onBusyS by rememberUpdatedState(onBusy)
+    val swallowS by rememberUpdatedState(swallow)
     val stageS by rememberUpdatedState(stage)
     // The gesture below outlives recompositions (it restarts only for a new surface, mode or -- off 1 · Lines --
     // squaring), so everything it reads that can change under it is read through these.
@@ -3235,6 +3254,16 @@ private fun SpPhoto(
                 first.consume()
                 // a press anywhere on the photo shuts the chip's list of kinds, and goes on to do its own work (sp.js 6811)
                 kindOpenS.value = false
+                // WITH THE + STRIP OPEN THE TOUCH CLOSES IT AND IS SPENT (the review of the strip): nothing is placed,
+                // picked, moved, panned or zoomed until every finger is up, and no tap is left for a double tap
+                if (swallowS()) {
+                    gc.reset()
+                    do {
+                        val ev = awaitPointerEvent()
+                        ev.changes.forEach { it.consume() }
+                    } while (ev.changes.any { it.pressed })
+                    return@awaitEachGesture
+                }
                 // A PRESS JUST UNDER THE STEP STRIP IS THE STEP'S (v52 slice 6, ct52 X1 / FX3): within 48 dp below a
                 // step's top it opens that step, on release, and is never a pan, a grab or a draw; 70 dp down it is the
                 // photo's again. The fit button (its own tap) keeps its own.
