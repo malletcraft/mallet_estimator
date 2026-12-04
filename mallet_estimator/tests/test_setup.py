@@ -454,8 +454,11 @@ class TestMasters(MalletTestCase):
         # Frappe rolls a GET back, so over GET the reply would report a rate
         # that is gone when the request ends (api.create_materials, 2026-08-29).
         from mallet_estimator import integration
+        # Frappe keeps the methods as a list or, since a v16 point release seen
+        # in CI on 2026-12-04, as a tuple: compare the content, not the type.
         self.assertEqual(
-            frappe.allowed_http_methods_for_whitelisted_func.get(integration.set_assumed_rate),
+            list(frappe.allowed_http_methods_for_whitelisted_func.get(
+                integration.set_assumed_rate) or ()),
             ["POST"])
 
     def test_the_price_update_setting_is_refused_while_a_rate_writer_exists(self):
