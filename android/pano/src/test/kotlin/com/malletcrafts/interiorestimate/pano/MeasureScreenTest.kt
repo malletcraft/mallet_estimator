@@ -442,26 +442,81 @@ class MeasureScreenTest {
     }
 
     /** Until 4 Dec 2026 nothing on 2 - Mark fired the laser. Amit, that day: "I want D2 fire laser meter as well to record
-     *  measurements on selected mark line" -- FIRE on the photo does, and it alone (AimFire; DESIGN-imagemeter §28). */
+     *  measurements on selected mark line" -- FIRE on the photo does, and it alone (AimFire; DESIGN-imagemeter §28).
+     *  The review of that build, the same day: ONE holder of AimFire.State, moved by aimDo alone, so a FIRE in flight
+     *  is the rule's to refuse; a clock for the beam and one for the shot; and the screen's leaving -- the ONE laser
+     *  command that is not aimDo's -- has the client put the beam out before it lets the link go. */
     @Test fun `on 2 Mark only FIRE fires the laser - by AimFire's rule - the meter's own button reads too, and the chip in the top bar only connects`() {
         val c = code(sps)
         assertEquals(2, count(c, "disto.measure()"), "1 - Lines' reference D2 (until slice I4), and FIRE: no third")
         assertEquals(1, count(body(c, "fun fireRef(k: String)"), "disto.measure()"))
         // FIRE and AIM: what is sent to the meter is AimFire.on's, done in one place
         val aim = body(c, "fun aimDo(e: AimFire.Event)")
-        assertEquals(1, count(aim, "val step = AimFire.on(aimLit, e)")); assertEquals(1, count(aim, "aimLit = step.lit"))
+        assertEquals(1, count(aim, "val step = AimFire.on(aim, e)")); assertEquals(1, count(aim, "aim = step.state"))
+        // where the buttons are is ONE holder of AimFire.State -- lit and in flight are not two flags that could disagree --
+        // and aimDo alone moves it: a tap in flight comes to the rule, which sends nothing
+        assertEquals(1, count(c, "var aim by remember { mutableStateOf(AimFire.State.IDLE) }"))
+        assertEquals(1, Regex("""\baim\s*=[^=]""").findAll(c).count(), "one assignment to `aim` in the whole screen: aimDo's")
+        assertEquals(1, count(c, "AimFire.on("))
+        for (gone in listOf("aimLit", "aimFiring")) assertEquals(0, count(c, gone), gone)
         assertEquals(1, count(aim, "AimFire.Send.MEASURE -> disto.measure()"))
         assertEquals(1, count(aim, "AimFire.Send.BEAM_ON -> disto.laser(true)")); assertEquals(1, count(aim, "AimFire.Send.BEAM_OFF -> disto.laser(false)"))
         assertEquals(2, count(c, "disto.laser("), "the beam is turned on and off by aimDo alone")
-        // every event of AimFire is told once: the two buttons, a reading, a refusal, the link, the buttons going, the time
+        // every event of AimFire is told once: the two buttons, a reading, a refusal, the link, the buttons going, the
+        // beam's time and the shot's time -- and aimDo is called with nothing but a named event
+        assertEquals(8, AimFire.Event.values().size)
         for (e in AimFire.Event.values()) assertEquals(1, count(c, "aimDo(AimFire.Event.${e.name})"), e.name)
+        assertEquals(AimFire.Event.values().size, count(c, "aimDo(AimFire.Event."))
+        assertEquals(AimFire.Event.values().size, count(c, "aimDo(") - count(c, "fun aimDo("))
+        // the two clocks: one effect keyed on the state, so each starts afresh when the state changes -- the beam's while
+        // AIM is lit, the shot's while a FIRE is in flight, none at rest
+        val clocks = body(c, "LaunchedEffect(aim)")
+        assertEquals(1, count(clocks, "when (aim) {"))
+        assertEquals(1, count(clocks, "AimFire.State.LIT -> { delay(AimFire.BEAM_MS); aimDo(AimFire.Event.TIMED_OUT) }"))
+        assertEquals(1, count(clocks, "AimFire.State.FIRING -> { delay(AimFire.FIRE_MS); aimDo(AimFire.Event.FIRE_TIMED_OUT) }"))
+        assertEquals(1, count(clocks, "AimFire.State.IDLE -> Unit"))
+        assertEquals(1, count(c, "AimFire.BEAM_MS")); assertEquals(1, count(c, "AimFire.FIRE_MS"))
+        assertEquals(1, count(c, "LaunchedEffect(aimShown) { if (!aimShown) { aimAt = null; aimDo(AimFire.Event.HIDDEN) } }"))
         // they stand only where AimFire.shown says, and their own drawing sends nothing
         assertEquals(1, count(c, "marking && AimFire.shown(link(), scene(), pick, keypad = padOpen,"))
         assertEquals(1, count(c, "covered = rowOpen || moreOpen || panel != null || menuOpen || NudgePad.after(prep, pad, pick, quoteStage) != null)"))
-        assertEquals(1, count(c, "if (aimShown) SpAimFire(aimLit, Modifier.align(Alignment.BottomEnd), { at -> aimAt = at },"))
-        val drawn = body(c, "private fun SpAimFire(lit: Boolean, modifier: Modifier, onPlaced: (Rect) -> Unit, onAim: () -> Unit, onFire: () -> Unit)")
-        for (no in listOf("disto", "measure(", "laser(")) assertEquals(0, count(drawn, no), "SpAimFire names $no")
+        assertEquals(1, count(c, "if (aimShown) SpAimFire(aim, Modifier.align(Alignment.BottomEnd), { at -> aimAt = at },"))
+        assertEquals(1, count(c, "onAim = { aimDo(AimFire.Event.AIM) }, onFire = { aimDo(AimFire.Event.FIRE) })"))
+        val drawn = body(c, "private fun SpAimFire(st: AimFire.State, modifier: Modifier, onPlaced: (Rect) -> Unit, onAim: () -> Unit, onFire: () -> Unit)")
+        for (no in listOf("disto", "measure(", "laser(", "aimDo", "AimFire.on(")) assertEquals(0, count(drawn, no), "SpAimFire names $no")
         assertEquals(1, count(drawn, "AimFire.aim(tx)")); assertEquals(1, count(drawn, "AimFire.fire(tx)"))
+        // while a FIRE is in flight FIRE is drawn dimmed and neither button takes a press (the rule refuses it anyway)
+        assertEquals(1, count(drawn, "val lit = st == AimFire.State.LIT")); assertEquals(1, count(drawn, "val firing = st == AimFire.State.FIRING"))
+        assertEquals(1, count(drawn, ".clickable(enabled = !firing, role = Role.Button) { onAim() }"))
+        assertEquals(1, count(drawn, ".clickable(enabled = !firing, role = Role.Button) { onFire() }"))
+        assertEquals(2, count(drawn, ".clickable("))
+        assertEquals(1, count(drawn, "background(if (firing) SP_GOLD.copy(alpha = 0.45f) else SP_GOLD)"))
+        // LEAVING WITH AIM LIT: the beam is put out before the link is let go. The one laser command that is not aimDo's:
+        // it is the client's (stop(beamOff)), asked with the state as it is WHEN THE SCREEN GOES -- `aim` is the holder,
+        // declared before the effect, read inside onDispose -- and the screen lets the link go nowhere else
+        assertEquals(1, count(c, "DisposableEffect(Unit) { onDispose { disto.stop(beamOff = AimFire.beamOn(aim)) } }"))
+        assertEquals(1, count(c, "disto.stop(")); assertEquals(1, count(c, "AimFire.beamOn("))
+        assertTrue(c.indexOf("var aim by remember { mutableStateOf(AimFire.State.IDLE) }") < c.indexOf("onDispose { disto.stop(beamOff"))
+        assertEquals(listOf(sps), appSources().filter { count(code(it), "beamOff") > 0 && !it.endsWith("DistoClient.kt") }, "no other screen leaves that way")
+        val d = code(app + "DistoClient.kt")
+        val leave = body(d, "fun stop(beamOff: Boolean)")
+        assertEquals(1, count(leave, "if (!beamOff || gatt == null || state != State.READY) { stop(); return }"), "nothing to put out, or nobody to tell: the plain stop")
+        assertEquals(1, count(leave, "write(Disto.CMD_LASER_OFF)"))
+        assertEquals(1, count(leave, "main.postDelayed({ leaving = false; stop() }, LEAVE_MS)"))
+        assertTrue(leave.indexOf("ops.clear()") in 0 until leave.indexOf("write(Disto.CMD_LASER_OFF)"), "what was waiting is dropped BEFORE the laser-off is queued, never after")
+        assertTrue(leave.indexOf("write(Disto.CMD_LASER_OFF)") < leave.indexOf("main.postDelayed("), "the laser-off is written before the link is let go")
+        assertEquals(2, count(leave, "stop()"), "the link is let go by stop() itself: at once with nothing to send, else from the posted runnable")
+        for (no in listOf("disconnect()", "close()", "gatt = null", "sleep", "runBlocking", ".join(", ".await(", ".get(")) assertEquals(0, count(leave, no), "stop(beamOff) names $no: it neither closes the link under the write nor waits on the thread")
+        assertEquals(1, count(d, "const val LEAVE_MS = 200L")); assertEquals(0, count(d, "Thread.sleep"))
+        // while it leaves, no reading is handed to a screen that has gone and a dropped link is not tried again
+        assertEquals(1, count(body(d, "private fun handle(c: BluetoothGattCharacteristic, value: ByteArray?)"), "if (leaving) return"))
+        assertEquals(1, count(d, "if (status != BluetoothGatt.GATT_SUCCESS && retries < 3 && !leaving) {"))
+        // and the plain stop() is what it was, for this screen without a beam and for every other screen
+        val plain = body(d, "fun stop()")
+        for (yes in listOf("stopScan()", "it.disconnect()", "it.close()", "gatt = null", "ops.clear()", "busy = false", "moveTo(State.OFF)")) assertEquals(1, count(plain, yes), "stop() $yes")
+        for (no in listOf("write(", "postDelayed", "leaving", "LASER")) assertEquals(0, count(plain, no), "stop() names $no")
+        for (other in listOf("AnnotateScreen.kt", "FacePrepScreen.kt", "LaserTestScreen.kt")) assertTrue(count(code(app + other), "disto.stop()") >= 1, other)
+        assertEquals(2, count(d, "Disto.CMD_LASER_OFF"), "laser(false) and stop(beamOff) write it: no third")
         // no figure is laid under them: their place is one of the photo's keep-outs
         assertEquals(1, count(c, "val figKeep = listOfNotNull(fitAt, keepOut).map { f ->"))
         assertEquals(1, count(c, "inch = inch, keepOut = if (aimShown) aimAt else null,"))

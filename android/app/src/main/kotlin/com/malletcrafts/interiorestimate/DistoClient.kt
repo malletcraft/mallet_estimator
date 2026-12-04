@@ -71,6 +71,10 @@ class DistoClient(private val context: Context) {
     private val ops = ArrayDeque<(BluetoothGatt) -> Unit>()
     private var busy = false
 
+    /** True from [stop] with beamOff until the link is let go ([LEAVE_MS] later): the screen that wanted readings
+     *  has gone, so none is handed to it and a link that drops meanwhile is not tried again. */
+    @Volatile private var leaving = false
+
     private fun uuid(s: String) = UUID.fromString(s)
 
     private fun adapter(): BluetoothAdapter? =
@@ -156,6 +160,24 @@ class DistoClient(private val context: Context) {
         moveTo(State.OFF)
     }
 
+    /**
+     * LEAVE, AND WITH [beamOff] PUT THE BEAM OUT FIRST (AIM on the survey screen was lit when it closed: AimFire.beamOn).
+     * [stop] clears the queue and disconnects in the same breath, so a laser-off queued just before it never reaches
+     * the meter and the beam stays on in an empty room. Here the laser-off is written FIRST -- through the queue, so it
+     * goes out at once, or right behind the one operation already in flight; whatever else was waiting is dropped --
+     * and the link is let go [LEAVE_MS] later by [stop] itself, posted on the main handler: nothing waits on this
+     * thread. It is a write without response, so there is no answer to wait for; the pause is for the radio.
+     * Meanwhile no reading is handed on and a dropped link is not retried ([leaving]).
+     * Without [beamOff], or with no meter connected to tell, this IS [stop].
+     */
+    fun stop(beamOff: Boolean) {
+        if (!beamOff || gatt == null || state != State.READY) { stop(); return }
+        leaving = true
+        ops.clear()
+        write(Disto.CMD_LASER_OFF)
+        main.postDelayed({ leaving = false; stop() }, LEAVE_MS)
+    }
+
     private fun stopScan() {
         if (!scanning) return
         scanning = false
@@ -238,7 +260,8 @@ class DistoClient(private val context: Context) {
                 // 133 is Android's notorious transient connect failure; the
                 // remedy is close-and-retry. A DISTO also switches itself off
                 // after a while, so a clean disconnect is normal, not an error.
-                if (status != BluetoothGatt.GATT_SUCCESS && retries < 3) {
+                // (not while leaving: stop(beamOff) is letting the link go, and nobody is left to reconnect for)
+                if (status != BluetoothGatt.GATT_SUCCESS && retries < 3 && !leaving) {
                     retries++
                     main.postDelayed({ start() }, 800L * retries)
                     moveTo(State.SCANNING, LaserNote.reconnecting(status))
@@ -314,6 +337,12 @@ class DistoClient(private val context: Context) {
         ) = handle(c, value)
     }
 
+    private companion object {
+        /** From the laser-off written by [stop] with beamOff to the disconnect, ms: a few connection intervals, so the
+         *  write has left the phone before the link is closed under it. */
+        const val LEAVE_MS = 200L
+    }
+
     private fun props(p: Int): String = buildString {
         if (p and BluetoothGattCharacteristic.PROPERTY_READ != 0) append('r')
         if (p and BluetoothGattCharacteristic.PROPERTY_WRITE != 0) append('w')
@@ -323,6 +352,7 @@ class DistoClient(private val context: Context) {
     }
 
     private fun handle(c: BluetoothGattCharacteristic, value: ByteArray?) {
+        if (leaving) return // stop(beamOff): the screen that wanted readings has gone
         val bytes = value ?: return
         val outcome = when (c.uuid) {
             uuid(Disto.CH_DISTANCE) -> {

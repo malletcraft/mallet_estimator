@@ -197,6 +197,16 @@ import kotlin.math.roundToInt
  *    takes the reading exactly as the meter's own button does -- one landing
  *    path (Landing). Nothing else on this screen's 2 · Mark fires the laser:
  *    not the chip in the top bar, not the toolbar, nothing under the photo.
+ *    ONE FIRE, ONE READING, AND AIM WAITS FOR IT (the review of 4 Dec 2026):
+ *    from a FIRE tap until its reading is back -- or it is refused, the link
+ *    drops, the buttons go, or AimFire.FIRE_MS passes -- FIRE is dimmed and
+ *    neither button sends anything (AimFire.State.FIRING). Every laser
+ *    command leaves through aimDo, WITH ONE EXCEPTION: when the screen is
+ *    left with AIM lit, its onDispose has the client put the beam out
+ *    before it lets the link go (disto.stop(beamOff), asked of
+ *    AimFire.beamOn) -- the screen is gone by then, so no event can be
+ *    handed to aimDo, and a laser-off queued before a plain stop() would be
+ *    dropped with the queue.
  *    THE FIGURES ON THE PHOTO ARE mm, the number alone, OR -- the `mm` / `in`
  *    switch in the top bar, remembered -- plain inches to the nearest eighth,
  *    `47 3/8"` (PhotoUnit); the keypad, the saved pictures, the record and
@@ -619,7 +629,12 @@ internal fun SurveyPrepDialog(
     // when it starts, when it asks for the permission and when it speaks is LaserChip in :pano.
     val disto = remember { DistoClient(context) }
     var distoState by remember { mutableStateOf(DistoClient.State.OFF) }
-    DisposableEffect(Unit) { onDispose { disto.stop() } }
+    // where AIM and FIRE are (AimFire.State; aimDo, below, is the one place that moves it). Declared here because the
+    // screen's leaving reads it: LEFT WITH AIM LIT, THE BEAM IS PUT OUT BEFORE THE LINK IS LET GO (DESIGN-imagemeter
+    // §28) -- the one laser command that does not leave through aimDo. `aim` is the state holder itself, read when
+    // onDispose runs, not a value caught when the effect was made.
+    var aim by remember { mutableStateOf(AimFire.State.IDLE) }
+    DisposableEffect(Unit) { onDispose { disto.stop(beamOff = AimFire.beamOn(aim)) } }
     val blePerms = remember {
         if (android.os.Build.VERSION.SDK_INT >= 31) arrayOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT)
         else arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
@@ -644,12 +659,12 @@ internal fun SurveyPrepDialog(
     LaunchedEffect(Unit) { chipDo(LaserChip.opened(laserMem, link(), blePermitted(), quoteStage, System.currentTimeMillis())) }
     // ---- AIM AND FIRE (Amit, 4 Dec 2026; DESIGN-imagemeter §28; every rule is AimFire in :pano): the two buttons on
     // the photo. FIRE presses the meter's button from here -- the reading comes back through disto.onReading and lands
-    // by Landing, the one landing path -- and AIM keeps the beam on. What AIM becomes on every event, and what is sent
-    // to the meter, is AimFire.on; this does it. THE ONE PLACE 2 · MARK FIRES THE METER.
-    var aimLit by remember { mutableStateOf(false) }
+    // by Landing, the one landing path -- and AIM keeps the beam on. What the two buttons become on every event, and
+    // what is sent to the meter, is AimFire.on; this does it. THE ONE PLACE 2 · MARK FIRES THE METER. While a FIRE's
+    // reading is on its way (AimFire.State.FIRING) a tap on either button comes here and sends nothing.
     fun aimDo(e: AimFire.Event) {
-        val step = AimFire.on(aimLit, e)
-        aimLit = step.lit
+        val step = AimFire.on(aim, e)
+        aim = step.state
         when (step.send) {
             AimFire.Send.BEAM_ON -> disto.laser(true)
             AimFire.Send.BEAM_OFF -> disto.laser(false)
@@ -1760,9 +1775,17 @@ internal fun SurveyPrepDialog(
             covered = rowOpen || moreOpen || panel != null || menuOpen || NudgePad.after(prep, pad, pick, quoteStage) != null)
     }
     // the buttons went -- the keypad came up, something opened, the gold or the link went: AIM is put out, and the beam
-    // with it if it was on; and a beam left on is put out after AimFire.BEAM_MS. AIM is never left lit.
+    // with it if it was on; and a beam left on is put out after AimFire.BEAM_MS. AIM is never left lit. And a FIRE whose
+    // reading has not come back in AimFire.FIRE_MS is given up, so the two buttons answer again. One clock at a time,
+    // started afresh on every change of `aim`.
     LaunchedEffect(aimShown) { if (!aimShown) { aimAt = null; aimDo(AimFire.Event.HIDDEN) } }
-    LaunchedEffect(aimLit) { if (aimLit) { delay(AimFire.BEAM_MS); aimDo(AimFire.Event.TIMED_OUT) } }
+    LaunchedEffect(aim) {
+        when (aim) {
+            AimFire.State.LIT -> { delay(AimFire.BEAM_MS); aimDo(AimFire.Event.TIMED_OUT) }
+            AimFire.State.FIRING -> { delay(AimFire.FIRE_MS); aimDo(AimFire.Event.FIRE_TIMED_OUT) }
+            AimFire.State.IDLE -> Unit
+        }
+    }
 
     // ---- the top bar: ← · title (and the save state under it) · the laser chip · the unit switch (2 · Mark and
     // 3 · 360) · ↶ · ⋮ · ✓ Save (↶ and ⋮ only where the toolbar does not stand)
@@ -2026,7 +2049,7 @@ internal fun SurveyPrepDialog(
             // clear of the note and the undo line at its foot (AimFire.LIFT_DP) -- above the toolbar, and away from Undo
             // and Delete, which are the toolbar's. Only while AimFire.shown: never with the keypad up, never under the
             // second row, the + strip, the panel or Fine move's pad. Drawn after the photo: they take a press before it.
-            if (aimShown) SpAimFire(aimLit, Modifier.align(Alignment.BottomEnd), { at -> aimAt = at },
+            if (aimShown) SpAimFire(aim, Modifier.align(Alignment.BottomEnd), { at -> aimAt = at },
                 onAim = { aimDo(AimFire.Event.AIM) }, onFire = { aimDo(AimFire.Event.FIRE) })
             // FINE MOVE'S PAD (port 63 slice I2b; NudgePad; DESIGN-imagemeter §6): over the photo -- or the 360 -- in the
             // bottom corner farthest from the item, 8 dp in (NudgePad.box), and only while he is using it: gone the
@@ -4006,27 +4029,31 @@ private fun SpUnitPill(inch: Boolean, land: Boolean, onClick: () -> Unit) {
  * AIM AND FIRE (Amit, 4 Dec 2026: "a button named AIM so that when i click it, laser beam will continue to come out of
  * meter so that easy to focus and then fire button will record the measurement"; AimFire in :pano; DESIGN-imagemeter
  * §28): two round buttons floating on the photo, lower right -- AIM, then FIRE, the gold and larger one, nearest the
- * thumb. AIM is drawn LIT while the beam is on. They stand only while AimFire.shown, and what a press sends to the
- * meter is AimFire.on's: this only draws them and says where they are ([onPlaced], root px: no figure is laid under
- * them). A press on them, or in the gap between them, never reaches the photo.
+ * thumb. AIM is drawn LIT while the beam is on, and FIRE DIMMED while its reading is on its way ([st] FIRING): then
+ * neither takes a press -- one FIRE, one reading, and AIM waits for it. They stand only while AimFire.shown, and what
+ * a press sends to the meter is AimFire.on's, which holds that rule whatever is drawn: this only draws them and says
+ * where they are ([onPlaced], root px: no figure is laid under them). A press on them, or in the gap between them,
+ * never reaches the photo.
  */
 @Composable
-private fun SpAimFire(lit: Boolean, modifier: Modifier, onPlaced: (Rect) -> Unit, onAim: () -> Unit, onFire: () -> Unit) {
+private fun SpAimFire(st: AimFire.State, modifier: Modifier, onPlaced: (Rect) -> Unit, onAim: () -> Unit, onFire: () -> Unit) {
     val tx = LocalTx.current
+    val lit = st == AimFire.State.LIT
+    val firing = st == AimFire.State.FIRING
     Row(modifier.padding(end = AimFire.END_DP.dp, bottom = AimFire.LIFT_DP.dp)
         .onGloballyPositioned { onPlaced(it.boundsInRoot()) }
         .pointerInput(Unit) { detectTapGestures { } },
         horizontalArrangement = Arrangement.spacedBy(AimFire.GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(AimFire.AIM_DP.dp).clip(CircleShape).background(if (lit) Color(0xFF3A1512) else Color(0xE61E211B))
             .border(2.dp, if (lit) Color(0xFFFF5A4A) else SP_GOLD, CircleShape)
-            .clickable(role = Role.Button) { onAim() }
+            .clickable(enabled = !firing, role = Role.Button) { onAim() }
             .semantics { selected = lit },
             contentAlignment = Alignment.Center) {
             Text(AimFire.aim(tx), color = if (lit) Color(0xFFFFB3A8) else SP_GOLD, fontSize = 13.sp, lineHeight = 15.sp,
                 fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
-        Box(Modifier.size(AimFire.FIRE_DP.dp).clip(CircleShape).background(SP_GOLD)
-            .clickable(role = Role.Button) { onFire() },
+        Box(Modifier.size(AimFire.FIRE_DP.dp).clip(CircleShape).background(if (firing) SP_GOLD.copy(alpha = 0.45f) else SP_GOLD)
+            .clickable(enabled = !firing, role = Role.Button) { onFire() },
             contentAlignment = Alignment.Center) {
             Text(AimFire.fire(tx), color = Color(0xFF1A1A12), fontSize = 14.sp, lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)

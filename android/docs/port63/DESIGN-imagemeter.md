@@ -3076,6 +3076,13 @@ where a reading lands stands, and so does §18 — no photo estimate, in either 
   second tap turns it off. FIRE puts AIM out at once (the shot ends the beam); a reading that arrives — from either
   button — a reading refused and a link that drops put it out and send nothing; the buttons going away, or 60 s
   without a shot (`AimFire.BEAM_MS`), put it out and turn the beam off.
+- **One FIRE, one reading, and AIM waits for it** (`AimFire.State.FIRING`; the review of 4 Dec 2026). From a FIRE tap
+  until its reading is back — or it is refused, the link drops, the buttons go, or 4 s pass (`AimFire.FIRE_MS`) —
+  FIRE is drawn dimmed and a tap on either button sends nothing: a second measure command would land its reading on
+  the NEXT figure, and an AIM lit then would be put out by the reading over a beam still shining.
+- **Left with AIM lit, the beam is put out before the link is let go** (`AimFire.beamOn`, `DistoClient.stop(beamOff)`):
+  the laser-off is written first and the disconnect follows 200 ms later on the main handler (`LEAVE_MS`), nothing
+  blocked — the one laser command that does not leave through `aimDo`. The other screens' `stop()` is unchanged.
 - **No figure is laid under the buttons**: their place is handed to the photo's figure layout as a keep-out, beside the
   fit column (`keepOut` into `figKeep`).
 - **The unit switch is a pill in the top bar** (`SpUnitPill`, rules in `PhotoUnit`), beside the laser chip and as wide
@@ -3094,7 +3101,9 @@ where a reading lands stands, and so does §18 — no photo estimate, in either 
   are keyed with English as their Marathi value and listed in `mr-pending.tsv`. `mm`, `in` and `"` are unit symbols.
 - Tested in `:pano`: the inch text at every eighth and its rounding boundaries, that mm text is unchanged with the
   switch off and that a saved picture never asks it (`PhotoUnitTest`); where the buttons stand against every step and
-  stage, that their target is the landing rule's, and AIM's state on every event (`AimFireTest`).
+  stage, that their target is the landing rule's, and the buttons' state on every event — a double FIRE sends one
+  measure, AIM in flight sends nothing, and what ends a flight (`AimFireTest`); the screen's one `aimDo` path, its
+  two clocks and the beam-off on leaving are pinned from the source (`MeasureScreenTest`).
 
 **Build note for Amit:** connect the D2 (the chip in the top bar), open a room at 2 · Mark and tap a figure so it is
 gold. AIM and FIRE appear at the lower right of the photo. Tap AIM: the beam stays on; point it; tap FIRE: the reading
