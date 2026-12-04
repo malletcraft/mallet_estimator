@@ -80,13 +80,15 @@ object PhotoFigures {
      *    picked or not (§18 rule 6);
      *  - [ask] false -- the phase keys no readings ([MeasureFlow.canRead]: after Survey): the picked mark shows its READ
      *    figures only, and no `?` -- "not read is shown only where it can be acted on" (rule 2), and nothing can be read
-     *    there (the review of I1, finding 5).
+     *    there (the review of I1, finding 5);
+     *  - [inch] -- the photo's switch is on (Amit, 4 Dec 2026; [PhotoUnit]): every READ figure is written in inches to
+     *    the eighth, `47 3/8"`. Digits being typed on the keypad stay as typed -- the keypad takes mm -- and `?` is `?`.
      */
     fun ofMark(tx: Tx, actual: Map<String, Double>, s: String, e: SurveyPrep.Mark, a: Double, b: Double, picked: Boolean, gold: String?,
-               live: String? = null, ready: Boolean = true, ask: Boolean = true): List<Figure> {
+               live: String? = null, ready: Boolean = true, ask: Boolean = true, inch: Boolean = false): List<Figure> {
         if (!MarkDims.asked(e)) return emptyList()
         return MarkDims.of(s, e, a, b).mapNotNull { d ->
-            val stored = MarkDims.read(actual, s, e, d, a, b)
+            val stored = MarkDims.read(actual, s, e, d, a, b, inch)
             val on = d.code == gold
             val measured = stored.state == MarkDims.State.MEASURED
             if (!((picked && ask) || on || measured)) return@mapNotNull null
@@ -102,9 +104,9 @@ object PhotoFigures {
      * names, on whichever face that is.
      */
     fun onFace(tx: Tx, prep: SurveyPrep.Prep, s: String, a: Double, b: Double, pick: Pick.State, live: String? = null,
-               ready: Boolean = true, ask: Boolean = true): List<Pair<SurveyPrep.Mark, List<Figure>>> =
+               ready: Boolean = true, ask: Boolean = true, inch: Boolean = false): List<Pair<SurveyPrep.Mark, List<Figure>>> =
         (prep.surfaces[s]?.marks ?: emptyList<SurveyPrep.Mark>()).filter { !MarkLife.isNote(it) }
-            .map { e -> e to ofMark(tx, prep.actual, s, e, a, b, pick.picked == e.id, pick.gold, live, ready, ask) }
+            .map { e -> e to ofMark(tx, prep.actual, s, e, a, b, pick.picked == e.id, pick.gold, live, ready, ask, inch) }
 
     /**
      * THE FACE AS [DimLayout.placeShown] TAKES IT: every mark of [onFace] with ONLY the figures rule 2 shows, so an
@@ -121,15 +123,19 @@ object PhotoFigures {
      *
      * [tapes]: [Features.TAPES], handed on to [items] -- off, a Tape's photo figure is not among them (port 63 slice F3):
      * an unpicked Tape's code is, in its place ([tapeLabel]).
+     *
+     * [inch]: the photo's switch (Amit, 4 Dec 2026; [PhotoUnit]) -- on, every READ figure of the face, a mark's, a
+     * Line's, an area's and a chain's, is written in inches to the eighth, and its plate is as wide as that text. A
+     * saved picture never asks it ([saved]): pictures and exports stay mm.
      */
     fun layout(tx: Tx, prep: SurveyPrep.Prep, s: String, a: Double, b: Double, pick: Pick.State, toPx: (Double, Double) -> DoubleArray,
                u: Double, dp: Double, textW: (text: String, fs: Double, bold: Boolean) -> Double, live: String? = null,
                ready: Boolean = true, free: (SurveyPrep.Mark) -> Boolean = { false }, ask: Boolean = true,
-               tapes: Boolean = Features.TAPES): List<DimLayout.Mark> =
+               tapes: Boolean = Features.TAPES, inch: Boolean = false): List<DimLayout.Mark> =
         (prep.surfaces[s]?.marks ?: emptyList<SurveyPrep.Mark>()).filter { !MarkLife.isNote(it) }.map { e ->
             val on = pick.picked == e.id
-            DimLayout.markShown(tx, prep.actual, s, e, a, b, on, on && pick.held, pick.gold, toPx, u, dp, textW, live, free(e), ready, ask)
-        } + items(prep, s, a, b, pick, toPx, dp, textW, ready, ask, tapes)
+            DimLayout.markShown(tx, prep.actual, s, e, a, b, on, on && pick.held, pick.gold, toPx, u, dp, textW, live, free(e), ready, ask, inch)
+        } + items(prep, s, a, b, pick, toPx, dp, textW, ready, ask, tapes, inch)
 
     /** What a SAVED PICTURE has picked, held and gold: nothing ([saved]). */
     val SAVED_PICK = Pick.State(null, false, null)
@@ -176,20 +182,21 @@ object PhotoFigures {
      *  - a LINE: its [line] figure ALONG it, from its first point to its last;
      *  - an AREA: its perimeter's figure at its middle (the mean of its corners), level -- it has no one line;
      *  - a TAPE: its [tapeLabel] along its band, centred on it; no tap target (it takes no reading) -- its [tape]
-     *    figure while its tool is on; while [tapes] is off ([Features.TAPES], the default of the last parameter; port
+     *    figure while its tool is on; while [tapes] is off ([Features.TAPES], the default of that parameter; port
      *    63 slice F3) NO FIGURE, its figure being the photo's: its CODE, the plain band's name, and for the picked
      *    one -- whose chip names it -- nothing;
      *  - a CHAIN: each segment's [chainSeg] figure along that segment, and its [chainTotal] at its last point, level.
      * A figure that shows nothing ("", or a chain segment with none) is not handed in: it costs the layout nothing.
+     * [inch]: the photo's switch ([PhotoUnit]) -- a READ Line, area, chain segment and chain total is written in inches.
      */
     fun items(prep: SurveyPrep.Prep, s: String, a: Double, b: Double, pick: Pick.State, toPx: (Double, Double) -> DoubleArray, dp: Double,
               textW: (text: String, fs: Double, bold: Boolean) -> Double, ready: Boolean = true, ask: Boolean = true,
-              tapes: Boolean = Features.TAPES): List<DimLayout.Mark> {
+              tapes: Boolean = Features.TAPES, inch: Boolean = false): List<DimLayout.Mark> {
         val sf = prep.surfaces[s] ?: return emptyList()
         val out = ArrayList<DimLayout.Mark>()
         fun px(p: DoubleArray) = toPx(p[0], p[1])
         for (m in sf.meas) if ((m.kind == SurveyMeas.LINE || m.kind == SurveyMeas.AREA) && m.pts.isNotEmpty()) {
-            val t = line(m, prep.actual, pick, ready, ask)
+            val t = line(m, prep.actual, pick, ready, ask, inch)
             val key = SurveyMeas.key(m)
             val read = key != null && prep.actual[key] != null
             val (from, to) = if (m.kind == SurveyMeas.LINE && m.pts.size >= 2) px(m.pts.first()) to px(m.pts.last())
@@ -200,9 +207,9 @@ object PhotoFigures {
             DimLayout.item(m.id, null, tapeLabel(m, pick.picked == m.id, tapes), px(m.pts[0]), px(m.pts[1]), pick.picked == m.id, false, false, dp, textW)?.let { out += it }
         for (c in sf.chains) if (c.nodes.size >= 2) {
             val v = SurveyChain.vals(c, prep.actual, a, b)
-            for (i in 0 until c.nodes.size - 1) chainSeg(c, v, i, pick, ready, ask)?.let { t ->
+            for (i in 0 until c.nodes.size - 1) chainSeg(c, v, i, pick, ready, ask, inch)?.let { t ->
                 DimLayout.item(c.id, t.key, t.text, px(c.nodes[i]), px(c.nodes[i + 1]), pick.picked == c.id, t.gold, v.meas.getOrNull(i) != null, dp, textW)?.let { out += it } }
-            chainTotal(c, v, pick, ready, ask).let { t ->
+            chainTotal(c, v, pick, ready, ask, inch).let { t ->
                 DimLayout.item(c.id, t.key, t.text, px(c.nodes.last()), null, pick.picked == c.id, t.gold, v.src == SurveyChain.MEASURED || v.src == SurveyChain.LASER, dp, textW)?.let { out += it } }
         }
         return out
@@ -237,10 +244,11 @@ object PhotoFigures {
      * gold one. An area never shows its m². A TAPE answers an empty tag here: its own is [tape]. [asks] false (after
      * Survey): no `?`, the reading alone (the review of I1, finding 5).
      */
-    fun line(m: SurveyPrep.Meas, actual: Map<String, Double>, pick: Pick.State, ready: Boolean = true, asks: Boolean = true): Tag {
+    fun line(m: SurveyPrep.Meas, actual: Map<String, Double>, pick: Pick.State, ready: Boolean = true, asks: Boolean = true,
+             inch: Boolean = false): Tag {
         val key = SurveyMeas.key(m) ?: return Tag("", null, false)
         val read = actual[key]; val ask = asks && pick.picked == m.id; val on = pick.gold == key
-        val t = SurveyMeas.shownTag(m.code, m.kind, read, ask || on)
+        val t = SurveyMeas.shownTag(m.code, m.kind, read, ask || on, inch)
         return Tag(glyph(on, ready) + t, key.takeIf { SurveyMeas.tagTaps(read, ask || on) }, on)
     }
 
@@ -266,8 +274,8 @@ object PhotoFigures {
         if (m.kind == SurveyMeas.TAPE && m.pts.size == 2) SurveyMeas.tapeSays(m.code, SurveyMeas.plen(m.pts), picked, tapes) else ""
 
     /** The same Line or area ON THE 360: its reading once read, the number alone; else nothing. Never `?`, never gold. */
-    fun line360(m: SurveyPrep.Meas, actual: Map<String, Double>): String =
-        SurveyMeas.key(m)?.let { SurveyMeas.shownTag(m.code, m.kind, actual[it], ask = false) } ?: ""
+    fun line360(m: SurveyPrep.Meas, actual: Map<String, Double>, inch: Boolean = false): String =
+        SurveyMeas.key(m)?.let { SurveyMeas.shownTag(m.code, m.kind, actual[it], ask = false, inch = inch) } ?: ""
 
     /**
      * SEGMENT [i] OF THE CHAIN [c] ON ITS FACE ([SurveyChain.segShown]): its reading, white; `?` while the chain is the
@@ -275,10 +283,11 @@ object PhotoFigures {
      * segment of a chain that is not picked. No derived figure and no photo figure. [v] is [SurveyChain.vals]. [asks]
      * false (after Survey): no `?` (the review of I1, finding 5).
      */
-    fun chainSeg(c: SurveyPrep.Chain, v: SurveyChain.Vals, i: Int, pick: Pick.State, ready: Boolean = true, asks: Boolean = true): Tag? {
+    fun chainSeg(c: SurveyPrep.Chain, v: SurveyChain.Vals, i: Int, pick: Pick.State, ready: Boolean = true, asks: Boolean = true,
+                 inch: Boolean = false): Tag? {
         val key = c.code + "." + (i + 1)
         val on = pick.gold == key
-        val (t, ink) = SurveyChain.segShown(v, i, (asks && pick.picked == c.id) || on) ?: return null
+        val (t, ink) = SurveyChain.segShown(v, i, (asks && pick.picked == c.id) || on, inch) ?: return null
         return Tag(glyph(on, ready) + t, key, on, ink)
     }
 
@@ -287,17 +296,18 @@ object PhotoFigures {
      * else nothing -- `Σ ?` while the chain is picked. It takes a tap under its key unless the laser gives it
      * ([SurveyChain.totalReadOnly]) or it shows no figure and no `?`. [asks] false (after Survey): no `Σ ?`.
      */
-    fun chainTotal(c: SurveyPrep.Chain, v: SurveyChain.Vals, pick: Pick.State, ready: Boolean = true, asks: Boolean = true): Tag {
+    fun chainTotal(c: SurveyPrep.Chain, v: SurveyChain.Vals, pick: Pick.State, ready: Boolean = true, asks: Boolean = true,
+                   inch: Boolean = false): Tag {
         val key = c.code + "." + SurveyChain.TOTAL
         val on = pick.gold == key; val ask = (asks && pick.picked == c.id) || on
         val taps = !SurveyChain.totalReadOnly(v) && (v.src == SurveyChain.MEASURED || ask)
-        val t = SurveyChain.totalShown(v, ask)
+        val t = SurveyChain.totalShown(v, ask, inch)
         return Tag(if (t.isEmpty()) "" else glyph(on, ready) + t, key.takeIf { taps }, on, SurveyChain.totalColour(v))
     }
 
     /** Segment [i] of a chain ON THE 360: its reading, or nothing. */
-    fun chainSeg360(v: SurveyChain.Vals, i: Int): Pair<String, Int>? = SurveyChain.segShown(v, i, ask = false)
+    fun chainSeg360(v: SurveyChain.Vals, i: Int, inch: Boolean = false): Pair<String, Int>? = SurveyChain.segShown(v, i, ask = false, inch = inch)
 
     /** A chain's total ON THE 360: read or the laser's, `Σ 3310`; else nothing. */
-    fun chainTotal360(v: SurveyChain.Vals): String = SurveyChain.totalShown(v, ask = false)
+    fun chainTotal360(v: SurveyChain.Vals, inch: Boolean = false): String = SurveyChain.totalShown(v, ask = false, inch = inch)
 }

@@ -449,7 +449,7 @@ class QuadMeetsF1Test {
         assertEquals(1, count(draw, "Quad.of("))
         assertEquals(1, count(draw, "Quad.grown(")); assertEquals(1, count(draw, "val frame = polyPath(grown(shape, gap))")); assertEquals(1, count(draw, "if (holeShape != null) poly(grown(holeShape, pad))"))
         assertEquals(1, count(draw, "if (life == MarkLife.DROP) c.drawLine(shape[0][0], shape[0][1], shape[2][0], shape[2][1], slash)"), "a Dropped one's stroke runs q0 to q2")
-        assertEquals(1, count(draw, "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask)")); assertEquals(0, count(draw, "DimLayout.mark("))
+        assertEquals(1, count(draw, "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask, inch = o.inch)")); assertEquals(0, count(draw, "DimLayout.mark("))
         assertEquals(1, count(draw, "val free: (SurveyPrep.Mark) -> Boolean = { false },"), "named and defaulted: a saved picture frees none")
         // THE SAVED PICTURES' OLD PAINTER IS GONE (port 63 slice M3): a saved picture is laid out by PhotoFigures.saved,
         // picked by nothing (SAVED_PICK) and with the default free, so it frees no corner
@@ -514,7 +514,7 @@ class QuadMeetsF1Test {
             "SurveyPrepDraw.kt" to listOf(
                 "SurveyPrepTouch.handlesOf(bb, spot, freeAt)",
                 "Quad.handles(e, sel && o.mode == \"main\" && !locked && o.tabs, o.free(e))",
-                "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask)"),
+                "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask, inch = o.inch)"),
             "SurveyPrep360.kt" to listOf("Pano360.tabsOf(e, free(e))"))
         val sources = tests.listFiles()!!.filter { it.name.endsWith("Test.kt") }.associate { it.name.removeSuffix(".kt") to it.readText() }
         assertTrue(sources.size > 90, "the tests are where this test reads them")

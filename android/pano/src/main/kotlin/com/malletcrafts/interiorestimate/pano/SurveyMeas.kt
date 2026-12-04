@@ -345,10 +345,12 @@ object SurveyMeas {
      * their length and m² are the photo's. The Tape's own figure, the number alone, is [tapeFigure]'s -- §18 rule 4's
      * one exception until port 63 slice F3, and nothing at all while [Features.TAPES] is off.
      * Figures: byte-equal in every language. It takes [lineTag]'s place on the screen from slice I1b on.
+     * [inch] (Amit, 4 Dec 2026; [PhotoUnit]): the photo's switch is on, so a READ figure is written in inches to the
+     * eighth, `48 7/8"`; the stored reading, and what is shown where nothing is read, are untouched.
      */
-    fun shownTag(code: String?, kind: String, reading: Double?, ask: Boolean): String = when {
+    fun shownTag(code: String?, kind: String, reading: Double?, ask: Boolean, inch: Boolean = false): String = when {
         code == null || (kind != LINE && kind != AREA) -> ""
-        reading != null -> reading.roundToInt().toString()
+        reading != null -> PhotoUnit.figure(reading, inch, reading.roundToInt().toString())
         ask -> MarkDims.ASK_TEXT
         else -> ""
     }

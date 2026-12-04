@@ -4,8 +4,9 @@ import com.malletcrafts.interiorestimate.pano.i18n.Msg
 
 /**
  * A LASER READING ARRIVES (port 63 slice I1a, 16 Nov 2026; DESIGN-imagemeter §4.3 and §4.4). The meter's own button
- * takes the reading -- nothing in 2 · Mark fires it -- so the phone learns of a reading only when it lands, with his
- * eyes on the wall. Where it goes, whether the gold then moves, what the hand feels and what the note says are
+ * takes the reading, or FIRE on the photo does (Amit, 4 Dec 2026; [AimFire], §28) -- either way the phone learns of a
+ * reading only when it lands, with his eyes on the wall, and BOTH LAND BY THIS ONE RULE: FIRE only asks the meter to
+ * shoot. Where it goes, whether the gold then moves, what the hand feels and what the note says are
  * decided HERE, pure and tested; the screen (compiled only by CI) writes what it is told and draws.
  *
  * TWO QUESTIONS, IN ORDER:
@@ -88,10 +89,19 @@ object Landing {
         }
         if (!MeasureFlow.canRead(sc.stage)) return Route.Refused({ tx -> PhaseTools.readingRefusal(tx, sc.stage).orEmpty() })
         if (sc.step == StepRoute.PANO) return Route.Refused({ tx -> MeasureText.on360(tx, mm) })
-        val gold = st.gold?.takeIf { Pick.goldOk(sc) && MeasureFlow.takes(sc.prep, it, sc.stage, sc.ab) }
+        val gold = target(sc, st)
             ?: return Route.Refused({ tx -> tx.sp_msg_d2_x_tap_measurement(mm.toString()) })
         return Route.Gold(gold)
     }
+
+    /**
+     * THE FIGURE A READING WOULD LAND ON NOW, its reading key -- or null: nothing would take one. The last step of
+     * [route], named so that AIM and FIRE ([AimFire.shown]) stand exactly where a press of the meter's own button would
+     * land and nowhere else: the gold figure, on 2 · Mark, at Survey, its reading still asked. There is no second
+     * landing rule.
+     */
+    fun target(sc: Pick.Scene, st: Pick.State): String? =
+        st.gold?.takeIf { Pick.goldOk(sc) && MeasureFlow.takes(sc.prep, it, sc.stage, sc.ab) }
 
     /**
      * WHAT FOLLOWS A READING THAT IS IN. [state]: picked, held and gold now. [pad]: what the keypad does. [haptic]:

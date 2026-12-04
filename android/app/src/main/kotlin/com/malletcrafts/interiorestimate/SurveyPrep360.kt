@@ -227,6 +227,9 @@ internal fun Sp360(
     /** What this capture's chip was last cycled to while the stage is unread, and a tap on that button. */
     asPicked: String?,
     onAs: () -> Unit,
+    /** THE UNIT A READ FIGURE IS WRITTEN IN (Amit, 4 Dec 2026; PhotoUnit; DESIGN-imagemeter §28): false mm, the number
+     *  alone; true plain inches to the nearest eighth. One switch with 2 · Mark. */
+    inch: Boolean = false,
 ) {
     val dens = LocalDensity.current
     val dpx = dens.density
@@ -715,6 +718,8 @@ internal fun Sp360(
                     area?.takeIf { !it.isEmpty() }, areaS, chain, gNow, ga, grid,
                     // no resize tabs on a picked mark the phase holds read-only (port 62 slice L4)
                     tabs = sel?.id?.let { sid -> PhaseTools.editable(prep, sid, stage) } ?: true,
+                    // the unit a read figure is written in (PhotoUnit; DESIGN-imagemeter §28)
+                    inch = inch,
                     // a mark whose corners are free shows its four round corners in the tabs' place (port 63 slice Q2)
                     free = { e -> free(e) }), ink, size.width, size.height)
             }
@@ -808,7 +813,9 @@ private object P3Draw {
                 val tabs: Boolean = true,
                 /** Port 63 slice Q2: whether a mark's four corners are free -- Sp360's one `free`, the same its press
                  *  asks: the picked mark then shows four ROUND corner handles (Pano360.tabsOf(e, true)), no tab. */
-                val free: (SurveyPrep.Mark) -> Boolean = { false })
+                val free: (SurveyPrep.Mark) -> Boolean = { false },
+                /** The unit a read figure is written in (PhotoUnit; DESIGN-imagemeter §28): true plain inches. */
+                val inch: Boolean = false)
 
     private const val OUT = SurveyPrepDraw.OUT_COLOUR
 
@@ -1041,7 +1048,7 @@ private object P3Draw {
                      actual: Map<String, Double>, st: State, ink: P3Ink, w: Float, h: Float) {
         for (q in sf.meas) if (q.kind == SurveyMeas.LINE || q.kind == SurveyMeas.AREA)
             line(c, v, s, f, q.kind, q.pts, q.code, st.selId == q.id, false, false, SurveyPrep.isLocked(q), st.ends, ink,
-                reading = SurveyMeas.key(q)?.let { k -> actual[k] })
+                reading = SurveyMeas.key(q)?.let { k -> actual[k] }, inch = st.inch)
         st.area?.takeIf { st.areaS == s }?.let { line(c, v, s, f, "open", it, null, false, true, false, false, false, ink) }
         st.drag?.takeIf { it.s == s && it.kind == SurveyMeas.LINE }?.let { d ->
             line(c, v, s, f, SurveyMeas.LINE, d.pts(), null, false, true, d.off, false, false, ink) }
@@ -1054,7 +1061,9 @@ private object P3Draw {
     private fun line(c: android.graphics.Canvas, v: Pano360.View, s: String, f: SurveyPrep.Frame, kind: String, pts: List<DoubleArray>,
                      code: String?, sel: Boolean, draft: Boolean, off: Boolean, locked: Boolean, handles: Boolean, ink: P3Ink,
                      /** A plotted Line's or area's site reading (its length, its perimeter), or null: none yet, or one being drawn. */
-                     reading: Double? = null) {
+                     reading: Double? = null,
+                     /** The unit that reading is written in (PhotoUnit): true plain inches to the nearest eighth. */
+                     inch: Boolean = false) {
         if (pts.isEmpty()) return
         val u = ink.dp
         val closed = kind == SurveyMeas.AREA; val isLine = kind == SurveyMeas.LINE
@@ -1087,7 +1096,7 @@ private object P3Draw {
             // NO PHOTO ESTIMATE ON THE 360 EITHER, AND THE NUMBER ALONE (port 63 slice I1b; DESIGN-imagemeter §18 rule 3, §21
             // P4): a plotted Line its reading once read, `1240`, and nothing until then; an area its read perimeter, never its
             // m² (the photo's); one being pulled or tapped ([code] null) shows nothing. Nothing is measured here: no `?`.
-            val t = if (code == null) PhotoFigures.DRAFT_TAG else SurveyMeas.shownTag(code, kind, reading, ask = false)
+            val t = if (code == null) PhotoFigures.DRAFT_TAG else SurveyMeas.shownTag(code, kind, reading, ask = false, inch = inch)
             if (t.isNotEmpty()) label(c, t, cx + (if (locked) 30f else 6f) * u, cy - 6f * u, 0xe0f7ff, 12f * u, ink)
             if (locked && !draft) padPill(c, cx + 26f * u, cy - 21f * u, LINE_C, ink)
         }
@@ -1149,14 +1158,14 @@ private object P3Draw {
                        sf: SurveyPrep.Surface, st: State, ink: P3Ink, w: Float, h: Float) {
         for (k in sf.chains) if (k.nodes.isNotEmpty())
             chain(c, tx, v, s, f, k.nodes, k.axis, k.code, SurveyChain.vals(k, prep.actual, f.a, f.b), st.selId == k.id, false,
-                SurveyPrep.isLocked(k), ink, w)
+                SurveyPrep.isLocked(k), ink, w, st.inch)
         st.chain?.takeIf { it.s == s && it.nodes.isNotEmpty() }?.let { d ->
             chain(c, tx, v, s, f, d.nodes, d.axis ?: "x", null, null, false, true, false, ink, w) }
     }
 
     private fun chain(c: android.graphics.Canvas, tx: Tx, v: Pano360.View, s: String, f: SurveyPrep.Frame, nodes: List<DoubleArray>,
                       axis: String, code: String?, vals: SurveyChain.Vals?, sel: Boolean, draft: Boolean, locked: Boolean,
-                      ink: P3Ink, w: Float) {
+                      ink: P3Ink, w: Float, inch: Boolean = false) {
         val u = ink.dp; val col = SurveyChain.COLOUR
         val ai = SurveyChain.axisIndex(axis)
         val perp = if (ai == 1) doubleArrayOf(1.0, 0.0) else doubleArrayOf(0.0, 1.0)
@@ -1191,13 +1200,13 @@ private object P3Draw {
             var dx = 0.0; var dy = -1.0
             if (q != null) { val l = hypot(q[0] - p[0], q[1] - p[1]); if (l > 0) { dx = (q[0] - p[0]) / l; dy = (q[1] - p[1]) / l } }
             // a read segment, the number alone; no derived and no photo figure, and nothing on one being drawn (port 63 I1b)
-            val (t, tc) = vals?.let { PhotoFigures.chainSeg360(it, i - 1) } ?: continue
+            val (t, tc) = vals?.let { PhotoFigures.chainSeg360(it, i - 1, inch) } ?: continue
             label(c, t, (p[0] + dx * off).toFloat() - textW(t, fs, ink) / 2, (p[1] + dy * off).toFloat() + 4f * u, tc, fs, ink)
         }
         if (vals != null && code != null) {
             val p = scr.last() ?: return
             // a read total or the laser's, `Σ 3310`; else nothing (port 63 slice I1b)
-            val t = PhotoFigures.chainTotal360(vals); val ts = 11f * u
+            val t = PhotoFigures.chainTotal360(vals, inch); val ts = 11f * u
             if (t.isEmpty()) return
             val x = max(4f * u, min(w - textW(t, ts, ink) - 6f * u, p[0].toFloat() + 8f * u))
             label(c, t, x, p[1].toFloat() + 20f * u, SurveyChain.totalColour(vals), ts, ink)

@@ -1456,6 +1456,10 @@ sp.bar.aria.hide_tools	sp_bar_aria_hide_tools	static	-
 sp.bar.aria.more_tools	sp_bar_aria_more_tools	static	-
 sp.bar.delete_past	sp_bar_delete_past	static	-
 sp.bar.tools	sp_bar_tools	static	-
+sp.laser.aim	sp_laser_aim	static	-
+sp.laser.fire	sp_laser_fire	static	-
+sp.unit.aria.mm	sp_unit_aria_mm	static	-
+sp.unit.aria.inches	sp_unit_aria_inches	static	-
 sp.plus.add_x	sp_plus_add_x	template	T: String
 sp.plus.aria.add	sp_plus_aria_add	static	-
 sp.point	sp_point	static	-

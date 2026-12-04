@@ -3048,3 +3048,55 @@ and More; tap it again to put the row away. Delete stands alone at the right end
   closed afterwards; neither state is saved across it.
 - Tested in `:pano`: no Chain and no Tape tile on any surface and every other type there (wall 22, floor 12, ceiling
   14, the Line included); a trade is never cut in two by the break, also when one trade is more than half the tiles.
+
+## 28. AIM, FIRE and the inch toggle (4 Dec 2026)
+
+Amit, 4 Dec 2026, after testing the + strip (0.3.370: "It works, go on"): "only laser meter own button is used
+currently to record measurements. I want D2 fire laser meter as well to record measurements on selected mark line. can
+we have a button named AIM so that when i click it, laser beam will continue to come out of meter so that easy to focus
+and then fire button will record the measurement. default measurements are mm. need a simple toggle button which will
+show measurements in plain inches and by 1/8 accuracy instead of mm. no need to show mm as unit on line as its
+understood. only inches unit should be shown like " when toggled". His two answers: the buttons are "Floating on the
+photo"; the inch toggle reaches "Photo labels only". This section supersedes §4.1 ("No control in 2 · Mark fires
+it"), question A5's "Never: the meter's own button only" (§15) and risk 5 (§16); what §4 says of the link, the chip and
+where a reading lands stands, and so does §18 — no photo estimate, in either unit.
+
+- **AIM and FIRE float on the photo, lower right** (`SpAimFire`, rules in `AimFire`): AIM, 56 dp, then FIRE, 64 dp and
+  gold, 12 dp apart and 12 dp from the photo's right edge, lifted 96 dp from its foot so that the note line and the
+  undo line stay clear. They are above the toolbar and not in it: Undo and Delete are the toolbar's, a row below.
+- **They stand only where a reading would land** (`AimFire.shown`): the meter connected (`LaserChip.ready`), a figure
+  gold to take it (`Landing.target`, the same rule `Landing.route` lands by — 2 · Mark, at Survey), the keypad down,
+  and nothing open over the photo's foot. Under the toolbar's second row, the `+` strip, the panel, the ⋮ menu or Fine
+  move's pad they are HIDDEN, not moved: the simpler rule, and none of those is a moment for firing.
+- **FIRE records as the meter's own button does.** It sends the meter its measure command; the reading comes back
+  through `disto.onReading` and lands by `Landing.route` / `Landing.after` — there is no second landing path, and the
+  gold walks on to the next unread figure as before. With the keypad up the buttons are gone, because a reading then
+  shuts the keypad and drops the typed digits (`Pick.Pad.SHUT_DROP`).
+- **AIM keeps the beam on, and is never left lit** (`AimFire.on`). A tap turns the beam on and lights the button; a
+  second tap turns it off. FIRE puts AIM out at once (the shot ends the beam); a reading that arrives — from either
+  button — a reading refused and a link that drops put it out and send nothing; the buttons going away, or 60 s
+  without a shot (`AimFire.BEAM_MS`), put it out and turn the beam off.
+- **No figure is laid under the buttons**: their place is handed to the photo's figure layout as a keep-out, beside the
+  fit column (`keepOut` into `figKeep`).
+- **The unit switch is a pill in the top bar** (`SpUnitPill`, rules in `PhotoUnit`), beside the laser chip and as wide
+  as it, in 2 · Mark and 3 · 360: it reads the unit the photo's figures are in now, `mm` or `in`, ringed gold while it
+  is inches. One tap flips it; it is remembered across app starts (`photo_inch` in the `capture` preferences). It is
+  beside no control that fires anything.
+- **mm is the number alone; inches are plain inches to the nearest eighth with `"`** (`PhotoUnit.inches`): the stored
+  mm / 25.4, rounded to the nearest eighth, the fraction reduced, no feet — `47 3/8"`, `47 1/2"`, `47"`, `3/8"`, `0"`.
+  It is made from the stored mm at the moment a figure is drawn, and nothing reads it back.
+- **Photo labels only.** Every READ figure on the photo follows the switch: a mark's width, height, sill and its
+  four-corner sides, a Line's and an area's reading, a chain's parts and total, in 2 · Mark and on the 360. What stays
+  mm: the keypad and the digits being typed, the saved pictures and exports (`PhotoFigures.saved` has no such switch),
+  the reference box's `Ref W × H`, and — untouched in every way — what is stored in the room's record and sent to S5.
+  An unread figure is blank, or `?` on the picked mark, in either unit: never an estimate, never `≈`.
+- **English first:** the four new texts — `sp.laser.aim`, `sp.laser.fire`, `sp.unit.aria.mm`, `sp.unit.aria.inches` —
+  are keyed with English as their Marathi value and listed in `mr-pending.tsv`. `mm`, `in` and `"` are unit symbols.
+- Tested in `:pano`: the inch text at every eighth and its rounding boundaries, that mm text is unchanged with the
+  switch off and that a saved picture never asks it (`PhotoUnitTest`); where the buttons stand against every step and
+  stage, that their target is the landing rule's, and AIM's state on every event (`AimFireTest`).
+
+**Build note for Amit:** connect the D2 (the chip in the top bar), open a room at 2 · Mark and tap a figure so it is
+gold. AIM and FIRE appear at the lower right of the photo. Tap AIM: the beam stays on; point it; tap FIRE: the reading
+lands on the gold figure and the gold moves to the next one. The meter's own button still works. Tap `mm` in the top
+bar: the figures on the photo read in inches, `47 3/8"`; tap `in` to go back.

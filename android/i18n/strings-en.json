@@ -12514,6 +12514,46 @@
    "phone-text"
   ]
  },
+ "sp.laser.aim": {
+  "en": "AIM",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt SpAimFire · Survey prep · 2 · Mark, on the photo, lower right (Amit, 4 Dec 2026: \"can we have a button named AIM so that when i click it, laser beam will continue to come out of meter so that easy to focus\"): the word on the button that keeps the laser meter's beam on; it shows lit while the beam is on and a second tap turns the beam off · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.laser.fire": {
+  "en": "FIRE",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt SpAimFire · Survey prep · 2 · Mark, on the photo, lower right, beside AIM (Amit, 4 Dec 2026: \"then fire button will record the measurement\"): the word on the gold button that makes the laser meter take a reading, which lands on the selected figure exactly as one from the meter's own button does · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.unit.aria.mm": {
+  "en": "Figures on the photo are in mm · tap for inches",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt SpUnitPill · Survey prep, the top bar, beside the laser chip (Amit, 4 Dec 2026: \"need a simple toggle button which will show measurements in plain inches and by 1/8 accuracy instead of mm\"): what the unit switch is read out as by a screen reader while it reads mm; never drawn · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.unit.aria.inches": {
+  "en": "Figures on the photo are in inches · tap for mm",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt SpUnitPill · Survey prep, the top bar, beside the laser chip (Amit, 4 Dec 2026: \"need a simple toggle button which will show measurements in plain inches and by 1/8 accuracy instead of mm\"): what the unit switch is read out as by a screen reader while it reads in; never drawn · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "sp.plus.add_x": {
   "en": "Add {T}",
   "where": [

@@ -320,16 +320,18 @@ object DimLayout {
      * ([Mark.tabs]; a point has none), or with its corners [free] its four corners ([Mark.corners]), and [placeShown]
      * anchors its `w` and `h` clear of them. [live]: the keypad's uncommitted digits ([MeasurePad.live]), drawn on the
      * gold plate in the reading's own style with no `!`, exactly as [mark] draws them. [tx]: the language a gold `⊥`
-     * chip names itself in ([MarkDims.figureText]) -- the one word a plate carries. Everything else is [mark]'s.
+     * chip names itself in ([MarkDims.figureText]) -- the one word a plate carries. [inch]: the photo's switch
+     * ([PhotoUnit]) -- a READ figure is written in inches, and its plate is as wide as that text. Everything else is
+     * [mark]'s.
      */
     fun markShown(tx: Tx, actual: Map<String, Double>, s: String, e: SurveyPrep.Mark, a: Double, b: Double, picked: Boolean, held: Boolean,
                   gold: String?, toPx: (Double, Double) -> DoubleArray, u: Double, dp: Double,
                   textW: (text: String, fs: Double, bold: Boolean) -> Double, live: String? = null, free: Boolean = false,
-                  ready: Boolean = true, ask: Boolean = true): Mark {
+                  ready: Boolean = true, ask: Boolean = true, inch: Boolean = false): Mark {
         val pt = SurveyPrep.isPoint(e.t) || Quad.of(e) != null; val fs = textSize(picked, dp)
         // WHICH figures, their texts and their looks are PhotoFigures' -- the one place rule 2 is written ([ask]: the
         // phase keys readings; false after Survey, where the picked mark shows no `?`)
-        val figs = PhotoFigures.ofMark(tx, actual, s, e, a, b, picked, gold, live, ready, ask).map { f ->
+        val figs = PhotoFigures.ofMark(tx, actual, s, e, a, b, picked, gold, live, ready, ask, inch).map { f ->
             val d = f.dim
             Fig(d.code, d.role, line(d, pt, toPx, LINE_FS_U * u, u), if (d.line) null else anchor(d, toPx),
                 plateW(textW(f.text + (if (f.check) MarkDims.CHECK_GLYPH else ""), fs, f.style.bold), dp), fs,

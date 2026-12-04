@@ -219,12 +219,13 @@ object SurveyChain {
      * only where it can be acted on ([ask]: the chain is the picked item, on a face) -- else NULL: nothing is drawn.
      * A derived segment is a figure nobody measured; while the chain is picked it is a `?` like any other, since it
      * still takes a typed or lasered reading. A chain being drawn has no [Vals] and shows no figure at all. It takes
-     * [segFigure]'s place on the screen from slice I1b on.
+     * [segFigure]'s place on the screen from slice I1b on. [inch] (Amit, 4 Dec 2026; [PhotoUnit]): a READ segment is
+     * written in inches to the eighth.
      */
-    fun segShown(v: Vals, i: Int, ask: Boolean): Pair<String, Int>? {
+    fun segShown(v: Vals, i: Int, ask: Boolean, inch: Boolean = false): Pair<String, Int>? {
         val m = v.meas.getOrNull(i)
         return when {
-            m != null -> r(m) to MEASURED_COLOUR
+            m != null -> PhotoUnit.figure(m, inch, r(m)) to MEASURED_COLOUR
             ask -> MarkDims.ASK_TEXT to MarkDims.ASK_INK
             else -> null
         }
@@ -237,12 +238,13 @@ object SurveyChain {
      * 3310 laser": the chain's code is shown only where it is named ([PhotoFigures.nameOf]), and the word after it
      * cost the line its room. `Σ` stays: it is no code and no unit, and without it the total under the last point
      * reads as the last segment's figure. A total that is only the sum of its segments, or unknown, is not shown: "",
-     * and `Σ ?` where it can be acted on ([ask]). It takes [totalTag]'s place from slice I1b on.
+     * and `Σ ?` where it can be acted on ([ask]). It takes [totalTag]'s place from slice I1b on. [inch] (Amit, 4 Dec
+     * 2026; [PhotoUnit]): a shown total is written in inches to the eighth, `Σ 130 3/8"`.
      */
-    fun totalShown(v: Vals, ask: Boolean): String {
+    fun totalShown(v: Vals, ask: Boolean, inch: Boolean = false): String {
         val t = v.total
         return when {
-            t != null && (v.src == MEASURED || v.src == LASER) -> "Σ ${r(t)}" // text:value Σ and a figure
+            t != null && (v.src == MEASURED || v.src == LASER) -> "Σ ${PhotoUnit.figure(t, inch, r(t))}" // text:value Σ and a figure
             ask -> "Σ " + MarkDims.ASK_TEXT // text:value Σ and the not-read glyph
             else -> ""
         }

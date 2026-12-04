@@ -335,10 +335,10 @@ object MarkDims {
      * mark's closing check on its sloping side ([Quad.closing]), as [value] carries it. [d] is the dimension itself
      * ([of]'s), which names its role and what the mark is drawn as.
      */
-    fun read(actual: Map<String, Double>, s: String, e: SurveyPrep.Mark, d: Dim, a: Double, b: Double): Value {
+    fun read(actual: Map<String, Double>, s: String, e: SurveyPrep.Mark, d: Dim, a: Double, b: Double, inch: Boolean = false): Value {
         val v = actual[d.code] ?: return Value(ASK_TEXT, State.UNKNOWN, false)
         val open = Quad.closing(actual, e)?.let { it.fails && it.code == d.code } == true
-        return Value(Math.round(v).toString(), State.MEASURED, guard(actual, s, e, d, a, b) || open)
+        return Value(PhotoUnit.figure(v, inch, Math.round(v).toString()), State.MEASURED, guard(actual, s, e, d, a, b) || open)
     }
 
     /** A reading more than this many times the side as the mark is drawn fails the gross guard ... */

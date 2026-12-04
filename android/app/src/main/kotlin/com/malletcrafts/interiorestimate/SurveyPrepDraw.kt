@@ -268,6 +268,10 @@ internal object SurveyPrepDraw {
          *  where its eight tabs were (Quad.handles), its code chip keeps clear of them and so does every plate. The
          *  default frees none: a saved picture and the loupe draw no handle at all. */
         val free: (SurveyPrep.Mark) -> Boolean = { false },
+        /** THE UNIT A READ FIGURE IS WRITTEN IN on the editing photo (Amit, 4 Dec 2026; PhotoUnit; DESIGN-imagemeter §28):
+         *  false mm, the number alone; true plain inches to the nearest eighth. A SAVED PICTURE NEVER ASKS IT: it stays
+         *  mm (PhotoFigures.saved has no such switch). */
+        val inch: Boolean = false,
     )
 
     /**
@@ -1151,7 +1155,7 @@ internal object SurveyPrepDraw {
         val pk = o.pick ?: Pick.State(o.selId, false, o.active)
         // A SAVED PICTURE (port 63 slice M3): its READ figures only, over the room as its [audience] is given it
         val laid = if (o.mode == SurveyMeas.SAVED_MODE) PhotoFigures.saved(tx, o.prep, s, o.a, o.b, toPx, du, dp, textW, audience)
-            else PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask)
+            else PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask, inch = o.inch)
         val times = textW(TIMES, DimLayout.textSize(false, dp), false)
         val out = DimLayout.placeShown(laid, o.width.toDouble(), o.height.toDouble(), codes + o.keep, du, dp, times)
         o.tags?.addAll(out.tags)

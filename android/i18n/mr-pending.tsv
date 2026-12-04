@@ -47,6 +47,8 @@
 # the name and S5 left a project behind (refuse.client.office_only_x). 64 in all.
 # Port 63 slice M3 (30 Nov 2026) added one: the line under the surface tabs now that ✓ Save works from ONE bounded surface (Amit, 16 Nov
 # 2026: "Yes, from one surface"; DESIGN-imagemeter §25) -- sp.x_of_6_bounded_save_one. 66 in all (65 rows stood before it: the 64 above was one short).
+# The AIM / FIRE and inch slice (4 Dec 2026) added four (DESIGN-imagemeter §28): the two buttons on the photo (sp.laser.aim / sp.laser.fire) and what the
+# unit switch in the top bar is read out as (sp.unit.aria.mm / sp.unit.aria.inches). 75 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -108,6 +110,10 @@ sp.bar.aria.hide_tools	Hide the second row of tools
 sp.bar.aria.more_tools	Show the second row of tools
 sp.bar.delete_past	Past Existing: change its state under Details
 sp.bar.tools	Tools
+sp.laser.aim	AIM
+sp.laser.fire	FIRE
+sp.unit.aria.mm	Figures on the photo are in mm · tap for inches
+sp.unit.aria.inches	Figures on the photo are in inches · tap for mm
 sp.plus.add_x	Add {T}
 sp.plus.aria.add	Add a mark or a line
 sp.reference_shown_mark	Reference shown on 2 · Mark and 3 · 360

@@ -6,7 +6,8 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
 /**
  * THE LASER CHIP IN THE TOP BAR, AND WHEN THE LINK IS STARTED (port 63 slice I1a, 16 Nov 2026; DESIGN-imagemeter §4.2).
  * Amit, 16 Nov 2026, on build 0.3.337: "navigation button and D2 aer very close where d2 get accidentally fired." With
- * the measure bar gone no control in 2 · Mark fires the meter: its own button takes the reading. But until now the
+ * the measure bar gone no control in 2 · Mark fired the meter: its own button took the reading. (Since 4 Dec 2026
+ * FIRE on the photo fires it too, away from every often-pressed control: [AimFire].) But until slice I1a the
  * Bluetooth link was started only by a press on that on-screen D2, so with the button gone something else has to
  * start it, and something has to SHOW it -- a failed link looks exactly like a meter not yet pressed.
  *
@@ -19,7 +20,8 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
  *    permission ([tap], [permission]).
  *  - A link that WAS ready and drops says its line once, and the chip turns grey; the next figure that turns gold
  *    starts it again.
- *  - The chip never fires the meter. After Survey there is no chip and no link ([shown]).
+ *  - The chip never fires the meter: AIM and FIRE are their own two buttons on the photo ([AimFire]). After Survey
+ *    there is no chip and no link ([shown]).
  *
  * Pure: the screen (compiled only by CI) holds one [Mem], hands every event here with the client's state, and does
  * what the [Step] says -- start the link, ask for the permission, say a line.

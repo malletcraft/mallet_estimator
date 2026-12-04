@@ -104,6 +104,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.malletcrafts.interiorestimate.pano.AimFire
 import com.malletcrafts.interiorestimate.pano.GestureClassifier
 import com.malletcrafts.interiorestimate.pano.Landing
 import com.malletcrafts.interiorestimate.pano.LaserChip
@@ -118,6 +119,7 @@ import com.malletcrafts.interiorestimate.pano.Panorama
 import com.malletcrafts.interiorestimate.pano.PhaseTools
 import com.malletcrafts.interiorestimate.pano.PhotoLift
 import com.malletcrafts.interiorestimate.pano.PhotoFigures
+import com.malletcrafts.interiorestimate.pano.PhotoUnit
 import com.malletcrafts.interiorestimate.pano.Pick
 import com.malletcrafts.interiorestimate.pano.PlanSave
 import com.malletcrafts.interiorestimate.pano.PlusBar
@@ -175,8 +177,9 @@ import kotlin.math.roundToInt
  *    0.3.337: "do we really need two screen now? which is mark and measure? as
  *    we should be measure where marking is done."): there is no 3 · Measure, no
  *    measure bar, no figure box and nothing under the photo that shows a
- *    measurement. A tap on a figure turns it GOLD; the meter's own button
- *    takes the reading, which lands on the gold figure, and the gold walks on
+ *    measurement. A tap on a figure turns it GOLD; the meter's own button --
+ *    or FIRE on the photo, which presses it from here (AimFire) -- takes the
+ *    reading, which lands on the gold figure, and the gold walks on
  *    by itself -- inside the mark, then along the wall; a tap on the gold
  *    figure brings the keypad up in the column, its digits on the gold plate.
  *    NO PHOTO ESTIMATE IS SHOWN (§18; Amit: "No foto estimation at all. It
@@ -186,7 +189,18 @@ import kotlin.math.roundToInt
  *    value, Pick.State, and every event that changes it is a function of Pick
  *    in :pano; where a reading lands is Landing; the laser's link and its chip
  *    in the top bar LaserChip; which figures the photo draws PhotoFigures.
- *    Nothing on this screen fires the laser. The row under the photo: Line,
+ *    AIM AND FIRE FLOAT ON THE PHOTO, lower right (Amit, 4 Dec 2026: "I want
+ *    D2 fire laser meter as well to record measurements on selected mark
+ *    line"; DESIGN-imagemeter §28): only while the meter is connected and a
+ *    figure is gold to take the reading, the keypad down and nothing open
+ *    over the photo's foot (AimFire.shown). AIM keeps the beam on; FIRE
+ *    takes the reading exactly as the meter's own button does -- one landing
+ *    path (Landing). Nothing else on this screen's 2 · Mark fires the laser:
+ *    not the chip in the top bar, not the toolbar, nothing under the photo.
+ *    THE FIGURES ON THE PHOTO ARE mm, the number alone, OR -- the `mm` / `in`
+ *    switch in the top bar, remembered -- plain inches to the nearest eighth,
+ *    `47 3/8"` (PhotoUnit); the keypad, the saved pictures, the record and
+ *    what is sent stay mm. The row under the photo: Line,
  *    three types, More ▸ and `▸` (the next unread figure); a tool places
  *    ONE item and goes off, and with no tool on a touch selects.
  *    THE TAPE TOOL IS OFF (port 63 slice F3; Features.TAPES -- Amit, 23 Nov
@@ -598,8 +612,9 @@ internal fun SurveyPrepDialog(
         changed()
     }
 
-    // ---- THE DISTO D2 (port 63 slice I1; DESIGN-imagemeter §4). NOTHING ON THIS SCREEN'S 2 · MARK FIRES IT: the meter's
-    // own button takes the reading, which lands on the GOLD figure (Landing). The link is started by itself when a
+    // ---- THE DISTO D2 (port 63 slice I1; DESIGN-imagemeter §4). ON THIS SCREEN'S 2 · MARK ONLY FIRE FIRES IT (aimDo,
+    // below; §28): the meter's own button, or FIRE on the photo, takes the reading, which lands on the GOLD figure
+    // (Landing) -- the chip and the toolbar never fire. The link is started by itself when a
     // figure turns gold and when survey prep opens at Survey, and the chip in the top bar shows it -- every rule of
     // when it starts, when it asks for the permission and when it speaks is LaserChip in :pano.
     val disto = remember { DistoClient(context) }
@@ -627,6 +642,26 @@ internal fun SurveyPrepDialog(
     fun chipDo(step: LaserChip.Step) { if (chipDid(step)) askBle.launch(blePerms) }
     // survey prep opens: the link is tried at once where readings are keyed, silently (LaserChip.opened)
     LaunchedEffect(Unit) { chipDo(LaserChip.opened(laserMem, link(), blePermitted(), quoteStage, System.currentTimeMillis())) }
+    // ---- AIM AND FIRE (Amit, 4 Dec 2026; DESIGN-imagemeter §28; every rule is AimFire in :pano): the two buttons on
+    // the photo. FIRE presses the meter's button from here -- the reading comes back through disto.onReading and lands
+    // by Landing, the one landing path -- and AIM keeps the beam on. What AIM becomes on every event, and what is sent
+    // to the meter, is AimFire.on; this does it. THE ONE PLACE 2 · MARK FIRES THE METER.
+    var aimLit by remember { mutableStateOf(false) }
+    fun aimDo(e: AimFire.Event) {
+        val step = AimFire.on(aimLit, e)
+        aimLit = step.lit
+        when (step.send) {
+            AimFire.Send.BEAM_ON -> disto.laser(true)
+            AimFire.Send.BEAM_OFF -> disto.laser(false)
+            AimFire.Send.MEASURE -> disto.measure()
+            AimFire.Send.NONE -> Unit
+        }
+    }
+    // ---- THE UNIT OF THE PHOTO'S FIGURES (Amit, 4 Dec 2026; PhotoUnit; DESIGN-imagemeter §28): mm, the number alone,
+    // or plain inches to the nearest eighth. Remembered across app starts; it changes how a READ figure is written on
+    // the photo and nothing else -- the record, the keypad, the saved pictures and what is sent stay mm.
+    val unitPrefs = remember { context.getSharedPreferences("capture", android.content.Context.MODE_PRIVATE) }
+    var inch by remember { mutableStateOf(unitPrefs.getBoolean(PhotoUnit.PREF_KEY, false)) }
     /** WHAT THE HAND FEELS (Landing.pulses): one tick for a reading that landed, a double buzz for one that fails the
      *  guard, a long one for a reading thrown away. The pattern is :pano's; this plays it. */
     fun buzz(h: Landing.Haptic?) {
@@ -799,12 +834,19 @@ internal fun SurveyPrepDialog(
     }
     // the laser's words rendered LIVE on the one keyed screen that says them (port 61c slice M6) -- and only when
     // LaserChip lets them be said: an attempt nobody asked for fails silently, the chip alone showing it
-    disto.onState = { st, n -> distoState = st; chipDid(LaserChip.state(laserMem, LaserChip.Link.valueOf(st.name), n)) }
+    // (a link that is no longer ready puts AIM out: AimFire.Event.LINK_LOST)
+    disto.onState = { st, n ->
+        distoState = st
+        if (st != DistoClient.State.READY) aimDo(AimFire.Event.LINK_LOST)
+        chipDid(LaserChip.state(laserMem, LaserChip.Link.valueOf(st.name), n))
+    }
     // the METER refused a measurement (its own error code): he pressed its button, so it is always said
-    disto.onRefused = { why -> say(why(tx)) }
+    disto.onRefused = { why -> aimDo(AimFire.Event.REFUSED); say(why(tx)) }
     // A READING ARRIVES (Landing; DESIGN-imagemeter §4.3, §4.4): into an armed reference box of 1 · Lines; onto the gold
     // figure; or thrown away -- said, felt, and its note kept until the next touch. Nothing is held back for a later tap.
     disto.onReading = { r ->
+        // the meter has fired -- its own button or FIRE: AIM is out, whatever becomes of the reading
+        aimDo(AimFire.Event.READING)
         val route = Landing.route(refShot, scene(), pick, r.mm, System.currentTimeMillis())
         refShot = null
         when (route) {
@@ -1243,7 +1285,8 @@ internal fun SurveyPrepDialog(
         say(SurveyRef.shownOnRoute(tx, s, v)); changed()
     }
     /** A reference box's own D2 (sp.js data-reffire): the next reading is that box's -- its W or H, never a reading.
-     *  THESE TWO BUTTONS STILL FIRE THE METER until slice I4 (DESIGN-imagemeter §4.1): linked, it measures; not linked,
+     *  THESE TWO BUTTONS OF 1 · LINES STILL FIRE THE METER until slice I4 (DESIGN-imagemeter §4.1) -- 2 · Mark's own
+     *  FIRE is aimDo (§28): linked, it measures; not linked,
      *  the link is asked for exactly as a tap on the laser chip asks (LaserChip.tap), and that attempt speaks. */
     fun fireRef(k: String) {
         val s = tab
@@ -1707,9 +1750,22 @@ internal fun SurveyPrepDialog(
     // not drawn, and it is CLOSED rather than hidden -- an open strip nobody can see would hold a reading's gold back
     // (sheetOrFinger) and come back by itself when the keypad shuts
     LaunchedEffect(barUp) { if (!barUp) moreOpen = false }
+    // WHETHER AIM AND FIRE STAND ON THE PHOTO (AimFire.shown; DESIGN-imagemeter §28): the meter connected and a figure
+    // gold that a reading would land on (Landing.target -- 2 · Mark, at Survey), the keypad down, and NOTHING OPEN OVER
+    // THE PHOTO'S FOOT -- the toolbar's second row, the + strip, the panel, the ⋮ menu, Fine move's pad: under any of
+    // them they are hidden rather than moved. `rev` is read so that this follows every change of the room.
+    var aimAt by remember { mutableStateOf<Rect?>(null) }
+    val aimShown = rev.let { _ ->
+        marking && AimFire.shown(link(), scene(), pick, keypad = padOpen,
+            covered = rowOpen || moreOpen || panel != null || menuOpen || NudgePad.after(prep, pad, pick, quoteStage) != null)
+    }
+    // the buttons went -- the keypad came up, something opened, the gold or the link went: AIM is put out, and the beam
+    // with it if it was on; and a beam left on is put out after AimFire.BEAM_MS. AIM is never left lit.
+    LaunchedEffect(aimShown) { if (!aimShown) { aimAt = null; aimDo(AimFire.Event.HIDDEN) } }
+    LaunchedEffect(aimLit) { if (aimLit) { delay(AimFire.BEAM_MS); aimDo(AimFire.Event.TIMED_OUT) } }
 
-    // ---- the top bar: ← · title (and the save state under it) · the laser chip · ↶ · ⋮ · ✓ Save (↶ and ⋮ only where
-    // the toolbar does not stand)
+    // ---- the top bar: ← · title (and the save state under it) · the laser chip · the unit switch (2 · Mark and
+    // 3 · 360) · ↶ · ⋮ · ✓ Save (↶ and ⋮ only where the toolbar does not stand)
     val bar: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().height(if (land) 32.dp else 40.dp), verticalAlignment = Alignment.CenterVertically) {
             SpText("←", SP_FG, 20, Modifier.onGloballyPositioned { backBox = it.boundsInRoot() } // text:value glyph
@@ -1726,6 +1782,11 @@ internal fun SurveyPrepDialog(
             // reach while measuring, and beside nothing he presses often. Every rule is LaserChip's.
             if (LaserChip.shown(quoteStage)) SpLaserChip(link(), land) {
                 chipDo(LaserChip.tap(laserMem, link(), blePermitted(), System.currentTimeMillis())) }
+            // THE UNIT SWITCH (Amit, 4 Dec 2026: "need a simple toggle button"; PhotoUnit; DESIGN-imagemeter §28): `mm`
+            // or `in`, the unit the photo's figures are in now -- where figures are drawn on the photo, in every phase;
+            // one tap, remembered. Beside the chip, which fires nothing either, and away from AIM / FIRE.
+            if (marking) SpUnitPill(inch, land) {
+                inch = !inch; unitPrefs.edit().putBoolean(PhotoUnit.PREF_KEY, inch).apply(); rev++ }
             if (!barUp) SpText("↶", if (hist.isEmpty()) SP_DIM else SP_FG, 20, // text:value glyph
                 Modifier.clip(CircleShape).clickable(enabled = hist.isNotEmpty()) { undo() }.padding(horizontal = 6.dp, vertical = 2.dp))
             if (!barUp) Text("⋮", color = SP_FG, fontSize = 20.sp, fontWeight = FontWeight.Bold, // text:value glyph
@@ -1868,6 +1929,8 @@ internal fun SurveyPrepDialog(
                     mdrag, area, areaS, kdraft, SurveyGuide.now(mdrag, endG, areaS, area, tool, kdraft), grid, p3Actions,
                     // the screen's one freeId: the 360 works a mark's free corners out from it and the selection (slice Q2)
                     freeId = freeId,
+                    // the unit its read figures are written in (PhotoUnit; §28)
+                    inch = inch,
                     stage = quoteStage, asPicked = asPicked, onAs = { cycleAs() })
             } else if (mode != StepRoute.LINES && frameOf(tab) == null) {
                 // A FACE WHOSE FOUR LINES DO NOT CLOSE CANNOT BE SQUARED: it says so, where a picture that never comes kept
@@ -1951,11 +2014,20 @@ internal fun SurveyPrepDialog(
                     onBusy = { b -> photoBusy = b; if (b) touched() },
                     // a finger on the photo with the + strip open closes the strip and does nothing else (stripTouch)
                     swallow = { stripTouch() },
+                    // the unit the read figures are written in (PhotoUnit), and where AIM / FIRE stand while they do:
+                    // no figure is laid under them (DESIGN-imagemeter §28)
+                    inch = inch, keepOut = if (aimShown) aimAt else null,
                     // port 62 slice L4: the phase -- which marks may be changed, and the chip's "as …"
                     stage = quoteStage, asPicked = asPicked, onAs = { cycleAs() })
             }
             bandOver()
             notesOver()
+            // AIM AND FIRE (Amit, 4 Dec 2026; AimFire; DESIGN-imagemeter §28): floating on the photo, lower right, lifted
+            // clear of the note and the undo line at its foot (AimFire.LIFT_DP) -- above the toolbar, and away from Undo
+            // and Delete, which are the toolbar's. Only while AimFire.shown: never with the keypad up, never under the
+            // second row, the + strip, the panel or Fine move's pad. Drawn after the photo: they take a press before it.
+            if (aimShown) SpAimFire(aimLit, Modifier.align(Alignment.BottomEnd), { at -> aimAt = at },
+                onAim = { aimDo(AimFire.Event.AIM) }, onFire = { aimDo(AimFire.Event.FIRE) })
             // FINE MOVE'S PAD (port 63 slice I2b; NudgePad; DESIGN-imagemeter §6): over the photo -- or the 360 -- in the
             // bottom corner farthest from the item, 8 dp in (NudgePad.box), and only while he is using it: gone the
             // moment its item is no longer picked and held (NudgePad.after -- fineNow, asked at the top of this box as
@@ -2764,6 +2836,11 @@ private fun SpPhoto(
     /** What this capture's chip was last cycled to while the stage is unread, and a tap on that button. */
     asPicked: String?,
     onAs: () -> Unit,
+    /** THE UNIT A READ FIGURE IS WRITTEN IN (Amit, 4 Dec 2026; PhotoUnit; DESIGN-imagemeter §28): false mm, the number
+     *  alone; true plain inches to the nearest eighth, `47 3/8"`. Only how it is written: every reading stays mm. */
+    inch: Boolean = false,
+    /** Where AIM / FIRE stand over the photo, root px, while they do; null: they do not. No figure is laid there. */
+    keepOut: Rect? = null,
 ) {
     val density = LocalDensity.current
     // the language (port 61c slice M3a): the chip, the fit and grid buttons; and, through a State, what the gesture says
@@ -3613,7 +3690,7 @@ private fun SpPhoto(
             }
         }) {
         Canvas(Modifier.fillMaxSize()) {
-            rev; tick; view; loupe; sel; pick; live; laserReady; ring; photoAt; fitAt; chipAt; chipText; drag; area; grid; guide; chain
+            rev; tick; view; loupe; sel; pick; live; laserReady; ring; photoAt; fitAt; chipAt; chipText; drag; area; grid; guide; chain; inch; keepOut
             val fw = fr[2] - fr[0]; val fh = fr[3] - fr[1]
             val u = min(size.width, (size.height * fw / fh).toFloat()) / 480f
             // THE GUIDE AS DRAWN THIS FRAME (v52 slice 10): the one on now, or the last one while it fades out; reading
@@ -3639,7 +3716,7 @@ private fun SpPhoto(
                 // grid column, which no plate may cover (canvas px). There is no `all`: every mark shows what it has.
                 // The item the pick names, on THIS face (the 360 can leave it on another)
                 val pickedHere = pick.picked?.takeIf { pid -> prep.itemById(pid)?.s == tab }
-                val figKeep = listOfNotNull(fitAt).map { f ->
+                val figKeep = listOfNotNull(fitAt, keepOut).map { f ->
                     SurveyPrepTouch.Box((f.left - photoAt.x).toDouble(), (f.top - photoAt.y).toDouble(),
                         (f.right - photoAt.x).toDouble(), (f.bottom - photoAt.y).toDouble()) }
                 fun overlay(c: android.graphics.Canvas, mm: (Double, Double) -> FloatArray, which: String) {
@@ -3668,6 +3745,8 @@ private fun SpPhoto(
                             chain = chain?.takeIf { it.s == tab }, frame = frame,
                             tabs = mode == StepRoute.MARK && pick.held,
                             live = live, keep = figKeep, pick = pick, ready = laserReady, ring = ring,
+                            // mm, or plain inches to the nearest eighth (PhotoUnit; §28)
+                            inch = inch,
                             // after Survey nothing is read here, so the picked item asks nothing: no `?` (the review of I1, finding 5)
                             ask = MeasureFlow.canRead(scene.stage),
                             // WHETHER A MARK'S FOUR CORNERS ARE FREE (port 63 slice Q2; Quad.freeOf): the held mark then
@@ -3876,8 +3955,9 @@ private fun SpD2(modifier: Modifier, label: String = "D2", small: Boolean = fals
  * THE LASER CHIP (port 63 slice I1b; DESIGN-imagemeter §4.2): 44 dp in the top bar, between the title and ↶ -- out of the
  * thumb's reach while measuring, and beside nothing he presses often. Grey while the D2 is not linked, PULSING while it
  * connects, GOLD when it is ready (LaserChip.look). A tap connects -- asking for the Bluetooth permission if it is not
- * held -- or says the link's state; IT NEVER FIRES THE METER: the meter's own button takes the reading. Every rule of
- * when the link starts and when it speaks is LaserChip in :pano; this only draws it.
+ * held -- or says the link's state; IT NEVER FIRES THE METER: the meter's own button takes the reading, or FIRE on the
+ * photo (SpAimFire, below). Every rule of when the link starts and when it speaks is LaserChip in :pano; this only
+ * draws it.
  */
 @Composable
 private fun SpLaserChip(link: LaserChip.Link, land: Boolean, onClick: () -> Unit) {
@@ -3898,6 +3978,59 @@ private fun SpLaserChip(link: LaserChip.Link, land: Boolean, onClick: () -> Unit
         contentAlignment = Alignment.Center) {
         Text(LaserChip.TEXT, color = ink.copy(alpha = pulse.value), fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace, maxLines = 1)
+    }
+}
+
+/**
+ * THE UNIT SWITCH (Amit, 4 Dec 2026: "need a simple toggle button which will show measurements in plain inches";
+ * PhotoUnit; DESIGN-imagemeter §28): a pill in the top bar beside the laser chip, as wide as it, reading the unit the
+ * photo's figures are in NOW -- `mm` or `in`, ringed gold while it is inches. One tap flips it. It changes how a read
+ * figure is written on the photo and nothing else, and it fires nothing.
+ */
+@Composable
+private fun SpUnitPill(inch: Boolean, land: Boolean, onClick: () -> Unit) {
+    val tx = LocalTx.current
+    val shape = RoundedCornerShape(15.dp)
+    Box(Modifier.padding(horizontal = 2.dp).width(PhotoUnit.WIDTH_DP.dp).height(if (land) 26.dp else 30.dp).clip(shape)
+        .background(SP_CHIP)
+        .border(1.5.dp, if (inch) SP_GOLD else SP_LINE_BORDER, shape)
+        .clickable(role = Role.Button) { onClick() }
+        .semantics { contentDescription = PhotoUnit.said(tx, inch) },
+        contentAlignment = Alignment.Center) {
+        Text(PhotoUnit.label(inch), color = if (inch) SP_GOLD else SP_FG, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace, maxLines = 1)
+    }
+}
+
+/**
+ * AIM AND FIRE (Amit, 4 Dec 2026: "a button named AIM so that when i click it, laser beam will continue to come out of
+ * meter so that easy to focus and then fire button will record the measurement"; AimFire in :pano; DESIGN-imagemeter
+ * §28): two round buttons floating on the photo, lower right -- AIM, then FIRE, the gold and larger one, nearest the
+ * thumb. AIM is drawn LIT while the beam is on. They stand only while AimFire.shown, and what a press sends to the
+ * meter is AimFire.on's: this only draws them and says where they are ([onPlaced], root px: no figure is laid under
+ * them). A press on them, or in the gap between them, never reaches the photo.
+ */
+@Composable
+private fun SpAimFire(lit: Boolean, modifier: Modifier, onPlaced: (Rect) -> Unit, onAim: () -> Unit, onFire: () -> Unit) {
+    val tx = LocalTx.current
+    Row(modifier.padding(end = AimFire.END_DP.dp, bottom = AimFire.LIFT_DP.dp)
+        .onGloballyPositioned { onPlaced(it.boundsInRoot()) }
+        .pointerInput(Unit) { detectTapGestures { } },
+        horizontalArrangement = Arrangement.spacedBy(AimFire.GAP_DP.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(AimFire.AIM_DP.dp).clip(CircleShape).background(if (lit) Color(0xFF3A1512) else Color(0xE61E211B))
+            .border(2.dp, if (lit) Color(0xFFFF5A4A) else SP_GOLD, CircleShape)
+            .clickable(role = Role.Button) { onAim() }
+            .semantics { selected = lit },
+            contentAlignment = Alignment.Center) {
+            Text(AimFire.aim(tx), color = if (lit) Color(0xFFFFB3A8) else SP_GOLD, fontSize = 13.sp, lineHeight = 15.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        }
+        Box(Modifier.size(AimFire.FIRE_DP.dp).clip(CircleShape).background(SP_GOLD)
+            .clickable(role = Role.Button) { onFire() },
+            contentAlignment = Alignment.Center) {
+            Text(AimFire.fire(tx), color = Color(0xFF1A1A12), fontSize = 14.sp, lineHeight = 16.sp,
+                fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        }
     }
 }
 

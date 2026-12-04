@@ -926,7 +926,7 @@ class FeaturesTest {
         assertEquals(1, count(code(pano + "SurveyMeas.kt"), "fun tapeName(code: String?, chipped: Boolean, tapes: Boolean = Features.TAPES): String ="))
         assertEquals(1, count(code(pano + "SurveyMeas.kt"), "fun tapeSays(code: String?, len: Double, chipped: Boolean = false, tapes: Boolean = Features.TAPES): String ="))
         assertEquals(1, count(code(pano + "SurveyMeas.kt"), "tapeFigure(len, tapes).ifEmpty { tapeName(code, chipped, tapes) }"), "one label a Tape: its length, else its name")
-        assertEquals(1, count(code(pano + "PhotoFigures.kt"), "} + items(prep, s, a, b, pick, toPx, dp, textW, ready, ask, tapes)"))
+        assertEquals(1, count(code(pano + "PhotoFigures.kt"), "} + items(prep, s, a, b, pick, toPx, dp, textW, ready, ask, tapes, inch)"))
         // :app NEVER OVERRIDES IT: no app source names the switch or hands a rule its own answer
         val apps = all.filter { it.startsWith("app/") || it.startsWith("camera/") }
         assertTrue(apps.size > 40, "the app's sources were walked (${apps.size})")
@@ -950,7 +950,7 @@ class FeaturesTest {
         assertTrue(dup in 0 until made, "the copy rule is asked before the one call that copies a Tape")
         for (rel in apps) assertEquals(if (rel == app + "SurveyPrepScreen.kt") 1 else 0, count(code(rel), "duplicateMeas("), rel)
         // ITS FIGURE ON THE PHOTO is the layout's, which the painter asks with no answer of its own (the default: the switch)
-        assertEquals(1, count(draw, "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask)"))
+        assertEquals(1, count(draw, "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask, inch = o.inch)"))
         // ... and ON A SAVED PICTURE the saved layout's (port 63 slice M3), which passes `tapes = false` itself: a Tape's
         // code and never its length, whichever way the switch stands -- the one place a rule is handed its answer, in :pano
         assertEquals(1, count(draw, "PhotoFigures.saved(tx, o.prep, s, o.a, o.b, toPx, du, dp, textW, audience)"))

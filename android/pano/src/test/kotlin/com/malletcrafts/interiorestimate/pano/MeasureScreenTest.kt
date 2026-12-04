@@ -441,10 +441,30 @@ class MeasureScreenTest {
         assertTrue(p.deleteMark("t1")); assertTrue(p.measById("t1") == null)
     }
 
-    @Test fun `nothing on 2 Mark fires the laser - the meter's own button reads, and the chip in the top bar only connects`() {
+    /** Until 4 Dec 2026 nothing on 2 - Mark fired the laser. Amit, that day: "I want D2 fire laser meter as well to record
+     *  measurements on selected mark line" -- FIRE on the photo does, and it alone (AimFire; DESIGN-imagemeter §28). */
+    @Test fun `on 2 Mark only FIRE fires the laser - by AimFire's rule - the meter's own button reads too, and the chip in the top bar only connects`() {
         val c = code(sps)
-        assertEquals(1, count(c, "disto.measure()"), "only 1 - Lines' reference D2 still fires, until slice I4")
+        assertEquals(2, count(c, "disto.measure()"), "1 - Lines' reference D2 (until slice I4), and FIRE: no third")
         assertEquals(1, count(body(c, "fun fireRef(k: String)"), "disto.measure()"))
+        // FIRE and AIM: what is sent to the meter is AimFire.on's, done in one place
+        val aim = body(c, "fun aimDo(e: AimFire.Event)")
+        assertEquals(1, count(aim, "val step = AimFire.on(aimLit, e)")); assertEquals(1, count(aim, "aimLit = step.lit"))
+        assertEquals(1, count(aim, "AimFire.Send.MEASURE -> disto.measure()"))
+        assertEquals(1, count(aim, "AimFire.Send.BEAM_ON -> disto.laser(true)")); assertEquals(1, count(aim, "AimFire.Send.BEAM_OFF -> disto.laser(false)"))
+        assertEquals(2, count(c, "disto.laser("), "the beam is turned on and off by aimDo alone")
+        // every event of AimFire is told once: the two buttons, a reading, a refusal, the link, the buttons going, the time
+        for (e in AimFire.Event.values()) assertEquals(1, count(c, "aimDo(AimFire.Event.${e.name})"), e.name)
+        // they stand only where AimFire.shown says, and their own drawing sends nothing
+        assertEquals(1, count(c, "marking && AimFire.shown(link(), scene(), pick, keypad = padOpen,"))
+        assertEquals(1, count(c, "covered = rowOpen || moreOpen || panel != null || menuOpen || NudgePad.after(prep, pad, pick, quoteStage) != null)"))
+        assertEquals(1, count(c, "if (aimShown) SpAimFire(aimLit, Modifier.align(Alignment.BottomEnd), { at -> aimAt = at },"))
+        val drawn = body(c, "private fun SpAimFire(lit: Boolean, modifier: Modifier, onPlaced: (Rect) -> Unit, onAim: () -> Unit, onFire: () -> Unit)")
+        for (no in listOf("disto", "measure(", "laser(")) assertEquals(0, count(drawn, no), "SpAimFire names $no")
+        assertEquals(1, count(drawn, "AimFire.aim(tx)")); assertEquals(1, count(drawn, "AimFire.fire(tx)"))
+        // no figure is laid under them: their place is one of the photo's keep-outs
+        assertEquals(1, count(c, "val figKeep = listOfNotNull(fitAt, keepOut).map { f ->"))
+        assertEquals(1, count(c, "inch = inch, keepOut = if (aimShown) aimAt else null,"))
         assertEquals(1, count(c, "if (LaserChip.shown(quoteStage)) SpLaserChip(link(), land) {"))
         assertEquals(0, count(body(c, "private fun SpLaserChip(link: LaserChip.Link, land: Boolean, onClick: () -> Unit)"), "measure("), "the chip never fires")
         // the link starts when a figure turns gold and when survey prep opens, as LaserChip says
@@ -456,6 +476,29 @@ class MeasureScreenTest {
         assertEquals(1, count(c, "val after = Landing.after(scene(), pick, route.code, sheetOrFinger())"))
     }
 
+    /** Amit, 4 Dec 2026: "need a simple toggle button which will show measurements in plain inches and by 1/8 accuracy
+     *  instead of mm"; "Photo labels only" (PhotoUnit; DESIGN-imagemeter §28). */
+    @Test fun `the unit switch is one visible pill, remembered, and reaches the figures drawn on the photo only`() {
+        val c = code(sps)
+        // one pill in the top bar, where figures are drawn on the photo; one tap flips it and it is kept
+        assertEquals(1, count(c, "if (marking) SpUnitPill(inch, land) {"))
+        assertEquals(1, count(c, "var inch by remember { mutableStateOf(unitPrefs.getBoolean(PhotoUnit.PREF_KEY, false)) }"))
+        assertEquals(1, count(c, "inch = !inch; unitPrefs.edit().putBoolean(PhotoUnit.PREF_KEY, inch).apply()"))
+        val pill = body(c, "private fun SpUnitPill(inch: Boolean, land: Boolean, onClick: () -> Unit)")
+        assertEquals(1, count(pill, "PhotoUnit.label(inch)")); assertEquals(1, count(pill, "PhotoUnit.said(tx, inch)"))
+        for (no in listOf("disto", "measure(", "laser(")) assertEquals(0, count(pill, no), "the pill names $no")
+        // it goes to the photo's painter and to the 360's, and to nothing that writes a file or a record
+        assertEquals(1, count(code(spd), "o.inch"), "the painter hands it to the editing photo's layout alone")
+        assertEquals(1, count(code(spd), "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask, inch = o.inch)"))
+        assertEquals(1, count(code(s360), "inch = st.inch)")); assertEquals(1, count(code(s360), "SurveyPrep.isLocked(k), ink, w, st.inch)"))
+        for (f in appSources().filter { it != sps && it != spd && it != s360 }) {
+            val o = code(f)
+            assertEquals(0, count(o, "PhotoUnit"), "$f names PhotoUnit"); assertEquals(0, count(o, "inch = inch"), "$f is handed the switch")
+        }
+        // the keypad takes and shows mm, whatever the switch
+        assertEquals(0, count(code(pad), "inch"))
+    }
+
     // ---- no photo estimate, anywhere -----------------------------------------------------------------------------
 
     @Test fun `no estimate reaches the editing photo or the 360 - the painter asks PhotoFigures and placeShown alone`() {
@@ -464,7 +507,7 @@ class MeasureScreenTest {
         val figs = body(c, "private fun figures(c: Canvas, tx: Tx, audience: SheetMarks.Audience, s: String, o: Marks, m: (Double, Double) -> FloatArray, u: Float,")
         // (port 63 slice Q2 moved this pin: the layout is handed the screen's one `free`, so the held mark's four corners are
         //  kept clear where its eight tabs were; what a figure SAYS is unchanged -- no estimate, QuadScreenTest holds it)
-        assertEquals(1, count(figs, "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask)"))
+        assertEquals(1, count(figs, "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask, inch = o.inch)"))
         assertEquals(1, count(figs, "DimLayout.placeShown(laid, o.width.toDouble(), o.height.toDouble(), codes + o.keep, du, dp, times)"))
         assertEquals(0, count(c, "DimLayout.mark("), "the old builder printed estimates"); assertEquals(0, count(c, "OldPlace"))
         assertEquals(1, count(c, "MarkDims.plate(f.state, f.active)"), "a plate's look is READ, ASK or GOLD")
@@ -491,8 +534,9 @@ class MeasureScreenTest {
         val p3 = code(s360); val p3t = text(s360)
         for (gone in listOf("SurveyMeas.lineTag(", "SurveyMeas.tapeTag(", "SurveyChain.segFigure(", "SurveyChain.totalTag(")) assertEquals(0, count(p3, gone), "the 360 still asks $gone")
         assertEquals(0, count(p3t, "\"≈\""), "a ≈ written on the 360")
-        assertEquals(1, count(p3, "PhotoFigures.chainSeg360(it, i - 1)")); assertEquals(1, count(p3, "PhotoFigures.chainTotal360(vals)"))
-        assertEquals(1, count(p3, "SurveyMeas.shownTag(code, kind, reading, ask = false)"))
+        // (each takes the photo's unit, PhotoUnit: mm the number alone, or plain inches -- DESIGN-imagemeter §28)
+        assertEquals(1, count(p3, "PhotoFigures.chainSeg360(it, i - 1, inch)")); assertEquals(1, count(p3, "PhotoFigures.chainTotal360(vals, inch)"))
+        assertEquals(1, count(p3, "SurveyMeas.shownTag(code, kind, reading, ask = false, inch = inch)"))
         // the pure half: a wall nobody has measured is outlines and codes -- no figure on any unpicked mark, and none of
         // what the photo draws for its Lines and Tapes carries an estimate's glyph
         val p = wall()
