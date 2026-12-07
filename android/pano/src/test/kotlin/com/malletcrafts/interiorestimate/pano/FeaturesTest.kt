@@ -637,7 +637,8 @@ class FeaturesTest {
         // ENTRY 2: ONE tool is on, the rule's answer, and both views, the palette and More are handed that one
         assertEquals(1, count(screen, "val tool = PhaseTools.toolFor(toolSet, quoteStage)"))
         for (rel in apps) assertEquals(if (rel == app + "SurveyPrepScreen.kt") 1 else 0, count(code(rel), "PhaseTools.toolFor("), rel)
-        assertEquals(1, count(screen, "Sp360(Modifier.fillMaxSize(), previewPano, p3Look, tab, rev, prep, roomSize, selNow(), pick.gold, tool,"))
+        // (the room as the layer switch shows it -- seen(), Layers.shown -- since Layers on a photo)
+        assertEquals(1, count(screen, "Sp360(Modifier.fillMaxSize(), previewPano, p3Look, tab, rev, seen(), roomSize, selNow(), pick.gold, tool,"))
         assertEquals(1, count(screen, "tool = tool,"), "2 - Mark's photo")
         assertEquals(1, count(screen, "SpToolBar(tab, tool, land,"))
         assertEquals(1, count(screen, "ToolBar.LAST -> pickTool(PlusBar.last(spLastTool, tab))"))

@@ -141,9 +141,12 @@ object PhaseTools {
      * make any sense now? as we don't want any foto measured dimensions on fone."): the same one answer, so no Tape
      * can be pulled on the photo or on the 360 whatever was picked -- no drag starts one, no chip names one, no guide
      * is drawn for one.
+     *
+     * AND ONLY SELECT WHERE EVERY ITEM SHOWN IS HELD (Layers.selectOnly): the room frozen with the Wish list or the
+     * Vendor view shown.
      */
     fun toolFor(tool: String, stage: Int?, chains: Boolean = Features.CHAINS, tapes: Boolean = Features.TAPES): String =
-        if (!can(Tool.PALETTE, stage) || (tool == SurveyPrepPalette.CHAIN && !chains) || (tool == SurveyPrepPalette.TAPE && !tapes))
+        if (!can(Tool.PALETTE, stage) || Layers.selectOnly(stage) || (tool == SurveyPrepPalette.CHAIN && !chains) || (tool == SurveyPrepPalette.TAPE && !tapes))
             SurveyPrepPalette.SEL else tool
 
     // ------------------------------------------------------------------ survey prep, as far as it is wired (slice L4)

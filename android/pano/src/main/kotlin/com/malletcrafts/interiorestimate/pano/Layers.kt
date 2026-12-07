@@ -139,6 +139,37 @@ object Layers {
     fun bornAt(stage: Int?, picked: String?): String = bornFor(joins(viewOf(stage), layerOfBorn(picked), frozenOf(stage)))
 
     /**
+     * [joins] for a gate, as a LAYER: what an item drawn there without a type tool (a Line, an area, a chain) joins.
+     * Survey for anything that is no gate -- the old stage stamps those as it always did.
+     */
+    fun joinsAt(stage: Int?, picked: String?): String =
+        if (!isGate(stage)) SURVEY else joins(viewOf(stage), layerOfBorn(picked), frozenOf(stage))
+
+    /**
+     * [extra] in the layer of [from] -- a copy stays in its source's layer ("the box alone" copies only the shape's
+     * keys). Unchanged when [from] is Survey, so a copy of an old record's mark is exactly as it always was.
+     */
+    fun stampLike(extra: Map<String, Any?>, from: Map<String, Any?>): Map<String, Any?> =
+        of(from).let { if (it == SURVEY) extra else stamp(extra, it) }
+
+    /**
+     * A NEW Line, area or chain [id] of [p] JOINS [layer] (as [joinsAt] answers): Survey writes nothing, so on an old
+     * stage the item is exactly as it always was. False when nothing was written.
+     */
+    fun joinNew(p: SurveyPrep.Prep, id: String, layer: String): Boolean =
+        layer in LAYERS && layer != SURVEY && setExtra(p, id) { stamp(it, layer) }
+
+    /** A COPY [id] of [p] joins the layer of its source, whose keys were [from] ([stampLike]). */
+    fun copyJoins(p: SurveyPrep.Prep, id: String, from: Map<String, Any?>): Boolean =
+        of(from) != SURVEY && setExtra(p, id) { stampLike(it, from) }
+
+    /**
+     * Whether the gate [stage] leaves only Select to the type tools: the room frozen with the Wish list or the Vendor
+     * view shown -- every item there is held, and a new one would join Survey, which that view hides.
+     */
+    fun selectOnly(stage: Int?): Boolean = frozenOf(stage) && (viewOf(stage) == WISH || viewOf(stage) == VENDOR)
+
+    /**
      * The room with only what [view] shows: [p] ITSELF with All shown or when nothing is hidden, else a prep whose
      * surfaces hold the shown items alone. The items, the readings, the lines and every `extra` are the SAME objects
      * as [p]'s ([SheetMarks.prep] is the precedent), so a drag on what is drawn moves the real item; anything that
@@ -401,6 +432,19 @@ object Layers {
         }
         return cleared
     }
+
+    /**
+     * THE SCREEN'S MEMORY SET TO THE ROOM AS IT IS, clearing nothing and pruning nothing: on opening a room, after
+     * a Freeze or an Unfreeze, and after a change made while the room is frozen (which never clears an answer).
+     */
+    fun seed(p: SurveyPrep.Prep, sigs: MutableMap<String, String>) {
+        sigs.clear()
+        for (e in wishKeys(p)) signature(p, e.id)?.let { sigs[e.surface + "/" + e.id] = it }
+    }
+
+    /** The ids of the wishes of [p] that carry a vendor answer: taken before and after a change, the ones that lost it. */
+    fun answeredIds(p: SurveyPrep.Prep): Set<String> =
+        wishKeys(p).filter { e -> p.surfaces[e.surface]?.let { answerOn(it, e.id) } != null }.map { it.id }.toSet()
 
     // ------------------------------------------------------------------ read-only: the frozen room, the Vendor view
 

@@ -123,6 +123,50 @@ class LayersTest {
         assertEquals("exist", Layers.bornAt(FROZEN, "wish"))
     }
 
+    @Test fun `a Line, an area or a chain drawn at a gate joins the layer a mark would, and a copy keeps its source's`() {
+        assertEquals("wish", Layers.joinsAt(WISHES, null))
+        assertEquals("vendor", Layers.joinsAt(ALL, "vadd"))
+        assertEquals("survey", Layers.joinsAt(FROZEN, "wish"))
+        assertEquals("survey", Layers.joinsAt(3, "wish"), "at a phase nothing is stamped")
+        assertEquals("survey", Layers.joinsAt(null, "wish"))
+        val copy = mapOf<String, Any?>("quad" to listOf(1.0))
+        assertEquals(mapOf("quad" to listOf(1.0), "born" to "wish"), Layers.stampLike(copy, mapOf("born" to "wish", "tied" to "s1")),
+            "the copy joins the Wish list, untied")
+        assertSame(copy, Layers.stampLike(copy, emptyMap()), "a surveyed source leaves the copy exactly as it was")
+        assertEquals("vadd", Layers.stampLike(copy, VADD)["born"])
+    }
+
+    @Test fun `with the room frozen the Wish-list and Vendor views leave only Select`() {
+        assertTrue(Layers.selectOnly(Layers.gate(Layers.WISH, true)))
+        assertTrue(Layers.selectOnly(Layers.gate(Layers.VENDOR, true)))
+        assertFalse(Layers.selectOnly(Layers.gate(Layers.SURVEY, true)))
+        assertFalse(Layers.selectOnly(FROZEN))
+        assertFalse(Layers.selectOnly(WISHES))
+        assertFalse(Layers.selectOnly(null))
+        assertFalse(Layers.selectOnly(2))
+    }
+
+    @Test fun `a new Line, area or chain is written into its layer and Survey writes nothing, and a copy joins its source`() {
+        val p = room()
+        val f = p.surface("front")
+        f.meas.add(SurveyPrep.Meas("l2", SurveyMeas.LINE, "FL2", mutableListOf(doubleArrayOf(0.1, 0.2), doubleArrayOf(0.5, 0.2)), emptyMap()))
+        val before = f.meas.last().extra
+        assertFalse(Layers.joinNew(p, "l2", Layers.SURVEY)); assertSame(before, f.meas.last().extra, "Survey writes no key")
+        assertFalse(Layers.joinNew(p, "l2", "nonsense")); assertFalse(Layers.joinNew(p, "nobody", Layers.WISH))
+        assertTrue(Layers.joinNew(p, "l2", Layers.WISH)); assertEquals("wish", Layers.entry(p, "l2")!!.layer)
+        f.marks.add(mark("c1", "FW9"))
+        assertFalse(Layers.copyJoins(p, "c1", emptyMap()), "a surveyed source: the copy is as it always was")
+        assertTrue(Layers.copyJoins(p, "c1", VADD)); assertEquals("vendor", Layers.entry(p, "c1")!!.layer)
+    }
+
+    @Test fun `the one tool rule leaves only Select where every item shown is held, and is unchanged elsewhere`() {
+        for (v in listOf(Layers.WISH, Layers.VENDOR))
+            assertEquals(SurveyPrepPalette.SEL, PhaseTools.toolFor(SurveyPrepPalette.LINE, Layers.gate(v, true)), v)
+        assertEquals(SurveyPrepPalette.LINE, PhaseTools.toolFor(SurveyPrepPalette.LINE, Layers.gate(Layers.SURVEY, true)))
+        assertEquals(SurveyPrepPalette.LINE, PhaseTools.toolFor(SurveyPrepPalette.LINE, WISHES))
+        assertEquals(SurveyPrepPalette.LINE, PhaseTools.toolFor(SurveyPrepPalette.LINE, 2), "a phase answers as it did")
+    }
+
     // ------------------------------------------------------------------ move to layer, the tie
 
     @Test fun `moving a wish out of the Wish list takes its answer and its tie with it`() {
@@ -256,6 +300,21 @@ class LayersTest {
         assertEquals(listOf("FW2"), Layers.reconcile(back, step, sigs), "it was given to the wish as it stood after the move")
         assertNull(Layers.answerOn(back.surface("front"), "w1"))
         assertEquals(emptyList(), Layers.afterChange(back, sigs), "and the memory is the undone room's")
+    }
+
+    @Test fun `seeding the memory clears and prunes nothing, and the next change is judged against it`() {
+        val p = room(); val f = p.surface("front"); val sigs = HashMap<String, String>()
+        Layers.setAnswer(f, "w1", "agree", "", "a1")
+        Layers.setAnswer(f, "gone", "agree", "", "a9")        // an answer on no wish: prune would take it, seed must not
+        p.markById("w1")!!.second.x0 = 0.45                   // a change made while frozen: the answer stays
+        Layers.seed(p, sigs)
+        assertEquals("agree", Layers.answerOn(f, "w1")?.ans)
+        assertEquals(2, (f.extra["answers"] as List<*>).size, "seed prunes nothing")
+        assertEquals(setOf("w1"), Layers.answeredIds(p), "only wishes count as answered")
+        assertEquals(emptyList(), Layers.afterChange(p, sigs), "the seeded room is the one the next change is compared with")
+        p.markById("w1")!!.second.x0 = 0.5
+        assertEquals(listOf("FW2"), Layers.afterChange(p, sigs))
+        assertEquals(emptySet(), Layers.answeredIds(p))
     }
 
     // ------------------------------------------------------------------ read-only

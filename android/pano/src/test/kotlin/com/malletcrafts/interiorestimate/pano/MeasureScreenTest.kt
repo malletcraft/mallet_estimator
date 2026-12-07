@@ -133,7 +133,8 @@ class MeasureScreenTest {
     @Test fun `what is picked held and gold is one value and every event that changes it asks Pick`() {
         val c = code(sps)
         assertEquals(1, count(c, "var pick by remember { mutableStateOf(Pick.NONE) }"))
-        assertEquals(1, count(c, "fun scene() = Pick.Scene(prep, quoteStage, mode) { s -> ab(s) }"))
+        // (the scene is the room as the layer switch shows it -- seen(), Layers.shown -- since Layers on a photo)
+        assertEquals(1, count(c, "fun scene() = Pick.Scene(seen(), quoteStage, mode) { s -> ab(s) }"))
         // the events of the design's table, each asked of Pick
         for (call in listOf("Pick.tap(scene(), pick, hit, line)", "Pick.handle(pick, pt)", "Pick.longPress(scene(), pick, mid)",
             "Pick.placed(scene(), ", "Pick.duplicated(scene(), c.id)", "Pick.locked(scene(), pick, mid)", "Pick.deleted(pick, mid)",
@@ -346,7 +347,8 @@ class MeasureScreenTest {
         //  tabs' place, and each asks the same one rule by its own key, q0 … q3 -- a branch BESIDE the eight tabs)
         assertEquals(1, count(d, "val solid = NudgePad.solid(o.nudge, e.id, Quad.PARTS[i])"), "a free mark's four corners")
         assertEquals(4, count(d, "NudgePad.solid("))
-        assertEquals(1, count(c, "fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen\n"), "the pad holds no reading back: it is no sheet")
+        // (the layer sheets hold a reading back as the panel does: Layers on a photo)
+        assertEquals(1, count(c, "fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet\n"), "the pad holds no reading back: it is no sheet")
         // the pure half: the wall's window, long-pressed, then lifted over a half-open panel
         val p = wall(); val o = Pick.longPress(sc(p), Pick.NONE, "d1")
         assertTrue(o.options && o.state.held); assertTrue(MarkSheet.openPanel(p, "d1", 0L, longPress = true) != null)

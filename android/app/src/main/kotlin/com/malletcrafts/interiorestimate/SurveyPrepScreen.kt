@@ -105,8 +105,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.malletcrafts.interiorestimate.pano.AimFire
+import com.malletcrafts.interiorestimate.pano.Features
 import com.malletcrafts.interiorestimate.pano.GestureClassifier
 import com.malletcrafts.interiorestimate.pano.Landing
+import com.malletcrafts.interiorestimate.pano.Layers
 import com.malletcrafts.interiorestimate.pano.LaserChip
 import com.malletcrafts.interiorestimate.pano.MarkLife
 import com.malletcrafts.interiorestimate.pano.MarkSheet
@@ -124,6 +126,7 @@ import com.malletcrafts.interiorestimate.pano.Pick
 import com.malletcrafts.interiorestimate.pano.PlanSave
 import com.malletcrafts.interiorestimate.pano.PlusBar
 import com.malletcrafts.interiorestimate.pano.Quad
+import com.malletcrafts.interiorestimate.pano.RoomFreeze
 import com.malletcrafts.interiorestimate.pano.SaveStay
 import com.malletcrafts.interiorestimate.pano.SheetMarks
 import com.malletcrafts.interiorestimate.pano.StepRoute
@@ -348,6 +351,33 @@ internal fun SurveyPrepDialog(
     var prep by remember { mutableStateOf(loaded ?: SurveyPrep.fresh(roomSize[0], roomSize[1], roomSize[2])) }
     var rev by remember { mutableIntStateOf(0) }
     var tab by remember { mutableStateOf("front") }
+    // LAYERS ON A PHOTO (S2 APK; Amit, 6 Dec 2026: "Yes, build this"; DESIGN-layers): with Features.LAYERS on, NO STAGE
+    // MOVES -- every rule that asked the project's phase asks the GATE instead (Layers.gate: the layer shown and whether
+    // the room is frozen), so `quoteStage` below shadows the one the dialog was given. What a gate means is :pano's
+    // (Layers, PhaseTools at a gate), tested there. The room's freeze is S5's, read by LayerSync and kept per room, so
+    // it opens on the last state read when offline; `layerWhere` is null for a demo or a capture not filed yet.
+    val stageIn = quoteStage
+    var layerWhere by remember { mutableStateOf(if (Features.LAYERS) LayerSync.where(context, id) else null) }
+    var layerView by remember { mutableStateOf(Layers.ALL) }
+    var roomFreeze by remember { mutableStateOf(layerWhere?.let { LayerSync.cached(context, it) } ?: RoomFreeze.NONE) }
+    var projectE by remember { mutableIntStateOf(layerWhere?.let { LayerSync.estimate(context, it.project) } ?: 0) }
+    @Suppress("NAME_SHADOWING")
+    val quoteStage = if (Features.LAYERS) Layers.gate(layerView, roomFreeze.frozen) else stageIn
+    // each wish's signature as last seen: a wish whose place, size, type or figures change loses its vendor answer
+    val layerSigs = remember { mutableMapOf<String, String>().also { Layers.seed(prep, it) } }
+    // the wishes that lost an answer here since the room was last read or frozen (struck on the photo)
+    var lostIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // R<n>'s marks as S5 froze them, while the room is open again after R<n> -- what the open revision is set against
+    // (the phone computes the open changes: S5 has no route for them); null when never frozen, or frozen now
+    var baseSnap by remember { mutableStateOf<RoomFreeze.Snapshot?>(null) }
+    var revisionsRead by remember { mutableStateOf<RoomFreeze.Revisions?>(null) }
+    var itemSheet by remember { mutableStateOf<String?>(null) }
+    var roomSheet by remember { mutableStateOf(false) }
+    var layerBusy by remember { mutableStateOf<String?>(null) }
+    var revShown by remember { mutableStateOf<Int?>(null) }
+    var revShownChanges by remember { mutableStateOf<RoomFreeze.Changes?>(null) }
+    /** The room as the switch shows it: [prep] itself under All (Layers.shown shares every item with it). */
+    fun seen() = if (Features.LAYERS && layerView != Layers.ALL) Layers.shown(prep, layerView) else prep
     // THE STEP AS IT WAS LAST SET; `mode`, below, is the step survey prep is ON: this, moved on from one the project's
     // phase does not show (port 62 slice L4). Everything reads `mode`; only a step change writes this.
     // IT OPENS ON 2 · MARK ONCE THE OPEN FACE'S LINES ARE SET (port 63 slice I1b, P1; Amit, 23 Nov 2026: "every time i open
@@ -437,6 +467,11 @@ internal fun SurveyPrepDialog(
     // ... and whether the capture is FILED (port 63 P2N): a NEW capture opens not filed, and its first ✓ Save files it
     var saveMem by remember { mutableStateOf(SaveStay.opened(filed)) }
     var dirty by remember { mutableIntStateOf(0) }
+    // WHAT THE OPEN REVISION CHANGED SINCE R<n> (RoomFreeze.diff), worked out again after each saved change: + / ~ on
+    // the photo, and the list in the room's sheet. Nothing while the room was never frozen or is frozen now.
+    val openChanges: RoomFreeze.Changes? = remember(dirty, baseSnap, prep) {
+        baseSnap?.let { b -> runCatching { RoomFreeze.diff(b, RoomFreeze.snapshotOf(prep)) }.getOrNull() }
+    }
     var armed by remember { mutableStateOf(false) }
     var armedDiscard by remember { mutableStateOf(false) }
     // ⋮ (v52 slice 6): the status, the laser sizes, the web lines, Start over and Discard
@@ -446,6 +481,7 @@ internal fun SurveyPrepDialog(
     // ... as it was last picked; `tool` is the one that is ON: Select wherever the phase has no palette (port 62 slice
     // L4; the prototype's spPre, index61c2.html 4210), so at Estimated and at Client approved nothing is placed or drawn
     var toolSet by remember { mutableStateOf(SurveyPrepPalette.SEL) }
+    // a frozen room's Wish or Vendor view shows marks nothing may change: Select only (Layers.selectOnly)
     val tool = PhaseTools.toolFor(toolSet, quoteStage)
     var moreOpen by remember { mutableStateOf(false) }
     // THE TOOLBAR'S SECOND ROW (ToolBar.ROW2), opened by the toolbar's Tools cell and put away by it
@@ -526,7 +562,9 @@ internal fun SurveyPrepDialog(
     // screen is open takes the tool with it, as the prototype's render does.
     val mode = PhaseTools.routeMode(modeSet, quoteStage) { StepRoute.isFace(tab) && frameOf(tab) != null }
     /** Where Pick's events happen now: the room, the phase, the open step and a face's size. */
-    fun scene() = Pick.Scene(prep, quoteStage, mode) { s -> ab(s) }
+    // under LAYERS a layer view shows its own marks only, so a tap picks only what is drawn (Layers.shown shares the
+    // items with prep: what Pick moves is moved in the room itself)
+    fun scene() = Pick.Scene(seen(), quoteStage, mode) { s -> ab(s) }
     // the band: which phase this is, and with it why a tool is not there
     val band = PhaseTools.band(tx, quoteStage, projectLine)
     // "AS …" WHILE THE STAGE IS UNREAD (the prototype's asMem, 2853-2858): what this capture's chip was last cycled to.
@@ -542,7 +580,23 @@ internal fun SurveyPrepDialog(
 
     // Saved a moment after each change, then read back: the tick is only shown when what is on disk matches.
     val unsaved = remember { booleanArrayOf(false) }
-    fun changed() { dirty++; rev++; unsaved[0] = true }
+    fun changed() {
+        // A CHANGED WISH LOSES ITS VENDOR ANSWER (Amit, 6 Dec 2026; Layers.afterChange): its place, size, type or
+        // figures moved since it was last seen. Never while the room is frozen -- nothing of a wish changes then, and
+        // the memory is only set to the room as it is. The answers lost are drawn struck until the next Freeze.
+        if (Features.LAYERS) {
+            if (roomFreeze.frozen) Layers.seed(prep, layerSigs)
+            else {
+                val before = Layers.answeredIds(prep)
+                val cl = Layers.afterChange(prep, layerSigs)
+                // a wish that lost its answer and is still a wish (one moved out of the list is no wish to strike)
+                val lost = (before - Layers.answeredIds(prep)).filter { Layers.entry(prep, it)?.layer == Layers.WISH }
+                if (lost.isNotEmpty()) lostIds = lostIds + lost
+                if (cl.isNotEmpty()) say(tx.layer_ans_cleared_x(cl.joinToString(", ")))
+            }
+        }
+        dirty++; rev++; unsaved[0] = true
+    }
     LaunchedEffect(dirty) {
         if (dirty == 0) return@LaunchedEffect
         savedMsg = { _: Tx -> "…" } // text:value glyph
@@ -586,8 +640,46 @@ internal fun SurveyPrepDialog(
             val isDone = webState?.ok == true
             if (isDone && !wasDone) pullTick++
             wasDone = isDone
+            // THE ROOM'S FREEZE AS KEPT (LayerSync): a capture filed since the screen opened is found, and a freeze the
+            // upload's 409 brought back (LayerSync.keepRefused) is shown without waiting for the next read
+            if (Features.LAYERS) {
+                if (layerWhere == null) layerWhere = withContext(Dispatchers.IO) { LayerSync.where(context, id) }
+                layerWhere?.let { w ->
+                    val f = withContext(Dispatchers.IO) { LayerSync.cached(context, w) }
+                    if (f.toMap() != roomFreeze.toMap()) roomFreeze = f
+                    val e = withContext(Dispatchers.IO) { LayerSync.estimate(context, w.project) }
+                    if (e != projectE) projectE = e
+                }
+            }
             delay(3000)
         }
+    }
+    // THE ROOM'S REVISIONS READ FROM S5 (LayerSync.read) whenever the readings are pulled -- on open, on resume, when an
+    // upload lands. Not signed in, offline or refused: the freeze kept is shown and nothing is said; the room sheet
+    // says it when it is opened. A room open again after R<n> reads R<n>'s marks, what the open revision is set against.
+    LaunchedEffect(pullTick) {
+        if (!Features.LAYERS || pullTick == 0) return@LaunchedEffect
+        val w = layerWhere ?: withContext(Dispatchers.IO) { LayerSync.where(context, id) }?.also { layerWhere = it } ?: return@LaunchedEffect
+        val got = withContext(Dispatchers.IO) { LayerSync.read(context, w) }.revisions ?: return@LaunchedEffect
+        roomFreeze = got.freeze; revisionsRead = got
+        projectE = withContext(Dispatchers.IO) { LayerSync.estimate(context, w.project) }
+        baseSnap = if (got.freeze.ever && !got.freeze.frozen)
+            withContext(Dispatchers.IO) { LayerSync.snapshot(context, w, got.freeze.revision) }.value
+        else null
+    }
+    // THE ROOM FROZEN OR OPENED AGAIN: the undo steps go (a step taken on the other side would undo across the lock),
+    // the snackbar's UNDO with them, and the wishes' memory is set to the room as it is now; the struck answers start
+    // again from the new revision
+    var frozenSeen by remember { mutableStateOf(roomFreeze.frozen) }
+    LaunchedEffect(roomFreeze.frozen) {
+        if (!Features.LAYERS || roomFreeze.frozen == frozenSeen) return@LaunchedEffect
+        frozenSeen = roomFreeze.frozen
+        hist.clear(); redoHist.clear(); hideSnack()
+        Layers.seed(prep, layerSigs)
+        lostIds = emptySet()
+        if (roomFreeze.frozen) baseSnap = null
+        pullTick++
+        rev++
     }
     val prepLifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
     DisposableEffect(prepLifecycle) {
@@ -691,7 +783,18 @@ internal fun SurveyPrepDialog(
     }
     /** A READING IS WRITTEN: the laser's, or a figure typed on the keypad -- THE ONE PLACE THIS SCREEN ASSIGNS
      *  prep.actual. What follows it -- whether the gold moves, what is felt and said -- is Landing's, asked by the caller. */
-    fun reading(code: String, v: Double) { prep.actual[code] = v; changed() }
+    /** A HELD ITEM'S FIGURE IS NEVER WRITTEN (Layers.heldKey: a frozen room's wish or vendor mark, a wish in the Vendor
+     *  view): said, nothing changed. Survey is never held. True: it may be written. */
+    fun mayRead(code: String): Boolean {
+        if (!Features.LAYERS) return true
+        val h = Layers.heldKey(prep, code, quoteStage) ?: return true
+        say(Layers.refuse(tx, code.substringBefore('.'), h))
+        return false
+    }
+    fun reading(code: String, v: Double): Boolean {
+        if (!mayRead(code)) return false
+        prep.actual[code] = v; changed(); return true
+    }
     /** The keypad's text NOW: the digits typed for the gold figure, else that reading as stored -- fresh
      *  (MeasurePad.start: the STORED reading or empty, never a figure nobody measured). */
     fun padNow(): MeasurePad.State =
@@ -716,7 +819,8 @@ internal fun SurveyPrepDialog(
         if (prep.ownerOf(code) == null) return false
         val c = MeasurePad.commit(prep.actual[code], typed) ?: return false
         val v = c.value
-        if (v != null) { reading(code, v); return true }
+        if (v != null) return reading(code, v)
+        if (!mayRead(code)) return false
         prep.actual.remove(code); changed()
         return false
     }
@@ -795,7 +899,7 @@ internal fun SurveyPrepDialog(
     }
     /** The panel or the + strip is open, or a finger is on the photo: a reading that lands now is written, and the
      *  gold WAITS for the release (Pick row 20). Fine move's pad holds nothing back: it is no sheet (NudgePad.after). */
-    fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen
+    fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet
     /** The sheet closed, or the finger lifted: a reading that landed meanwhile moves the gold on now (Landing.released). */
     fun released() {
         val code = waiting ?: return
@@ -818,6 +922,11 @@ internal fun SurveyPrepDialog(
         // out since is not handed out again: the web may hold readings under it (v52 slice 8). SurveyPrepEdit.undoTo, tested
         val back = SurveyPrepEdit.undoTo(prep, old)
         hideSnack()
+        // the readings are not undone: a wish that comes back with figures other than the ones its answer was given to
+        // loses that answer (Layers.reconcile), and the memory is set to the room as it comes back
+        if (Features.LAYERS && !roomFreeze.frozen) Layers.reconcile(back, old, layerSigs).let { cl ->
+            if (cl.isNotEmpty()) say(tx.layer_ans_cleared_x(cl.joinToString(", ")))
+        }
         prep = back; lineSel = null
         // ↶ (Pick row 23): the gold is kept while its owner is still there, and its owner is then the picked item; else
         // nothing is picked. Never held. What was typed for a reading let go here is written (Pick.Pad.SHUT_STORE).
@@ -834,6 +943,9 @@ internal fun SurveyPrepDialog(
         val next = steps.redo(prep.copy()) ?: return
         val fwd = SurveyPrepEdit.undoTo(prep, next)
         hideSnack()
+        if (Features.LAYERS && !roomFreeze.frozen) Layers.reconcile(fwd, next, layerSigs).let { cl ->
+            if (cl.isNotEmpty()) say(tx.layer_ans_cleared_x(cl.joinToString(", ")))
+        }
         prep = fwd; lineSel = null
         took(Pick.undone(scene(), pick))
         refShot = SurveyRef.leave(refShot)
@@ -870,8 +982,7 @@ internal fun SurveyPrepDialog(
                 buzz(route.haptic)
                 if (route.stays) sayStay(route.text(tx)) else say(route.text(tx))
             }
-            is Landing.Route.Gold -> {
-                reading(route.code, r.mm.toDouble())
+            is Landing.Route.Gold -> if (reading(route.code, r.mm.toDouble())) {
                 val after = Landing.after(scene(), pick, route.code, sheetOrFinger())
                 if (after.waits) waiting = route.code
                 landed(after)
@@ -1104,6 +1215,8 @@ internal fun SurveyPrepDialog(
             is SurveyChain.Finish.Done -> {
                 snapshot()
                 val c = prep.addChain(d.s, f.axis, f.nodes, f.snaps, java.util.UUID.randomUUID().toString().take(8))
+                // JOINS THE LAYER A NEW ITEM JOINS (Layers.joinsAt; Survey on an old stage), before it is picked
+                Layers.joinNew(prep, c.id, Layers.joinsAt(quoteStage, asPicked))
                 took(Pick.placed(scene(), c.id)); toolSet = SurveyPrepPalette.afterPlaced(tool)
                 changed()
             }
@@ -1344,19 +1457,24 @@ internal fun SurveyPrepDialog(
         val a = ab(s); snapshot()
         if (tab != s) tab = s
         val nid = java.util.UUID.randomUUID().toString().take(8)
+        // A COPY STAYS IN ITS SOURCE'S LAYER (Layers.stampLike): the box alone is copied, then put where the source is
+        val srcExtra = Layers.entry(prep, mid)?.extra ?: emptyMap()
         if (prep.markById(mid) != null) {
             val c = SurveyPrepEdit.duplicate(prep, mid, a[0], a[1], nid)
             if (c == null) { steps.drop(); return }
+            if (Features.LAYERS) Layers.copyJoins(prep, c.id, srcExtra)
             took(Pick.duplicated(scene(), c.id))
         } else if (prep.chainById(mid) != null) {
             // a chain (v52 slice 11): 100 mm across its axis, the next K number, picked, its first segment active
             val c = SurveyPrepEdit.duplicateChain(prep, mid, a[0], a[1], nid)
             if (c == null) { steps.drop(); return }
+            if (Features.LAYERS) Layers.copyJoins(prep, c.id, srcExtra)
             took(Pick.duplicated(scene(), c.id))
         } else {
             // a Tape, a Line or an area (v52 slice 9): the next number of its own prefix, picked, its reading active
             val c = SurveyPrepEdit.duplicateMeas(prep, mid, a[0], a[1], nid)
             if (c == null) { steps.drop(); return }
+            if (Features.LAYERS) Layers.copyJoins(prep, c.id, srcExtra)
             took(Pick.duplicated(scene(), c.id))
         }
         changed()
@@ -1462,6 +1580,7 @@ internal fun SurveyPrepDialog(
             SurveyMeas.End.PLOTTED -> {
                 snapshot()
                 val m = prep.addMeas(d.s, d.kind, d.pts(), java.util.UUID.randomUUID().toString().take(8))
+                Layers.joinNew(prep, m.id, Layers.joinsAt(quoteStage, asPicked))
                 took(Pick.placed(scene(), m.id)); toolSet = SurveyPrepPalette.afterPlaced(tool)
                 changed()
             }
@@ -1484,6 +1603,7 @@ internal fun SurveyPrepDialog(
             SurveyMeas.Tap.CLOSED -> {
                 snapshot()
                 val m = prep.addMeas(s, SurveyMeas.AREA, pts, java.util.UUID.randomUUID().toString().take(8))
+                Layers.joinNew(prep, m.id, Layers.joinsAt(quoteStage, asPicked))
                 dropDrafts()
                 took(Pick.placed(scene(), m.id)); toolSet = SurveyPrepPalette.afterPlaced(tool)
                 changed()
@@ -1725,6 +1845,101 @@ internal fun SurveyPrepDialog(
             }
         rev++
     }
+
+    // ---- LAYERS ON A PHOTO (Amit, 6 Dec 2026: "Yes, build this"; DESIGN-layers.md): the switch, the item's sheet and
+    // the room's Freeze / Unfreeze. Every rule is Layers' and RoomFreeze's in :pano; these only call them and say.
+    /** Show one layer, or all: the pick is settled against what is now drawn, and an item's sheet closes. */
+    fun switchView(v: String) {
+        if (v == layerView) return
+        touched(); layerView = v; itemSheet = null
+        settled(); rev++
+    }
+    /** One act on the item [iid] of the item sheet, as ONE undo step: what [act] returns is said; null is nothing done (the step is dropped). */
+    fun itemAct(iid: String, move: Boolean, answer: Boolean, act: (Layers.Entry) -> String?) {
+        val e = Layers.entry(prep, iid) ?: return
+        val h = Layers.hold(e.extra, quoteStage)
+        // a vendor answer is given IN the Vendor view (its hold there is only against moving and tying)
+        if (h != null && !(answer && h == Layers.Hold.VENDOR_VIEW)) { say(Layers.refuse(tx, e.code, h)); return }
+        if (move && roomFreeze.frozen) { say(Layers.refuse(tx, e.code, Layers.Hold.FROZEN)); return }
+        touched(); snapshot()
+        val said = act(e)
+        if (said == null) { steps.drop(); rev++; return }
+        changed()
+        if (move) settled()
+        if (said.isNotEmpty()) say(said)
+    }
+    fun moveItem(iid: String, layer: String) = itemAct(iid, move = true, answer = false) { e ->
+        if (Layers.moveTo(prep, iid, layer)) tx.layer_moved_x_to_y(code = e.code, layer = Layers.name(tx, layer)) else null
+    }
+    fun tieItem(iid: String, to: String) = itemAct(iid, move = false, answer = false) { e ->
+        val m = Layers.tieable(prep, iid).firstOrNull { it.id == to }
+        if (m != null && Layers.tie(prep, iid, to)) tx.layer_tied_x_to_y(code = e.code, to = m.code) else null
+    }
+    fun untieItem(iid: String) = itemAct(iid, move = false, answer = false) { e ->
+        val m = Layers.tiedTo(prep, iid)
+        if (m != null && Layers.untie(prep, iid)) tx.layer_untied_x(m.code) else null
+    }
+    fun answerItem(iid: String, ans: String, note: String) = itemAct(iid, move = false, answer = true) { e ->
+        val sf = prep.surfaces[e.surface]
+        if (sf != null && Layers.setAnswer(sf, iid, ans, note.trim(), java.util.UUID.randomUUID().toString().take(8))) "" else null // text:value nothing more to say: the sheet shows the answer
+    }
+    fun clearItem(iid: String) = itemAct(iid, move = false, answer = true) { e ->
+        val sf = prep.surfaces[e.surface]
+        if (sf != null && Layers.clearAnswer(sf, iid)) tx.layer_ans_cleared else null
+    }
+    /**
+     * FREEZE R<n+1>, ONLINE ONLY AND SENT ONCE (never queued): S5 freezes what it HOLDS, so the room is saved and its
+     * upload waited for first (at most 90 s); an upload that did not end well freezes nothing and says so.
+     */
+    fun freezeRoom() {
+        val w = layerWhere
+        if (w == null || !SaveStay.may(done)) { say(tx.layer_fz_save_first); return }
+        if (layerBusy != null) return
+        saveNow()
+        val st = AsIsUpload.status(context, id)?.state
+        if (st != "waiting" && st != "error") AsIsUpload.enqueue(context, id) // text:value upload states, never shown
+        layerBusy = tx.layer_fz_sending
+        scope.launch {
+            var s = withContext(Dispatchers.IO) { AsIsUpload.status(context, id) }
+            var waited = 0
+            while ((s?.state == "waiting" || s?.state == "error") && waited < 90_000) { // text:value upload states, never shown
+                delay(2_000); waited += 2_000
+                s = withContext(Dispatchers.IO) { AsIsUpload.status(context, id) }
+            }
+            if (s?.ok != true) { layerBusy = null; say(tx.layer_fz_not_sent); return@launch }
+            val o = withContext(Dispatchers.IO) { LayerSync.freeze(context, w, roomFreeze.base) }
+            layerBusy = null
+            o.freeze?.let { roomFreeze = it }
+            projectE = maxOf(projectE, roomFreeze.estimate)
+            say(o.say(tx))
+            if (o.ok) roomSheet = false
+        }
+    }
+    /** UNFREEZE R<n>, with a reason (the project manager's, as S5 judges it); sent once. */
+    fun unfreezeRoom(reason: String) {
+        val w = layerWhere ?: return
+        if (layerBusy != null || RoomFreeze.reasonError(tx, reason) != null) return
+        layerBusy = tx.app_sending
+        scope.launch {
+            val o = withContext(Dispatchers.IO) { LayerSync.unfreeze(context, w, roomFreeze.base, reason, id) }
+            layerBusy = null
+            o.freeze?.let { roomFreeze = it }
+            say(o.say(tx))
+            if (o.ok) roomSheet = false
+        }
+    }
+    /** A revision's changes in the room sheet: shown on its tap, hidden on the next. */
+    fun showRevision(n: Int) {
+        val w = layerWhere ?: return
+        if (revShown == n) { revShown = null; revShownChanges = null; return }
+        revShown = n; revShownChanges = null
+        scope.launch {
+            val g = withContext(Dispatchers.IO) { LayerSync.changes(context, w, n) }
+            if (revShown == n) revShownChanges = g.value
+            g.say?.let { say(it(tx)) }
+        }
+    }
+    fun openRoom() { touched(); itemSheet = null; roomSheet = true; revShown = null; revShownChanges = null; pullTick++ }
     // The ⋮ overlay's tap: closes the menu; on ← or ✓ Save it then does that too
     val outsideTapS by rememberUpdatedState<(Offset) -> Unit>(newValue = { off ->
         val pt = off + overlayAt
@@ -1923,8 +2138,19 @@ internal fun SurveyPrepDialog(
     // THE BAND IN LANDSCAPE lies over the foot of the left column -- the photo or the drawing -- so the
     // right-hand column loses no height (port 62 slice L4; phase54.css 1269-1270); the note and the snackbar are drawn
     // after it, over it, as the prototype stacks them. In portrait it is the screen's first line, over the bar.
+    // THE LAYER ROW (Layers on a photo) takes the phase band's place: the switch, the picked item's `code ▸` and the
+    // room's state; it reads rev, so every edit redraws its counts.
+    val layerRow: @Composable (Modifier) -> Unit = { m ->
+        rev
+        SpLayerRow(prep, tab, layerView, pick.picked?.let { Layers.entry(prep, it)?.code }, roomFreeze, projectE, land,
+            onView = { switchView(it) }, onItem = { pick.picked?.let { if (Layers.entry(prep, it) != null) { touched(); itemSheet = it } } },
+            onRoom = { openRoom() }, modifier = m)
+    }
     val bandOver: @Composable BoxScope.() -> Unit = {
-        if (land) SpPhaseBand(band, true, Modifier.align(Alignment.BottomCenter))
+        if (land) {
+            if (Features.LAYERS) layerRow(Modifier.align(Alignment.BottomCenter))
+            else SpPhaseBand(band, true, Modifier.align(Alignment.BottomCenter))
+        }
     }
     val notesOver: @Composable BoxScope.() -> Unit = {
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp),
@@ -1948,7 +2174,8 @@ internal fun SurveyPrepDialog(
             if (mode == StepRoute.PANO) {
                 // 3 · 360 (v52 slice 17): the same marks on the 360 itself, edited through the same functions as 2 · Mark.
                 // Nothing is ever gold there (Pick.goldOk), so it is handed no reading being taken.
-                Sp360(Modifier.fillMaxSize(), previewPano, p3Look, tab, rev, prep, roomSize, selNow(), pick.gold, tool,
+                // ... the layer shown alone, as on 2 · Mark (seen(); the 360 draws no layer colours)
+                Sp360(Modifier.fillMaxSize(), previewPano, p3Look, tab, rev, seen(), roomSize, selNow(), pick.gold, tool,
                     mdrag, area, areaS, kdraft, SurveyGuide.now(mdrag, endG, areaS, area, tool, kdraft), grid, p3Actions,
                     // the screen's one freeId: the 360 works a mark's free corners out from it and the selection (slice Q2)
                     freeId = freeId,
@@ -1972,7 +2199,8 @@ internal fun SurveyPrepDialog(
                     modifier = Modifier.fillMaxSize(),
                     img = img, ox = (cut?.ox ?: 0).toDouble(), oy = (cut?.oy ?: 0).toDouble(), fitTo = fitTo,
                     tab = tab, mode = mode, rev = rev,
-                    prep = prep, ab = ab(tab), frame = frameOf(tab), rect = rectOf(tab),
+                    // LAYERS: 2 · Mark draws the layer shown (seen()); 1 · Lines draws the room's lines, every mark as before
+                    prep = if (mode == StepRoute.LINES) prep else seen(), ab = ab(tab), frame = frameOf(tab), rect = rectOf(tab),
                     sel = selNow(), pick = pick, scene = scene(),
                     // WHETHER A MARK'S FOUR CORNERS ARE FREE (port 63 slice Q2): the one value, for the press and the painter
                     free = freeNow(),
@@ -2040,6 +2268,10 @@ internal fun SurveyPrepDialog(
                     // the unit the read figures are written in (PhotoUnit), and where AIM / FIRE stand while they do:
                     // no figure is laid under them (DESIGN-imagemeter §28)
                     inch = inch, keepOut = if (aimShown) aimAt else null,
+                    // LAYERS ON A PHOTO: a wish's and a vendor mark's colour, ❄ while frozen, the open revision's + / ~,
+                    // and the answers lost (struck) -- an answer given back since is no longer struck
+                    look = if (Features.LAYERS) Layers.Look(layerView, roomFreeze.frozen, openChanges?.let { RoomFreeze.tags(it) } ?: emptyMap(),
+                        ((openChanges?.let { RoomFreeze.cleared(it) } ?: emptySet()) + lostIds) - Layers.answeredIds(prep)) else null,
                     // port 62 slice L4: the phase -- which marks may be changed, and the chip's "as …"
                     stage = quoteStage, asPicked = asPicked, onAs = { cycleAs() })
             }
@@ -2438,7 +2670,9 @@ internal fun SurveyPrepDialog(
     // ... and with the size sheet open, Back closes the sheet only; with the menu open, the menu only; with the + strip
     // open, the card only; with the toolbar's second row up, the row only.
     Dialog(onDismissRequest = {
-            if (lwhOpen) lwhOpen = false
+            if (Features.LAYERS && itemSheet != null) itemSheet = null
+            else if (Features.LAYERS && roomSheet) { if (layerBusy == null) roomSheet = false }
+            else if (lwhOpen) lwhOpen = false
             else if (menuOpen) menuOpen = false
             else if (moreOpen) moreOpen = false
             else if (rowOpen) rowOpen = false
@@ -2456,7 +2690,7 @@ internal fun SurveyPrepDialog(
                 // the 10 dp the rest of the screen keeps at each side.
                 Column(Modifier.fillMaxSize()) {
                     Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
-                        SpPhaseBand(band, false)
+                        if (Features.LAYERS) layerRow(Modifier) else SpPhaseBand(band, false)
                         bar()
                         openedLine()
                         tabsUi()
@@ -2603,6 +2837,26 @@ internal fun SurveyPrepDialog(
                         answers = { panel?.let { cur -> MarkSheet.answers(cur, SystemClock.uptimeMillis()) } ?: true },
                         onTop = { y -> panelTop = y }))
                 }
+            }
+            // ---- LAYERS ON A PHOTO: the picked item's sheet (its layer, its tie, the vendor's answer) and the room's
+            // (Freeze / Unfreeze, the revisions), each over a dimmed screen that a tap outside closes
+            if (Features.LAYERS && (itemSheet != null || roomSheet)) {
+                rev
+                Box(Modifier.fillMaxSize().background(Color(0x66000000))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        itemSheet = null; if (layerBusy == null) roomSheet = false })
+                val at = Modifier.align(Alignment.BottomCenter).padding(8.dp).let { if (land) it.widthIn(max = 440.dp) else it }.fillMaxWidth()
+                val iid = itemSheet
+                if (iid != null) {
+                    if (Layers.entry(prep, iid) == null) LaunchedEffect(iid) { itemSheet = null }   // its item is gone
+                    else SpItemSheet(prep, iid, quoteStage, at,
+                        onMove = { moveItem(iid, it) }, onTie = { tieItem(iid, it) }, onUntie = { untieItem(iid) },
+                        onAnswer = { ans, note -> answerItem(iid, ans, note) }, onClear = { clearItem(iid) },
+                        onClose = { itemSheet = null })
+                } else SpRoomSheet(layerWhere?.room ?: "", roomFreeze, projectE, Layers.tally(prep), openChanges, revisionsRead,
+                    layerBusy, revShown, revShownChanges, at,
+                    onFreeze = { freezeRoom() }, onUnfreeze = { unfreezeRoom(it) }, onRevision = { showRevision(it) },
+                    onClose = { if (layerBusy == null) roomSheet = false })
             }
             // ---- THE GUIDED TOUR (port 61c §31): survey prep is a Dialog — its OWN window, which
             // the activity's overlay cannot cover — so it hosts the second TourOverlay instance,
@@ -2864,6 +3118,9 @@ private fun SpPhoto(
     inch: Boolean = false,
     /** Where AIM / FIRE stand over the photo, root px, while they do; null: they do not. No figure is laid there. */
     keepOut: Rect? = null,
+    /** LAYERS ON A PHOTO (Features.LAYERS; Layers.Look): the layer shown, the room frozen, the revision tags -- how a
+     *  layered mark is drawn. Null: every mark as before. */
+    look: Layers.Look? = null,
 ) {
     val density = LocalDensity.current
     // the language (port 61c slice M3a): the chip, the fit and grid buttons; and, through a State, what the gesture says
@@ -3780,6 +4037,7 @@ private fun SpPhoto(
                             chip = mode == StepRoute.MARK && !SurveyPrepPalette.armed(tool),
                             shown = if (which == "main") shown else null,
                             // THE PART FINE MOVE NUDGES IS DRAWN SOLID (NudgePad.solid), on the editing photo alone
+                            look = look,
                             nudge = if (which == "main") fine else null), mm, u)
                     }
                 }

@@ -7,6 +7,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import com.malletcrafts.interiorestimate.pano.DimLayout
+import com.malletcrafts.interiorestimate.pano.Layers
 import com.malletcrafts.interiorestimate.pano.MarkDims
 import com.malletcrafts.interiorestimate.pano.MarkLife
 import com.malletcrafts.interiorestimate.pano.NotePin
@@ -272,6 +273,10 @@ internal object SurveyPrepDraw {
          *  false mm, the number alone; true plain inches to the nearest eighth. A SAVED PICTURE NEVER ASKS IT: it stays
          *  mm (PhotoFigures.saved has no such switch). */
         val inch: Boolean = false,
+        /** LAYERS ON A PHOTO (Features.LAYERS; Layers.Look): the layer shown, the room frozen or not, the revision tags
+         *  and the cleared answers -- a Wish-list item dashed in teal, a Vendor one dotted in violet, both solid while
+         *  frozen, and the tag after the code (Layers.tag). Null: no layers, every mark as it always was (a saved picture). */
+        val look: Layers.Look? = null,
     )
 
     /**
@@ -422,10 +427,12 @@ internal object SurveyPrepDraw {
      * caller draws v52's own.
      */
     private fun lifeOutline(c: Canvas, e: SurveyPrep.Mark, p: FloatArray, q: FloatArray, col: Int, u: Float, sel: Boolean, thin: Boolean,
-                            shape: List<FloatArray>? = null): Boolean {
+                            shape: List<FloatArray>? = null, look: Layers.Look? = null): Boolean {
         val life = MarkLife.lifeOf(e)
-        val st = MarkLife.stroke(life) ?: return false
-        val ink = st.grey ?: col
+        // a layered item that is no Survey and carries no old state past Existing: its layer's line, in its layer's colour
+        val layered = if (look != null && life == MarkLife.EXIST && !MarkLife.isNote(e)) Layers.stroke(e.extra, look.frozen) else null
+        val st = layered ?: MarkLife.stroke(life) ?: return false
+        val ink = st.grey ?: (if (layered != null) Layers.colour(Layers.of(e.extra)) else null) ?: col
         fun al(base: Int) = (base * st.alpha).roundToInt()
         val fill = Paint().apply { color = argb(ink, al(MarkLife.FILL_ALPHA)) }
         val line = lifeLine(stroke(argb(ink, al(255)), MarkLife.outlineWidth(st, sel, thin).toFloat() * u), st, u)
@@ -471,11 +478,13 @@ internal object SurveyPrepDraw {
      * A SPOT'S STATE (L53.ring, 2887): a ring 3 u outside its dot, in the state's line -- the dot itself stays v52's --
      * and a Dropped spot's red diagonal across it. Nothing for an Existing spot.
      */
-    private fun lifeRing(c: Canvas, e: SurveyPrep.Mark, x: Float, y: Float, r: Float, col: Int, u: Float) {
+    private fun lifeRing(c: Canvas, e: SurveyPrep.Mark, x: Float, y: Float, r: Float, col: Int, u: Float, look: Layers.Look? = null) {
         val life = MarkLife.lifeOf(e)
-        val st = MarkLife.stroke(life) ?: return
+        val layered = if (look != null && life == MarkLife.EXIST && !MarkLife.isNote(e)) Layers.stroke(e.extra, look.frozen) else null
+        val st = layered ?: MarkLife.stroke(life) ?: return
+        val ink = (if (layered != null) Layers.colour(Layers.of(e.extra)) else null) ?: col
         val a = (255 * st.alpha).roundToInt(); val rr = r + MarkLife.RING_GAP.toFloat() * u
-        c.drawCircle(x, y, rr, lifeLine(stroke(argb(st.grey ?: col, a), MarkLife.ringWidth(st).toFloat() * u), st, u))
+        c.drawCircle(x, y, rr, lifeLine(stroke(argb(st.grey ?: ink, a), MarkLife.ringWidth(st).toFloat() * u), st, u))
         if (life == MarkLife.DROP) c.drawLine(x - rr, y + rr, x + rr, y - rr, stroke(argb(MarkLife.SLASH, a), MarkLife.SLASH_W.toFloat() * u))
     }
 
@@ -533,8 +542,11 @@ internal object SurveyPrepDraw {
      * closed for the tag and opened again after it, so what follows -- the padlock -- still dims, and is still drawn
      * over the tag. Only a mark that HAS a tag pays for the second layer.
      */
-    private fun lifeTagOf(c: Canvas, tx: Tx, e: SurveyPrep.Mark, code: String, x: Float, y: Float, fs: Float, u: Float, crowded: Boolean, faded: Boolean) {
-        val t = MarkLife.tag(tx, e, crowded) ?: return
+    private fun lifeTagOf(c: Canvas, tx: Tx, e: SurveyPrep.Mark, code: String, x: Float, y: Float, fs: Float, u: Float, crowded: Boolean, faded: Boolean,
+                          o: Marks? = null, s: String = "") {
+        // with layers, a layered mark's tag is Layers.tag's (the snowflake, the tie, V+, the revision tag or the answer);
+        // a Survey mark, a Note and one with an old state keep MarkLife's
+        val t = o?.look?.let { Layers.tag(tx, o.prep, s, e, crowded, it) } ?: MarkLife.tag(tx, e, crowded) ?: return
         if (faded) c.restore()
         lifeTag(c, code, t, x, y, fs, u)
         if (faded) c.saveLayerAlpha(null, FADE)
@@ -696,14 +708,14 @@ internal object SurveyPrepDraw {
                 spot(c, d[0], d[1], d[2], e.t, col, sel, thin, o.dp)
                 if (!thin) {
                     // its state (port 62 slice L2): the ring round the dot, then the tag after its code
-                    lifeRing(c, e, d[0], d[1], d[2], col, u)
+                    lifeRing(c, e, d[0], d[1], d[2], col, u, o.look)
                     // the picked item's code is its chip (slice I2b): not drawn here as well; its state's tag stays
                     val chipped = sel && chipOf != null
                     if (!chipped) {
                         label(c, code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, col, (if (o.all) 26f else 13f) * u, u)
                         if (PhotoFigures.laysOut(o.mode)) codeAt(code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, (if (o.all) 26f else 13f) * u)
                     }
-                    lifeTagOf(c, tx, e, if (chipped) "" else code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, (if (o.all) 26f else 13f) * u, u, false, faded)
+                    lifeTagOf(c, tx, e, if (chipped) "" else code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, (if (o.all) 26f else 13f) * u, u, false, faded, o, s)
                     if (locked && o.mode == "main") padPill(c, d[0] + d[2] + 30f * u, d[1] - d[2] - 16f * u, col, u)
                 }
                 if (faded) c.restore()
@@ -719,7 +731,7 @@ internal object SurveyPrepDraw {
             // A FOUR-CORNER MARK IS DRAWN BY ITS FOUR CORNERS (port 63 slice Q2; DESIGN-quad §3.4), in every mode -- the
             // editing photo, the magnifier, a saved picture: the same fill and line, round the shape. Null: it is its box.
             val shape = shapeOf(e, sq, m)
-            if (!lifeOutline(c, e, p, q, col, u, sel, thin, shape)) {
+            if (!lifeOutline(c, e, p, q, col, u, sel, thin, shape, o.look)) {
                 val fill = Paint().apply { color = argb(col, 0x22) }
                 val line = stroke(argb(col), (if (thin) 1.5f else if (sel) 3.5f else 2.5f) * u)
                 if (shape != null) polyPath(shape).let { path -> c.drawPath(path, fill); c.drawPath(path, line) }
@@ -737,7 +749,7 @@ internal object SurveyPrepDraw {
                     if (PhotoFigures.laysOut(o.mode)) codeAt(code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, (if (o.all) 26f else 13f) * u)
                 }
                 // ... and after its code its act, ✎, V+ and pill; the pill is its first word on a box under 90 u wide
-                lifeTagOf(c, tx, e, if (chipped) "" else code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, (if (o.all) 26f else 13f) * u, u, q[0] - p[0] < 90f * u, faded)
+                lifeTagOf(c, tx, e, if (chipped) "" else code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, (if (o.all) 26f else 13f) * u, u, q[0] - p[0] < 90f * u, faded, o, s)
                 if (locked && o.mode == "main") padPill(c, q[0] - 3f * u, p[1] + 3f * u, col, u)
                 // WHICH HANDLES IT SHOWS is Quad.handles' (port 63 slice Q2; DESIGN-quad §3.1): none unless it is the picked
                 // mark, held, on the editing photo and not locked; its FOUR CORNERS where they are free; else its eight tabs

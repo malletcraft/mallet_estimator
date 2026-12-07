@@ -232,7 +232,7 @@ object AsIsUpload {
     internal const val JPEG_QUALITY = QUALITY
 
     /** The web answered with an error status; [code] says whether retrying can help. */
-    class HttpError(val code: Int, message: String) : Exception(message) {
+    class HttpError(val code: Int, message: String, val body: String = "") : Exception(message) {
         /** 4xx is the web saying no to THIS request (not signed in, not staff, too
          *  big): retrying the same thing cannot help. 408/429 are waits. */
         val refused: Boolean get() = code in 400..499 && code != 408 && code != 429
@@ -347,7 +347,7 @@ object AsIsUpload {
         val text = runCatching { JSONObject(a.body).optString("error").ifBlank { null } }.getOrNull()
             ?: a.body
         val clean = text.replace(Regex("\\s+"), " ").take(160)
-        return HttpError(a.code, UploadNote.WEB_ANSWERED_PREFIX + a.code + if (clean.isNotBlank()) ": $clean" else "")
+        return HttpError(a.code, UploadNote.WEB_ANSWERED_PREFIX + a.code + if (clean.isNotBlank()) ": $clean" else "", a.body)
     }
 
     /** One request to the web; the answer's body. [method] is GET, POST, PUT or PATCH. A refusal throws [HttpError]. */
@@ -556,6 +556,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 // explicit routes landed on S5 together, so a web that took the record above has this one, and that
                 // reading of a 404 is now the pull's alone (survey prep, through ReadingsSync's notAvailable).
                 if (e.code == 404) throw AsIsUpload.RecordMissing(e)
+                if (e.code == 409) LayerSync.keepRefused(ctx, c.project, c.room, e.body) // a frozen room's figures
                 if (e.refused) UploadNote.READINGS_NOT_SENT_PREFIX + e.message else throw e
             }
             // DONE, and S5 was told the filing the record carried (the sweep's done-mark, FW2): the body's own
@@ -565,6 +566,9 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 told = AsIsUpload.Told(body["work"] as Int?))
             Result.success()
         } catch (e: AsIsUpload.HttpError) {
+            // A FROZEN ROOM (S2 layers and revisions, 7 Dec 2026): S5's 409 `frozen` carries the room's freeze as it
+            // stands; it is kept, so survey prep shows the room Frozen at once and says why the upload stopped.
+            if (e.code == 409) LayerSync.keepRefused(ctx, c.project, c.room, e.body)
             // An EXPIRED S5 SESSION is not a refusal of this room: sign in again with the
             // stored email and password and let WorkManager run the job again. Only a 401
             // while signed in to S5 -- a 401 on the legacy ERP key stays a refusal, as before.
