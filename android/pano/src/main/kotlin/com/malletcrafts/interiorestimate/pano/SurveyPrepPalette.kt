@@ -274,6 +274,14 @@ object SurveyPrepPalette {
         val from = if (named == null) -1 else placing(KIND_AT).indexOf(KIND_AT)
         val to = if (from < 0 || named == null) -1 else from + named.length + KIND_MORE.length
         val label = if (from < 0 || named == null) null else tx.sp_aria_kind_x_tap_change(nm = named)
+        // LAYERS ON A PHOTO (Features.LAYERS; Layers.gate): the chip names the LAYER the item joins, "to Wish list", for
+        // every tool -- a Note, a Line and an area join a layer as a mark does; with All shown and the room open it
+        // opens the choice of layer ("A new mark goes to")
+        if (Layers.isGate(stage)) {
+            val lay = Layers.chipTo(tx, stage, picked)
+            return if (PhaseTools.asChip(stage) == PhaseTools.AsChip.CYCLE) Chip(main, lay + AS_MORE, tx.layer_new_mark_goes_to, true, from, to, label)
+                   else Chip(main, lay, lay, false, from, to, label)
+        }
         val face = if (tool == MarkLife.NOTE_TYPE) PhaseTools.AsChip.NONE else PhaseTools.asChip(stage)
         if (face == PhaseTools.AsChip.NONE) return Chip(main, null, null, false, from, to, label)
         val name = asName(tx, PhaseTools.asFor(stage, picked))

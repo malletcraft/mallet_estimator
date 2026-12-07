@@ -264,7 +264,8 @@ class FeaturesTest {
         assertEquals(1, count(features, "const val CHAINS: Boolean = false"), "the chain tool's switch has its home, and is off (port 63 slice F1)")
         // (port 63 slice F3a moved this pin from three to four: the Tape tool's switch joined, off)
         assertEquals(1, count(features, "const val TAPES: Boolean = false"), "the Tape tool's switch has its home, and is off (port 63 slice F3)")
-        assertEquals(4, count(features, "const val "), "four switches and nothing else")
+        assertEquals(1, count(features, "const val LAYERS: Boolean = true"), "the layers' switch has its home, and is ON (port 63 slice L1)")
+        assertEquals(5, count(features, "const val "), "five switches and nothing else")
         // no second switch, anywhere a screen is built from: nothing else declares or assigns one
         val all = LiteralScan.ROOTS.flatMap { sources(it) }
         assertTrue(all.size > 100, "the three main trees were walked (${all.size} sources)")

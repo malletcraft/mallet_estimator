@@ -138,7 +138,8 @@ object MarkSheet {
     /** The moves the phase offers this item, in the sheet's order: none for a Note, a Line or an area, and none at a gate. */
     private fun offered(it: Item, stage: Int?): List<MarkLife.Move> {
         val e = stated(it) ?: return emptyList()
-        return if (PhaseTools.gate(stage) != null) emptyList() else MarkLife.allowedMoves(e, stage)
+        // LAYERS ON A PHOTO: there is no stage to move, and no state to move a mark to -- its layer is its `born` (Layers)
+        return if (PhaseTools.gate(stage) != null || Layers.isGate(stage)) emptyList() else MarkLife.allowedMoves(e, stage)
     }
 
     /** Whether the why typed for the move to [to] is enough: [MarkLife.WHY_MIN] characters once trimmed. */
@@ -150,7 +151,7 @@ object MarkSheet {
      */
     private fun actsShown(it: Item, st: State, stage: Int?): Boolean {
         val e = stated(it) ?: return false
-        if (PhaseTools.gate(stage) != null) return false
+        if (PhaseTools.gate(stage) != null || Layers.isGate(stage)) return false
         return MarkLife.bornOf(e) == MarkLife.EXIST && (MarkLife.lifeOf(e) != MarkLife.EXIST || st.to == MarkLife.WISH) && st.to != MarkLife.EXIST
     }
 
@@ -303,8 +304,12 @@ object MarkSheet {
             if (MarkLife.bornOf(e) == MarkLife.VADD) tx.life_vadd_badge else null)
     }
 
-    private fun stateBlock(tx: Tx, it: Item, e: SurveyPrep.Mark, st: State, stage: Int?): StateBlock {
+    private fun stateBlock(tx: Tx, it: Item, e: SurveyPrep.Mark, st: State, stage: Int?): StateBlock? {
         val label = tx.common_state.uppercase()
+        // LAYERS ON A PHOTO (Features.LAYERS): no STATE block at all on a mark that has no state -- its layer is on the
+        // photo and in the row over it; a mark an older build moved past Existing keeps its one line, and no move
+        if (Layers.isGate(stage))
+            return if (MarkLife.pastExisting(e)) StateBlock(label, now(tx, e), null, emptyList(), emptyList(), null, null, emptyList()) else null
         val gate = PhaseTools.gate(stage)
         if (gate != null) return StateBlock(label, now(tx, e), PhaseTools.gateText(tx, gate), emptyList(), emptyList(), null, null, emptyList())
         val life = MarkLife.lifeOf(e); val ro = readOnly(it)
@@ -455,6 +460,9 @@ object MarkSheet {
         val mark = it.mark; val meas = it.meas
         val ro = readOnly(it)
         val before = it.extra
+        // LAYERS ON A PHOTO: a held item -- the room is frozen, or a wish in the Vendor view -- takes nothing from its
+        // sheet, its note included: S5 refuses a frozen wish whose details differ. The screen does not open one for it.
+        if (Layers.hold(before, stage) != null) return Applied(Outcome.UNCHANGED, null)
         val noted = MarkLife.withNote(before, st.note, st.office)
         if (isNote(it) && noted[MarkLife.KEY_NOTE] == null)
             return if (st.fresh && removeFresh(prep, it)) Applied(Outcome.REMOVED, null) else Applied(Outcome.NEEDS_WORDS, st)

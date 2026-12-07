@@ -897,6 +897,118 @@ help.tour.skip	help_tour_skip	static	-
 job.new_work	job_new_work	static	-
 job.repair	job_repair	static	-
 job.supply_install	job_supply_install	static	-
+layer.all	layer_all	static	-
+layer.ans.agree	layer_ans_agree	static	-
+layer.ans.cannot	layer_ans_cannot	static	-
+layer.ans.change	layer_ans_change	static	-
+layer.ans.clear	layer_ans_clear	static	-
+layer.ans.cleared	layer_ans_cleared	static	-
+layer.ans.cleared_x	layer_ans_cleared_x	template	codes: String
+layer.ans.none	layer_ans_none	static	-
+layer.ans.note	layer_ans_note	static	-
+layer.ans.title_x	layer_ans_title_x	template	code: String
+layer.chg.added_n	layer_chg_added_n	template	n: String
+layer.chg.answer_x	layer_chg_answer_x	template	ans: String
+layer.chg.changed_n	layer_chg_changed_n	template	n: String
+layer.chg.cleared_was_x	layer_chg_cleared_was_x	template	ans: String
+layer.chg.none	layer_chg_none	static	-
+layer.chg.removed_n	layer_chg_removed_n	template	n: String
+layer.chg.same_rx_n	layer_chg_same_rx_n	template	n: String · count: String
+layer.chg.title_x_rx	layer_chg_title_x_rx	template	room: String · n: String
+layer.chg.what.details	layer_chg_what_details	static	-
+layer.chg.what.figures	layer_chg_what_figures	static	-
+layer.chg.what.layer	layer_chg_what_layer	static	-
+layer.chg.what.place	layer_chg_what_place	static	-
+layer.chg.what.size	layer_chg_what_size	static	-
+layer.chg.what.type	layer_chg_what_type	static	-
+layer.estimate_ex	layer_estimate_ex	template	n: String
+layer.fr.foot_rx	layer_fr_foot_rx	template	n: String
+layer.fr.in_ex	layer_fr_in_ex	template	n: String · e: String
+layer.fr.locked	layer_fr_locked	static	-
+layer.fr.opened_rx	layer_fr_opened_rx	template	n: String
+layer.fr.reason_long	layer_fr_reason_long	static	-
+layer.fr.reason_needed	layer_fr_reason_needed	static	-
+layer.fr.title_x_rx	layer_fr_title_x_rx	template	room: String · n: String
+layer.fr.unfreeze_open_rx	layer_fr_unfreeze_open_rx	template	n: String
+layer.fr.when_by	layer_fr_when_by	template	at: String · by: String
+layer.fr.why	layer_fr_why	static	-
+layer.fr.will	layer_fr_will	static	-
+layer.fr.will_keep	layer_fr_will_keep	template	n: String · e: String
+layer.fr.will_open_rx	layer_fr_will_open_rx	template	n: String
+layer.fr.will_tag	layer_fr_will_tag	static	-
+layer.freeze	layer_freeze	static	-
+layer.freeze_rx	layer_freeze_rx	template	n: String
+layer.frozen	layer_frozen	static	-
+layer.frozen_rx	layer_frozen_rx	template	n: String
+layer.fz.answered	layer_fz_answered	static	-
+layer.fz.anyway	layer_fz_anyway	static	-
+layer.fz.body	layer_fz_body	static	-
+layer.fz.body_rx	layer_fz_body_rx	template	n: String
+layer.fz.done_rx_ex	layer_fz_done_rx_ex	template	n: String · e: String
+layer.fz.done_unanswered	layer_fz_done_unanswered	template	n: String · e: String · count: String
+layer.fz.foot	layer_fz_foot	static	-
+layer.fz.foot_unanswered	layer_fz_foot_unanswered	static	-
+layer.fz.no_network	layer_fz_no_network	static	-
+layer.fz.no_wishes	layer_fz_no_wishes	static	-
+layer.fz.not_sent	layer_fz_not_sent	static	-
+layer.fz.photo	layer_fz_photo	static	-
+layer.fz.save_first	layer_fz_save_first	static	-
+layer.fz.sending	layer_fz_sending	static	-
+layer.fz.since_rx	layer_fz_since_rx	template	n: String · count: String
+layer.fz.title_x	layer_fz_title_x	template	room: String
+layer.fz.title_x_rx	layer_fz_title_x_rx	template	room: String · n: String
+layer.fz.unanswered_x	layer_fz_unanswered_x	template	count: String · codes: String
+layer.fz.wishes	layer_fz_wishes	static	-
+layer.fz.x_of_y	layer_fz_x_of_y	template	done: String · n: String
+layer.in_ex	layer_in_ex	template	n: String
+layer.joins_survey_frozen	layer_joins_survey_frozen	static	-
+layer.move_to	layer_move_to	static	-
+layer.move_x_to	layer_move_x_to	template	code: String
+layer.moved_x_to_y	layer_moved_x_to_y	template	code: String · layer: String
+layer.new_mark_goes_to	layer_new_mark_goes_to	static	-
+layer.refuse.bulk_frozen	layer_refuse_bulk_frozen	static	-
+layer.refuse.bulk_view	layer_refuse_bulk_view	static	-
+layer.refuse.frozen_x	layer_refuse_frozen_x	template	code: String
+layer.refuse.vendor_view_x	layer_refuse_vendor_view_x	template	code: String
+layer.rev.changes_since_rx	layer_rev_changes_since_rx	template	n: String
+layer.rev.estimate_x_at	layer_rev_estimate_x_at	template	n: String · at: String
+layer.rev.estimates	layer_rev_estimates	static	-
+layer.rev.frozen_at_by	layer_rev_frozen_at_by	template	at: String · by: String
+layer.rev.kept	layer_rev_kept	static	-
+layer.rev.latest	layer_rev_latest	static	-
+layer.rev.loading	layer_rev_loading	static	-
+layer.rev.none	layer_rev_none	static	-
+layer.rev.open_rx	layer_rev_open_rx	template	n: String
+layer.rev.reason_x	layer_rev_reason_x	template	text: String
+layer.rev.revisions	layer_rev_revisions	static	-
+layer.rev.title_x	layer_rev_title_x	template	room: String
+layer.rev.unfrozen_at_by	layer_rev_unfrozen_at_by	template	at: String · by: String
+layer.rev.vendor_marks_x	layer_rev_vendor_marks_x	template	n: String
+layer.rev.wishes_x	layer_rev_wishes_x	template	n: String · done: String
+layer.rx_open_changes	layer_rx_open_changes	template	n: String · count: String
+layer.s5.changed_meanwhile	layer_s5_changed_meanwhile	static	-
+layer.s5.not_read	layer_s5_not_read	static	-
+layer.s5.pm_only	layer_s5_pm_only	static	-
+layer.s5.refused_x	layer_s5_refused_x	template	text: String
+layer.s5.send_again	layer_s5_send_again	static	-
+layer.showing_all	layer_showing_all	static	-
+layer.state.frozen_rx	layer_state_frozen_rx	template	n: String
+layer.state.not_frozen	layer_state_not_frozen	static	-
+layer.state.open_rx	layer_state_open_rx	template	n: String
+layer.survey	layer_survey	static	-
+layer.tag.changed	layer_tag_changed	static	-
+layer.tag.new	layer_tag_new	static	-
+layer.tag.removed	layer_tag_removed	static	-
+layer.tie	layer_tie	static	-
+layer.tie_none	layer_tie_none	static	-
+layer.tie_x_to	layer_tie_x_to	template	code: String
+layer.tied_x_to_y	layer_tied_x_to_y	template	code: String · to: String
+layer.to_x	layer_to_x	template	layer: String
+layer.untie_x	layer_untie_x	template	code: String
+layer.untied_x	layer_untied_x	template	code: String
+layer.vendor	layer_vendor	static	-
+layer.vendor_review	layer_vendor_review	static	-
+layer.wish	layer_wish	static	-
 life.a_note_on_this	life_a_note_on_this	static	-
 life.after_estimate_tell_office	life_after_estimate_tell_office	static	-
 life.all_x_vendor_side	life_all_x_vendor_side	template	vside: Int

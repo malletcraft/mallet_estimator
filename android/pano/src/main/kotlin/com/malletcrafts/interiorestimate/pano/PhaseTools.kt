@@ -296,6 +296,8 @@ object PhaseTools {
      * Q-list 8) -- so a mark is copied only where this answers Existing ([copyOk], the L4 review).
      */
     fun asFor(stage: Int?, picked: String? = null): String? {
+        // LAYERS ON A PHOTO (Features.LAYERS): the layer shown is the layer joined, with All the one last used (Layers.joins)
+        if (Layers.isGate(stage)) return Layers.bornAt(stage, picked)
         if (!can(Tool.PALETTE, stage)) return null
         val ph = phaseOf(stage) ?: return picked?.takeIf { it in AS_CYCLE } ?: MarkLife.EXIST
         return AS_FIXED[ph] ?: MarkLife.EXIST
@@ -310,6 +312,9 @@ object PhaseTools {
      * to pick); [AsChip.CYCLE] only while the stage is unread.
      */
     fun asChip(stage: Int?): AsChip = when {
+        // LAYERS ON A PHOTO: with All shown and the room open the chip opens the choice of layer; with one layer shown,
+        // or the room frozen, it only says which layer a new mark joins
+        Layers.isGate(stage) -> if (Layers.viewOf(stage) == Layers.ALL && !Layers.frozenOf(stage)) AsChip.CYCLE else AsChip.FIXED
         !can(Tool.PALETTE, stage) -> AsChip.NONE
         phaseOf(stage) == null -> AsChip.CYCLE
         AS_FIXED[phaseOf(stage)!!] != null -> AsChip.FIXED
@@ -433,13 +438,15 @@ object PhaseTools {
      * (Whether a mark may be DUPLICATED asks one thing more: [copyOk].)
      */
     fun editable(e: SurveyPrep.Mark, stage: Int?): Boolean = when (val ph = phaseOf(stage)) {
-        null, SURVEY -> true
+        // LAYERS ON A PHOTO: nothing is held but a frozen room's Wish list and Vendor review, and a wish in the Vendor view
+        null -> Layers.hold(e.extra, stage) == null
+        SURVEY -> true
         ESTIMATION -> false
         else -> MarkLife.isNote(e) || MarkLife.bornOf(e) == (if (ph == WISH_LIST) MarkLife.WISH else MarkLife.VADD)
     }
 
-    fun editable(@Suppress("UNUSED_PARAMETER") m: SurveyPrep.Meas, stage: Int?): Boolean = measuring(stage)
-    fun editable(@Suppress("UNUSED_PARAMETER") c: SurveyPrep.Chain, stage: Int?): Boolean = measuring(stage)
+    fun editable(m: SurveyPrep.Meas, stage: Int?): Boolean = if (Layers.isGate(stage)) Layers.hold(m.extra, stage) == null else measuring(stage)
+    fun editable(c: SurveyPrep.Chain, stage: Int?): Boolean = if (Layers.isGate(stage)) Layers.hold(c.extra, stage) == null else measuring(stage)
 
     /**
      * Whether the mark's delete control shows at [stage] (delOk): as [editable] -- except that on a mark past
@@ -453,6 +460,8 @@ object PhaseTools {
      * review's moves there; the L1 review, DESIGN-port62 section 3.1.)
      */
     fun delOk(e: SurveyPrep.Mark, stage: Int?): Boolean {
+        // LAYERS ON A PHOTO: what can be changed can be deleted -- one undo step brings it back
+        if (Layers.isGate(stage)) return editable(e, stage)
         val ph = phaseOf(stage)
         if (ph == null || ph == SURVEY) return true
         if (ph == ESTIMATION) return false
@@ -500,7 +509,8 @@ object PhaseTools {
      * no document for others shows one (it reaches the phone with slice L6).
      */
     fun copyOk(e: SurveyPrep.Mark, stage: Int?, picked: String?): Boolean =
-        editable(e, stage) && (MarkLife.isNote(e) || asFor(stage, picked) == MarkLife.EXIST)
+        // LAYERS ON A PHOTO: a copy stays in its original's layer (the screen stamps it), so what may be changed may be copied
+        editable(e, stage) && (Layers.isGate(stage) || MarkLife.isNote(e) || asFor(stage, picked) == MarkLife.EXIST)
 
     /**
      * [copyOk] for the item of [p] with the id [id]: a mark's own; a Tape, a Line, an area and a chain are copied
@@ -544,7 +554,7 @@ object PhaseTools {
             ?: p.chainById(id)?.let { lockOk(it.second, stage) } ?: true
 
     /** ⋮'s Clear this surface, Clear whole room, Lock all and Start over act on every phase's marks: Survey only, and unread (spBulk). */
-    fun bulk(stage: Int?): Boolean = phaseOf(stage).let { it == null || it == SURVEY }
+    fun bulk(stage: Int?): Boolean = if (Layers.isGate(stage)) Layers.bulk(stage) else phaseOf(stage).let { it == null || it == SURVEY }
 
     /** The phase a mark born so was marked in: Wish list for a wish, Vendor review for Vendor added, Survey for the rest (BORN_PH). */
     private fun bornPhase(born: String): Int = when (born) {
@@ -553,7 +563,9 @@ object PhaseTools {
         else -> SURVEY
     }
 
-    private fun refusal(tx: Tx, code: String, born: String, stage: Int?): String {
+    private fun refusal(tx: Tx, code: String, born: String, stage: Int?, extra: Map<String, Any?> = emptyMap()): String {
+        // LAYERS ON A PHOTO: what holds the item says so -- the room is frozen, or a wish is shown in the Vendor view
+        Layers.hold(extra, stage)?.let { return Layers.refuse(tx, code, it) }
         val named = code.ifEmpty { tx.phase_this }
         return if (phaseOf(stage) == ESTIMATION) tx.refuse_phase_x_estimation_changes_nothing(named)
         else tx.refuse_phase_x_was_marked_x(code = named, v = Phases.all(tx)[bornPhase(born)].name)
@@ -564,9 +576,9 @@ object PhaseTools {
      * the phase back on the project screen"; else "FW1 was marked in Survey — move the phase back to change it",
      * naming the phase the mark was born in.
      */
-    fun refuseText(tx: Tx, e: SurveyPrep.Mark, stage: Int?): String = refusal(tx, e.code, MarkLife.bornOf(e), stage)
-    fun refuseText(tx: Tx, m: SurveyPrep.Meas, stage: Int?): String = refusal(tx, m.code, MarkLife.EXIST, stage)
-    fun refuseText(tx: Tx, c: SurveyPrep.Chain, stage: Int?): String = refusal(tx, c.code, MarkLife.EXIST, stage)
+    fun refuseText(tx: Tx, e: SurveyPrep.Mark, stage: Int?): String = refusal(tx, e.code, MarkLife.bornOf(e), stage, e.extra)
+    fun refuseText(tx: Tx, m: SurveyPrep.Meas, stage: Int?): String = refusal(tx, m.code, MarkLife.EXIST, stage, m.extra)
+    fun refuseText(tx: Tx, c: SurveyPrep.Chain, stage: Int?): String = refusal(tx, c.code, MarkLife.EXIST, stage, c.extra)
 
     /** [refuseText] for the item of [p] with the id [id]; null when there is no such item. */
     fun refuseText(tx: Tx, p: SurveyPrep.Prep, id: String, stage: Int?): String? =
@@ -575,7 +587,8 @@ object PhaseTools {
 
     /** What a refused Clear or Lock all says (refuseText with no item): at Estimation "This · Estimation changes nothing — …". */
     fun refuseBulk(tx: Tx, stage: Int?): String =
-        if (phaseOf(stage) == ESTIMATION) tx.refuse_phase_x_estimation_changes_nothing(tx.phase_this)
+        if (Layers.isGate(stage)) Layers.refuseBulk(tx, stage)
+        else if (phaseOf(stage) == ESTIMATION) tx.refuse_phase_x_estimation_changes_nothing(tx.phase_this)
         else tx.refuse_phase_clearing_locking_every_mark
 
     /** What a refused Start over says (refuseText('restart')), in every phase. */

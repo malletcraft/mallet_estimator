@@ -149,4 +149,27 @@ object Features {
      * …" (tour.existing.1.body). The tours are off ([HELP_TOURS]) and that flow never shipped.
      */
     const val TAPES: Boolean = false
+
+    /**
+     * LAYERS ON A PHOTO, WITH NUMBERED REVISIONS (port 63 slice L1; Amit, 2 Dec 2026: "Mark types are the stages ...
+     * Its applicable for every foto"; his eight answers of 6 Dec 2026; "Yes, build this", 6 Dec 2026). ON.
+     *
+     * What it turns on, in the survey-prep screen ([Layers], [RoomFreeze]):
+     *  - NO STAGE TO MOVE: the project's quote stage no longer decides what the screen lets him do. Every mark belongs
+     *    to ONE layer -- Survey, Wish list or Vendor review -- kept on the mark as `born`, the key S5 reads; the row
+     *    over the top bar shows one layer or all, and a new mark joins the layer shown ([Layers.joins]);
+     *  - A WISH TIED TO A SURVEYED MARK (`tied`), THE VENDOR'S ANSWER ON A WISH (`answers` on the surface), and a
+     *    changed wish losing its answer ([Layers.afterChange]);
+     *  - FREEZE AND UNFREEZE OF THE ROOM, its revisions `R1, R2 ...` and the project's estimates `E1, E2 ...`, read
+     *    from and written to S5 ([RoomFreeze]); while frozen the Wish list and the Vendor review are read-only and
+     *    Survey stays open ([Layers.hold]).
+     *
+     * HOW THE SCREEN IS TOLD: the dialog hands every rule a GATE in place of the quote stage ([Layers.gate]) -- a
+     * number no quote stage has, which [PhaseTools.phaseOf] reads as "no phase", so nothing of the six phases applies,
+     * and which [PhaseTools], [MarkLife.placeAs], [SurveyPrepPalette.chip] and [MarkSheet] ask [Layers] about.
+     *
+     * OFF, the screen is exactly what it was: the phase band, the six phases' rules, the `as` chip. Nothing is deleted.
+     * A room's `born`, `tied` and `answers` are kept in the file either way (they ride in `extra`).
+     */
+    const val LAYERS: Boolean = true
 }

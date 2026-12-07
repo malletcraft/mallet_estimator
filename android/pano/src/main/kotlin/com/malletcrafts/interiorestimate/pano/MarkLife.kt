@@ -449,6 +449,13 @@ object MarkLife {
      * Which "as" a stage places is [PhaseTools.asFor]; where it answers null nothing is placed and this is not asked.
      */
     fun placeAs(e: SurveyPrep.Mark, asId: String?, stage: Int?, at: Instant): String? {
+        // LAYERS ON A PHOTO (Features.LAYERS; Layers.gate): the layer is `born` and nothing else -- no state is entered,
+        // a Note joins a layer as any mark does, and Survey leaves the mark without a key, as v52 wrote it
+        if (Layers.isGate(stage)) {
+            if (asId != WISH && asId != VADD) return null
+            e.extra = SurveyPrep.withKey(e.extra, KEY_BORN, asId)
+            return asId
+        }
         if (isNote(e) || stage == PhaseTools.SURVEY || (asId != WISH && asId != VADD)) return null
         val x = LinkedHashMap(e.extra)
         x[KEY_BORN] = asId; x[KEY_LIFE] = asId; x[KEY_LIFE_AT] = istIso(at); x[KEY_LIFE_AS] = if (asId == WISH) AS_CLIENT else AS_VENDOR

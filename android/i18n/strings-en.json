@@ -7496,6 +7496,1299 @@
    "erp-master"
   ]
  },
+ "layer.all": {
+  "en": "All",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.ans.agree": {
+  "en": "Agree",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.ans.cannot": {
+  "en": "Cannot",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.ans.change": {
+  "en": "Change",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.ans.clear": {
+  "en": "Clear answer",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.ans.cleared": {
+  "en": "Vendor answer cleared",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.ans.cleared_x": {
+  "en": "Vendor answer cleared: {codes}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "codes": "the codes of the changed wishes, comma separated (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.ans.none": {
+  "en": "No answer yet",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.ans.note": {
+  "en": "Note",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.ans.title_x": {
+  "en": "Vendor's answer to {code}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the picked item's code (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.added_n": {
+  "en": "Added · {n}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "how many (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.answer_x": {
+  "en": "Vendor: {ans}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "ans": "the vendor's answer, one of this table's own, with the note (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.changed_n": {
+  "en": "Changed · {n}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "how many (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.cleared_was_x": {
+  "en": "Vendor answer cleared. It was: {ans}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "ans": "the answer the wish lost, one of this table's own, with the note (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.none": {
+  "en": "Nothing changed",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.removed_n": {
+  "en": "Removed · {n}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "how many (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.same_rx_n": {
+  "en": "As in R{n} · {count}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)",
+   "count": "how many (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.title_x_rx": {
+  "en": "{room} · changes since R{n}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "room": "the room's name (data)",
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.what.details": {
+  "en": "details",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.what.figures": {
+  "en": "figures",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.what.layer": {
+  "en": "layer",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.what.place": {
+  "en": "moved",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.what.size": {
+  "en": "resized",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.chg.what.type": {
+  "en": "type",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.estimate_ex": {
+  "en": "Estimate E{n}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the project's estimate number (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.foot_rx": {
+  "en": "Only the project manager unfreezes. The reason is kept with R{n}.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.in_ex": {
+  "en": "R{n} is in Estimate E{e}.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)",
+   "e": "the project's estimate number (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.locked": {
+  "en": "Wishes and answers are locked; Survey stays open.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.opened_rx": {
+  "en": "R{n} is open — what changes is tagged on the photo",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.reason_long": {
+  "en": "The reason is too long — 500 characters at most",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.reason_needed": {
+  "en": "Write why — a reason is needed",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.title_x_rx": {
+  "en": "{room} is frozen · R{n}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "room": "the room's name (data)",
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.unfreeze_open_rx": {
+  "en": "Unfreeze · open R{n}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.when_by": {
+  "en": "Frozen {at}, by {by}.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "at": "the date and time of the freeze (data)",
+   "by": "who froze it, as S5 names them (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.why": {
+  "en": "Why unfreeze · needed",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.will": {
+  "en": "Unfreeze will",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.will_keep": {
+  "en": "keep R{n} and Estimate E{e} exactly as they are",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)",
+   "e": "the project's estimate number (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.will_open_rx": {
+  "en": "open R{n} of this room: its wishes and answers can change again",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fr.will_tag": {
+  "en": "tag on the photo what changes from now on",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.freeze": {
+  "en": "Freeze",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.freeze_rx": {
+  "en": "Freeze R{n}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.frozen": {
+  "en": "Frozen",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.frozen_rx": {
+  "en": "Frozen R{n}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.answered": {
+  "en": "Vendor answered",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.anyway": {
+  "en": "Freeze anyway",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.body": {
+  "en": "Locks the Wish list and the vendor's answers on every photo of this room. Survey stays open.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.body_rx": {
+  "en": "Closes R{n}: locks the Wish list and the vendor's answers on every photo of this room. Survey stays open.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.done_rx_ex": {
+  "en": "Frozen · R{n} · Estimate E{e}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)",
+   "e": "the project's estimate number (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.done_unanswered": {
+  "en": "Frozen · R{n} · Estimate E{e} · without a vendor answer: {count}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)",
+   "e": "the project's estimate number (data)",
+   "count": "how many wishes went in unanswered (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.foot": {
+  "en": "To unfreeze later: the project manager, with a reason.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.foot_unanswered": {
+  "en": "They go in as unanswered. To unfreeze later: the project manager, with a reason.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.no_network": {
+  "en": "Freeze and Unfreeze need the network — nothing is queued. Try again when the phone is online.",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.no_wishes": {
+  "en": "No wishes on any photo of this room yet",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.not_sent": {
+  "en": "The room's marks did not reach S5, so nothing was frozen. S5 freezes what it holds — save with the network on, then Freeze again.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.photo": {
+  "en": "Photo",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.save_first": {
+  "en": "Save the room first — S5 freezes what it holds",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.sending": {
+  "en": "Sending the room to S5 first…",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.since_rx": {
+  "en": "Changes since R{n}: {count}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)",
+   "count": "how many wishes differ from that revision (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.title_x": {
+  "en": "Freeze {room} for the estimate",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "room": "the room's name (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.title_x_rx": {
+  "en": "Freeze {room} · R{n}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "room": "the room's name (data)",
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.unanswered_x": {
+  "en": "No vendor answer yet ({count}): {codes}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "count": "how many wishes have no answer (data)",
+   "codes": "their codes, comma separated (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.wishes": {
+  "en": "Wishes",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.x_of_y": {
+  "en": "{done} of {n}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "done": "how many wishes have the vendor's answer (data)",
+   "n": "how many wishes there are (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.in_ex": {
+  "en": "in E{n}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the project's estimate number (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.joins_survey_frozen": {
+  "en": "The room is frozen — a new mark joins Survey",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.move_to": {
+  "en": "Move to layer",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.move_x_to": {
+  "en": "Move {code} to",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the picked item's code (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.moved_x_to_y": {
+  "en": "{code} moved to {layer}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the picked item's code (data)",
+   "layer": "the layer's name, one of this table's own"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.new_mark_goes_to": {
+  "en": "A new mark goes to",
+  "where": [
+   "S2 APK phone text · SurveyPrepPalette.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.refuse.bulk_frozen": {
+  "en": "The room is frozen — this would change its wishes",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.refuse.bulk_view": {
+  "en": "Show All layers first — this acts on every layer's marks",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.refuse.frozen_x": {
+  "en": "{code} is frozen — the Project Manager unfreezes the room first",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the picked item's code (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.refuse.vendor_view_x": {
+  "en": "{code} is a wish — show Wish list or All to change it",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the picked item's code (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.changes_since_rx": {
+  "en": "Changes since R{n}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.estimate_x_at": {
+  "en": "Estimate E{n} · {at}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the project's estimate number (data)",
+   "at": "the date and time (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.estimates": {
+  "en": "Estimates of the project",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.frozen_at_by": {
+  "en": "Frozen {at} · {by}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "at": "the date and time (data)",
+   "by": "who froze it, as S5 names them (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.kept": {
+  "en": "kept as frozen",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.latest": {
+  "en": "latest",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.loading": {
+  "en": "Reading from S5…",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.none": {
+  "en": "No revision yet — the room has never been frozen",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.open_rx": {
+  "en": "R{n} is open",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.reason_x": {
+  "en": "Reason: {text}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "text": "the reason as it was written (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.revisions": {
+  "en": "Revisions",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.title_x": {
+  "en": "{room} · revisions",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "room": "the room's name (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.unfrozen_at_by": {
+  "en": "Unfrozen {at} · {by}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "at": "the date and time (data)",
+   "by": "who unfroze it, as S5 names them (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.vendor_marks_x": {
+  "en": "Vendor marks {n}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "how many Vendor review marks the revision holds (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rev.wishes_x": {
+  "en": "Wishes {n} · vendor answered {done} of {n}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "how many wishes the revision holds (data)",
+   "done": "how many have the vendor's answer (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.rx_open_changes": {
+  "en": "R{n} open · changes: {count}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)",
+   "count": "how many wishes differ from the last frozen revision (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.s5.changed_meanwhile": {
+  "en": "The room changed on S5 meanwhile — its state was read again. Look, then try again.",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.s5.not_read": {
+  "en": "S5 could not be read — check the network and try again",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.s5.pm_only": {
+  "en": "Only the Project Manager unfreezes a room — S5 refused this sign-in",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.s5.refused_x": {
+  "en": "S5 refused: {text}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "text": "S5's own sentence, as it answered (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.s5.send_again": {
+  "en": "S5 saved nothing — send it again",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.showing_all": {
+  "en": "Showing All layers, so the new mark stays in view",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.state.frozen_rx": {
+  "en": "Frozen · R{n}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.state.not_frozen": {
+  "en": "Not frozen",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.state.open_rx": {
+  "en": "Open · R{n}",
+  "where": [
+   "S2 APK phone text · RoomFreeze.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the revision number of the room (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.survey": {
+  "en": "Survey",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.tag.changed": {
+  "en": "~ changed",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.tag.new": {
+  "en": "+ new",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.tag.removed": {
+  "en": "– removed",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.tie": {
+  "en": "Tie to a surveyed mark",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.tie_none": {
+  "en": "No surveyed mark on this surface to tie to",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.tie_x_to": {
+  "en": "Tie {code} to",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the picked item's code (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.tied_x_to_y": {
+  "en": "{code} tied to {to}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the picked item's code (data)",
+   "to": "the surveyed mark's code (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.to_x": {
+  "en": "to {layer}",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "layer": "the layer's name, one of this table's own"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.untie_x": {
+  "en": "Untie from {code}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the surveyed mark's code (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.untied_x": {
+  "en": "{code} untied",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the picked item's code (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.vendor": {
+  "en": "Vendor",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.vendor_review": {
+  "en": "Vendor review",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.wish": {
+  "en": "Wish list",
+  "where": [
+   "S2 APK phone text · Layers.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "life.a_note_on_this": {
   "en": "A note on this ",
   "where": "v53build/life53.js:311 · amber",

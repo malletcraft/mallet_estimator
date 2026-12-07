@@ -125,3 +125,115 @@ sp.sheet.aria.open_x	Options for {code}
 sp.sheet.fine_move	Fine move
 sp.sheet.unlock_all	Unlock all
 sp.x_of_6_bounded_save_one	{done} of 6 surfaces bounded. Save needs one; marks and readings never block it.
+layer.all	All
+layer.ans.agree	Agree
+layer.ans.cannot	Cannot
+layer.ans.change	Change
+layer.ans.clear	Clear answer
+layer.ans.cleared	Vendor answer cleared
+layer.ans.cleared_x	Vendor answer cleared: {codes}
+layer.ans.none	No answer yet
+layer.ans.note	Note
+layer.ans.title_x	Vendor's answer to {code}
+layer.chg.added_n	Added · {n}
+layer.chg.answer_x	Vendor: {ans}
+layer.chg.changed_n	Changed · {n}
+layer.chg.cleared_was_x	Vendor answer cleared. It was: {ans}
+layer.chg.none	Nothing changed
+layer.chg.removed_n	Removed · {n}
+layer.chg.same_rx_n	As in R{n} · {count}
+layer.chg.title_x_rx	{room} · changes since R{n}
+layer.chg.what.details	details
+layer.chg.what.figures	figures
+layer.chg.what.layer	layer
+layer.chg.what.place	moved
+layer.chg.what.size	resized
+layer.chg.what.type	type
+layer.estimate_ex	Estimate E{n}
+layer.fr.foot_rx	Only the project manager unfreezes. The reason is kept with R{n}.
+layer.fr.in_ex	R{n} is in Estimate E{e}.
+layer.fr.locked	Wishes and answers are locked; Survey stays open.
+layer.fr.opened_rx	R{n} is open — what changes is tagged on the photo
+layer.fr.reason_long	The reason is too long — 500 characters at most
+layer.fr.reason_needed	Write why — a reason is needed
+layer.fr.title_x_rx	{room} is frozen · R{n}
+layer.fr.unfreeze_open_rx	Unfreeze · open R{n}
+layer.fr.when_by	Frozen {at}, by {by}.
+layer.fr.why	Why unfreeze · needed
+layer.fr.will	Unfreeze will
+layer.fr.will_keep	keep R{n} and Estimate E{e} exactly as they are
+layer.fr.will_open_rx	open R{n} of this room: its wishes and answers can change again
+layer.fr.will_tag	tag on the photo what changes from now on
+layer.freeze	Freeze
+layer.freeze_rx	Freeze R{n}
+layer.frozen	Frozen
+layer.frozen_rx	Frozen R{n}
+layer.fz.answered	Vendor answered
+layer.fz.anyway	Freeze anyway
+layer.fz.body	Locks the Wish list and the vendor's answers on every photo of this room. Survey stays open.
+layer.fz.body_rx	Closes R{n}: locks the Wish list and the vendor's answers on every photo of this room. Survey stays open.
+layer.fz.done_rx_ex	Frozen · R{n} · Estimate E{e}
+layer.fz.done_unanswered	Frozen · R{n} · Estimate E{e} · without a vendor answer: {count}
+layer.fz.foot	To unfreeze later: the project manager, with a reason.
+layer.fz.foot_unanswered	They go in as unanswered. To unfreeze later: the project manager, with a reason.
+layer.fz.no_network	Freeze and Unfreeze need the network — nothing is queued. Try again when the phone is online.
+layer.fz.no_wishes	No wishes on any photo of this room yet
+layer.fz.not_sent	The room's marks did not reach S5, so nothing was frozen. S5 freezes what it holds — save with the network on, then Freeze again.
+layer.fz.photo	Photo
+layer.fz.save_first	Save the room first — S5 freezes what it holds
+layer.fz.sending	Sending the room to S5 first…
+layer.fz.since_rx	Changes since R{n}: {count}
+layer.fz.title_x	Freeze {room} for the estimate
+layer.fz.title_x_rx	Freeze {room} · R{n}
+layer.fz.unanswered_x	No vendor answer yet ({count}): {codes}
+layer.fz.wishes	Wishes
+layer.fz.x_of_y	{done} of {n}
+layer.in_ex	in E{n}
+layer.joins_survey_frozen	The room is frozen — a new mark joins Survey
+layer.move_to	Move to layer
+layer.move_x_to	Move {code} to
+layer.moved_x_to_y	{code} moved to {layer}
+layer.new_mark_goes_to	A new mark goes to
+layer.refuse.bulk_frozen	The room is frozen — this would change its wishes
+layer.refuse.bulk_view	Show All layers first — this acts on every layer's marks
+layer.refuse.frozen_x	{code} is frozen — the Project Manager unfreezes the room first
+layer.refuse.vendor_view_x	{code} is a wish — show Wish list or All to change it
+layer.rev.changes_since_rx	Changes since R{n}
+layer.rev.estimate_x_at	Estimate E{n} · {at}
+layer.rev.estimates	Estimates of the project
+layer.rev.frozen_at_by	Frozen {at} · {by}
+layer.rev.kept	kept as frozen
+layer.rev.latest	latest
+layer.rev.loading	Reading from S5…
+layer.rev.none	No revision yet — the room has never been frozen
+layer.rev.open_rx	R{n} is open
+layer.rev.reason_x	Reason: {text}
+layer.rev.revisions	Revisions
+layer.rev.title_x	{room} · revisions
+layer.rev.unfrozen_at_by	Unfrozen {at} · {by}
+layer.rev.vendor_marks_x	Vendor marks {n}
+layer.rev.wishes_x	Wishes {n} · vendor answered {done} of {n}
+layer.rx_open_changes	R{n} open · changes: {count}
+layer.s5.changed_meanwhile	The room changed on S5 meanwhile — its state was read again. Look, then try again.
+layer.s5.not_read	S5 could not be read — check the network and try again
+layer.s5.pm_only	Only the Project Manager unfreezes a room — S5 refused this sign-in
+layer.s5.refused_x	S5 refused: {text}
+layer.s5.send_again	S5 saved nothing — send it again
+layer.showing_all	Showing All layers, so the new mark stays in view
+layer.state.frozen_rx	Frozen · R{n}
+layer.state.not_frozen	Not frozen
+layer.state.open_rx	Open · R{n}
+layer.survey	Survey
+layer.tag.changed	~ changed
+layer.tag.new	+ new
+layer.tag.removed	– removed
+layer.tie	Tie to a surveyed mark
+layer.tie_none	No surveyed mark on this surface to tie to
+layer.tie_x_to	Tie {code} to
+layer.tied_x_to_y	{code} tied to {to}
+layer.to_x	to {layer}
+layer.untie_x	Untie from {code}
+layer.untied_x	{code} untied
+layer.vendor	Vendor
+layer.vendor_review	Vendor review
+layer.wish	Wish list

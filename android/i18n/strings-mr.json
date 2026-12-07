@@ -2921,6 +2921,454 @@
  "job.supply_install": {
   "mr": "पुरवठा व बसवणे"
  },
+ "layer.all": {
+  "mr": "All",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.ans.agree": {
+  "mr": "Agree",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.ans.cannot": {
+  "mr": "Cannot",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.ans.change": {
+  "mr": "Change",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.ans.clear": {
+  "mr": "Clear answer",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.ans.cleared": {
+  "mr": "Vendor answer cleared",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.ans.cleared_x": {
+  "mr": "Vendor answer cleared: {codes}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.ans.none": {
+  "mr": "No answer yet",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.ans.note": {
+  "mr": "Note",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.ans.title_x": {
+  "mr": "Vendor's answer to {code}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.added_n": {
+  "mr": "Added · {n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.answer_x": {
+  "mr": "Vendor: {ans}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.changed_n": {
+  "mr": "Changed · {n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.cleared_was_x": {
+  "mr": "Vendor answer cleared. It was: {ans}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.none": {
+  "mr": "Nothing changed",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.removed_n": {
+  "mr": "Removed · {n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.same_rx_n": {
+  "mr": "As in R{n} · {count}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.title_x_rx": {
+  "mr": "{room} · changes since R{n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.what.details": {
+  "mr": "details",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.what.figures": {
+  "mr": "figures",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.what.layer": {
+  "mr": "layer",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.what.place": {
+  "mr": "moved",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.what.size": {
+  "mr": "resized",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.chg.what.type": {
+  "mr": "type",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.estimate_ex": {
+  "mr": "Estimate E{n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.foot_rx": {
+  "mr": "Only the project manager unfreezes. The reason is kept with R{n}.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.in_ex": {
+  "mr": "R{n} is in Estimate E{e}.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.locked": {
+  "mr": "Wishes and answers are locked; Survey stays open.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.opened_rx": {
+  "mr": "R{n} is open — what changes is tagged on the photo",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.reason_long": {
+  "mr": "The reason is too long — 500 characters at most",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.reason_needed": {
+  "mr": "Write why — a reason is needed",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.title_x_rx": {
+  "mr": "{room} is frozen · R{n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.unfreeze_open_rx": {
+  "mr": "Unfreeze · open R{n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.when_by": {
+  "mr": "Frozen {at}, by {by}.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.why": {
+  "mr": "Why unfreeze · needed",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.will": {
+  "mr": "Unfreeze will",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.will_keep": {
+  "mr": "keep R{n} and Estimate E{e} exactly as they are",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.will_open_rx": {
+  "mr": "open R{n} of this room: its wishes and answers can change again",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fr.will_tag": {
+  "mr": "tag on the photo what changes from now on",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.freeze": {
+  "mr": "Freeze",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.freeze_rx": {
+  "mr": "Freeze R{n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.frozen": {
+  "mr": "Frozen",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.frozen_rx": {
+  "mr": "Frozen R{n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.answered": {
+  "mr": "Vendor answered",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.anyway": {
+  "mr": "Freeze anyway",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.body": {
+  "mr": "Locks the Wish list and the vendor's answers on every photo of this room. Survey stays open.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.body_rx": {
+  "mr": "Closes R{n}: locks the Wish list and the vendor's answers on every photo of this room. Survey stays open.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.done_rx_ex": {
+  "mr": "Frozen · R{n} · Estimate E{e}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.done_unanswered": {
+  "mr": "Frozen · R{n} · Estimate E{e} · without a vendor answer: {count}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.foot": {
+  "mr": "To unfreeze later: the project manager, with a reason.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.foot_unanswered": {
+  "mr": "They go in as unanswered. To unfreeze later: the project manager, with a reason.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.no_network": {
+  "mr": "Freeze and Unfreeze need the network — nothing is queued. Try again when the phone is online.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.no_wishes": {
+  "mr": "No wishes on any photo of this room yet",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.not_sent": {
+  "mr": "The room's marks did not reach S5, so nothing was frozen. S5 freezes what it holds — save with the network on, then Freeze again.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.photo": {
+  "mr": "Photo",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.save_first": {
+  "mr": "Save the room first — S5 freezes what it holds",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.sending": {
+  "mr": "Sending the room to S5 first…",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.since_rx": {
+  "mr": "Changes since R{n}: {count}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.title_x": {
+  "mr": "Freeze {room} for the estimate",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.title_x_rx": {
+  "mr": "Freeze {room} · R{n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.unanswered_x": {
+  "mr": "No vendor answer yet ({count}): {codes}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.wishes": {
+  "mr": "Wishes",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.x_of_y": {
+  "mr": "{done} of {n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.in_ex": {
+  "mr": "in E{n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.joins_survey_frozen": {
+  "mr": "The room is frozen — a new mark joins Survey",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.move_to": {
+  "mr": "Move to layer",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.move_x_to": {
+  "mr": "Move {code} to",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.moved_x_to_y": {
+  "mr": "{code} moved to {layer}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.new_mark_goes_to": {
+  "mr": "A new mark goes to",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.refuse.bulk_frozen": {
+  "mr": "The room is frozen — this would change its wishes",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.refuse.bulk_view": {
+  "mr": "Show All layers first — this acts on every layer's marks",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.refuse.frozen_x": {
+  "mr": "{code} is frozen — the Project Manager unfreezes the room first",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.refuse.vendor_view_x": {
+  "mr": "{code} is a wish — show Wish list or All to change it",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.changes_since_rx": {
+  "mr": "Changes since R{n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.estimate_x_at": {
+  "mr": "Estimate E{n} · {at}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.estimates": {
+  "mr": "Estimates of the project",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.frozen_at_by": {
+  "mr": "Frozen {at} · {by}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.kept": {
+  "mr": "kept as frozen",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.latest": {
+  "mr": "latest",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.loading": {
+  "mr": "Reading from S5…",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.none": {
+  "mr": "No revision yet — the room has never been frozen",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.open_rx": {
+  "mr": "R{n} is open",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.reason_x": {
+  "mr": "Reason: {text}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.revisions": {
+  "mr": "Revisions",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.title_x": {
+  "mr": "{room} · revisions",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.unfrozen_at_by": {
+  "mr": "Unfrozen {at} · {by}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.vendor_marks_x": {
+  "mr": "Vendor marks {n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rev.wishes_x": {
+  "mr": "Wishes {n} · vendor answered {done} of {n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.rx_open_changes": {
+  "mr": "R{n} open · changes: {count}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.s5.changed_meanwhile": {
+  "mr": "The room changed on S5 meanwhile — its state was read again. Look, then try again.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.s5.not_read": {
+  "mr": "S5 could not be read — check the network and try again",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.s5.pm_only": {
+  "mr": "Only the Project Manager unfreezes a room — S5 refused this sign-in",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.s5.refused_x": {
+  "mr": "S5 refused: {text}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.s5.send_again": {
+  "mr": "S5 saved nothing — send it again",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.showing_all": {
+  "mr": "Showing All layers, so the new mark stays in view",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.state.frozen_rx": {
+  "mr": "Frozen · R{n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.state.not_frozen": {
+  "mr": "Not frozen",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.state.open_rx": {
+  "mr": "Open · R{n}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.survey": {
+  "mr": "Survey",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.tag.changed": {
+  "mr": "~ changed",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.tag.new": {
+  "mr": "+ new",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.tag.removed": {
+  "mr": "– removed",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.tie": {
+  "mr": "Tie to a surveyed mark",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.tie_none": {
+  "mr": "No surveyed mark on this surface to tie to",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.tie_x_to": {
+  "mr": "Tie {code} to",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.tied_x_to_y": {
+  "mr": "{code} tied to {to}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.to_x": {
+  "mr": "to {layer}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.untie_x": {
+  "mr": "Untie from {code}",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.untied_x": {
+  "mr": "{code} untied",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.vendor": {
+  "mr": "Vendor",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.vendor_review": {
+  "mr": "Vendor review",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.wish": {
+  "mr": "Wish list",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "life.a_note_on_this": {
   "mr": "या ",
   "note": "fragment ('A note on this '+length/area) — whole keys needed: 'या लांबीवर नोंद' / 'या क्षेत्रफळावर नोंद'"
