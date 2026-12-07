@@ -168,7 +168,16 @@ object Features {
      * number no quote stage has, which [PhaseTools.phaseOf] reads as "no phase", so nothing of the six phases applies,
      * and which [PhaseTools], [MarkLife.placeAs], [SurveyPrepPalette.chip] and [MarkSheet] ask [Layers] about.
      *
-     * OFF, the screen is exactly what it was: the phase band, the six phases' rules, the `as` chip. Nothing is deleted.
+     * AND WHILE IT IS ON THE OLD PROJECT STAGES ARE NOT DRAWN (Amit, 7 Dec 2026, on 0.3.374, the first build with the
+     * layers: "the earlier project stages like survey, whish list till revisions  etc should be discontinued as its of
+     * no use and it will confuse users. but layers is what the new thing should be available to end user"; "Hide, code
+     * kept"): the stage on a project's row, the stage line and the phase strip on its Rooms screen, the quote view and
+     * the scope sheet, the project's 12-service Wish list chip -- and Capture 360 is always drawn ([OldStages]: three
+     * pure rules, each taking this constant as the default of its last parameter, which MainActivity asks with no
+     * answer of its own; OldStagesTest pins every entry). No switch of its own: this one decides.
+     *
+     * OFF, the screen is exactly what it was: the phase band, the six phases' rules, the `as` chip; and the project's
+     * stage line, its strip, its Wish list chip and Capture 360 by the phase are back with it. Nothing is deleted.
      * A room's `born`, `tied` and `answers` are kept in the file either way (they ride in `extra`).
      */
     const val LAYERS: Boolean = true

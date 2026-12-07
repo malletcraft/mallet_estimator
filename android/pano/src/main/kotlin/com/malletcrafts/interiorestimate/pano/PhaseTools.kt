@@ -36,7 +36,7 @@ import java.time.Instant
  * ([place], and the chip's second half through SurveyPrepPalette.chip), and the marks of earlier phases held read-only
  * ([editable], [delOk], [lockOk], [bulk] and what a refused act says). PORT 63 SLICE M2 (16 Nov 2026) wires the
  * `readings` row -- after Survey a figure is not keyed ([PREP_HONOURS], [readingRefusal]) -- and the `capture` row, on
- * the room screen (MainActivity asks [can] for [Tool.CAPTURE]). The `lines` row is still to come (DESIGN-port63 J3).
+ * the room screen (asked by [OldStages.capture] since 7 Dec 2026, with layers off). The `lines` row is still to come (DESIGN-port63 J3).
  *
  * THE STEP EVERY PHASE SHOWS IS 2 · MARK SINCE PORT 63 SLICE I1b (Amit, 16 Nov 2026: "do we really need two screen
  * now? which is mark and measure?"): the squared photo with its figures, marked and measured on one step

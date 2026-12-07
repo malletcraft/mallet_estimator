@@ -778,16 +778,25 @@ class MeasureScreenTest {
         assertTrue(Landing.pulses(Landing.Haptic.LONG).single().strong)
     }
 
-    // ---- Capture 360 follows the phase -----------------------------------------------------------------------
+    // ---- Capture 360: always with layers on, by the phase with them off --------------------------------------
 
-    @Test fun `the room screen draws Capture 360 only in a phase that captures, read in one place`() {
+    // (the slice that hides the old project stages, 7 Dec 2026, moved this pin: the room screen asked the phase's
+    // `capture` row itself, PhaseTools.can for Tool.CAPTURE; it now asks OldStages.capture, which answers yes in every
+    // phase while layers are on and asks that very row with them off -- OldStagesTest holds the rule and its entries)
+    @Test fun `the room screen draws Capture 360 always with layers on and by the phase with them off, asked in one place`() {
         val m = code(main)
-        assertEquals(1, count(m, "PhaseTools.Tool.CAPTURE"))
-        assertEquals(1, count(m, "val captureShown = PhaseTools.can(PhaseTools.Tool.CAPTURE,"))
+        assertEquals(1, count(m, "OldStages.capture("))
+        assertEquals(1, count(m, "val captureShown = OldStages.capture("))
         assertEquals(1, count(m, "ExtendedFloatingActionButton("), "the one opener of the capture sheet")
         assertEquals(1, count(m, "if (captureShown) ExtendedFloatingActionButton("))
-        for (rel in appSources()) if (rel != main) assertEquals(0, count(code(rel), "PhaseTools.Tool.CAPTURE"), "$rel reads the capture rule too")
+        for (rel in appSources()) {
+            assertEquals(0, count(code(rel), "PhaseTools.Tool.CAPTURE"), "$rel reads the phase's capture row itself")
+            if (rel != main) assertEquals(0, count(code(rel), "OldStages.capture("), "$rel asks the capture rule too")
+        }
+        assertEquals(1, count(code(pano + "OldStages.kt"), "layers || PhaseTools.can(PhaseTools.Tool.CAPTURE, stage)"), "with layers off the rule asks the phase's row")
         assertEquals("1000011", stages.joinToString("") { if (PhaseTools.can(PhaseTools.Tool.CAPTURE, it)) "1" else "0" })
+        assertEquals("1000011", stages.joinToString("") { if (OldStages.capture(it, layers = false)) "1" else "0" })
+        assertEquals("1111111", stages.joinToString("") { if (OldStages.capture(it, layers = true)) "1" else "0" })
     }
 
     // ---- the tour: off, and all of it kept -------------------------------------------------------------------

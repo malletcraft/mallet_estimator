@@ -5,11 +5,15 @@ not yet on the phone, and `:app` not yet compiled** (no Android SDK where it was
 QUOTE side has been on stage since 07:12 IST, 7 Dec 2026 (`mcft-interior-estimate` `36ddf04`, migration `0013`); its
 contract is `mcft-interior-estimate` `docs/layers-revisions.md`, and this file only says what the phone does with it.
 
+**Since then** (7 Dec 2026): that build is 0.3.374 on Google Play (`e052480`), and Amit's answer on it is §11 — the
+old project stages are hidden while layers are on.
+
 - `SPS` = `android/app/src/main/kotlin/com/malletcrafts/interiorestimate/SurveyPrepScreen.kt`, `APP/` that folder,
   `PANO/` = `android/pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/`, `TEST/` the same under `src/test`.
 - Pictures Amit approved: `docs/s2-proposals/2026-12-04-layers/` (layers) and `docs/s2-proposals/2026-12-06-revisions/`
   (revisions), in `mcft-workspace`.
-- Flag: `Features.LAYERS` (on). With it off the screen is the one before this slice, phase band included.
+- Flag: `Features.LAYERS` (on). With it off the screen is the one before this slice, phase band included. Since §11
+  the same switch also hides the old project stages outside survey prep.
 
 ## 0. Amit's words
 
@@ -177,3 +181,93 @@ the Colour button (waits behind this build).
   `PhaseToolsTest`, `FeaturesTest`, `MeasureScreenTest` follow the screen's new `seen()` and sheets.
 - New texts are keyed in `android/i18n/` with English as their Marathi value and listed in `mr-pending.tsv`
   (ENGLISH FIRST); no existing Marathi changed. No approximate figure is shown; site progress, CHAIN, TAPE and the tours stay off.
+
+## 11. The old project stages are hidden (7 Dec 2026)
+
+Written 7 Dec 2026 (IST) with the slice it describes, the one after §§0–10 (which are 0.3.374 on Google Play,
+`e052480`). **Phone side only and screens only; `:app` not yet compiled** (CI compiles it). Nothing new is drawn:
+things are taken off the screen, and no text is added.
+
+Amit, 7 Dec 2026, on 0.3.374: "the earlier project stages like survey, whish list till revisions  etc should be
+discontinued as its of no use and it will confuse users. but layers is what the new thing should be available to end
+user". His four answers of the same day: "Both, phone first" (this slice is the phone; S5's `/projects` page is the
+next); "Hide, code kept" (nothing is deleted, and the Layers switch decides); the project's 12-service wish list:
+"Hide it too"; Approve the estimate and the approved scope: "Hide with site progress".
+
+- **The rule is three pure functions, `PANO/OldStages.kt`**: `shown()` (are the old stages drawn at all),
+  `wishChip(stageIdx)` (is the `Wish list N/12` chip drawn) and `capture(stage)` (is `Capture 360` drawn on the Rooms
+  screen). Each takes `Features.LAYERS` as the default of its last parameter, and `APP/MainActivity.kt` asks them at
+  six entries with no answer of its own. No switch was added: five switches, as before.
+- **A project's row** (`ProjectsScreen`, `APP/BrowseScreens.kt`) no longer starts its second line with the stage
+  (`Quote · Survey …`, `Quote · not read yet`, `Quote · not on S5 yet`): the map of lines is built empty, a blank
+  line is left out, and the row reads its job type and its dates.
+- **A project's Rooms screen** (`RoomsScreen`, the same file) draws no stage line (the line, its six pips, `since …
+  on S5`), no phase strip and no quote view: the line it is handed is null, and the strip's and the quote view's
+  arguments are not built. Nothing stands in their place — the chips row is the first thing under the top bar. So
+  nothing reaches the phase moves, SURVEY COVERAGE, IN REVISION, `Approve the estimate ▸`, the move-back question,
+  the quote view at Client approved, its APPROVED SCOPE row, or the Record / View scope sheet.
+- **The `Wish list N/12` chip** is not drawn, so the project's 12-service wish list (`APP/WishListScreen.kt`) has no
+  way in. That is the PROJECT's list, not the Wish-list layer of §1, which stays.
+- **`Capture 360`** on the Rooms screen is always drawn. Before, it followed the phase: drawn at Survey, at Client
+  approved, and while the stage is unread or the project is only on this phone; not from Client wish list to
+  Revisions.
+- **No other way in.** `wishFor`, `quoteOpen` and `scopeSheet` are plain remembered state in `MainActivity`
+  (`remember`, not `rememberSaveable`): empty at every start, never saved, and set only by taps that are no longer
+  there — the one other write to `wishFor` re-keys a list that is already open. The app has one activity, started
+  by the launcher alone: no deep link, no notification, no toast, no snackbar; and the switch is a compile-time
+  constant. The stage's refusal line (`quoteMsg`) and the scope sheet's status are read only by what is no longer
+  built or opened. `TEST/OldStagesTest.kt` pins the entries, the setters and the writes as source.
+- **Kept, unseen.** Every screen is still declared (`ProjectLineBox`, `QuoteStrip`, `PhaseStrip`, `ScopeSheet`,
+  `WishListScreen`), every rule still declared and tested (`QuoteStage`, `QuoteMove`, `QuoteView`, `Phases`,
+  `PhaseTools`, `WishList`), and the three writes still declared (`QuoteStageSync`'s `move`, `approve`,
+  `recordScope`). Every text key stays and no Marathi is touched. The stage S5 stores is untouched and still read
+  (`GET /api/asis`, `QuoteStageSync.refresh`, on opening a project and on every sync; it carries the site and the
+  client names too), and the album mirror is read as before. What was typed in the project wish list stays stored,
+  is still fetched (`WishSync.pull`) and, where an edit was still waiting, still sent by the sync (`WishSync.push`).
+  **Nothing the phone sends by itself changes**: a stage move, Approve, the scope record and an edit of the project
+  wish list were a person's taps, and those taps are gone. Nothing is migrated. With the switch off every screen is
+  back as in 0.3.374, and `Capture 360` follows the phase again.
+
+Claude's choices here (his to turn round):
+
+1. `Capture 360` is always shown: no project is in a phase any more, so a room is shot whenever somebody stands in
+   it, and what may be marked on it is the layers' own rule (§6).
+2. Nothing stands in the stage line's place. Where a room stands is said by its own Freeze cell, on the room's photo
+   (§2); the room tiles' Open / Frozen pills are still not built (§8).
+3. The stored stage is kept and still read, unseen; nothing is migrated, on the phone or on S5.
+4. "Approve the estimate" and the approved scope are hidden by the Layers switch with the stages, not by the
+   site-progress switch. Approving IS a stage move today, so the build that brings site progress back owes "client
+   approved" a trigger that does not rest on a stage — the frozen estimate (E1, E2 …) is the candidate — and a
+   way in of its own.
+5. The hidden screens are closed at their entries, not inside themselves: no state can open them, and each entry
+   and each setter is pinned by a test (the album's way, `TEST/FeaturesTest.kt`).
+6. The chip's `N/12` count and the project's line are still worked out from the phone's own stores, unseen and with
+   no call to S5, so that the switch turned off is the old screen with no second code path.
+
+Looked for elsewhere, and left as it is (nothing else shows a stage, the stage line or the project wish list):
+
+- **The WORK row** of the capture sheet and of a photo: with site progress off it is drawn only for a capture filed
+  to one of the sixteen works (`Album.workRowShown`), and reads that work's name and state. The quote stage it would
+  read under `Quote journey` is never drawn.
+- **The filing name `Quote journey`** (`Album.workName`) still heads a room's list of photos (`APP/CaptureScreens.kt`
+  `WorkHeading`, and a filter chip where a room holds more than one filing) and follows the date in a photo's title.
+  It is the name of a filing, not one of the six stages, and no text may change in this slice: Amit's to rule.
+- **A saved picture's caption** prints a stage only for a capture taken before filing by work, which carries its own
+  old worksite stage (`Handover.captionText`) — another vocabulary; every capture since is saved with none.
+- **In survey prep**, a mark an older build moved past Existing keeps its one STATE line (the mark's state, not the
+  project's stage; §6's gate, the layers slice's decision). `Survey prep` itself is the name of the marking screen.
+- The tours that name the phases are behind `Features.HELP_TOURS`; the album and its Which-work sheet are behind
+  `Features.SITE_PROGRESS`, and with that off a room's dot says only whether the room has a survey capture, whatever
+  the stage (`QuoteStage.roomDot`); the home, tree and help screens, the unsent queue and the plan export
+  (`PANO/SurveyExport.kt`) name no stage and no project wish list; the pill on a project's row is ERP's status.
+
+Not in this slice: S5's `/projects` page still shows the stage (the next slice, once this build is on Play); no
+text key is removed or changed; no switch is added; survey prep, site progress, the layers and their sync are not
+touched.
+
+Tests: `TEST/OldStagesTest.kt` holds the three rules for both values of the switch (Survey to Client approved, the
+unread stage, a project only on this phone and one S5 does not list) and, read as source, the six entries in
+`MainActivity`, what the two screens are handed, the one tap that opens the project wish list, the taps that open
+the quote view and the scope sheet, the three writes, that nothing is deleted, that the reads and the wish-list
+sync stay, and who reads the Layers switch (the three rules; in `:app`, survey prep alone).
+`TEST/MeasureScreenTest.kt`'s pin of `Capture 360` moved to the new rule. `:pano`: 1,869 tests, 18 of them new.

@@ -80,6 +80,7 @@ import com.malletcrafts.interiorestimate.pano.Deletes
 import com.malletcrafts.interiorestimate.pano.FaceNote
 import com.malletcrafts.interiorestimate.pano.Features
 import com.malletcrafts.interiorestimate.pano.Handover
+import com.malletcrafts.interiorestimate.pano.OldStages
 import com.malletcrafts.interiorestimate.pano.Panorama
 import com.malletcrafts.interiorestimate.pano.PhaseTools
 import com.malletcrafts.interiorestimate.pano.Phases
@@ -976,14 +977,18 @@ private fun AppScreenBody(onLang: () -> Unit) {
     }
     val fileCache = remember(fileKey, dataTick, quoteTick) { fileKey?.let { QuoteStageSync.cached(context, it) } }
     val fileLine = remember(fileKey, dataTick, quoteTick, istDay, tx) { QuoteStageSync.lineFor(context, fileKey, tx) }
-    // CAPTURE 360 FOLLOWS THE PHASE (port 63 slice M2; DESIGN-port63 §1.8, brought forward from port 62's L10): the
-    // room screen's Capture 360 button is drawn only where the project's phase has the tool -- PhaseTools' `capture`
-    // row: Survey, and Client approved again -- asked of the very stage a new capture's survey prep is handed
-    // (QuoteStageSync.prepStage: Survey for a project only on this phone, unread while a listed project's stage has
-    // not been read -- both show it). Without this a room captured after Survey could be neither measured (readings
-    // are Survey's from this slice) nor, at Estimated, marked, and until then its doors and windows would be born
-    // wishes. Hidden, never greyed; the capture sheet has no other way in.
-    val captureShown = PhaseTools.can(PhaseTools.Tool.CAPTURE,
+    // CAPTURE 360 IS ALWAYS DRAWN WHILE LAYERS ARE ON (OldStages.capture; Amit, 7 Dec 2026: the old project stages
+    // go, the layers are what the user sees): no project is in a phase any more, so a room is shot whenever somebody
+    // stands in it, and what may be marked on it is the layers' own rule.
+    // WITH LAYERS OFF, CAPTURE 360 FOLLOWS THE PHASE (port 63 slice M2; DESIGN-port63 §1.8, brought forward from
+    // port 62's L10), which is what OldStages.capture then asks: the room screen's Capture 360 button is drawn only
+    // where the project's phase has the tool -- PhaseTools' `capture` row: Survey, and Client approved again -- asked
+    // of the very stage a new capture's survey prep is handed (QuoteStageSync.prepStage: Survey for a project only on
+    // this phone, unread while a listed project's stage has not been read -- both show it). Without this a room
+    // captured after Survey could be neither measured (readings are Survey's from this slice) nor, at Estimated,
+    // marked, and until then its doors and windows would be born wishes. Hidden, never greyed; the capture sheet has
+    // no other way in.
+    val captureShown = OldStages.capture(
         remember(fileKey, dataTick, quoteTick) { QuoteStageSync.prepStage(context, fileKey) })
     // SITE PROGRESS IS BEHIND ONE FLAG (Features.SITE_PROGRESS; port 63 slice SP0 -- Amit, 15 Nov 2026: "Do not delete
     // any site progress code but toggle it as feature flag"). `fileApproved` is Album.execution's answer -- the client
@@ -2345,7 +2350,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
         // THE QUOTE VIEW (SPEC61c §4.1 item 3): only at Client approved is the line a tap and the view drawn.
         // Opened for this visit alone (quoteOpen is the project's key; leaving the project folds it); the pending
         // refusal is this project's; the APPROVED SCOPE row reads the mirror (QuoteView.scopeRow).
-        val quoteArgs = if (proj == null || stageKey == null || projectLine.kind != QuoteStage.LineKind.EXEC) null
+        // NOT BUILT WHILE LAYERS ARE ON (OldStages.shown; Amit, 7 Dec 2026: Approve the estimate and its scope are
+        // hidden with the stages): the view, its APPROVED SCOPE row and the two taps that open the scope sheet -- to
+        // view and to record -- are not there to be tapped.
+        val quoteArgs = if (!OldStages.shown() || proj == null || stageKey == null || projectLine.kind != QuoteStage.LineKind.EXEC) null
             else QuoteViewArgs(
                 open = quoteOpen == proj.key,
                 onToggle = { quoteOpen = if (quoteOpen == proj.key) null else proj.key },
@@ -2367,7 +2375,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
         // mirror (Phases.approve) -- opens the scope sheet's approve mode (QM2); the move is the sheet's, below. A
         // project S5 does not list draws the strip read-only (its line is LOCAL; the mover refuses NOT_ON_S5 before
         // any call, v61c.2). Not drawn at Client approved: the quote view is the strip there.
-        val stripArgs = if (proj == null || projectLine.kind == QuoteStage.LineKind.EXEC) null else PhaseStripArgs(
+        // NOT BUILT WHILE LAYERS ARE ON (OldStages.shown; Amit, 7 Dec 2026: the old project stages go): no segment to
+        // tap, no Approve the estimate ▸ and no move-back question, so the phone sends no PUT …/stage; and with the
+        // quote view's two taps gone as well, nothing sets scopeSheet -- the scope sheet below cannot open.
+        val stripArgs = if (!OldStages.shown() || proj == null || projectLine.kind == QuoteStage.LineKind.EXEC) null else PhaseStripArgs(
             line = projectLine,
             refusal = quoteMsg?.takeIf { it.first == proj.key }?.let { it.second(tx) },
             coverage = if (Phases.phaseOf(projectLine) != Phases.SURVEY) null else gridRooms(proj).let { inScope ->
@@ -2413,8 +2424,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
         // the same store -- S5's one list GET carries every project's work_states, so a row needs no
         // album GET of its own. Each under the id its stage is read under (WishSync.stageKey), so a
         // re-keyed phone-only project's row and its screen agree (wishTick: the re-key is a write).
+        // NO ROW LEADS WITH A STAGE WHILE LAYERS ARE ON (OldStages.shown; Amit, 7 Dec 2026): the map is empty, so
+        // every row is handed a blank line and reads its job type and its dates alone.
         val projectLines = remember(client, site, cs, dataTick, quoteTick, wishTick, istDay, tx) {
-            if (client == null || site == null) emptyMap<String, String>()
+            if (client == null || site == null || !OldStages.shown()) emptyMap<String, String>()
             else cs.projectsOf(client, site).associate { p ->
                 p.key to QuoteStageSync.lineFor(context, WishSync.stageKey(context, p), tx).text
             }
@@ -2728,14 +2741,22 @@ private fun AppScreenBody(onLang: () -> Unit) {
                                 }?.panoPath
                             },
                             onOpen = { navRoom = it },
-                            line = projectLine,
+                            // THE OLD PROJECT STAGES ARE NOT DRAWN WHILE LAYERS ARE ON (OldStages.shown; Amit, 7 Dec
+                            // 2026: "Hide, code kept"): no line is handed over, and quoteArgs and stripArgs are null
+                            // above, so the chips are the first thing under the top bar and nothing stands in the
+                            // line's place.
+                            line = if (OldStages.shown()) projectLine else null,
                             quote = quoteArgs,
                             strip = stripArgs,
                             // The client's wish list (slice 5b), kept per project on this
                             // phone; the count follows any write to the lists (wishTick).
                             // No chip at Survey, as the prototype hides it there (WishList.
                             // chipShown); shown with the stage unread and at Client approved.
-                            onWish = if (!WishList.chipShown(WishList.stageIndex(wishCache))) null else ({
+                            // AND NO CHIP AT ALL WHILE LAYERS ARE ON (OldStages.wishChip; Amit, 7 Dec 2026:
+                            // "Hide it too"): the 12-service list has no other way in -- this tap is the
+                            // one place wishFor is first set -- and what was typed in it stays stored and
+                            // synced, unseen.
+                            onWish = if (!OldStages.wishChip(WishList.stageIndex(wishCache))) null else ({
                                 wishWarned = false
                                 val k = WishList.keyOf(proj.serverId, proj.client, proj.title)
                                 // A visit begins: a status line an earlier visit drew and never
@@ -3796,7 +3817,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 }
             },
             floatingActionButton = {
-                // ... only in a phase that captures (captureShown, above: port 63 slice M2)
+                // ... always while layers are on; with them off, only in a phase that captures (captureShown, above:
+                // OldStages.capture; port 63 slice M2)
                 if (captureShown) ExtendedFloatingActionButton(
                     onClick = { showCaptureSheet = true },
                     icon = { Icon(painterResource(R.drawable.ic_mcft_cam),

@@ -269,7 +269,9 @@ fun SitesScreen(
 fun ProjectsScreen(
     projects: List<Catalogue.Project>,
     captureCount: (Catalogue.Project) -> Int,
-    /** The project's ONE derived line (QuoteStageSync.lineFor's text), read from the store S5's list GET fills. */
+    /** The project's ONE derived line (QuoteStageSync.lineFor's text), read from the store S5's list GET fills.
+     *  BLANK WHILE THE OLD PROJECT STAGES ARE HIDDEN (:pano's OldStages; Amit, 7 Dec 2026): the row then reads the job
+     *  type and the dates. */
     lineOf: (Catalogue.Project) -> String,
     onOpen: (Catalogue.Project) -> Unit,
     onRename: (Catalogue.Project) -> Unit,
@@ -317,8 +319,10 @@ fun RoomsScreen(
     /** The newest 360 in that room, on this phone. The tile wears it. */
     lastPano: (String) -> String?,
     onOpen: (String) -> Unit,
-    /** THE PROJECT LINE (QuoteStageSync.lineFor): the one state, derived, never set by hand. */
-    line: QuoteStage.ProjectLine,
+    /** THE PROJECT LINE (QuoteStageSync.lineFor): the one state, derived, never set by hand. NULL WHILE THE OLD PROJECT
+     *  STAGES ARE HIDDEN (:pano's OldStages; Amit, 7 Dec 2026): no line is drawn and nothing stands in its place -- the
+     *  chips are then the first thing under the top bar, and [quote] and [strip] are null with it. */
+    line: QuoteStage.ProjectLine?,
     /** THE QUOTE VIEW at Client approved (QV): the line's tap and what it opens; null when the line is not at Client approved. */
     quote: QuoteViewArgs? = null,
     /** THE PHASE STRIP through the quote journey (QM1): the five segments, the mover; null at Client approved, where [quote] is the strip. */
@@ -359,7 +363,8 @@ fun RoomsScreen(
     val rest = rooms.filter { captureCount(it) == 0 }
 
     Column(Modifier.fillMaxSize()) {
-        ProjectLineBox(line, quote)
+        // no line while the old project stages are hidden: the caller hands null (OldStages.shown)
+        line?.let { ProjectLineBox(it, quote) }
         // the strip under the line (index61c2.html stripHTML): the quote view's at Client approved, the phase strip's before
         if (quote != null) QuoteStrip(quote) else if (strip != null) PhaseStrip(strip)
         // The facts about this job, each a tap to the thing behind it. The
