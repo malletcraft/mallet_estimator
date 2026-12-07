@@ -376,6 +376,9 @@ internal fun SurveyPrepDialog(
     var layerBusy by remember { mutableStateOf<String?>(null) }
     var revShown by remember { mutableStateOf<Int?>(null) }
     var revShownChanges by remember { mutableStateOf<RoomFreeze.Changes?>(null) }
+    // S5's kind of the frozen room's refusal that ended this capture's upload (AsIsUpload.frozenRefusal), or null;
+    // CHANGED is this capture's own Wish-list or Vendor edit, refused: the room sheet offers S5's frozen marks back
+    var frozenBlock by remember { mutableStateOf(if (Features.LAYERS) AsIsUpload.frozenRefusal(context, id) else null) }
     /** The room as the switch shows it: [prep] itself under All (Layers.shown shares every item with it). */
     fun seen() = if (Features.LAYERS && layerView != Layers.ALL) Layers.shown(prep, layerView) else prep
     // THE STEP AS IT WAS LAST SET; `mode`, below, is the step survey prep is ON: this, moved on from one the project's
@@ -644,6 +647,13 @@ internal fun SurveyPrepDialog(
             // upload's 409 brought back (LayerSync.keepRefused) is shown without waiting for the next read
             if (Features.LAYERS) {
                 if (layerWhere == null) layerWhere = withContext(Dispatchers.IO) { LayerSync.where(context, id) }
+                // THIS capture's own locked edit refused (the behaviour review of 7 Dec 2026, finding 2): said once, plainly,
+                // when it is seen -- nothing of this photo reaches S5 until S5's frozen marks are taken back
+                val fb = withContext(Dispatchers.IO) { AsIsUpload.frozenRefusal(context, id) }
+                if (fb != frozenBlock) {
+                    frozenBlock = fb
+                    if (fb == RoomFreeze.Refusal.What.CHANGED.name) say(tx.layer_take_blocks)
+                }
                 layerWhere?.let { w ->
                     val f = withContext(Dispatchers.IO) { LayerSync.cached(context, w) }
                     if (f.toMap() != roomFreeze.toMap()) roomFreeze = f
@@ -1895,6 +1905,11 @@ internal fun SurveyPrepDialog(
         val w = layerWhere
         if (w == null || !SaveStay.may(done)) { say(tx.layer_fz_save_first); return }
         if (layerBusy != null) return
+        // EVERY OTHER PHOTO OF THE ROOM ON THIS PHONE ON S5 FIRST (the behaviour review of 7 Dec 2026, finding 3): S5
+        // freezes the whole room as it holds it, so a photo of it still waiting -- or one whose upload ended without
+        // reaching S5 -- would be frozen as S5 last had it. One never queued is not waited for: it is not of S5's room.
+        val waiting = LayerSync.others(context, w, id).any { o -> AsIsUpload.status(context, o)?.let { !it.ok } == true }
+        if (waiting) { say(tx.layer_fz_other_waiting); return }
         saveNow()
         val st = AsIsUpload.status(context, id)?.state
         if (st != "waiting" && st != "error") AsIsUpload.enqueue(context, id) // text:value upload states, never shown
@@ -1907,6 +1922,9 @@ internal fun SurveyPrepDialog(
                 s = withContext(Dispatchers.IO) { AsIsUpload.status(context, id) }
             }
             if (s?.ok != true) { layerBusy = null; say(tx.layer_fz_not_sent); return@launch }
+            // THE ROOM'S FIGURES REFUSED (finding 5): the record reached S5 and its readings did not -- a revision frozen
+            // now would hold the photo without them, so nothing is frozen
+            if (s?.note?.startsWith(UploadNote.READINGS_NOT_SENT_PREFIX) == true) { layerBusy = null; say(tx.layer_fz_figures_not_sent); return@launch }
             val o = withContext(Dispatchers.IO) { LayerSync.freeze(context, w, roomFreeze.base) }
             layerBusy = null
             o.freeze?.let { roomFreeze = it }
@@ -1926,6 +1944,36 @@ internal fun SurveyPrepDialog(
             o.freeze?.let { roomFreeze = it }
             say(o.say(tx))
             if (o.ok) roomSheet = false
+        }
+    }
+    /**
+     * TAKE S5'S FROZEN MARKS (the behaviour review of 7 Dec 2026, finding 2): a Wish-list or Vendor edit made while the
+     * phone still read the room as open was refused, and with it the whole record -- so not even the Survey reached S5.
+     * The capture as S5 stores it is read, its locked layers put back over the phone's (RoomFreeze.takeLocked: the
+     * phone's Wish-list and Vendor items and answers go, its Survey stays), and the capture is saved and sent again.
+     * The undo steps go with it, as when the room is frozen: a step taken before would undo across the lock.
+     */
+    fun takeFrozen() {
+        val w = layerWhere ?: return
+        if (layerBusy != null) return
+        layerBusy = tx.layer_take_reading
+        scope.launch {
+            val g = withContext(Dispatchers.IO) { LayerSync.storedCapture(context, w, id) }
+            layerBusy = null
+            val said = g.say
+            if (said != null) { say(said(tx)); return@launch }
+            val taken = g.value?.let { RoomFreeze.takeLocked(prep, it, roomSize[0], roomSize[1], roomSize[2]) }
+            if (taken == null) { say(tx.layer_take_none); return@launch }
+            hist.clear(); redoHist.clear(); hideSnack()
+            itemSheet = null
+            prep = taken
+            Layers.seed(prep, layerSigs)
+            lostIds = emptySet()
+            frozenBlock = null
+            saveNow()
+            AsIsUpload.enqueue(context, id); webState = AsIsUpload.status(context, id)
+            roomSheet = false
+            say(tx.layer_take_done)
         }
     }
     /** A revision's changes in the room sheet: shown on its tap, hidden on the next. */
@@ -2141,7 +2189,7 @@ internal fun SurveyPrepDialog(
     // THE LAYER ROW (Layers on a photo) takes the phase band's place: the switch, the picked item's `code ▸` and the
     // room's state; it reads rev, so every edit redraws its counts.
     val layerRow: @Composable (Modifier) -> Unit = { m ->
-        rev
+        rev // read on purpose: `prep` is edited in place, so this read is what recomposes the row after every edit
         SpLayerRow(prep, tab, layerView, pick.picked?.let { Layers.entry(prep, it)?.code }, roomFreeze, projectE, land,
             onView = { switchView(it) }, onItem = { pick.picked?.let { if (Layers.entry(prep, it) != null) { touched(); itemSheet = it } } },
             onRoom = { openRoom() }, modifier = m)
@@ -2841,7 +2889,7 @@ internal fun SurveyPrepDialog(
             // ---- LAYERS ON A PHOTO: the picked item's sheet (its layer, its tie, the vendor's answer) and the room's
             // (Freeze / Unfreeze, the revisions), each over a dimmed screen that a tap outside closes
             if (Features.LAYERS && (itemSheet != null || roomSheet)) {
-                rev
+                rev // read on purpose: `prep` is edited in place, so this read is what recomposes the sheets after every edit
                 Box(Modifier.fillMaxSize().background(Color(0x66000000))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         itemSheet = null; if (layerBusy == null) roomSheet = false })
@@ -2856,7 +2904,8 @@ internal fun SurveyPrepDialog(
                 } else SpRoomSheet(layerWhere?.room ?: "", roomFreeze, projectE, Layers.tally(prep), openChanges, revisionsRead,
                     layerBusy, revShown, revShownChanges, at,
                     onFreeze = { freezeRoom() }, onUnfreeze = { unfreezeRoom(it) }, onRevision = { showRevision(it) },
-                    onClose = { if (layerBusy == null) roomSheet = false })
+                    onClose = { if (layerBusy == null) roomSheet = false },
+                    blocked = frozenBlock == RoomFreeze.Refusal.What.CHANGED.name, onTake = { takeFrozen() })
             }
             // ---- THE GUIDED TOUR (port 61c §31): survey prep is a Dialog — its OWN window, which
             // the activity's overlay cannot cover — so it hosts the second TourOverlay instance,

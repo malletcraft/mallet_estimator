@@ -70,15 +70,23 @@ that says what it did (`itemAct` in `SPS`); an act refused by the gate says why 
 - Under both: the room's revisions (a tap reads what that one changed, a second tap hides it) and the project's
   estimates. While a Freeze or Unfreeze is on its way the sheet says so and both buttons wait; a scrim keeps the
   photo from being edited meanwhile, and Back does not close the sheet.
+- Over both, when S5 refused THIS photo's own Wish-list or Vendor edit (§5, the upload's 409 `changed`): a red line
+  that says nothing of the photo reaches S5, not even its Survey, and `Take S5's frozen marks`.
 
 ## 5. Freeze and Unfreeze (APP/LayerSync.kt; words in PANO/RoomFreeze.kt)
 
 - **Online only, sent once, never queued** (contract). No network is said as such and nothing is kept for later.
 - **Freeze** first saves the room and waits for its upload (polled every 2 s, at most 90 s): S5 freezes what S5
   holds, so a Freeze over an unsent edit would freeze the wrong marks. Upload not done → "not sent", nothing frozen.
-  Then `PUT …/freeze {base}`. On yes: the room is Frozen · R<n+1>, the project's E goes up, the sheet closes.
+  Before that, every OTHER photo of the room on this phone must be on S5: one whose upload is waiting, failed or
+  refused refuses the Freeze ("Another photo of this room has not reached S5 yet …"); a photo never queued is not
+  waited for. After the wait, an upload that ended done but with its figures refused (`readings not sent: …`) also
+  freezes nothing ("The room's figures did not reach S5 …"). Then `PUT …/freeze {base}`. On yes: the room is
+  Frozen · R<n+1>, the project's E goes up, the sheet closes.
 - **Unfreeze** `PUT …/unfreeze {base, reason}`; on yes the room is Open and the capture's upload is queued again,
-  so a record S5 refused while frozen goes up now.
+  and so is every other capture of the room on this phone whose upload a frozen 409 ended, so what S5 refused while
+  frozen goes up now. A read that finds a room open which the copy had frozen (an Unfreeze on S5 or another phone)
+  re-queues them the same way (`LayerSync.requeueFrozenRefused`).
 - **Answers**: 409 (already frozen / unfrozen by someone else, or a stale `base`) keeps the freeze S5 sent and says
   so; 403 says plainly that only the project manager may unfreeze; 400 names what was wrong with the reason; 503 is
   "send it again"; a missing login says to sign in. Whatever freeze an answer carries is kept.
@@ -86,8 +94,19 @@ that says what it did (`itemAct` in `SPS`); an act refused by the gate says why 
   screen opens offline on the last state read. The room's state is read again on opening, on resume, when an upload lands and when the
   room's sheet opens; not signed in or offline, the copy is shown and nothing is said until the sheet is opened.
 - **The upload's 409** (`AsIsUpload`): a record refused because the room is frozen marks the upload "refused" (not
-  retried), keeps the freeze its body carries (`LayerSync.keepRefused`) and the phone's record stays as it is — no
-  work is lost; it goes up after the Unfreeze. Other captures, other rooms and readings keep syncing.
+  retried) with S5's kind of refusal kept beside it (`frozen` in the upload's state file), keeps the freeze its body
+  carries (`LayerSync.keepRefused`) and the phone's record stays as it is — no work is lost; it goes up after the
+  Unfreeze. Other captures, other rooms and readings keep syncing.
+- **A frozen room's photos** (the behaviour review of 7 Dec 2026): S5 refuses every photo of a capture that holds a
+  Wish-list or Vendor item or an answer while the room is frozen. Such a capture sends its record and its Survey
+  figures and NO photo (`RoomFreeze.sendsPhotos`, on the copy); a photo refused so under a stale copy is held, not
+  the job's end (`RoomFreeze.photoHeld`): no surface is marked missing, the record is not sent again, the freeze is
+  kept and the job goes on to the readings. The photos S5 holds are what it froze.
+- **This photo's own locked edit refused** (409 `changed`: a wish edited while the copy still read the room open):
+  the whole record is refused, Survey included. Survey prep says so once when it sees it, and the room's sheet offers
+  `Take S5's frozen marks`: the capture as S5 stores it (`GET …/c/<capture>`) is read, its Wish-list and Vendor items,
+  their answers and their figures put back over the phone's (`RoomFreeze.takeLocked`), the phone's Survey kept, the
+  undo steps cleared, and the capture saved and sent again.
 
 ## 6. What a frozen room holds (PANO/Layers.kt `gate`, `hold`, `selectOnly`; PANO/PhaseTools.kt `toolFor`)
 
@@ -114,6 +133,18 @@ change); Survey stays editable. Under the Wish list or Vendor view while frozen,
     struck.
 11. Unfreeze says "sending" while on its way (the existing `app.sending`), not a new text.
 12. Three keys are written but not called yet: `layer.showing_all`, `layer.frozen`, `layer.ans_cleared`.
+13. (Behaviour review, 7 Dec 2026.) A frozen room's photos are not sent while the capture holds a wish or a vendor
+    item, and the upload still ends done with its photos counted as on S5 (no "photos not on the web" line): the
+    photos S5 froze are the room's photos.
+14. `Take S5's frozen marks` drops EVERY Wish-list and Vendor edit of that photo the phone holds and S5 does not —
+    not only the refused one — because S5 takes the record only when all its locked layers match. The alternative is
+    to wait for an Unfreeze, after which the phone's edit goes up as it is.
+15. After an Unfreeze (or a read that finds the room open) every refused-while-frozen upload of the room is queued
+    again, a refused locked edit (`changed`) included: once the room is open S5 takes it.
+16. Freeze waits for no photo of the room that was never queued on this phone; one waiting, failed or refused blocks
+    it until it is saved again with the network on.
+17. A Freeze is refused while the photo's own figures were refused by S5 (finding 5), as a revision would freeze the
+    photo without them.
 
 ## 8. Not built in this slice
 
@@ -127,16 +158,22 @@ the Colour button (waits behind this build).
    (`GET …/revisions/<n>`) and compares them with its own record.
 2. Freeze locks only what S5 holds; hence §5's upload-first.
 3. A frozen 409 on the record refuses the WHOLE record, its Survey readings included, when any wish or vendor
-   item differs; the phone re-sends wishes unchanged because it holds them read-only.
-4. An images 409 drops the photos that were waiting on S5; the phone sends them again after the Unfreeze.
+   item differs; the phone re-sends wishes unchanged because it holds them read-only. A wish edited under a stale
+   copy is undone only by `Take S5's frozen marks` (§5) or by an Unfreeze.
+4. An images 409 refuses every photo of a capture that holds a wish, vendor item or answer while frozen, even
+   one that is the same as S5's; the phone does not send them while frozen (§5): the
+   photos S5 holds are those it froze, sent before the Freeze (§5's upload-first).
 5. The server does not strip a changed wish's answer; the phone must (§1).
 6. A tie to a Survey mark deleted while the room is frozen dangles on S5 until the next Unfreeze lets the pruned
    wish go up.
+7. A readings PATCH is refused WHOLE when any of its keys is a figure of a locked item (`RoomFreeze.figuresRefused`
+   states the rule); the Survey figures alone go through.
 
 ## 10. Tests and texts
 
 - JVM tests in `TEST/LayersTest.kt` and `TEST/RoomFreezeTest.kt` cover the layer rules, the gate, the holds, the
-  joins, the answer loss, ties, the tally and every answer of the contract; the source-scan pins in
+  joins, the answer loss, ties, the tally and every answer of the contract, a frozen 360 capture's photos held while
+  its Survey figure still goes, and S5's frozen marks taken back over a refused wish edit; the source-scan pins in
   `PhaseToolsTest`, `FeaturesTest`, `MeasureScreenTest` follow the screen's new `seen()` and sheets.
 - New texts are keyed in `android/i18n/` with English as their Marathi value and listed in `mr-pending.tsv`
   (ENGLISH FIRST); no existing Marathi changed. No approximate figure is shown; site progress, CHAIN, TAPE and the tours stay off.

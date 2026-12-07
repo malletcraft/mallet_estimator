@@ -14,6 +14,7 @@ import androidx.work.WorkerParameters
 import com.malletcrafts.interiorestimate.pano.AsIsPath
 import com.malletcrafts.interiorestimate.pano.ClientNames
 import com.malletcrafts.interiorestimate.pano.Features
+import com.malletcrafts.interiorestimate.pano.RoomFreeze
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
 import com.malletcrafts.interiorestimate.pano.TourDemo
 import com.malletcrafts.interiorestimate.pano.UploadNote
@@ -163,9 +164,11 @@ object AsIsUpload {
      *  is held (requeueSignInRefused) -- unlike a refusal of the room itself, which waits for the
      *  person to save the survey prep again. [told]: the filing this state's record carried; null
      *  keeps the mark the file has. A refused re-file (`refile`) is dropped with every state change:
-     *  the record going up again carries the work and writes the mark afresh. */
+     *  the record going up again carries the work and writes the mark afresh. [frozen]: a "refused" that a FROZEN
+     *  room's 409 ended -- S5's kind of it ([RoomFreeze.Refusal.What]'s name) -- re-queued once the room is open
+     *  again (requeueFrozenRefused), and a CHANGED one offers S5's frozen marks back (frozenRefusal). */
     internal fun setState(context: Context, id: String, state: String, error: String?, image: Boolean? = null,
-                          signIn: Boolean = false, told: Told? = null) {
+                          signIn: Boolean = false, told: Told? = null, frozen: String? = null) {
         runCatching {
             val f = file(context, id)
             val kept = told ?: runCatching { toldOf(JSONObject(f.readText())) }.getOrNull()
@@ -173,6 +176,7 @@ object AsIsUpload {
             if (error != null) o.put("error", error)
             if (image != null) o.put("image", image)
             if (signIn) o.put("signin", true)
+            if (frozen != null) o.put("frozen", frozen) // text:value a stored state's key, never shown
             if (kept != null) o.put("told", kept.work ?: JSONObject.NULL)
             f.writeText(o.toString())
         }
@@ -218,6 +222,27 @@ object AsIsUpload {
             }.getOrDefault(false)
             if (signIn) enqueue(context, id)
         }
+    }
+
+    /**
+     * S5's kind of the FROZEN room's refusal that ended this capture's upload ([RoomFreeze.Refusal.What]'s name), or
+     * null when its upload did not end so. CHANGED: S5 refused this capture's own Wish-list or Vendor edit -- survey
+     * prep offers S5's frozen marks back (the behaviour review of 7 Dec 2026, finding 2).
+     */
+    fun frozenRefusal(context: Context, id: String): String? = runCatching<String?> {
+        val f = file(context, id)
+        if (!f.exists()) return@runCatching null
+        val o = JSONObject(f.readText())
+        if (o.optString("state") == "refused") o.optString("frozen").ifBlank { null } else null // text:value upload state and key, never shown
+    }.getOrNull()
+
+    /**
+     * RE-QUEUE every upload of [ids] that a frozen room's 409 ended (the behaviour review of 7 Dec 2026, finding 4):
+     * called when the room is seen open again -- after an Unfreeze, or a read that finds it so -- for every capture
+     * of that room on this phone, not only the one on the screen.
+     */
+    fun requeueFrozenRefused(context: Context, ids: Collection<String>) {
+        for (id in ids) if (frozenRefusal(context, id) != null) enqueue(context, id)
     }
 
     fun forget(context: Context, id: String) { runCatching { file(context, id).delete() } }
@@ -514,8 +539,14 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // THEN THE PHOTOS, each under the capture. S5 keeps no photo that no record owns, so a 404 here means the
             // record is not on the web (deleted there since the PUT above): not done, not refused -- the job runs
             // again from the record (RecordMissing, below).
+            // A FROZEN ROOM'S PHOTOS (the behaviour review of 7 Dec 2026, finding 1): S5 refuses every photo of a capture
+            // that carries a Wish-list or Vendor item or an answer while its room is frozen -- the photos it holds are
+            // what it froze. They are not sent (RoomFreeze.sendsPhotos, on the freeze as last read), and a refusal of
+            // one under a freeze read stale is HELD, not the job's end (RoomFreeze.photoHeld): no surface is marked
+            // missing, the record is not sent again, and the job goes on to the Survey figures, which S5 still takes.
+            var held = !RoomFreeze.sendsPhotos(LayerSync.cached(ctx, c.project, c.room), prep)
             val landed = LinkedHashSet<String>()
-            if (frames.isNotEmpty()) {
+            if (frames.isNotEmpty() && !held) {
                 val full = FaceWriter.fullPano(pano)
                 for ((s, f) in frames) {
                     val jpeg = FaceWriter.jpegOf(SurveyPrep.renderAsIs(full, s, f), AsIsUpload.JPEG_QUALITY)
@@ -523,6 +554,11 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                         AsIsUpload.put(url(AsIsPath.image(c.project, c.room, c.deviceId, s)), auth, jpeg, "image/jpeg")
                     } catch (e: AsIsUpload.HttpError) {
                         if (e.code == 404) throw AsIsUpload.RecordMissing(e)
+                        if (RoomFreeze.photoHeld(e.code, LayerSync.bodyMap(e.body))) {
+                            LayerSync.keepRefused(ctx, c.project, c.room, e.body)
+                            held = true
+                            break
+                        }
                         // REFUSED (413, 415, a 403: nothing retries it, the job ends): the record on the web says this
                         // surface and the rest are coming, and they are not. The record goes once more, naming only
                         // the surfaces that landed, before the refusal ends the job (the AS1 review, 3 Nov 2026). The
@@ -562,13 +598,15 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // DONE, and S5 was told the filing the record carried (the sweep's done-mark, FW2): the body's own
             // `work`, so the mark and the record cannot disagree. A pick moved on the phone while this job ran is
             // the sweep's to send (Album.needsRefile), not this job's to guess.
-            AsIsUpload.setState(ctx, id, "done", readingsNote, image = landed.isNotEmpty(),
+            AsIsUpload.setState(ctx, id, "done", readingsNote, image = landed.isNotEmpty() || (held && frames.isNotEmpty()),
                 told = AsIsUpload.Told(body["work"] as Int?))
             Result.success()
         } catch (e: AsIsUpload.HttpError) {
             // A FROZEN ROOM (S2 layers and revisions, 7 Dec 2026): S5's 409 `frozen` carries the room's freeze as it
             // stands; it is kept, so survey prep shows the room Frozen at once and says why the upload stopped.
-            if (e.code == 409) LayerSync.keepRefused(ctx, c.project, c.room, e.body)
+            // Its kind is kept with a refusal, so the upload is queued again once the room is open (requeueFrozenRefused)
+            // and a refused edit of this capture's own locked layers offers S5's marks back (frozenRefusal).
+            val frozen = if (e.code == 409) LayerSync.keepRefused(ctx, c.project, c.room, e.body)?.what?.name else null
             // An EXPIRED S5 SESSION is not a refusal of this room: sign in again with the
             // stored email and password and let WorkManager run the job again. Only a 401
             // while signed in to S5 -- a 401 on the legacy ERP key stays a refusal, as before.
@@ -586,7 +624,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 return Result.failure()
             }
             // "refused" ENDS the job; "error" is a job WorkManager will run again (stateOf).
-            AsIsUpload.setState(ctx, id, if (e.refused) "refused" else "error", e.message ?: "refused") // text:value a stored note; HttpError always carries a message, so unreachable in practice — if ever stored it draws as stored
+            AsIsUpload.setState(ctx, id, if (e.refused) "refused" else "error", e.message ?: "refused", frozen = frozen) // text:value a stored note; HttpError always carries a message, so unreachable in practice — if ever stored it draws as stored
             if (e.refused) Result.failure() else Result.retry()
         } catch (e: AsIsUpload.RecordMissing) {
             // A photo's or the readings PATCH's 404: the record this job sent is not on the web any more. "error" is a

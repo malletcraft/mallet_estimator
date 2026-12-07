@@ -3137,6 +3137,14 @@
   "mr": "The room's marks did not reach S5, so nothing was frozen. S5 freezes what it holds — save with the network on, then Freeze again.",
   "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "layer.fz.figures_not_sent": {
+  "mr": "The room's figures did not reach S5, so nothing was frozen — a revision would be frozen without them. Save with the network on, then Freeze again.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.fz.other_waiting": {
+  "mr": "Another photo of this room has not reached S5 yet, so nothing was frozen. S5 freezes the whole room — open that photo, save it with the network on, then Freeze again.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "layer.fz.photo": {
   "mr": "Photo",
   "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
@@ -3179,6 +3187,26 @@
  },
  "layer.joins_survey_frozen": {
   "mr": "The room is frozen — a new mark joins Survey",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.take.blocks": {
+  "mr": "S5 refused this photo's wish-list or vendor edit: the room was frozen before the edit reached S5. Until S5's frozen marks are taken back, nothing of this photo reaches S5 — not even its Survey.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.take.button": {
+  "mr": "Take S5's frozen marks",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.take.reading": {
+  "mr": "Reading S5's frozen marks…",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.take.done": {
+  "mr": "S5's frozen marks are back on this photo. The Survey stays as it was and is sent again.",
+  "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.take.none": {
+  "mr": "S5 holds no marks of this photo — nothing was taken",
   "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "layer.move_to": {

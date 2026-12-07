@@ -8114,6 +8114,26 @@
    "phone-text"
   ]
  },
+ "layer.fz.figures_not_sent": {
+  "en": "The room's figures did not reach S5, so nothing was frozen — a revision would be frozen without them. Save with the network on, then Freeze again.",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt (port 63 Layers on a photo, the behaviour review of 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.fz.other_waiting": {
+  "en": "Another photo of this room has not reached S5 yet, so nothing was frozen. S5 freezes the whole room — open that photo, save it with the network on, then Freeze again.",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt (port 63 Layers on a photo, the behaviour review of 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "layer.fz.photo": {
   "en": "Photo",
   "where": [
@@ -8240,6 +8260,56 @@
   "en": "The room is frozen — a new mark joins Survey",
   "where": [
    "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.take.blocks": {
+  "en": "S5 refused this photo's wish-list or vendor edit: the room was frozen before the edit reached S5. Until S5's frozen marks are taken back, nothing of this photo reaches S5 — not even its Survey.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, the behaviour review of 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.take.button": {
+  "en": "Take S5's frozen marks",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (port 63 Layers on a photo, the behaviour review of 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.take.reading": {
+  "en": "Reading S5's frozen marks…",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt (port 63 Layers on a photo, the behaviour review of 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.take.done": {
+  "en": "S5's frozen marks are back on this photo. The Survey stays as it was and is sent again.",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt (port 63 Layers on a photo, the behaviour review of 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.take.none": {
+  "en": "S5 holds no marks of this photo — nothing was taken",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt (port 63 Layers on a photo, the behaviour review of 7 Dec 2026) · Survey prep · layers, Freeze and revisions · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [

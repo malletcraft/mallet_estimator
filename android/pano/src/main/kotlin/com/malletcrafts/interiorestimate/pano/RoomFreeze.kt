@@ -474,4 +474,101 @@ object RoomFreeze {
         side?.answer?.takeIf { answered(it) }?.let { out.add(tx.layer_chg_answer_x(answerText(tx, it))) }
         return out
     }
+
+    // ------------------------------------------------------------------ a frozen room and this phone's upload
+
+    /**
+     * WHETHER AN UPLOAD SENDS THIS CAPTURE'S PHOTOS (the behaviour review of 7 Dec 2026, finding 1). S5 refuses every
+     * photo of a capture whose STORED record carries a Wish-list or Vendor item or an answer while its room is frozen
+     * (409 `frozen`, `images`), and the upload sends its record first -- which S5 takes only while those locked layers
+     * are as frozen, so they are the phone's ([Layers.carries]). Such a capture's photos are what S5 froze: they are
+     * not sent. [cached] is the room's freeze as the phone last read it; a stale one is caught by [photoHeld].
+     */
+    fun sendsPhotos(cached: Freeze, p: SurveyPrep.Prep): Boolean = !(cached.frozen && Layers.carries(p))
+
+    /**
+     * A PHOTO PUT S5 REFUSED FOR THE FROZEN ROOM ([status], [body]): not the upload's failure. The photos S5 holds stay
+     * as frozen -- none is marked missing, the record is not sent again -- and the upload goes on to the Survey
+     * figures, which a frozen room still takes. Any other refusal of a photo still ends the job as before.
+     */
+    fun photoHeld(status: Int, body: Map<String, Any?>?): Boolean = frozenRefusal(status, body) != null
+
+    /** The code of a figure's key ("FW2.w" is FW2's); "" for a key with none. */
+    fun codeOfKey(k: String): String { val i = k.indexOf('.'); return if (i > 0) k.substring(0, i) else "" }
+
+    /** The codes of the items a Freeze locks in [p]: its Wish-list and Vendor items. A figure of one is a locked figure. */
+    fun lockedCodes(p: SurveyPrep.Prep): Set<String> =
+        Layers.entries(p).filter { it.layer != Layers.SURVEY && it.code.isNotEmpty() }.map { it.code }.toSet()
+
+    /**
+     * WHETHER S5 REFUSES A READINGS PATCH of the figures [keys] while the room is [cached] -- refused WHOLE when any key
+     * is a figure of a locked item; the Survey figures alone go through, frozen room or not.
+     */
+    fun figuresRefused(cached: Freeze, p: SurveyPrep.Prep, keys: Collection<String>): Boolean {
+        if (!cached.frozen) return false
+        val locked = lockedCodes(p)
+        return keys.any { codeOfKey(it) in locked }
+    }
+
+    // ------------------------------------------------------------------ taking S5's frozen marks back
+
+    /**
+     * A capture AS S5 STORES IT (`GET /api/asis/<project>/<room>/c/<capture>`, staff): its prep's `w` -- per surface
+     * the lists and the answers -- and its figures, the number of each key.
+     */
+    class Stored(val w: Map<String, Any?>, val readings: Map<String, Double>)
+
+    /** The stored capture in S5's answer; null when it holds no prep. */
+    fun stored(body: Map<String, Any?>?): Stored? {
+        val prep = obj(body?.get("prep")) ?: return null
+        @Suppress("UNCHECKED_CAST")
+        val w = obj(prep["w"]) as? Map<String, Any?> ?: return null
+        val readings = LinkedHashMap<String, Double>()
+        for ((k, x) in obj(body?.get("readings")) ?: emptyMap<String, Any?>()) {
+            val v = (x as? Number) ?: (obj(x)?.get("v") as? Number) ?: continue
+            if (k is String && v.toDouble().isFinite()) readings[k] = v.toDouble()
+        }
+        return Stored(w, readings)
+    }
+
+    /**
+     * TAKE S5'S FROZEN MARKS (the behaviour review of 7 Dec 2026, finding 2): the room [p] with its locked layers put
+     * back as S5 holds them for this capture ([s]), so a Wish-list or Vendor edit S5 refused -- made while the phone
+     * still read the room as open -- no longer blocks the capture's upload. Per surface and list: the phone's Survey
+     * items stay (one whose id S5 holds as a locked item gives way to it), the phone's Wish-list and Vendor items go,
+     * and S5's locked items come back as stored; the answers are S5's. The figures of every locked code, and of every
+     * item that went, become S5's (none where S5 has none); every other figure -- the Survey's -- stays the phone's.
+     * [l], [w], [h]: the room's size, as the prep is saved with it. Null when the room cannot be rebuilt.
+     */
+    fun takeLocked(p: SurveyPrep.Prep, s: Stored, l: Double, w: Double, h: Double): SurveyPrep.Prep? {
+        val enc = SurveyPrepFile.encode(p, l, w, h)
+        val mine = enc["w"] as? Map<*, *> ?: return null
+        val out = LinkedHashMap<String, Any?>()
+        val locked = HashSet<String>(); val gone = HashSet<String>()
+        for ((key, v) in mine) {
+            val sname = key as? String ?: continue
+            @Suppress("UNCHECKED_CAST")
+            val so = LinkedHashMap((obj(v) as? Map<String, Any?>) ?: emptyMap())
+            val theirsW = obj(s.w[sname])
+            for (k in LISTS) {
+                val theirs = items(theirsW?.get(k)).filter { Layers.of(it) != Layers.SURVEY }
+                val ids = theirs.mapNotNull { (it["id"] as? String)?.takeIf { id -> id.isNotEmpty() } }.toSet()
+                val ours = items(so[k])
+                val keep = ours.filter { Layers.of(it) == Layers.SURVEY && (it["id"] as? String) !in ids }
+                for (e in ours) if (e !in keep) (e["code"] as? String)?.takeIf { it.isNotEmpty() }?.let { gone.add(it) }
+                for (e in theirs) (e["code"] as? String)?.takeIf { it.isNotEmpty() }?.let { locked.add(it) }
+                if (so.containsKey(k) || theirs.isNotEmpty()) so[k] = keep + theirs
+            }
+            if (theirsW != null && theirsW.containsKey(ANSWERS) && theirsW[ANSWERS] != null) so[ANSWERS] = theirsW[ANSWERS] else so.remove(ANSWERS)
+            out[sname] = so
+        }
+        val back = LinkedHashMap<String, Any?>(enc); back["w"] = out
+        val taken = SurveyPrepFile.decode(back)?.prep ?: return null
+        val codes = locked + gone
+        val figures = LinkedHashMap<String, Double>()
+        for ((k, v) in p.actual) if (codeOfKey(k) !in codes) figures[k] = v
+        for ((k, v) in s.readings) if (codeOfKey(k) in locked) figures[k] = v
+        taken.actual.clear(); taken.actual.putAll(figures)
+        return taken
+    }
 }

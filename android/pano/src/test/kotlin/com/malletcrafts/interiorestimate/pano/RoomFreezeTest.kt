@@ -320,4 +320,66 @@ class RoomFreezeTest {
         assertEquals(listOf("moved", "resized", "type", "figures", "layer", "details"),
             listOf("place", "size", "type", "figures", "layer", "details").map { RoomFreeze.whatWord(tx, it) })
     }
+
+    // ------------------------------------------------------------------ a frozen room and this phone's upload
+
+    @Test fun `a frozen 360 capture holding a wish sends no photo, takes a frozen photo refusal in its stride, and still sends its Survey figure`() {
+        val p = room()                                      // a wish w1 with its figure FW2.w, a surveyed s1 with FW1.w
+        val frozen = RoomFreeze.parse(freeze(1, true)); val open = RoomFreeze.parse(freeze(1, false))
+        assertFalse(RoomFreeze.sendsPhotos(frozen, p), "S5 refuses every photo of a frozen capture carrying a wish")
+        assertTrue(RoomFreeze.sendsPhotos(open, p))
+        assertTrue(RoomFreeze.sendsPhotos(RoomFreeze.NONE, p))
+        val survey = SurveyPrep.fresh(3000.0, 4000.0, 2700.0).also { it.surface("front").marks.add(mark("s1", "FW1")) }
+        assertTrue(RoomFreeze.sendsPhotos(frozen, survey), "a Survey-only capture's photos are never locked")
+        // a freeze read stale: S5's photo refusal is held, not the job's end -- any other refusal still is
+        val photo = mapOf<String, Any?>("error" to "frozen", "frozen" to true, "freeze" to freeze(1, true), "images" to listOf("front"))
+        assertTrue(RoomFreeze.photoHeld(409, photo))
+        assertFalse(RoomFreeze.photoHeld(409, mapOf("error" to "crossed")))
+        assertFalse(RoomFreeze.photoHeld(413, photo))
+        // the Survey figure edited since the last sync is all the PATCH carries, and a frozen room takes it
+        p.actual["FW1.w"] = 950.0
+        val seen = mapOf("FW1.w" to Readings.Seen(900.0, "t1"), "FW2.w" to Readings.Seen(1200.0, "t1"))
+        val push = Readings.push(p.actual, seen)
+        assertEquals(setOf("FW1.w"), push.set.keys)
+        assertFalse(RoomFreeze.figuresRefused(frozen, p, push.set.keys))
+        assertTrue(RoomFreeze.figuresRefused(frozen, p, listOf("FW1.w", "FW2.w")), "a wish's figure refuses the whole PATCH")
+        assertFalse(RoomFreeze.figuresRefused(open, p, listOf("FW2.w")))
+        assertEquals(setOf("FW2", "FW3", "FW4"), RoomFreeze.lockedCodes(p))
+    }
+
+    /** A capture as S5 stores it: the record's prep and S5's figures, `{v, by, at}` each, numbers as JSON gives them. */
+    private fun storedOf(p: SurveyPrep.Prep): Map<String, Any?> = mapOf(
+        "capture" to "dev-1", "prep" to mapOf("w" to SurveyPrepFile.encode(p, 3000.0, 4000.0, 2700.0)["w"]),
+        "readings" to p.actual.mapValues { (_, v) -> mapOf("v" to v.toInt(), "by" to "staff@example.invalid", "at" to "t1") },
+        "freeze" to freeze(1, true))
+
+    @Test fun `S5's frozen marks are taken back over a refused wish edit, and the Survey stays the phone's`() {
+        val frozenRoom = room()
+        val s = assertNotNull(RoomFreeze.stored(storedOf(frozenRoom)))
+        assertEquals(mapOf("FW2.w" to 1200.0, "FW1.w" to 900.0), s.readings)
+        assertNull(RoomFreeze.stored(mapOf("capture" to "dev-1")), "no prep, nothing to take")
+        // made on the phone while it read the room as open: w1 moved and refigured, w9 added, w2 made Survey;
+        // and Survey work: s2 added, s1's figure read
+        val p = room()
+        val f = p.surface("front")
+        val i = f.marks.indexOfFirst { it.id == "w1" }
+        f.marks[i] = mark("w1", "FW2", WISH, x0 = 0.5)
+        f.marks.add(mark("w9", "FW5", WISH, x0 = 0.25))
+        val j = f.marks.indexOfFirst { it.id == "w2" }
+        f.marks[j] = mark("w2", "FW3", x0 = 0.625)
+        f.marks.add(mark("s2", "FW6", x0 = 0.0))
+        Layers.clearAnswer(f, "w1")
+        p.actual["FW2.w"] = 1500.0; p.actual["FW5.w"] = 700.0; p.actual["FW1.w"] = 950.0; p.actual["FW6.h"] = 2100.0
+        val t = assertNotNull(RoomFreeze.takeLocked(p, s, 3000.0, 4000.0, 2700.0))
+        assertEquals(0, RoomFreeze.diff(RoomFreeze.snapshotOf(frozenRoom), RoomFreeze.snapshotOf(t)).count,
+            "the locked layers are S5's again, so a frozen room takes the record")
+        val ids = t.surface("front").marks.map { it.id }
+        assertEquals(setOf("s1", "s2", "w1", "w2", "v1"), ids.toSet(), "the wish added here went; the Survey marks stayed")
+        assertEquals(1, ids.count { it == "w2" }, "a wish made Survey here gives way to S5's wish")
+        assertEquals(0.375, t.surface("front").marks.first { it.id == "w1" }.x0)
+        assertEquals(mapOf("FW1.w" to 950.0, "FW2.w" to 1200.0, "FW6.h" to 2100.0), t.actual.toSortedMap().toMap(),
+            "the Survey figures stay the phone's; the wishes' are S5's; the figure of a wish that went goes")
+        assertTrue(Layers.carries(t))
+        assertFalse(RoomFreeze.sendsPhotos(RoomFreeze.parse(freeze(1, true)), t))
+    }
 }

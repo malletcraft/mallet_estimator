@@ -293,19 +293,26 @@ private fun LvChanges(c: RoomFreeze.Changes, base: Int?) {
  * Cancel kept apart from it -- and, once the room was ever frozen, what changed since the last revision. Frozen: who
  * froze it and when, what it is in, what Unfreeze will do, the reason (needed), and Unfreeze. Under both: the
  * room's revisions (a tap reads what one changed) and the project's estimates. [busy]: a line said while a Freeze or
- * Unfreeze is on its way; both buttons wait for it.
+ * Unfreeze is on its way; both buttons wait for it. [blocked]: S5 refused this photo's own Wish-list or Vendor edit
+ * (the room was frozen before it reached S5) -- said first, with "Take S5's frozen marks" ([onTake]; the behaviour
+ * review of 7 Dec 2026, finding 2), open or frozen alike.
  */
 @Composable
 internal fun SpRoomSheet(
     room: String, freeze: RoomFreeze.Freeze, estimate: Int, tally: Layers.Tally, open: RoomFreeze.Changes?,
     revisions: RoomFreeze.Revisions?, busy: String?, shown: Int?, shownChanges: RoomFreeze.Changes?, modifier: Modifier,
     onFreeze: () -> Unit, onUnfreeze: (String) -> Unit, onRevision: (Int) -> Unit, onClose: () -> Unit,
+    blocked: Boolean = false, onTake: () -> Unit = {},
 ) {
     val tx = LocalTx.current
     var reason by remember(freeze.revision, freeze.frozen) { mutableStateOf("") }
     var tried by remember(freeze.revision, freeze.frozen) { mutableStateOf(false) }
     LvSheet(modifier, 600) {
         busy?.let { LvLine(it, LV_AMB) }
+        if (blocked) {
+            LvLine(tx.layer_take_blocks, LV_OUT)
+            LvButton(tx.layer_take_button, Modifier.fillMaxWidth(), LV_GOLD, enabled = busy == null, fill = true) { onTake() }
+        }
         if (!freeze.frozen) {
             LvHead(if (freeze.ever) tx.layer_fz_title_x_rx(room = room, n = freeze.current.toString()) else tx.layer_fz_title_x(room))
             val state = if (freeze.ever && open != null) tx.layer_rx_open_changes(n = freeze.current.toString(), count = open.count.toString())

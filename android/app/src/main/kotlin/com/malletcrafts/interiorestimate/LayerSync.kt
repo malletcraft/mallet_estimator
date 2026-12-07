@@ -83,16 +83,38 @@ object LayerSync {
 
     /**
      * S5 REFUSED A RECORD OF A FROZEN ROOM (the upload's 409, RoomFreeze.frozenRefusal): the freeze its body carries
-     * is kept, so survey prep shows the room Frozen without waiting for the next read. Anything else is left alone.
-     * Never throws; called from the upload worker.
+     * is kept, so survey prep shows the room Frozen without waiting for the next read, and the refusal is handed
+     * back (null for anything else, which is left alone). Never throws; called from the upload worker.
      */
-    fun keepRefused(context: Context, project: String, room: String, body: String) {
-        if (project.isBlank() || room.isBlank()) return
-        runCatching {
-            val r = RoomFreeze.frozenRefusal(409, SurveyPrepStore.toMap(JSONObject(body))) ?: return
+    fun keepRefused(context: Context, project: String, room: String, body: String): RoomFreeze.Refusal? {
+        if (project.isBlank() || room.isBlank()) return null
+        return runCatching {
+            val r = RoomFreeze.frozenRefusal(409, bodyMap(body)) ?: return null
             keep(context, Where(project, room), r.freeze)
+            r
+        }.getOrNull()
+    }
+
+    /** An answer's body as a map, or null when it is not a JSON object. Never throws. */
+    fun bodyMap(body: String): Map<String, Any?>? =
+        runCatching { SurveyPrepStore.toMap(JSONObject(body)) }.getOrNull()
+
+    /**
+     * THE ROOM IS OPEN AGAIN (the behaviour review of 7 Dec 2026, finding 4): every capture of [w] on this phone
+     * whose upload a frozen room's 409 ended is queued again -- not only the one on the screen. Never throws.
+     */
+    fun requeueFrozenRefused(context: Context, w: Where) {
+        runCatching {
+            val ids = CaptureStore(context).all().filter { it.project == w.project && it.room == w.room }.map { it.deviceId }
+            AsIsUpload.requeueFrozenRefused(context, ids)
         }
     }
+
+    /** The device ids of every other capture of [w] on this phone than [deviceId]. Never throws. */
+    fun others(context: Context, w: Where, deviceId: String): List<String> = runCatching {
+        CaptureStore(context).all().filter { it.project == w.project && it.room == w.room && it.deviceId != deviceId }
+            .map { it.deviceId }
+    }.getOrDefault(emptyList())
 
     private fun keepEstimate(context: Context, project: String, n: Int) {
         prefs(context).edit().putInt(estimateKey(project), n).apply()
@@ -125,13 +147,18 @@ object LayerSync {
         when {
             a == null -> Read(null, null)
             a.code == 404 -> {
+                val was = cached(context, w)
                 keep(context, w, RoomFreeze.NONE)
+                if (was.frozen) requeueFrozenRefused(context, w)
                 Read(RoomFreeze.Revisions(RoomFreeze.NONE, emptyList(), emptyList()), null)
             }
             !a.ok -> Read(null, RoomFreeze.notRead(a.code, bodyOf(a)))
             else -> {
                 val r = RoomFreeze.revisions(bodyOf(a))
+                val was = cached(context, w)
                 keep(context, w, r.freeze)
+                // seen open after it was frozen (an Unfreeze from another phone, or S5's own): what it refused goes up now
+                if (was.frozen && !r.freeze.frozen) requeueFrozenRefused(context, w)
                 keepEstimate(context, w.project, r.estimates.maxOfOrNull { it.estimate } ?: 0)
                 Read(r, null)
             }
@@ -163,12 +190,16 @@ object LayerSync {
 
     /**
      * UNFREEZE R<base>: `PUT …/unfreeze {base, reason}`, sent once, the reason folded as S5 folds it. On S5's yes the
-     * capture [deviceId]'s upload is queued, so what S5 refused while the room was frozen goes up now. BLOCKING.
+     * capture [deviceId]'s upload is queued, and every other capture of the room whose upload a frozen 409 ended
+     * (requeueFrozenRefused), so what S5 refused while the room was frozen goes up now. BLOCKING.
      */
     fun unfreeze(context: Context, w: Where, base: Int, reason: String, deviceId: String): RoomFreeze.Outcome = try {
         val o = outcome(context, w, send(context, "PUT", url(w, "unfreeze"),
             linkedMapOf("base" to base, "reason" to RoomFreeze.reason(reason))), RoomFreeze::afterUnfreeze)
-        if (o.ok) runCatching { AsIsUpload.enqueue(context, deviceId) }
+        if (o.ok) {
+            runCatching { AsIsUpload.enqueue(context, deviceId) }
+            requeueFrozenRefused(context, w)
+        }
         o
     } catch (e: IOException) {
         RoomFreeze.Outcome(false, null, RoomFreeze.NO_NETWORK)
@@ -188,7 +219,16 @@ object LayerSync {
     fun snapshot(context: Context, w: Where, n: Int): Got<RoomFreeze.Snapshot> =
         fetch(context, url(w, "revisions", n.toString())) { RoomFreeze.snapshot(it) }
 
-    private fun <T> fetch(context: Context, url: String, read: (Map<String, Any?>?) -> T): Got<T> = try {
+    /**
+     * `GET …/c/<capture>` (staff): the capture as S5 stores it -- its marks and its readings, which hold the room's
+     * frozen Wish-list and Vendor layers ([RoomFreeze.stored]); a null value with no [Got.say] is a body without
+     * them. Read for "Take S5's frozen marks" (the behaviour review of 7 Dec 2026, finding 2). BLOCKING.
+     */
+    fun storedCapture(context: Context, w: Where, deviceId: String): Got<RoomFreeze.Stored> =
+        fetch(context, BuildConfig.WEB_URL.trimEnd('/') +
+            AsIsPath.path(AsIsPath.record(w.project, w.room, deviceId)) { AsIsUpload.seg(it) }) { RoomFreeze.stored(it) }
+
+    private fun <T> fetch(context: Context, url: String, read: (Map<String, Any?>?) -> T?): Got<T> = try {
         val a = send(context, "GET", url, null)
         when {
             a == null -> Got(null, { tx -> tx.app_sign_first_menu_server })

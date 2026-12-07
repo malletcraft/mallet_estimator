@@ -951,6 +951,8 @@ layer.fz.foot_unanswered	layer_fz_foot_unanswered	static	-
 layer.fz.no_network	layer_fz_no_network	static	-
 layer.fz.no_wishes	layer_fz_no_wishes	static	-
 layer.fz.not_sent	layer_fz_not_sent	static	-
+layer.fz.figures_not_sent	layer_fz_figures_not_sent	static	-
+layer.fz.other_waiting	layer_fz_other_waiting	static	-
 layer.fz.photo	layer_fz_photo	static	-
 layer.fz.save_first	layer_fz_save_first	static	-
 layer.fz.sending	layer_fz_sending	static	-
@@ -962,6 +964,11 @@ layer.fz.wishes	layer_fz_wishes	static	-
 layer.fz.x_of_y	layer_fz_x_of_y	template	done: String · n: String
 layer.in_ex	layer_in_ex	template	n: String
 layer.joins_survey_frozen	layer_joins_survey_frozen	static	-
+layer.take.blocks	layer_take_blocks	static	-
+layer.take.button	layer_take_button	static	-
+layer.take.reading	layer_take_reading	static	-
+layer.take.done	layer_take_done	static	-
+layer.take.none	layer_take_none	static	-
 layer.move_to	layer_move_to	static	-
 layer.move_x_to	layer_move_x_to	template	code: String
 layer.moved_x_to_y	layer_moved_x_to_y	template	code: String · layer: String
