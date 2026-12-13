@@ -25,6 +25,21 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.sp
+import com.malletcrafts.interiorestimate.pano.LaserChip
+import com.malletcrafts.interiorestimate.pano.PhaseTools
+import com.malletcrafts.interiorestimate.pano.RoomLaser
+import com.malletcrafts.interiorestimate.pano.SurveyPrepEdit
+import kotlinx.coroutines.delay
 
 /**
  * The shell every folder level lives in: the three-line settings drawer, a
@@ -369,6 +384,19 @@ fun BottomBar(current: String, queued: Int, onTab: (String) -> Unit) {
  * Every text is keyed; the camera's own note ([cameraNote]) is the
  * camera module's, a LONG-LIVED note drawn in the language on when it is drawn
  * (the M3b readingsMsg rule; port 61c slice M6).
+ *
+ * WITH THE LASER (Amit, 13 Dec 2026: "room measurements can be keyed in only manually . i need laser  meter for it as
+ * well"; "Photo + laser, one build"; DESIGN-imagemeter §30; every rule of the boxes is RoomLaser, of the chip
+ * LaserChip, in :pano): the sheet holds its own link to the D2 while it is open and lets it go as it closes -- a
+ * D2 chip at the end of the ROOM SIZE (MM) line shows it, under survey prep's chip rules: grey, a tap connects and
+ * asks for the Bluetooth permission; gold, ready. While the link is ready the first BLANK box in the sheet's order
+ * -- Height, Length, Width -- is gold over a dark casing, with the keyboard down, and a press of the meter's own
+ * button puts the whole-mm reading there through the same setter a typed figure goes through, felt as a reading on
+ * the photo is; the gold then moves to the next blank box, and with none nothing is gold and a reading is thrown
+ * away. A tap on a box makes it the gold one and brings the keyboard: typed, or read again, a reading replaces what
+ * it holds. A reading outside a box's range lands and is shown as wrong, as a typed one is. With no link nothing is
+ * gold and the sheet works as before. The line under the boxes says the meter is ready, after a gold dot; what the
+ * link says (a refusal, no meter found) stands in its place for 2.6 s. The boxes stay mm.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -408,7 +436,58 @@ fun CaptureSheet(
     onDismiss: () -> Unit,
 ) {
     val tx = LocalTx.current
+    // ---- THE D2, FOR THE ROOM'S SIZE (DESIGN-imagemeter §30): this sheet's own link, started and spoken for by
+    // LaserChip as survey prep's is, at Survey's rules; let go as the sheet closes. Its said lines stand in the line
+    // under the boxes for SurveyPrepEdit.SAY_MS.
+    val context = LocalContext.current
+    val conf = LocalConfiguration.current
+    val land = conf.screenWidthDp > conf.screenHeightDp
+    val disto = remember { DistoClient(context) }
+    var distoState by remember { mutableStateOf(DistoClient.State.OFF) }
+    var laserMem by remember { mutableStateOf(LaserChip.Mem()) }
+    var said by remember { mutableStateOf<Msg?>(null) }
+    var saidSeq by remember { mutableIntStateOf(0) }
+    LaunchedEffect(saidSeq) { if (said != null) { delay(SurveyPrepEdit.SAY_MS); said = null } }
+    // the box he tapped last, while it holds the focus (RoomLaser.gold): 0 Height, 1 Length, 2 Width
+    var tapped by remember { mutableStateOf<Int?>(null) }
+    DisposableEffect(Unit) { onDispose { disto.stop() } }
+    val blePerms = remember {
+        if (android.os.Build.VERSION.SDK_INT >= 31) arrayOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT)
+        else arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+    fun link(): LaserChip.Link = LaserChip.Link.valueOf(distoState.name)
+    fun blePermitted(): Boolean = blePerms.all { perm ->
+        androidx.core.content.ContextCompat.checkSelfPermission(context, perm) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+    fun chipDid(step: LaserChip.Step): Boolean {
+        laserMem = step.mem
+        if (step.start) disto.start()
+        step.say?.let { line -> said = line; saidSeq++ }
+        return step.askPermission
+    }
+    val askBle = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        chipDid(LaserChip.permission(laserMem, granted.values.all { it }, System.currentTimeMillis()))
+    }
+    fun chipDo(step: LaserChip.Step) { if (chipDid(step)) askBle.launch(blePerms) }
+    LaunchedEffect(Unit) { chipDo(LaserChip.opened(laserMem, link(), blePermitted(), PhaseTools.SURVEY, System.currentTimeMillis())) }
+    disto.onState = { st, n -> distoState = st; chipDid(LaserChip.state(laserMem, LaserChip.Link.valueOf(st.name), n)) }
+    disto.onRefused = { why -> said = why; saidSeq++ }
     ModalBottomSheet(onDismissRequest = onDismiss) {
+        // read here, in the sheet's own window: the focus a reading clears and the hand it buzzes are the sheet's
+        val focus = LocalFocusManager.current
+        val haptic = LocalHapticFeedback.current
+        val scope = rememberCoroutineScope()
+        disto.onReading = { r ->
+            val box = RoomLaser.gold(listOf(roomHeight, roomLength, roomWidth), LaserChip.ready(link()), tapped)
+            var ok = true
+            if (box != null) {
+                val t = RoomLaser.text(r.mm)
+                when (box) { 0 -> onRoomHeight(t); 1 -> onRoomLength(t); else -> onRoomWidth(t) }
+                ok = if (box == 0) heightMmValid(t) else mmOrNull(t) != null
+                tapped = null
+                focus.clearFocus()
+            }
+            playBuzz(scope, haptic, RoomLaser.felt(box, ok))
+        }
         SheetTitle(tx.common_capture_360)
         Column(Modifier.verticalScroll(rememberScrollState())) {
             if (workShown) {
@@ -419,11 +498,17 @@ fun CaptureSheet(
                     modifier = if (onWork != null) Modifier.clickableRow(onWork) else Modifier)
             }
 
-            Text(tx.app_room_size_mm,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 24.dp, top = 14.dp, bottom = 4.dp))
+            // the D2 chip at the end of the heading (DESIGN-imagemeter §30): survey prep's own, in every link state --
+            // a tap connects; the chip keeps 2 dp of its own each side, so it ends 20 dp in
+            Row(Modifier.fillMaxWidth().padding(start = 24.dp, top = 8.dp, end = 18.dp, bottom = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(tx.app_room_size_mm,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SpLaserChip(link(), land) { chipDo(LaserChip.tap(laserMem, link(), blePermitted(), System.currentTimeMillis())) }
+            }
             // Amit, 2026-09-21: "capture all 3 sides of a room in inches by
             // the user and decide correct FOV based on the room. that should
             // tell where camera should be in the room by all its axes x,y,z.
@@ -451,12 +536,22 @@ fun CaptureSheet(
             // length and width are what give those corners their size.
             val heightOk = heightMmValid(roomHeight)
             val sizesOk = heightOk && mmOrNull(roomLength) != null && mmOrNull(roomWidth) != null
+            // THE GOLD BOX (RoomLaser.gold; DESIGN-imagemeter §30): where the meter's next reading goes, only while the
+            // link is ready. Its gold band takes the place of the outline -- gold over red too, as on the photo -- and
+            // a strip of the sheet's own colour stops the band at its label, as the outline's own gap does. A box
+            // takes the gold while it holds the focus, and gives it back as the focus leaves.
+            val gold = RoomLaser.gold(listOf(roomHeight, roomLength, roomWidth), LaserChip.ready(link()), tapped)
+            val goldEdge = OutlinedTextFieldDefaults.colors(focusedBorderColor = SP_GOLD, unfocusedBorderColor = SP_GOLD, errorBorderColor = SP_GOLD)
+            val plainEdge = OutlinedTextFieldDefaults.colors()
+            val sheet = MaterialTheme.colorScheme.surfaceContainerLow
             OutlinedTextField(
                 value = roomHeight, onValueChange = onRoomHeight,
-                label = { Text(tx.app_height_floor_ceiling_required) }, singleLine = true,
+                label = { Text(tx.app_height_floor_ceiling_required, Modifier.spGoldLabel(gold == 0, sheet)) }, singleLine = true,
                 isError = roomHeight.isNotBlank() && !heightOk,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                colors = if (gold == 0) goldEdge else plainEdge,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).spGoldBox(gold == 0, 4.dp, top = 8.dp)
+                    .onFocusChanged { if (it.isFocused) tapped = 0 else if (tapped == 0) tapped = null })
             Spacer(Modifier.height(6.dp))
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -464,16 +559,34 @@ fun CaptureSheet(
             ) {
                 OutlinedTextField(
                     value = roomLength, onValueChange = onRoomLength,
-                    label = { Text(tx.app_length_front_back_carpet) }, singleLine = true,
+                    label = { Text(tx.app_length_front_back_carpet, Modifier.spGoldLabel(gold == 1, sheet)) }, singleLine = true,
                     isError = roomLength.isNotBlank() && mmOrNull(roomLength) == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f))
+                    colors = if (gold == 1) goldEdge else plainEdge,
+                    modifier = Modifier.weight(1f).spGoldBox(gold == 1, 4.dp, top = 8.dp)
+                        .onFocusChanged { if (it.isFocused) tapped = 1 else if (tapped == 1) tapped = null })
                 OutlinedTextField(
                     value = roomWidth, onValueChange = onRoomWidth,
-                    label = { Text(tx.app_width_left_right_carpet) }, singleLine = true,
+                    label = { Text(tx.app_width_left_right_carpet, Modifier.spGoldLabel(gold == 2, sheet)) }, singleLine = true,
                     isError = roomWidth.isNotBlank() && mmOrNull(roomWidth) == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f))
+                    colors = if (gold == 2) goldEdge else plainEdge,
+                    modifier = Modifier.weight(1f).spGoldBox(gold == 2, 4.dp, top = 8.dp)
+                        .onFocusChanged { if (it.isFocused) tapped = 2 else if (tapped == 2) tapped = null })
+            }
+            // THE D2 LINE (DESIGN-imagemeter §30): while the link is ready, a gold dot in a dark ring and "press the
+            // meter's own button"; what the link says (a refusal, no meter found) stands in its place for a while.
+            // It wraps rather than run off the sheet in a long saying or a large font.
+            val ready = LaserChip.ready(link())
+            val d2 = said?.invoke(tx) ?: if (ready) tx.sp_laser_ready else null
+            if (d2 != null) Row(Modifier.padding(start = 24.dp, top = 8.dp, end = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                if (ready) Box(Modifier.size(8.dp).drawBehind {
+                    drawCircle(SP_CASE, radius = size.minDimension / 2 + 0.75.dp.toPx(), style = Stroke(1.5.dp.toPx()))
+                    drawCircle(SP_GOLD)
+                })
+                Text(d2, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp, color = MaterialTheme.colorScheme.onSurface)
             }
             // "Where to stand" is gone (Amit, 2026-10-08: "i could not
             // understand it"). It placed the tripod at the room's centre for

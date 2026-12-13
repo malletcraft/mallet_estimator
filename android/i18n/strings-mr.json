@@ -5322,6 +5322,22 @@
   "mr": "Add a mark or a line",
   "note": "the + (1 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "sp.photo.photo": {
+  "mr": "photo",
+  "note": "the photo chip, photo shown (13 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.photo.dim": {
+  "mr": "dim",
+  "note": "the photo chip, photo dimmed (13 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.photo.hidden": {
+  "mr": "hidden",
+  "note": "the photo chip, photo hidden (13 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.photo.aria": {
+  "mr": "Photo: shown, dim or hidden",
+  "note": "the photo chip, read out (13 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "sp.point": {
   "mr": " पॉइंट",
   "note": "fragment"

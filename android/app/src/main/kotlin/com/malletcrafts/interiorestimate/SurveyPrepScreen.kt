@@ -60,12 +60,16 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
@@ -98,6 +102,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -122,12 +127,14 @@ import com.malletcrafts.interiorestimate.pano.Panorama
 import com.malletcrafts.interiorestimate.pano.PhaseTools
 import com.malletcrafts.interiorestimate.pano.PhotoLift
 import com.malletcrafts.interiorestimate.pano.PhotoFigures
+import com.malletcrafts.interiorestimate.pano.PhotoShow
 import com.malletcrafts.interiorestimate.pano.PhotoUnit
 import com.malletcrafts.interiorestimate.pano.Pick
 import com.malletcrafts.interiorestimate.pano.PlanSave
 import com.malletcrafts.interiorestimate.pano.PlusBar
 import com.malletcrafts.interiorestimate.pano.Quad
 import com.malletcrafts.interiorestimate.pano.RoomFreeze
+import com.malletcrafts.interiorestimate.pano.RoomLaser
 import com.malletcrafts.interiorestimate.pano.SaveStay
 import com.malletcrafts.interiorestimate.pano.SheetMarks
 import com.malletcrafts.interiorestimate.pano.StepRoute
@@ -148,6 +155,7 @@ import com.malletcrafts.interiorestimate.pano.UploadNote
 import com.malletcrafts.interiorestimate.pano.i18n.Masters
 import com.malletcrafts.interiorestimate.pano.i18n.Msg
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -503,6 +511,10 @@ internal fun SurveyPrepDialog(
     var endG by remember { mutableStateOf<SurveyGuide.Guide?>(null) }
     // THE PLANE GRID BUTTON (v52 slice 10, in the fit column): the grid on the face whether or not anything is drawn
     var grid by remember { mutableStateOf(false) }
+    // THE PHOTO SWITCH (Amit, 13 Dec 2026; PhotoShow; DESIGN-imagemeter §30), under grid in the same column: the photo
+    // shown, dimmed or hidden under the marks in 2 · Mark and the 360 -- held as the grid is, for every surface until
+    // the screen closes; nothing of it is saved, and the saved pictures, the plan and S5 keep the photo
+    var photo by remember { mutableStateOf(PhotoShow.START) }
     // A CHAIN BEING DRAWN (v52 slice 11): its points so far, changed in place as the finger taps and drags (rev follows
     // it); null when none. A tool, a face or a step changed ENDS it -- plotted with two points or more (flushChain);
     // ✕ on the chip, a clear or Start over drops it (sp.js kFlush, d.cancel)
@@ -551,6 +563,10 @@ internal fun SurveyPrepDialog(
     var lwhOpen by remember { mutableStateOf(false) }
     val lwhText = remember { mutableStateListOf(TextFieldValue(""), TextFieldValue(""), TextFieldValue("")) }
     var lwhBad by remember { mutableStateOf(emptyList<Int>()) }
+    // THE BOX THE LASER FILLS (Amit, 13 Dec 2026; RoomLaser; DESIGN-imagemeter §30): L as the sheet opens, the next
+    // after each reading, null once H is read (the ring rests); a box tapped takes it. Ringed in gold only while the D2
+    // is ready
+    var lwhAt by remember { mutableStateOf<Int?>(null) }
 
     // ONE FRAME AND ONE SIZE (v52 slice 12): every face is squared, sized, listed, saved and uploaded through
     // SurveyPrep.frameOf / sizeOf -- from its reference rectangle when that is on, else its edges and the laser -- so a
@@ -784,17 +800,8 @@ internal fun SurveyPrepDialog(
     val unitPrefs = remember { context.getSharedPreferences("capture", android.content.Context.MODE_PRIVATE) }
     var inch by remember { mutableStateOf(unitPrefs.getBoolean(PhotoUnit.PREF_KEY, false)) }
     /** WHAT THE HAND FEELS (Landing.pulses): one tick for a reading that landed, a double buzz for one that fails the
-     *  guard, a long one for a reading thrown away. The pattern is :pano's; this plays it. */
-    fun buzz(h: Landing.Haptic?) {
-        if (h == null) return
-        scope.launch {
-            var at = 0L
-            for (p in Landing.pulses(h)) {
-                if (p.atMs > at) { delay(p.atMs - at); at = p.atMs }
-                haptic.performHapticFeedback(if (p.strong) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
-            }
-        }
-    }
+     *  guard, a long one for a reading thrown away. The pattern is :pano's; playBuzz, below, plays it. */
+    fun buzz(h: Landing.Haptic?) = playBuzz(scope, haptic, h)
     /** A READING IS WRITTEN: the laser's, or a figure typed on the keypad -- THE ONE PLACE THIS SCREEN ASSIGNS
      *  prep.actual. What follows it -- whether the gold moves, what is felt and said -- is Landing's, asked by the caller. */
     /** A HELD ITEM'S FIGURE IS NEVER WRITTEN (Layers.heldKey: a frozen room's wish or vendor mark, a wish in the Vendor
@@ -987,9 +994,24 @@ internal fun SurveyPrepDialog(
     disto.onRefused = { why -> aimDo(AimFire.Event.REFUSED); say(why(tx)) }
     // A READING ARRIVES (Landing; DESIGN-imagemeter §4.3, §4.4): into an armed reference box of 1 · Lines; onto the gold
     // figure; or thrown away -- said, felt, and its note kept until the next touch. Nothing is held back for a later tap.
-    disto.onReading = { r ->
+    disto.onReading = onRead@{ r ->
         // the meter has fired -- its own button or FIRE: AIM is out, whatever becomes of the reading
         aimDo(AimFire.Event.READING)
+        // "ROOM SIZE · MM" IS OPEN (Amit, 13 Dec 2026; RoomLaser; DESIGN-imagemeter §30): the reading goes to its ringed
+        // box and the ring moves on -- NEVER to the photo behind it, whose gold figure neither takes it nor moves. Once
+        // the ring rests the reading is thrown away (the long buzz). One outside the room sizes believed lands and is
+        // outlined as wrong at once; nothing changes in the room until Apply.
+        if (lwhOpen) {
+            val i = lwhAt
+            if (i != null) {
+                val t = RoomLaser.text(r.mm)
+                lwhText[i] = TextFieldValue(t, TextRange(0, t.length))
+                lwhBad = if (RoomLaser.wrong(r.mm)) lwhBad - i + i else lwhBad - i
+                lwhAt = RoomLaser.next(i)
+            }
+            buzz(RoomLaser.felt(i, ok = !RoomLaser.wrong(r.mm)))
+            return@onRead
+        }
         val route = Landing.route(refShot, scene(), pick, r.mm, System.currentTimeMillis())
         refShot = null
         when (route) {
@@ -1710,7 +1732,7 @@ internal fun SurveyPrepDialog(
 
     fun openLwh() {
         for (i in 0 until 3) { val t = roomSize[i].roundToInt().toString(); lwhText[i] = TextFieldValue(t, TextRange(0, t.length)) }
-        lwhBad = emptyList(); lwhOpen = true
+        lwhBad = emptyList(); lwhAt = 0; lwhOpen = true
     }
     /** Apply: every face follows the new size; marks keep their mm, and one now past its face is flagged,
      *  not moved. A size change is not an undo step (↶ undoes lines, marks and readings only). */
@@ -2254,6 +2276,8 @@ internal fun SurveyPrepDialog(
                     freeId = freeId,
                     // the unit its read figures are written in (PhotoUnit; §28)
                     inch = inch,
+                    // the photo shown, dimmed or hidden: one switch with 2 · Mark (PhotoShow; §30)
+                    photo = photo, onPhoto = { photo = PhotoShow.next(photo); rev++ },
                     stage = quoteStage, asPicked = asPicked, onAs = { cycleAs() })
             } else if (mode != StepRoute.LINES && frameOf(tab) == null) {
                 // A FACE WHOSE FOUR LINES DO NOT CLOSE CANNOT BE SQUARED: it says so, where a picture that never comes kept
@@ -2331,6 +2355,8 @@ internal fun SurveyPrepDialog(
                     guide = SurveyGuide.now(mdrag, endG, areaS, area, tool, kdraft),
                     grid = grid,
                     onGrid = { grid = !grid; rev++ },
+                    // the photo shown, dimmed or hidden behind the marks, kept as grid is (PhotoShow; §30)
+                    photo = photo, onPhoto = { photo = PhotoShow.next(photo); rev++ },
                     onEndGuide = { g -> endG = g; rev++ },
                     onSay = { t -> say(t) },
                     // a finger on the photo: the next touch takes a note that stayed; and when it lifts, a reading that
@@ -2889,8 +2915,10 @@ internal fun SurveyPrepDialog(
                 val gap = with(dens) { 2.dp.toPx() }; val edge = with(dens) { 4.dp.toPx() }
                 val left = max(with(dens) { 8.dp.toPx() }, lwhRowLeft).roundToInt()
                 val top = min(lwhRowBottom - rootTop + gap, rootH - sheetH - edge).coerceAtLeast(edge).roundToInt()
+                // the laser (DESIGN-imagemeter §30): the ring is drawn only while the link is ready; the sheet's chip is the
+                // top bar's, which the dim layer hides, under the same rules
                 SpSizeSheet(
-                    texts = lwhText, bad = lwhBad,
+                    texts = lwhText, bad = lwhBad, ring = if (LaserChip.ready(link())) lwhAt else null, link = link(), land = land,
                     modifier = Modifier.offset { IntOffset(0, top) }.padding(start = with(dens) { left.toDp() }, end = 8.dp)
                         .widthIn(max = 344.dp)
                         .onSizeChanged { sheetH = it.height },
@@ -2898,6 +2926,9 @@ internal fun SurveyPrepDialog(
                         lwhText[i] = v.copy(text = SurveyPrep.sizeText(v.text))
                         if (i in lwhBad) lwhBad = lwhBad - i
                     },
+                    onRing = { lwhAt = it },
+                    onChip = if (!LaserChip.shown(quoteStage)) null
+                        else { { chipDo(LaserChip.tap(laserMem, link(), blePermitted(), System.currentTimeMillis())) } },
                     onCancel = { lwhOpen = false },
                     onApply = { applyLwh() })
             }
@@ -2970,19 +3001,32 @@ internal fun SurveyPrepDialog(
  * THE ROOM SIZE SHEET (prototype v51): L, W and H in mm, prefilled, each a
  * whole number from 300 to 30000; a wrong one is outlined red and the caption
  * reads "300 to 30000 mm", and nothing changes. Done on the keyboard applies.
+ *
+ * WITH THE LASER (Amit, 13 Dec 2026: "Photo + laser, one build"; DESIGN-imagemeter §30): the D2 chip stands at the end
+ * of the title line while the project's stage allows readings ([onChip] is null otherwise). While the link is ready the
+ * box the next reading replaces, [ring], is ringed in gold over a dark casing and the keyboard stays down -- it is not
+ * asked for as the sheet opens, and it goes down when a reading moves the ring off the box being typed in. A tap on a
+ * box makes it the ringed one and brings the keyboard, as before ([onRing]).
  */
 @Composable
 private fun SpSizeSheet(
-    texts: List<TextFieldValue>, bad: List<Int>, modifier: Modifier,
-    onText: (Int, TextFieldValue) -> Unit, onCancel: () -> Unit, onApply: () -> Unit,
+    texts: List<TextFieldValue>, bad: List<Int>, ring: Int?, link: LaserChip.Link, land: Boolean, modifier: Modifier,
+    onText: (Int, TextFieldValue) -> Unit, onRing: (Int) -> Unit, onChip: (() -> Unit)?, onCancel: () -> Unit, onApply: () -> Unit,
 ) {
     val tx = LocalTx.current
+    val focus = LocalFocusManager.current
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    // the box the keyboard is in now, if any
+    var typing by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(Unit) { if (!LaserChip.ready(link)) runCatching { first.requestFocus() } }
+    LaunchedEffect(ring) { if (LaserChip.ready(link) && typing != null && typing != ring) focus.clearFocus() }
     Column(modifier.clip(RoundedCornerShape(12.dp)).background(SP_SHEET).border(1.5.dp, SP_GOLD, RoundedCornerShape(12.dp))
         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
         .padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(tx.sp_lwh_title, color = SP_FG, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(tx.sp_lwh_title, color = SP_FG, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            if (onChip != null) SpLaserChip(link, land, onChip)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((i, k) in listOf("L", "W", "H").withIndex()) { // text:value the laser's axis letters
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -2994,9 +3038,11 @@ private fun SpSizeSheet(
                         cursorBrush = SolidColor(SP_GOLD),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { onApply() }),
+                        // the gold ring REPLACES the box's outline (its band covers the gold border); it wins over red
                         modifier = Modifier.weight(1f).let { if (i == 0) it.focusRequester(first) else it }
-                            .clip(RoundedCornerShape(6.dp)).background(Color.Black)
-                            .border(1.5.dp, if (i in bad) SP_OUT else Color(0xFF3A3E35), RoundedCornerShape(6.dp))
+                            .onFocusChanged { s -> if (s.isFocused) { typing = i; onRing(i) } else if (typing == i) typing = null }
+                            .background(Color.Black, RoundedCornerShape(6.dp)).spGoldBox(i == ring, 6.dp)
+                            .border(1.5.dp, if (i == ring) SP_GOLD else if (i in bad) SP_OUT else Color(0xFF3A3E35), RoundedCornerShape(6.dp))
                             .padding(horizontal = 6.dp, vertical = 7.dp))
                 }
             }
@@ -3180,6 +3226,10 @@ private fun SpPhoto(
     grid: Boolean,
     /** The grid button pressed. */
     onGrid: () -> Unit,
+    /** THE PHOTO SWITCH (PhotoShow; DESIGN-imagemeter §30): the photo shown, dimmed or hidden behind the marks in
+     *  2 · Mark -- 1 · Lines always shows it -- and its chip pressed. */
+    photo: PhotoShow.Mode,
+    onPhoto: () -> Unit,
     /** An end dragged (its guide), or let go / cancelled (null). */
     onEndGuide: (SurveyGuide.Guide?) -> Unit,
     /** A note to say (sp.js say): a locked end's refusal. */
@@ -4064,7 +4114,7 @@ private fun SpPhoto(
             }
         }) {
         Canvas(Modifier.fillMaxSize()) {
-            rev; tick; view; loupe; sel; pick; live; laserReady; ring; photoAt; fitAt; chipAt; chipText; drag; area; grid; guide; chain; inch; keepOut
+            rev; tick; view; loupe; sel; pick; live; laserReady; ring; photoAt; fitAt; chipAt; chipText; drag; area; grid; guide; chain; inch; keepOut; photo
             val fw = fr[2] - fr[0]; val fh = fr[3] - fr[1]
             val u = min(size.width, (size.height * fw / fh).toFloat()) / 480f
             // THE GUIDE AS DRAWN THIS FRAME (v52 slice 10): the one on now, or the last one while it fades out; reading
@@ -4084,6 +4134,10 @@ private fun SpPhoto(
                 // the picture at its offset: view (0, 0) is bitmap (ox, oy) (sp.js drawImage(V.img, -V.ox, -V.oy))
                 nc.drawBitmap(img, (-ox).toFloat(), (-oy).toFloat(), Paint().apply { isFilterBitmap = zz < 2.5 })
                 nc.restore()
+                // THE PHOTO SWITCH (PhotoShow; §30): black over the photo -- dim or all of it -- and under everything painted
+                // after it, which is painted as before; never in 1 · Lines. The magnifier paints the photo itself, bright.
+                val wash = PhotoShow.wash(photo, mode)
+                if (wash > 0f) drawRect(Color.Black, alpha = wash)
                 val m: (Double, Double) -> FloatArray = { x, y -> floatArrayOf(((x - vx) * kk + size.width / 2).toFloat(), ((y - vy) * kk + size.height / 2).toFloat()) }
                 // WHICH FIGURES THE PHOTO DRAWS is PhotoFigures' (port 63 slices I1a-I1c): every READ figure of every mark,
                 // always, and the picked mark's unread ones as a quiet `?` -- no photo estimate, anywhere -- and the fit /
@@ -4219,6 +4273,16 @@ private fun SpPhoto(
                         .background(if (grid) Color(0xCC22D3EE) else Color(0xAA000000))
                         .semantics { contentDescription = tx.sp_aria_plane_grid; selected = grid }
                         .clickable(role = Role.Button) { kindOpen.value = false; onGrid() }.padding(horizontal = 8.dp, vertical = 5.dp))
+                // THE PHOTO SWITCH (Amit, 13 Dec 2026; PhotoShow; §30) under grid, in grid's look: it names the setting
+                // now -- photo, dim, hidden -- and is lit while the photo is not plainly shown. Not in 1 · Lines.
+                if (PhotoShow.shown(mode)) {
+                    val photoLit = PhotoShow.lit(photo)
+                    Text(PhotoShow.word(tx, photo), color = if (photoLit) Color(0xFF06232A) else Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp))
+                            .background(if (photoLit) Color(0xCC22D3EE) else Color(0xAA000000))
+                            .semantics { contentDescription = PhotoShow.said(tx); selected = photoLit }
+                            .clickable(role = Role.Button) { kindOpen.value = false; onPhoto() }.padding(horizontal = 8.dp, vertical = 5.dp))
+                }
                 // the zoom, whenever the view is out of fit (sp.js zl: hidden while fitted; two places below 1)
                 view.label()?.let { zl -> Text(zl, color = Color.White, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
                     modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xAA000000)).padding(horizontal = 6.dp, vertical = 3.dp)) }
@@ -4335,7 +4399,7 @@ private fun SpD2(modifier: Modifier, label: String = "D2", small: Boolean = fals
  * draws it.
  */
 @Composable
-private fun SpLaserChip(link: LaserChip.Link, land: Boolean, onClick: () -> Unit) {
+internal fun SpLaserChip(link: LaserChip.Link, land: Boolean, onClick: () -> Unit) {
     val tx = LocalTx.current
     val look = LaserChip.look(link)
     val pulse = remember { Animatable(1f) }
@@ -4354,6 +4418,48 @@ private fun SpLaserChip(link: LaserChip.Link, land: Boolean, onClick: () -> Unit
         Text(LaserChip.TEXT, color = ink.copy(alpha = pulse.value), fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace, maxLines = 1)
     }
+}
+
+/**
+ * WHAT THE HAND FEELS (Landing.pulses), played: one tick for a reading that landed, a double buzz for one that fails the
+ * guard, a long one for a reading thrown away. Survey prep's buzz and the Capture 360 sheet's room size (TreeShell,
+ * DESIGN-imagemeter §30) play the same :pano pattern through this.
+ */
+internal fun playBuzz(scope: CoroutineScope, haptic: HapticFeedback, h: Landing.Haptic?) {
+    if (h == null) return
+    scope.launch {
+        var at = 0L
+        for (p in Landing.pulses(h)) {
+            if (p.atMs > at) { delay(p.atMs - at); at = p.atMs }
+            haptic.performHapticFeedback(if (p.strong) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
+        }
+    }
+}
+
+/**
+ * THE BOX THE NEXT READING GOES TO (DESIGN-imagemeter §30): gold over a dark casing, as the figure being measured is on
+ * the photo -- a dark hairline outside, a 3.5 dp gold band inside, a dark hairline inside that. It is drawn BEHIND the
+ * box's content, so a floating label stays on top of the band; [top] skips the room a text field keeps above its outline.
+ */
+internal fun Modifier.spGoldBox(on: Boolean, corner: Dp, top: Dp = 0.dp): Modifier = if (!on) this else drawBehind {
+    val k = 1.dp.toPx()
+    val t = top.toPx()
+    val w = size.width
+    val h = size.height - t
+    val r = corner.toPx()
+    drawRoundRect(SP_CASE, Offset(-0.75f * k, t - 0.75f * k), Size(w + 1.5f * k, h + 1.5f * k), CornerRadius(r + 0.75f * k), style = Stroke(1.5f * k))
+    drawRoundRect(SP_GOLD, Offset(1.75f * k, t + 1.75f * k), Size(w - 3.5f * k, h - 3.5f * k), CornerRadius(max(0f, r - 1.75f * k)), style = Stroke(3.5f * k))
+    drawRoundRect(SP_CASE, Offset(4.25f * k, t + 4.25f * k), Size(w - 8.5f * k, h - 8.5f * k), CornerRadius(max(0f, r - 4.25f * k)), style = Stroke(1.5f * k))
+}
+
+/**
+ * THE LABEL ON A GOLD BOX (DESIGN-imagemeter §30): a 3 dp strip of the sheet's own colour behind the floating label's
+ * middle, 4 dp past each end, so the gold band stops at the label as the outline's own gap does. Resting inside an empty
+ * box it lies on the sheet's own colour, unseen.
+ */
+internal fun Modifier.spGoldLabel(on: Boolean, sheet: Color): Modifier = if (!on) this else drawBehind {
+    val k = 1.dp.toPx()
+    drawRect(sheet, Offset(-4f * k, size.height / 2 - 1.5f * k), Size(size.width + 8f * k, 3f * k))
 }
 
 /**
@@ -4515,7 +4621,10 @@ private val SP_MUTED = Color(0xFF9AA096)
 private val SP_DIM = Color(0xFF555A50)
 private val SP_CHIP = Color(0xFF23261F)
 private val SP_SHEET = Color(0xFF1A1C18)
-private val SP_GOLD = Color(0xFFE0B040)
+/** Gold: the laser's colour here and on the Capture 360 sheet's room size (TreeShell; DESIGN-imagemeter §30). */
+internal val SP_GOLD = Color(0xFFE0B040)
+/** The dark casing round a gold box that takes the next reading (spGoldBox), as round the figure being measured. */
+internal val SP_CASE = Color(0xCC000000)
 /** The laser chip's ground while the D2 is ready. */
 private val SP_CHIP_GOLD = Color(0xFF3A3012)
 private val SP_OK = Color(0xFF7DFF8A)

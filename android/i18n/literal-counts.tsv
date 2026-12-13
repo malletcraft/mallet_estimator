@@ -119,6 +119,7 @@ pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PhaseTools.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Phases.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PhotoFigures.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PhotoLift.kt	0
+pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PhotoShow.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PhotoUnit.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Pick.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PlanSave.kt	0
@@ -131,6 +132,7 @@ pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Readings.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RenameRoute.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomCorners.kt	2
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomFreeze.kt	0
+pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomLaser.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomQuad.kt	2
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomToken.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SaveStay.kt	0

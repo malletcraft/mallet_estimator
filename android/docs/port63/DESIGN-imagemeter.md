@@ -3215,3 +3215,138 @@ switch stated either way (`FeaturesTest`, `CaptureFilingTest`). `:pano`: 1,888 t
 colour at once, on every wall, and so does the Window tile under `+`; a Door keeps its own. `Colour` again and "Back
 to the usual colour" brings the old colour back. The colour stays after the app is closed, on this phone only. In a
 room's photos the heading QUOTE JOURNEY, its chip and the words after a photo's date are gone.
+
+## 30. The photo switch; the laser for the room's size (13 Dec 2026)
+
+Written 13 Dec 2026 (IST) with the slice it describes. **Phone side only; `:app` not yet compiled** (CI compiles it).
+Amit, 13 Dec 2026: "need a feature which will show or hide actual foto so that annotation are more readable.
+imagemeter uses layer for it but you suggest  more suitable approach as we are already having layers in place for
+survey wishlist and so on. room measurements can be keyed in only manually . i need laser  meter for it as well". On
+the static pictures of both (`mcft-workspace` `docs/s2-proposals/2026-12-13-photo-and-laser/`, sent about 16:45 IST)
+he answered, about 22:15 IST, "4: Photo + laser, one build": ONE Play build, each as its recommended design and as
+drawn in the recommended pictures. He did not answer the eight questions, four for each; each takes its recommended
+answer as Claude's choice, his to turn round. This section is §29's "Not in this slice" but for the room export, which
+still waits.
+
+- **One chip under fit and grid: `photo` → `dim` → `hidden`, and round again** (`PhotoShow`). In 2 · Mark and
+  3 · 360 the column at the photo's top right gets a third chip under grid, above the zoom read-out, in grid's own
+  look. It names the setting in force and is lit in grid's cyan while the photo is dimmed or hidden; a screen reader
+  hears "Photo: shown, dim or hidden", and "selected" while it is lit. A tap first closes the kinds list, as grid's
+  does.
+- **`dim` is a black wash of 60 % over the photo** (`PhotoShow.DIM_WASH`), **`hidden` a black ground.** The wash is
+  drawn over the photo and under everything else, so the marks, their figures and codes, the grid, the wall's dashed
+  edge in Mark and the coloured edge lines of the 360's wire frame are drawn exactly as before. The magnifier still
+  shows the real photo.
+- **Not in 1 · Lines** (`PhotoShow.shown`): its four lines are set against the photo, so Lines always shows it and has
+  no chip.
+- **Held as grid is, not a layer.** One setting for the room's survey screen, the same on every surface, until the
+  screen closes; it opens on `photo`. Nothing of it is kept or sent: the saved pictures, the plan export and what goes
+  to S5 carry the photo as always, and the layers' switch — Survey, Wish list, Vendor review — is untouched.
+- **The Capture 360 sheet** (`TreeShell.kt`, `CaptureSheet`). At the end of the line ROOM SIZE (MM) stands a D2 chip,
+  survey prep's own (`SpLaserChip`), in every link state: grey, a tap connects and asks for the Bluetooth permission
+  if it is not held; gold, ready. The sheet holds its own link to the D2 while it is open and lets it go as it closes.
+  While the link is ready the first BLANK box in the sheet's order — Height, Length, Width — is gold over a dark
+  casing (`RoomLaser.gold`), and a press of the meter's own button puts the reading there through the same setter a
+  typed figure goes through; the gold moves on to the next blank box. With no blank box nothing is gold, so a stray
+  press changes no figure unseen. A tap on a box makes it the gold one and brings the keyboard: typed, or read again,
+  a reading replaces what it holds. Under the boxes, only while the link is ready, stand a gold dot in a dark ring and
+  "D2 connected · press the meter's own button to read"; what the link says — a refusal, no meter found — stands in
+  its place for 2.6 s. With no link nothing is gold and the sheet works as before.
+- **Survey prep's "Room size · mm"** (`SpSizeSheet`, opened from the L · W · H row of the ⋮ menu). The D2 chip stands
+  at the end of its title while the project's stage allows readings (`LaserChip.shown`); the top bar's chip is under
+  the sheet's dim layer. Its boxes are never blank, so it opens with L ringed in gold; each reading replaces the ringed
+  box and the ring moves on to W, then H, then rests (`RoomLaser.next`). A reading goes only there — never to the photo
+  behind, whose gold figure neither takes it nor moves. A tap on a box rings it. While the link is ready the keyboard
+  is not brought up as the sheet opens, and it goes down when a reading moves the ring off the box being typed in.
+  Nothing changes in the room until Apply, as before; no hint line is added.
+- **A reading is whole mm, every digit** (`RoomLaser.text`), never cut to the five digits a typed "Room size · mm" box
+  takes. One outside a box's range lands and is shown as wrong, as a typed one is (`RoomLaser.wrong`), and the sheet
+  holds it back as it holds back a typed one. The hand feels it as a reading on the photo (`RoomLaser.felt`): the tick
+  of a landed figure, the double tick of one that fails its check, the long buzz of a reading with no box to go to,
+  which is thrown away.
+- **The Capture 360 boxes open with the room's own sizes** (question 3's recommended answer, built with "Photo +
+  laser, one build"). Opened from the Capture 360 button for another project or room than last time, the three boxes
+  take the sizes of this room's last 360 in this project — blank while it has none, so a new room opens blank with
+  Height gold — and no longer what was last typed on this phone, for whatever room. Reopened for the same room, they
+  keep what was typed or read there.
+- **Nothing stored or sent changes.** The boxes stay mm; a capture's room size is written, kept and sent as before; the
+  `room_*_mm` preferences are still written as the boxes change, and survey prep still falls back to them. The
+  readings go through neither Landing nor Pick: those belong to the marks of a photo.
+- **English first:** the four new texts — `sp.photo.photo`, `sp.photo.dim`, `sp.photo.hidden`, `sp.photo.aria` — are
+  keyed with English as their Marathi value and listed in `mr-pending.tsv`; the D2 line is the keyed `sp.laser.ready`.
+  `literal-counts.tsv` gains `PhotoShow.kt` and `RoomLaser.kt`, each at 0; no count moved.
+
+Claude's choices here (his to turn round):
+
+1. The eight questions take their recommended answers. The photo: a chip under fit and grid; three settings; kept
+   until the room's survey screen closes, for every surface; Mark and 360, with Lines always showing the photo. The
+   laser: both sheets in one build; the meter's own button only, with a D2 chip on the sheet showing the link; blank
+   for a room that has no 360 yet, that room's own sizes once it has one; each sheet kept as it is, the gold box
+   showing which figure is next.
+2. `dim` is 60 % black, as drawn on the pictures — to be settled on the phone.
+3. The chip names the setting in force, not the next one, and is lit in grid's cyan.
+4. The magnifier keeps the real photo, bright, in `dim` and `hidden` alike.
+5. The Capture sheet's link to the D2 lives inside the sheet, not in the app's main screen as the laser notes
+   suggested: the sheet takes no new parameter, and a reading goes through the three setters a typed figure goes
+   through, which write the preferences as before. Going to "Which work?" and back makes a new link.
+6. The Capture sheet knows no project stage, so its chip follows LaserChip at Survey's rules and always stands.
+7. As the Capture sheet opens, its link starts by itself, silently, only if the Bluetooth permission is already held;
+   the permission is asked only on a tap of the chip.
+8. The chip stands in every link state on both sheets — on "Room size · mm" only while the stage allows readings.
+9. On the Capture sheet a reading lets go of a tapped box and puts the keyboard down; the gold goes back to the first
+   blank box.
+10. A reading is checked as the box checks a typed figure: on the Capture sheet Height 1829–6096 mm, and Length and
+    Width any figure above 0; on "Room size · mm" 300–30000 mm. A failed check is the double tick; with no gold box,
+    the long buzz, and the reading is dropped.
+11. What the link says stands in the D2 line's place for 2.6 s; the gold dot shows only while the link is ready; the
+    line wraps and is drawn in the sheet's text colour.
+12. The gold band takes the place of a box's outline, gold even over an error, as on the photo. On the Capture sheet
+    it starts 8 dp below the field's top, where the outline starts, and a strip of the sheet's colour behind the label
+    stops it there, on the gold box only.
+13. On the Capture sheet the chip ends 20 dp in from the edge: 18 dp of padding and the chip's own 2 dp.
+14. "Room size · mm": the ring is drawn only while the link is ready; it is on L as the sheet opens.
+15. "Room size · mm": while the link is ready no keyboard comes up as the sheet opens, and a reading that moves the
+    ring off the box being typed in puts it down; if the link drops, the keyboard is not brought back — a tap brings
+    it.
+16. A tap on a box moves the ring there; the gold wins over the red of a wrong figure.
+17. "Room size · mm": once the ring rests, a reading is thrown away with the long buzz; it never goes to the photo.
+18. "Room size · mm": what its chip says goes to survey prep's status line, as the top bar's does.
+19. The room's own sizes are filled only from the Capture 360 button: the room's last 360 in this project, by time; a
+    size of 0 is a blank box. A reopen for the same project and room keeps the figures.
+20. The preferences no longer decide what the Capture sheet opens with; they are still written, and survey prep still
+    falls back to them.
+21. Which room the boxes were filled for is not kept when the app's screen is rebuilt; the next open fills them again
+    from the room's last 360.
+22. A size applied in survey prep after the Capture sheet was opened for that room is not taken up by the sheet until
+    another room is opened.
+23. A room whose 360s were all deleted opens blank.
+24. A new room cannot be shot until its three sizes are typed or read; before, the boxes held the last room's figures.
+
+Not tried on a phone, and to watch for: the photo chip is small and stands 4 dp under grid, so a wrong tap turns the
+grid on; dark mark colours may be hard to see on black; `hidden` may not fit once it is in Marathi; in `dim` with a
+mark picked, the two washes stack to about 74 %; in 3 · 360 nothing keeps figures from under the column, which grows
+by one chip; landscape was not checked (NOTES-photo §7). The grey chip on the light Capture sheet has little contrast
+(#9AA096, about 2.4 : 1); the gold band's start, 8 dp below the field's top, is the outline's place as assumed, not
+measured; the meter's link and the X3 camera's side by side are untried; so is the keyboard on both sheets.
+
+Not in this slice: the eye at the start of the layer row (picture b4, the place not recommended); AIM and FIRE on the
+sheets, and a D2 button on each box; the sheets' readings through Landing or Pick; one link to the D2 for the whole
+app; and the room export, which still waits.
+
+Tested in `:pano`: the photo opens shown and three taps go round; the 60 % wash and black in Mark and 360; Lines
+always shows the photo and has no chip; the chip lit only while dimmed or hidden; its words and what it is read out
+as (`PhotoShowTest`); the gold going Height, Length, Width; a filled box skipped, and none gold with all three filled;
+a tap making a box gold and a reading replacing it; no link, no gold; the ring going L, W, H and resting; whole mm,
+every digit; a reading out of range landing, shown wrong and refused by Apply; the tick, the double tick and the long
+buzz (`RoomLaserTest`); the photo chip's tap closing the kinds list as grid's does, pinned from the source of both
+screens — in each, `kindOpen.value = false` now 4 times and the writes to it 5, moved from 3 and 4 (`PaletteTest`);
+the laser chip made `internal` for the Capture sheet, its pinned head moved with it (`MeasureScreenTest`). `:pano`:
+1,901 tests, 13 of them new.
+
+**Build note for Amit:** open a room that has no 360 yet and tap the Capture 360 button: Height, Length and Width
+are blank. Switch the meter on and tap the D2 chip at the end of ROOM SIZE (MM): the chip turns gold, Height is gold
+and the line under the boxes says to press the meter's own button. Each press fills the gold box — Height, then
+Length, then Width. In survey prep, the L · W · H row of the ⋮ menu opens "Room size · mm" with L ringed in gold while
+the D2 is connected; each press fills L, W, then H, and Apply sets them. In 2 · Mark or 3 · 360 the chip under grid
+reads `photo`: a tap makes it `dim`, the next `hidden` — the marks and their figures on black — and the next brings
+the photo back.

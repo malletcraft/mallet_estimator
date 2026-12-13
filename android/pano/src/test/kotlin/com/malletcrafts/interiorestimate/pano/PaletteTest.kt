@@ -578,15 +578,18 @@ class PaletteTest {
             // the gesture outlives recompositions (its pointerInput is not keyed on the tool): it shuts the CURRENT state
             assertEquals(1, count6(src, "val kindOpenS by rememberUpdatedState(kindOpen)"))
             assertEquals(1, count6(src, "kindOpenS.value = false"), "the photo's press, through the State")
-            // every write there is: a pick, fit and grid shut it; the kind button alone opens it
-            assertEquals(3, count6(src, "kindOpen.value = false"))
+            // every write there is: a pick, fit, grid and the photo switch shut it; the kind button alone opens it
+            // (the photo switch, 13 Dec 2026, DESIGN-imagemeter §30: a fourth chip in the same column, which shuts the
+            // list as grid does -- the counts moved from 3 and 4 with it)
+            assertEquals(4, count6(src, "kindOpen.value = false"))
             assertEquals(1, count6(src, "kindOpen.value = !kindOpen.value"))
-            assertEquals(4, Regex("""\bkindOpen\.value\s*=[^=]""").findAll(src).count(), "no other write")
+            assertEquals(5, Regex("""\bkindOpen\.value\s*=[^=]""").findAll(src).count(), "no other write")
             // the cycling "as …" button goes straight to the screen: on the page it leaves the list open
             assertEquals(1, count6(src, "onAs = onAs,"))
         }
         assertEquals(1, count6(screen, "kindOpen.value = false; view = view.fit(); tick++ }")); assertEquals(1, count6(screen, ".clickable(role = Role.Button) { kindOpen.value = false; onGrid() }"))
         assertEquals(1, count6(p3, "kindOpen.value = false; act.look(Pano360.faceView(tab, 1.0, 1.0)) }")); assertEquals(1, count6(p3, ".clickable(role = Role.Button) { kindOpen.value = false; act.grid() }"))
+        for (src in listOf(screen, p3)) assertEquals(1, count6(src, ".clickable(role = Role.Button) { kindOpen.value = false; onPhoto() }"))
         // the + only opens and shuts its panel: it touches neither the tool nor the list
         assertEquals(1, count6(screen, "ToolBar.ADD -> { menuOpen = false; rowOpen = false; moreOpen = !moreOpen }")); assertEquals(1, count6(screen, "ToolBar.LAST -> pickTool(PlusBar.last(spLastTool, tab))"))
         // what DOES end it from outside the photo: a face or a step pressed -- the open one too -- goes back to Select, and

@@ -1585,6 +1585,10 @@ sp.unit.aria.mm	sp_unit_aria_mm	static	-
 sp.unit.aria.inches	sp_unit_aria_inches	static	-
 sp.plus.add_x	sp_plus_add_x	template	T: String
 sp.plus.aria.add	sp_plus_aria_add	static	-
+sp.photo.photo	sp_photo_photo	static	-
+sp.photo.dim	sp_photo_dim	static	-
+sp.photo.hidden	sp_photo_hidden	static	-
+sp.photo.aria	sp_photo_aria	static	-
 sp.point	sp_point	static	-
 sp.readings_web	sp_readings_web	static	-
 sp.readings_web_x	sp_readings_web_x	template	why: String

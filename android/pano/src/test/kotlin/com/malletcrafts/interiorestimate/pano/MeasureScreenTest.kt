@@ -561,7 +561,8 @@ class MeasureScreenTest {
         assertEquals(1, count(c, "val figKeep = listOfNotNull(fitAt, keepOut).map { f ->"))
         assertEquals(1, count(c, "inch = inch, keepOut = if (aimShown) aimAt else null,"))
         assertEquals(1, count(c, "if (LaserChip.shown(quoteStage)) SpLaserChip(link(), land) {"))
-        assertEquals(0, count(body(c, "private fun SpLaserChip(link: LaserChip.Link, land: Boolean, onClick: () -> Unit)"), "measure("), "the chip never fires")
+        // (internal since 13 Dec 2026: the room size sheets draw the same chip -- DESIGN-imagemeter §30)
+        assertEquals(0, count(body(c, "internal fun SpLaserChip(link: LaserChip.Link, land: Boolean, onClick: () -> Unit)"), "measure("), "the chip never fires")
         // the link starts when a figure turns gold and when survey prep opens, as LaserChip says
         assertEquals(1, count(c, "LaserChip.gold(laserMem, link(), blePermitted(), quoteStage, System.currentTimeMillis())"))
         assertEquals(1, count(c, "LaserChip.opened(laserMem, link(), blePermitted(), quoteStage, System.currentTimeMillis())"))

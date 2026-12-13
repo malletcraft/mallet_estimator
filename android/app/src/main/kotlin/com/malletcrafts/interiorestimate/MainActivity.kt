@@ -382,6 +382,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
     var roomHeight by remember {
         mutableStateOf(capturePrefs.getString("room_hgt_mm", "").orEmpty())
     }
+    // THE ROOM THE THREE FIGURES ABOVE WERE OPENED FOR (DESIGN-imagemeter §30, question 3's recommended answer, built
+    // with "Photo + laser, one build", 13 Dec 2026): a reopen in the same room keeps what was typed or read there
+    var sizesFor by remember { mutableStateOf<String?>(null) }
     var updateJson by remember {
         mutableStateOf(capturePrefs.getString("update_available", null))
     }
@@ -3821,7 +3824,20 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 // ... always while layers are on; with them off, only in a phase that captures (captureShown, above:
                 // OldStages.capture; port 63 slice M2)
                 if (captureShown) ExtendedFloatingActionButton(
-                    onClick = { showCaptureSheet = true },
+                    onClick = {
+                        // THE ROOM'S OWN SIZES (DESIGN-imagemeter §30): the boxes open on this room's last 360 -- blank
+                        // while it has none, so the gold is on Height -- not on the last room's typed on this phone;
+                        // reopened for the same room they keep what was typed or read there
+                        val here = listOf(navProject?.title.orEmpty(), roomName).joinToString()
+                        if (sizesFor != here) {
+                            val last = queue.filter { it.room == roomName && it.kind == "360" &&
+                                it.projectTitle.equals(navProject?.title ?: "", true) }.maxByOrNull { it.createdAt }
+                            fun own(inches: Double?) = inches?.takeIf { it > 0 }?.let { mm(it).toString() }.orEmpty()
+                            roomLength = own(last?.roomLengthIn); roomWidth = own(last?.roomWidthIn); roomHeight = own(last?.roomHeightIn)
+                            sizesFor = here
+                        }
+                        showCaptureSheet = true
+                    },
                     icon = { Icon(painterResource(R.drawable.ic_mcft_cam),
                                   contentDescription = null) },
                     text = { Text(tx.common_capture_360) },

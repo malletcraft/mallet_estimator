@@ -13123,7 +13123,8 @@
  "sp.laser.ready": {
   "en": "D2 connected · press the meter's own button to read",
   "where": [
-   "S2 APK phone text · LaserChip.kt label / tap at 3c377c3+I1a · Survey prep · one step to mark and measure (port 63 slice I1a, 16 Nov 2026; DESIGN-imagemeter §12, §18): the laser chip while the D2 is linked, read out, and what a tap on the gold chip says; nothing on the screen fires the meter; no screen reader until slice I1b · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+   "S2 APK phone text · LaserChip.kt label / tap at 3c377c3+I1a · Survey prep · one step to mark and measure (port 63 slice I1a, 16 Nov 2026; DESIGN-imagemeter §12, §18): the laser chip while the D2 is linked, read out, and what a tap on the gold chip says; nothing on the screen fires the meter; no screen reader until slice I1b · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English",
+   "S2 APK phone text · TreeShell.kt CaptureSheet · Capture 360 sheet, the laser for the room's size (Amit, 13 Dec 2026: \"i need laser  meter for it as well\"; \"Photo + laser, one build\"; DESIGN-imagemeter §30): the line under the room's three boxes while the D2 is linked, with a gold dot before it; the meter's own button fills the gold box"
   ],
   "kind": "static",
   "flags": [
@@ -13980,6 +13981,46 @@
   "en": "Add a mark or a line",
   "where": [
    "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 1 Dec 2026: the mark types come up on tapping +): what a screen reader is told for the toolbar's + cell, which opens the strip of every mark type and the Line just above the toolbar (3 Dec 2026) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.photo.photo": {
+  "en": "photo",
+  "where": [
+   "S2 APK phone text · PhotoShow.kt word · Survey prep · 2 · Mark and 3 · 360, the photo chip under fit and grid (Amit, 13 Dec 2026: \"need a feature which will show or hide actual foto so that annotation are more readable\"; \"Photo + laser, one build\"): the chip's word while the photo is shown as it is, unlit; a tap dims it · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.photo.dim": {
+  "en": "dim",
+  "where": [
+   "S2 APK phone text · PhotoShow.kt word · Survey prep · 2 · Mark and 3 · 360, the photo chip under fit and grid (Amit, 13 Dec 2026: \"Photo + laser, one build\"): the chip's word, lit, while a black wash lies over the photo and the marks are painted on it as before; a tap hides the photo · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.photo.hidden": {
+  "en": "hidden",
+  "where": [
+   "S2 APK phone text · PhotoShow.kt word · Survey prep · 2 · Mark and 3 · 360, the photo chip under fit and grid (Amit, 13 Dec 2026: \"Photo + laser, one build\"): the chip's word, lit, while the photo is hidden and the marks stand on a black ground; a tap brings the photo back · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.photo.aria": {
+  "en": "Photo: shown, dim or hidden",
+  "where": [
+   "S2 APK phone text · PhotoShow.kt said · Survey prep · 2 · Mark and 3 · 360, the photo chip under fit and grid (Amit, 13 Dec 2026: \"Photo + laser, one build\"): what a screen reader is told for the chip, with selected while the photo is dimmed or hidden · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [

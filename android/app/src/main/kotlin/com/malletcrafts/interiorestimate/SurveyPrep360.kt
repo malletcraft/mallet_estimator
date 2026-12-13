@@ -58,7 +58,9 @@ import com.malletcrafts.interiorestimate.pano.Pano360
 import com.malletcrafts.interiorestimate.pano.Panorama
 import com.malletcrafts.interiorestimate.pano.PhaseTools
 import com.malletcrafts.interiorestimate.pano.PhotoFigures
+import com.malletcrafts.interiorestimate.pano.PhotoShow
 import com.malletcrafts.interiorestimate.pano.Quad
+import com.malletcrafts.interiorestimate.pano.StepRoute
 import com.malletcrafts.interiorestimate.pano.SurveyChain
 import com.malletcrafts.interiorestimate.pano.SurveyGuide
 import com.malletcrafts.interiorestimate.pano.SurveyMeas
@@ -227,6 +229,10 @@ internal fun Sp360(
     /** What this capture's chip was last cycled to while the stage is unread, and a tap on that button. */
     asPicked: String?,
     onAs: () -> Unit,
+    /** THE PHOTO SWITCH (Amit, 13 Dec 2026; PhotoShow; DESIGN-imagemeter §30): the 360 shown as it is, dimmed or hidden
+     *  under the marks -- held by the screen beside the grid, one switch with 2 · Mark -- and a tap on its chip. */
+    photo: PhotoShow.Mode,
+    onPhoto: () -> Unit,
     /** THE UNIT A READ FIGURE IS WRITTEN IN (Amit, 4 Dec 2026; PhotoUnit; DESIGN-imagemeter §28): false mm, the number
      *  alone; true plain inches to the nearest eighth. One switch with 2 · Mark. */
     inch: Boolean = false,
@@ -702,7 +708,7 @@ internal fun Sp360(
         }) {
         val ink = remember(dpx) { P3Ink(dpx) }
         Canvas(Modifier.fillMaxSize()) {
-            rev; tick; sel; active; drag; area; grid; guide; chain; tool; tab
+            rev; tick; sel; active; drag; area; grid; guide; chain; tool; tab; photo
             val fr0 = shown ?: return@Canvas
             val ga = gAlpha.value
             val gNow = (guide ?: lastGuide[0])?.takeIf { SurveyGuide.shown(ga.toDouble()) }
@@ -710,6 +716,10 @@ internal fun Sp360(
                 val nc = cv.nativeCanvas
                 ink.dst.set(0f, 0f, size.width, size.height)
                 nc.drawBitmap(fr0.bmp, null, ink.dst, ink.bmp)
+                // THE PHOTO SWITCH (DESIGN-imagemeter §30): dimmed or hidden, a wash over the view and under everything
+                // drawn on it -- the view is still drawn, so it is there again at the next tap; hidden leaves the wire frame
+                val wash = PhotoShow.wash(photo, StepRoute.PANO)
+                if (wash > 0f) drawRect(Color.Black, alpha = wash)
                 // the overlay is drawn with the look the pixels were drawn with, so it never slides over them
                 val v = Pano360.View(fr0.yaw, fr0.pitch, fr0.fov, size.width.toDouble(), size.height.toDouble())
                 val r = roomSize
@@ -756,7 +766,7 @@ internal fun Sp360(
                 }
             }
         }
-        // fit (faces the open face again), the grid, and the view's width in degrees
+        // fit (faces the open face again), the grid, the photo switch, and the view's width in degrees
         Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
             Column(horizontalAlignment = Alignment.End) {
                 Text(tx.sp_fit, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
@@ -768,6 +778,14 @@ internal fun Sp360(
                         .background(if (grid) Color(0xCC22D3EE) else Color(0xAA000000))
                         .semantics { contentDescription = tx.sp_aria_plane_grid; selected = grid }
                         .clickable(role = Role.Button) { kindOpen.value = false; act.grid() }.padding(horizontal = 8.dp, vertical = 5.dp))
+                // THE PHOTO SWITCH (DESIGN-imagemeter §30): the grid's own chip, naming the setting; lit while the 360 is
+                // dimmed or hidden; a tap goes photo, dim, hidden and round again
+                val photoLit = PhotoShow.lit(photo)
+                Text(PhotoShow.word(tx, photo), color = if (photoLit) Color(0xFF06232A) else Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp))
+                        .background(if (photoLit) Color(0xCC22D3EE) else Color(0xAA000000))
+                        .semantics { contentDescription = PhotoShow.said(tx); selected = photoLit }
+                        .clickable(role = Role.Button) { kindOpen.value = false; onPhoto() }.padding(horizontal = 8.dp, vertical = 5.dp))
                 Text(Pano360.zoomText(look.fov), color = Color.White, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
                     modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xAA000000))
                         .padding(horizontal = 6.dp, vertical = 3.dp))
