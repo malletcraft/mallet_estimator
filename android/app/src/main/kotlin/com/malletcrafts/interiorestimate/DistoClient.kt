@@ -75,6 +75,10 @@ class DistoClient(private val context: Context) {
      *  has gone, so none is handed to it and a link that drops meanwhile is not tried again. */
     @Volatile private var leaving = false
 
+    /** True from [stop] until the next [start]: a reconnect posted after a dropped link is not made for a screen that
+     *  has closed meanwhile (the room-size laser review), so a closed screen cannot hold the meter's one link. */
+    @Volatile private var stopped = false
+
     private fun uuid(s: String) = UUID.fromString(s)
 
     private fun adapter(): BluetoothAdapter? =
@@ -123,6 +127,7 @@ class DistoClient(private val context: Context) {
     // ---- lifecycle ------------------------------------------------------
 
     fun start() {
+        stopped = false
         val ad = adapter()
         if (ad == null || !ad.isEnabled) {
             moveTo(State.OFF, LaserNote.turnBluetoothOn)
@@ -152,6 +157,7 @@ class DistoClient(private val context: Context) {
     }
 
     fun stop() {
+        stopped = true
         stopScan()
         gatt?.let { runCatching { it.disconnect() }; runCatching { it.close() } }
         gatt = null
@@ -263,7 +269,7 @@ class DistoClient(private val context: Context) {
                 // (not while leaving: stop(beamOff) is letting the link go, and nobody is left to reconnect for)
                 if (status != BluetoothGatt.GATT_SUCCESS && retries < 3 && !leaving) {
                     retries++
-                    main.postDelayed({ start() }, 800L * retries)
+                    main.postDelayed({ if (!stopped) start() }, 800L * retries)
                     moveTo(State.SCANNING, LaserNote.reconnecting(status))
                 } else {
                     moveTo(State.OFF, if (status == BluetoothGatt.GATT_SUCCESS)

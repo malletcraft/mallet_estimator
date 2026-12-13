@@ -3312,13 +3312,16 @@ Claude's choices here (his to turn round):
 17. "Room size · mm": once the ring rests, a reading is thrown away with the long buzz; it never goes to the photo.
 18. "Room size · mm": what its chip says goes to survey prep's status line, as the top bar's does.
 19. The room's own sizes are filled only from the Capture 360 button: the room's last 360 in this project, by time; a
-    size of 0 is a blank box. A reopen for the same project and room keeps the figures.
+    size of 0 is a blank box. A reopen for the same project and room keeps the figures while that last 360 and its
+    three sizes are unchanged; once a 360 is filed or deleted, or survey prep saves a size onto it, the boxes are filled
+    again from it (the review of this build).
 20. The preferences no longer decide what the Capture sheet opens with; they are still written, and survey prep still
     falls back to them.
 21. Which room the boxes were filled for is not kept when the app's screen is rebuilt; the next open fills them again
     from the room's last 360.
-22. A size applied in survey prep after the Capture sheet was opened for that room is not taken up by the sheet until
-    another room is opened.
+22. A size saved in survey prep (✓ Save or ←) after the Capture sheet was opened for that room is taken up at the
+    sheet's next open, over what was typed or read there. The split reads the sizes once, when the shot is handed
+    over, so a reopen or a reading meanwhile does not change the 360 being split.
 23. A room whose 360s were all deleted opens blank.
 24. A new room cannot be shot until its three sizes are typed or read; before, the boxes held the last room's figures.
 

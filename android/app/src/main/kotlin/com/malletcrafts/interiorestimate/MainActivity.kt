@@ -1034,6 +1034,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
         if (fileApproved && workNow == null) { lastResult = { tx -> tx.album_pick_work }; return }
         busy = { tx -> if (kind == "Photo") tx.app_filing_photo else tx.app_splitting_360_into_six }
         lastResult = null
+        // the room's sizes as they stand at the shot: the Capture sheet can be reopened, or a laser reading land in
+        // it, while the six faces are split (the room-size laser review)
+        val lenNow = roomLength; val widNow = roomWidth; val hgtNow = roomHeight
         scope.launch(Dispatchers.Default) {
             // a single photo handed to the album (AlbumShots.single) is synced by it once its op is queued (the K5
             // review, finding 4); every other capture here as before
@@ -1050,7 +1053,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 // it while a wall is half the room away, so a 20x18 ft room
                 // wants 106 degrees on its walls and 144 on its floor. One
                 // number for all six is what cropped the floor corners.
-                val plan = mmPlan(roomLength, roomWidth, roomHeight)
+                val plan = mmPlan(lenNow, widNow, hgtNow)
                 val perFace = plan?.clampedByFace ?: emptyMap()
                 // Still one number for the fallback, because an unmeasured
                 // room has nothing better and the bench default is what it
@@ -1073,13 +1076,13 @@ private fun AppScreenBody(onLang: () -> Unit) {
                         fovByFace = perFace,
                         panoDir = File(context.filesDir, "panos"))
                     withContext(Dispatchers.Main) {
-                        prev.heightMm = mmOrNull(roomHeight)
+                        prev.heightMm = mmOrNull(hgtNow)
                         pending = PendingSplit(
                             session = prev, projectName = p.name,
                             projectTitle = p.title, customerName = p.customer,
                             room = r, work = workNow, captureDate = today,
                             deviceId = id, fov = fov, plan = plan,
-                            lengthMm = mmOrNull(roomLength), widthMm = mmOrNull(roomWidth))
+                            lengthMm = mmOrNull(lenNow), widthMm = mmOrNull(widNow))
                     }
                     null
                 } else {
@@ -3827,11 +3830,14 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     onClick = {
                         // THE ROOM'S OWN SIZES (DESIGN-imagemeter §30): the boxes open on this room's last 360 -- blank
                         // while it has none, so the gold is on Height -- not on the last room's typed on this phone;
-                        // reopened for the same room they keep what was typed or read there
-                        val here = listOf(navProject?.title.orEmpty(), roomName).joinToString()
+                        // reopened for the same room they keep what was typed or read there, until that last 360 or
+                        // its sizes change (a 360 filed or deleted, or survey prep's size saved: the room-size laser
+                        // review), when they open on it again
+                        val last = queue.filter { it.room == roomName && it.kind == "360" &&
+                            it.projectTitle.equals(navProject?.title ?: "", true) }.maxByOrNull { it.createdAt }
+                        val here = listOf(navProject?.title.orEmpty(), roomName, last?.deviceId,
+                            last?.roomLengthIn, last?.roomWidthIn, last?.roomHeightIn).joinToString()
                         if (sizesFor != here) {
-                            val last = queue.filter { it.room == roomName && it.kind == "360" &&
-                                it.projectTitle.equals(navProject?.title ?: "", true) }.maxByOrNull { it.createdAt }
                             fun own(inches: Double?) = inches?.takeIf { it > 0 }?.let { mm(it).toString() }.orEmpty()
                             roomLength = own(last?.roomLengthIn); roomWidth = own(last?.roomWidthIn); roomHeight = own(last?.roomHeightIn)
                             sizesFor = here
