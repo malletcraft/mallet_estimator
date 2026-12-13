@@ -110,6 +110,7 @@ import com.malletcrafts.interiorestimate.pano.GestureClassifier
 import com.malletcrafts.interiorestimate.pano.Landing
 import com.malletcrafts.interiorestimate.pano.Layers
 import com.malletcrafts.interiorestimate.pano.LaserChip
+import com.malletcrafts.interiorestimate.pano.MarkColours
 import com.malletcrafts.interiorestimate.pano.MarkLife
 import com.malletcrafts.interiorestimate.pano.MarkSheet
 import com.malletcrafts.interiorestimate.pano.MeasureFlow
@@ -489,6 +490,9 @@ internal fun SurveyPrepDialog(
     var moreOpen by remember { mutableStateOf(false) }
     // THE TOOLBAR'S SECOND ROW (ToolBar.ROW2), opened by the toolbar's Tools cell and put away by it
     var rowOpen by remember { mutableStateOf(false) }
+    // THE COLOUR SHEET (Amit, 13 Dec 2026: "Every mark of that type"): the mark type whose colour is being chosen,
+    // set by the second row's Colour cell; null while the sheet is shut
+    var colourOf by remember { mutableStateOf<SurveyPrep.MarkType?>(null) }
     // LINE AND TAPE (v52 slice 9): a Tape or a Line being pulled (the Draft changes as the finger moves; rev follows
     // it), and the corners of a Line area tapped so far, on [areaS]
     var mdrag by remember { mutableStateOf<SurveyMeas.Draft?>(null) }
@@ -1528,14 +1532,17 @@ internal fun SurveyPrepDialog(
      * CORNERS / RECTANGLE (port 63 slice Q2; MarkSheet.shapeStep). A lock the model does not open and Lock all in a
      * phase without bulk acts say their one line and change nothing (ToolBar.refusal). DETAILS opens the item's sheet --
      * Kind, Trade, State, Note -- which is all the sheet holds now; Details and Fine move put the second row away, so
-     * the sheet and the nudge pad have the photo's foot to themselves. MORE, the row's last cell, needs no pick: it
-     * puts the row away and opens the menu the bar's own More opened before (Amit, 3 Dec 2026).
+     * the sheet and the nudge pad have the photo's foot to themselves. COLOUR puts the row away too and opens the sheet
+     * of colours for the picked mark's TYPE (Amit, 13 Dec 2026: "Every mark of that type"); it is no act on the mark, so
+     * a lock and the phase do not refuse it. MORE, the row's last cell, needs no pick: it puts the row away and opens
+     * the menu the bar's own More opened before (Amit, 3 Dec 2026).
      */
     fun barAct(slot: ToolBar.Slot) {
         if (!slot.on || panel != null) return
         if (slot.id == ToolBar.MORE) { rowOpen = false; moreOpen = false; menuOpen = true; return }
         val id = pick.picked ?: return
         if (slot.id == ToolBar.DETAILS) { rowOpen = false; openPanel(id); return }
+        if (slot.id == ToolBar.COLOUR) { rowOpen = false; colourOf = ToolBar.colourType(prep, id); return }
         val act = slot.act ?: return
         ToolBar.refusal(tx, prep, id, act, quoteStage)?.let { t -> say(t); return }
         when (act) {
@@ -1563,6 +1570,18 @@ internal fun SurveyPrepDialog(
             }
             else -> Unit
         }
+    }
+    /**
+     * A COLOUR CHOSEN FOR A MARK TYPE (Amit, 13 Dec 2026: "Every mark of that type"; "On this phone only"): every mark
+     * of the type takes it at once, on every surface, and null is back to the usual colour (MarkColours.choose). It is
+     * A SETTING OF THIS PHONE, kept beside the mm / in switch in the phone's own preferences: no ↶ step, nothing of the
+     * room changed, nothing sent. The sheet is shut by it.
+     */
+    fun colourPick(type: SurveyPrep.MarkType, colour: Int?) {
+        MarkColours.choose(type.name, colour)
+        unitPrefs.edit().putString(MarkColours.PREF_KEY, MarkColours.stored()).apply()
+        colourOf = null
+        rev++
     }
     /**
      * `▸`, AND THE KEYPAD'S NEXT ▸ (Pick rows 21, 22; Landing.keyed): what was typed is stored first. A figure WRITTEN
@@ -2028,14 +2047,18 @@ internal fun SurveyPrepDialog(
     // not drawn, and it is CLOSED rather than hidden -- an open strip nobody can see would hold a reading's gold back
     // (sheetOrFinger) and come back by itself when the keypad shuts
     LaunchedEffect(barUp) { if (!barUp) moreOpen = false }
+    // THE COLOUR SHEET STANDS ON THE BAR TOO, UPRIGHT ONLY (the column of landscape has no Colour cell: ToolBar.LAND_ROW2):
+    // it is CLOSED, not hidden, where the bar goes down and when the phone is turned, so it never comes back by itself
+    LaunchedEffect(barUp, land) { if (!barUp || land) colourOf = null }
     // WHETHER AIM AND FIRE STAND ON THE PHOTO (AimFire.shown; DESIGN-imagemeter §28): the meter connected and a figure
     // gold that a reading would land on (Landing.target -- 2 · Mark, at Survey), the keypad down, and NOTHING OPEN OVER
-    // THE PHOTO'S FOOT -- the toolbar's second row, the + strip, the panel, the ⋮ menu, Fine move's pad: under any of
-    // them they are hidden rather than moved. `rev` is read so that this follows every change of the room.
+    // THE PHOTO'S FOOT -- the toolbar's second row, the + strip, the colour sheet, the panel, the ⋮ menu, Fine move's
+    // pad: under any of them they are hidden rather than moved. `rev` is read so that this follows every change of the
+    // room.
     var aimAt by remember { mutableStateOf<Rect?>(null) }
     val aimShown = rev.let { _ ->
         marking && AimFire.shown(link(), scene(), pick, keypad = padOpen,
-            covered = rowOpen || moreOpen || panel != null || menuOpen || NudgePad.after(prep, pad, pick, quoteStage) != null)
+            covered = rowOpen || moreOpen || colourOf != null || panel != null || menuOpen || NudgePad.after(prep, pad, pick, quoteStage) != null)
     }
     // the buttons went -- the keypad came up, something opened, the gold or the link went: AIM is put out, and the beam
     // with it if it was on; and a beam left on is put out after AimFire.BEAM_MS. AIM is never left lit. And a FIRE whose
@@ -2715,13 +2738,14 @@ internal fun SurveyPrepDialog(
     LaunchedEffect(held0) { if (!held0) released() }
 
     // The phone's Back is the screen's own ←: nothing is lost, the work is already saved.
-    // ... and with the size sheet open, Back closes the sheet only; with the menu open, the menu only; with the + strip
-    // open, the card only; with the toolbar's second row up, the row only.
+    // ... and with the size sheet open, Back closes the sheet only; with the menu open, the menu only; with the colour
+    // sheet open, that sheet only; with the + strip open, the card only; with the toolbar's second row up, the row only.
     Dialog(onDismissRequest = {
             if (Features.LAYERS && itemSheet != null) itemSheet = null
             else if (Features.LAYERS && roomSheet) { if (layerBusy == null) roomSheet = false }
             else if (lwhOpen) lwhOpen = false
             else if (menuOpen) menuOpen = false
+            else if (colourOf != null) colourOf = null
             else if (moreOpen) moreOpen = false
             else if (rowOpen) rowOpen = false
             else back()
@@ -2816,6 +2840,25 @@ internal fun SurveyPrepDialog(
                     if (land) Modifier.align(Alignment.BottomEnd).padding(end = cardEnd).widthIn(max = 700.dp).fillMaxWidth()
                     else Modifier.align(Alignment.BottomCenter).padding(bottom = cardFoot).fillMaxWidth(),
                     onPick = { t -> pickTool(t) })
+            }
+            // ---- THE COLOUR SHEET (Amit, 13 Dec 2026: "Every mark of that type"; "On this phone only"), opened by the
+            // second row's Colour cell: it stands on the toolbar as the + strip does, the photo above it not dimmed. A
+            // swatch or "Back to the usual colour" applies at once and shuts it (colourPick); its ✕, Back or a tap
+            // anywhere outside it shuts it and changes nothing -- that tap does nothing else, on the photo or on the
+            // bar. Upright only: the column of landscape has no Colour cell. THE PHOTO LIFTS UNDER IT AS UNDER THE
+            // PANEL (PhotoLift; the third of the pictures he approved on 13 Dec 2026 has the picked mark in view
+            // above the sheet): the sheet says where its top edge is on the SCREEN, as the panel's grip does
+            // (MarkSheet.kt, MsGrip), and takes that back as it goes -- so the photo comes down again with it.
+            colourOf?.let { type ->
+                if (barUp && !land) {
+                    val window = LocalView.current
+                    DisposableEffect(Unit) { onDispose { panelTop = null } }
+                    Box(Modifier.fillMaxSize()
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = tx.common_close) { colourOf = null })
+                    SpColourSheet(type, Modifier.align(Alignment.BottomCenter).padding(bottom = (ToolBar.heightDp() + 6).dp)
+                        .onGloballyPositioned { c -> val at = IntArray(2); window.getLocationOnScreen(at); panelTop = at[1] + c.positionInRoot().y },
+                        onPick = { c -> colourPick(type, c) }, onClose = { colourOf = null })
+                }
             }
             // ---- THE MENU (More, the last cell of the toolbar's second row; ⋮ in the top bar where the toolbar does
             // not stand): a tap anywhere

@@ -70,6 +70,21 @@ class CaptureFilingTest {
         assertEquals("कोणत्याही कामात ठेवलेला नाही", Album.workName(Tx.MR, null))
     }
 
+    @Test fun `dated - a photo's date, a dot and where it is filed, and every filing is named (site progress on, stated)`() {
+        // the capture's title and its tile's read-out (v61c §4.4): `<date> · <where filed>`, built in one place since
+        // 13 Dec 2026. With site progress OFF the Quote journey is not named and its date stands alone (Amit, 9 Dec 2026,
+        // on the heading "QUOTE JOURNEY": "Hide it") -- that side is FeaturesTest's
+        val d = "2026-12-12"
+        assertEquals("2026-12-12 · Quote journey", Album.dated(Tx.EN, d, Album.QUOTE_WORK, siteProgress = true))
+        assertEquals("2026-12-12 · Civil & masonry", Album.dated(Tx.EN, d, 20, siteProgress = true))
+        assertEquals("2026-12-12 · not filed to a work", Album.dated(Tx.EN, d, null, siteProgress = true))
+        assertEquals("2026-12-12 · कोटेशनचा प्रवास", Album.dated(Tx.MR, d, Album.QUOTE_WORK, siteProgress = true))
+        for (w in listOf<Int?>(null, Album.QUOTE_WORK) + Album.WORK_IDS) assertTrue(Album.filingNamed(w, siteProgress = true), "$w has its heading, its chip and its name")
+        // the room's groups keep Album's order: the sort that lifts a filing with no heading to the top moves nothing here
+        val order = Album.filingOrder(listOf(0, 20, 90, null))
+        assertEquals(listOf(90, 20, 0, null), order.sortedBy { Album.filingNamed(it, siteProgress = true) })
+    }
+
     // ---- :app, read as source (only CI compiles :app) ----------------------------------------------------
 
     private fun app(name: String): String {
@@ -95,6 +110,12 @@ class CaptureFilingTest {
         assertTrue(src.contains("label = { Text(tx.app_all_x(captures.size)) }"), "the All chip is keyed")
         assertTrue(src.contains("Text(tx.app_no_captures_room_yet,"), "the empty line is keyed")
         assertTrue(src.contains("tx.app_x_over_x(plN = photos, pl2N = days) else tx.pl_photo(photos)"), "n photos (over n days)")
+        // 13 Dec 2026: a heading, a chip and the filing's name in a tile's read-out are drawn for a filing that is NAMED
+        // (Album.filingNamed, Album.dated -- every filing, with site progress on); the photos of one that is not go first
+        assertTrue(src.contains("present.filter { Album.filingNamed(it) }.forEach { w ->"), "a chip for each filing that is named")
+        assertTrue(src.contains("if (Album.filingNamed(work)) item(key = \"work:\$k\", span = { GridItemSpan(maxLineSpan) }) {"), "a heading for each filing that is named")
+        assertTrue(src.contains(".sortedBy { (work, _) -> Album.filingNamed(work) }"), "the photos of a filing with no heading stand first")
+        assertTrue(src.contains("contentDescription = Album.dated(tx, c.date, c.work))"), "a tile is read out as its capture's title reads")
         for (gone in listOf("phases", "stageOrder", "StageHeading", "\"No stage\"", "it.workStage.ifBlank"))
             assertFalse(src.contains(gone), "`$gone` has left the room screen")
         // the signature: captures, onDetails, onOpen and nothing else
@@ -105,7 +126,10 @@ class CaptureFilingTest {
     @Test fun `the cards are filed through the one rule, and the title and the viewer sub-line drop the stage (MainActivity kt)`() {
         val src = app("MainActivity.kt")
         assertTrue(src.contains("work = Album.workOfCapture(c.work, c.stage),"), "roomCaptures files each card through workOfCapture")
-        assertTrue(src.contains("title = \"\${cap.date} · \${Album.workName(tx, cap.work)}\","), "the capture title is `date · where filed`")
+        // (13 Dec 2026: the title's words are Album.dated's -- `date · where filed`, or the date alone for a filing that is
+        // not named; the pin moved from the template that stood here to the rule's call, and the rule is held above)
+        assertTrue(src.contains("title = Album.dated(tx, cap.date, cap.work),"), "the capture title is `date · where filed`, through Album.dated")
+        assertFalse(src.contains("\${Album.workName(tx, cap.work)}"), "and no second place builds it")
         assertFalse(src.contains("\${cap.stage}"), "no reader shows the capture's stage")
         assertFalse(src.contains("\"no stage\""), "no stand-in stage word")
         val call = src.substring(src.indexOf("CapturesScreen("), src.indexOf("onDetails", src.indexOf("CapturesScreen(")))

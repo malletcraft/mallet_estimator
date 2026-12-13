@@ -13,10 +13,15 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
  * pull"; his answer: "▲ button in the bar"; the pictures, 3 Dec 2026: "Yes, build this"). The thin handle that stood
  * on the bar's top edge is gone, and nothing is dragged: [TOOLS] is a cell of the bar's own size, ▲ while the second
  * row is down and ▼, lit, while it is up, and one tap toggles it. THE SECOND ROW, over the photo's foot: Lock ·
- * Duplicate · Fine move · Four corners (or Rectangle) · Lock all · Details · More -- More left the bar for the row's
- * end, so that Delete is the bar's LAST cell and stands alone beyond the divider.
+ * Duplicate · Fine move · Four corners (or Rectangle) · Lock all · Details · Colour · More -- More left the bar for the
+ * row's end, so that Delete is the bar's LAST cell and stands alone beyond the divider.
  * In landscape the bar is a COLUMN at the far right, the second row a second column beside it.
- * The colour of a mark type is a LATER build: there is no place kept for it here.
+ *
+ * THE COLOUR CELL (Amit, 13 Dec 2026, on the static pictures: "s good"; "Every mark of that type"; "On this phone
+ * only"; "Yes, build it"; DESIGN-imagemeter §29) is the second row's, after Details and before More: a swatch in the
+ * colour in force of the picked mark's type ([MarkColours]) over the word Colour. A tap closes the row and opens the
+ * sheet of [MarkColours.SWATCHES]. The first row is as it was: it has no cell for a colour. In landscape the second
+ * column has room for seven cells and the Colour cell is not drawn ([LAND_ROW2]).
  *
  * Pure: the order, the widths on the 360 dp phone, what is grey and what a grey Delete says are tested here; the
  * screen only draws.
@@ -95,11 +100,15 @@ object ToolBar {
     const val SHAPE = "shape"
     const val DETAILS = "details"
 
-    /** The second row's cells in order: the six acts on a picked item, and [MORE] last. */
-    val ROW2: List<String> = listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, SHAPE, SurveyPrepEdit.LOCK_ALL, DETAILS, MORE)
+    /** The Colour cell: the colour of the picked mark's type ([MarkColours]). */
+    const val COLOUR = "colour"
 
-    /** One cell's width in portrait on a row [widthDp] wide, dp: SEVEN EQUAL cells -- 51 on the 360 dp phone, each a
-     *  finger's target. */
+    /** The second row's cells in order: the six acts on a picked item, [COLOUR], and [MORE] last. */
+    val ROW2: List<String> = listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, SHAPE, SurveyPrepEdit.LOCK_ALL, DETAILS, COLOUR, MORE)
+
+    /** One cell's width in portrait on a row [widthDp] wide, dp: EIGHT EQUAL cells -- 45 on the 360 dp phone, as the
+     *  approved picture of 13 Dec 2026 has them. That is 3 under [CELL_MIN_DP] across; the row is [ROW2_ROW_DP] high,
+     *  so the finger still has more than [HIT_DP] one way, as it has in landscape ([LAND_ROW2_CELL_DP]). */
     fun row2CellDp(widthDp: Int): Int = widthDp / ROW2.size
 
     /** The second row's height in portrait, dp: an icon over a word of up to TWO lines ("Fine move", "Four corners"),
@@ -114,20 +123,33 @@ object ToolBar {
      *  so the finger still has more than [HIT_DP] one way. */
     const val LAND_ROW2_CELL_DP = 46
 
-    /** LANDSCAPE: the second column's height, dp. It must fit [StepRoute.LAND_COLUMN_DP]. */
-    fun landRow2HeightDp(): Int = ROW2.size * LAND_ROW2_CELL_DP
+    /** LANDSCAPE: the second column's cells -- [ROW2] WITHOUT [COLOUR]. Eight cells of [LAND_ROW2_CELL_DP] would stand
+     *  368 dp high in the column of 324, and a cell is not made lower than that: the colour of a type is chosen with
+     *  the phone upright, and what was chosen is drawn either way. */
+    val LAND_ROW2: List<String> = ROW2 - COLOUR
 
-    /** One cell of the second row: [act] is what the screen runs (null: [DETAILS], [MORE], or nothing to run), [on]
-     *  false is grey. */
-    class Slot(val id: String, val act: String?, val text: String, val aria: String, val on: Boolean)
+    /** LANDSCAPE: the second column's height, dp. It must fit [StepRoute.LAND_COLUMN_DP]. */
+    fun landRow2HeightDp(): Int = LAND_ROW2.size * LAND_ROW2_CELL_DP
+
+    /** One cell of the second row: [act] is what the screen runs (null: [DETAILS], [COLOUR], [MORE], or nothing to
+     *  run), [on] false is grey. [colour] is the [COLOUR] cell's swatch, 0xRRGGBB: the colour in force of the picked
+     *  mark's type; null in every other cell, and in that one while it is grey. */
+    class Slot(val id: String, val act: String?, val text: String, val aria: String, val on: Boolean, val colour: Int? = null)
+
+    /** THE TYPE WHOSE COLOUR THE COLOUR CELL CHANGES with [id] picked: a mark's type, whatever its layer, its state or
+     *  its lock -- the colour is a setting of this phone, not a change of the mark. Null when nothing is picked and
+     *  for an item that has no type: a Line, an area, a kept Tape, a kept chain, the reference rectangle. */
+    fun colourType(p: SurveyPrep.Prep, id: String?): SurveyPrep.MarkType? =
+        id?.let { p.markById(it) }?.let { (s, m) -> SurveyPrep.typeOf(s, m.t) }
 
     /**
-     * THE SECOND ROW with [id] picked (null: nothing). Always seven cells in [ROW2]'s order, so nothing moves under
+     * THE SECOND ROW with [id] picked (null: nothing). Always eight cells in [ROW2]'s order, so nothing moves under
      * the finger: a cell is lit exactly when the picked item has that act ([MarkSheet.acts], the same rule the slide-up
-     * panel's cells had -- the phase, the lock and the kind of item decide), and Details when the item has a sheet
-     * ([MarkSheet.opens]). With nothing picked the six acts are grey: Lock all works from a picked item. [MORE], the
-     * last, opens the menu and asks for no picked item: it is ALWAYS lit. [placedAs] is what this capture's chip was
-     * cycled to ([PhaseTools.copyOk]: Duplicate asks it), and has no default.
+     * panel's cells had -- the phase, the lock and the kind of item decide), Details when the item has a sheet
+     * ([MarkSheet.opens]), and Colour when it is a mark ([colourType]). With nothing picked the six acts and Colour
+     * are grey: Lock all works from a picked item. [MORE], the last, opens the menu and asks for no picked item: it is
+     * ALWAYS lit. [placedAs] is what this capture's chip was cycled to ([PhaseTools.copyOk]: Duplicate asks it), and
+     * has no default.
      */
     fun second(tx: Tx, p: SurveyPrep.Prep, id: String?, stage: Int?, placedAs: String?): List<Slot> {
         val a = if (id != null && p.itemById(id) != null) MarkSheet.acts(tx, p, id, stage, placedAs, shape = true) else MarkSheet.Acts.NONE
@@ -135,6 +157,7 @@ object ToolBar {
         fun slot(k: String, grey: String): Slot = cell(k)?.let { Slot(k, k, it.text, it.aria, true) } ?: Slot(k, null, grey, grey, false)
         val shaped = cell(SurveyPrepEdit.SHAPE_FREE) ?: cell(SurveyPrepEdit.SHAPE_BOX)
         val details = id != null && MarkSheet.opens(p, id)
+        val type = colourType(p, id)
         return listOf(
             slot(SurveyPrepEdit.LOCK, tx.common_lock),
             slot(SurveyPrepEdit.DUPLICATE, tx.common_duplicate),
@@ -143,9 +166,13 @@ object ToolBar {
                 ?: Slot(SHAPE, null, tx.sp_shape_four_corners, tx.sp_shape_four_corners, false),
             slot(SurveyPrepEdit.LOCK_ALL, tx.common_lock_all),
             Slot(DETAILS, null, tx.app_details, tx.app_details, details),
+            Slot(COLOUR, null, tx.sp_bar_colour, tx.sp_bar_colour, type != null, type?.colour),
             Slot(MORE, null, tx.common_more_2, tx.common_more_2, true),
         )
     }
+
+    /** What the screen draws of [second]'s cells: every one in portrait, [LAND_ROW2]'s seven in landscape. */
+    fun drawn(slots: List<Slot>, land: Boolean): List<Slot> = if (land) slots.filter { it.id in LAND_ROW2 } else slots
 
     /** What a tap on a lit second-row [act] is refused with, null when it runs: a lock the model does not open
      *  ([SurveyPrepEdit.unlockRefusal]) and Lock all in a phase that has no bulk acts ([PhaseTools.refuseBulk]).

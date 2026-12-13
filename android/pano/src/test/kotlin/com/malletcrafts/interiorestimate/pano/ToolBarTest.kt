@@ -11,7 +11,9 @@ import kotlin.test.assertTrue
 /**
  * THE ONE TOOLBAR OF 2 · MARK (Amit, 1 Dec 2026: "Yes, this layout"; "One build, colour next"): its order, its widths
  * on the 360 dp phone, what is grey, what a grey Delete says, the second row and the Tools cell that opens it
- * (the pictures of 3 Dec 2026: "Yes, build this") -- [ToolBar], pure.
+ * (the pictures of 3 Dec 2026: "Yes, build this") -- [ToolBar], pure. And THE COLOUR CELL of the second row (Amit,
+ * 13 Dec 2026, on its pictures: "s good"; "Every mark of that type"): its place, when it is lit, the colour it shows,
+ * and that landscape's column does not draw it.
  */
 class ToolBarTest {
 
@@ -57,8 +59,9 @@ class ToolBarTest {
         assertEquals(listOf("add", "last", "undo", "redo", "next", "tools", "delete"), ToolBar.items(true))
         // More is not a cell of the bar any more: it is the last cell of the second row
         for (n in listOf(false, true)) assertFalse(ToolBar.MORE in ToolBar.items(n))
-        // no place is kept for the colour of a mark type: that is the next build
+        // the colour of a mark type has no cell in the bar: its cell is the second row's, before More (13 Dec 2026)
         for (n in listOf(false, true)) assertFalse(ToolBar.items(n).any { it.contains("col") })
+        for (n in listOf(false, true)) assertFalse(ToolBar.COLOUR in ToolBar.items(n))
     }
 
     @Test fun `Delete stands last and alone after the divider - never beside Add, Undo, Redo, Next or Tools`() {
@@ -114,14 +117,41 @@ class ToolBarTest {
         assertTrue(ToolBar.landHeightDp() <= StepRoute.LAND_COLUMN_DP)
         // seven cells would not: the next unmeasured figure is the top bar's there
         assertTrue(ToolBar.items(true).size * ToolBar.LAND_CELL_DP + ToolBar.DIVIDER_DP > StepRoute.LAND_COLUMN_DP)
-        // the second column beside it: seven cells of 48 dp would be 336 dp, so its cells are 46 dp tall and 72 wide
-        assertTrue(ToolBar.ROW2.size * ToolBar.LAND_CELL_DP > StepRoute.LAND_COLUMN_DP)
+        // the second column beside it: its seven cells at 48 dp would be 336 dp, so they are 46 dp tall and 72 wide
+        assertEquals(7, ToolBar.LAND_ROW2.size)
+        assertTrue(ToolBar.LAND_ROW2.size * ToolBar.LAND_CELL_DP > StepRoute.LAND_COLUMN_DP)
         assertEquals(46, ToolBar.LAND_ROW2_CELL_DP); assertEquals(322, ToolBar.landRow2HeightDp())
         assertTrue(ToolBar.landRow2HeightDp() <= StepRoute.LAND_COLUMN_DP)
         assertTrue(StepRoute.landBarFits())
         assertTrue(ToolBar.LAND_ROW2_WIDTH_DP >= ToolBar.CELL_MIN_DP)
         // the column takes nothing from the middle column's height
         assertEquals(0, StepRoute.toolRowDp(true))
+    }
+
+    @Test fun `in landscape the second column keeps its seven cells - Colour is not drawn there, and no cell is made lower to fit it`() {
+        // the row's eight without Colour, in the row's own order, More still last
+        assertEquals(ToolBar.ROW2 - ToolBar.COLOUR, ToolBar.LAND_ROW2)
+        assertEquals(listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, ToolBar.SHAPE, SurveyPrepEdit.LOCK_ALL, ToolBar.DETAILS, ToolBar.MORE),
+            ToolBar.LAND_ROW2)
+        assertFalse(ToolBar.COLOUR in ToolBar.LAND_ROW2)
+        // eight cells of the column's 46 dp would stand 368 dp high in a column of 324: they do not fit ...
+        assertEquals(368, ToolBar.ROW2.size * ToolBar.LAND_ROW2_CELL_DP)
+        assertTrue(ToolBar.ROW2.size * ToolBar.LAND_ROW2_CELL_DP > StepRoute.LAND_COLUMN_DP)
+        // ... and the cell that eight would need, 40 dp, is lower than the column's cells are: they stay 46
+        assertEquals(40, StepRoute.LAND_COLUMN_DP / ToolBar.ROW2.size)
+        assertTrue(StepRoute.LAND_COLUMN_DP / ToolBar.ROW2.size < ToolBar.LAND_ROW2_CELL_DP)
+        assertEquals(46, ToolBar.LAND_ROW2_CELL_DP); assertEquals(322, ToolBar.landRow2HeightDp())
+        assertTrue(StepRoute.landBarFits())
+        // WHAT THE SCREEN DRAWS: every cell upright, the seven in landscape -- whatever is picked, in every phase
+        val p = wall()
+        for (id in ids + listOf(null)) for (st in stages) {
+            val row = ToolBar.second(en, p, id, st, null)
+            assertEquals(ToolBar.ROW2, ToolBar.drawn(row, land = false).map { it.id }, "$id at $st")
+            assertEquals(ToolBar.LAND_ROW2, ToolBar.drawn(row, land = true).map { it.id }, "$id at $st")
+            // the cells kept are the row's own, with the state they had: nothing but Colour is left out
+            for (s in ToolBar.drawn(row, land = true)) assertTrue(row.any { it === s }, "${s.id} of $id at $st")
+            assertEquals(listOf(ToolBar.COLOUR), (row - ToolBar.drawn(row, land = true).toSet()).map { it.id }, "$id at $st")
+        }
     }
 
     // ------------------------------------------------------------------ grey and lit
@@ -238,16 +268,23 @@ class ToolBarTest {
 
     // ------------------------------------------------------------------ the second row
 
-    @Test fun `the second row is always seven equal cells in one order - Lock, Duplicate, Fine move, Four corners, Lock all, Details, More`() {
-        assertEquals(listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, ToolBar.SHAPE, SurveyPrepEdit.LOCK_ALL, ToolBar.DETAILS, ToolBar.MORE),
+    @Test fun `the second row is always eight equal cells in one order - Lock, Duplicate, Fine move, Four corners, Lock all, Details, Colour, More`() {
+        assertEquals(listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, ToolBar.SHAPE, SurveyPrepEdit.LOCK_ALL, ToolBar.DETAILS, ToolBar.COLOUR, ToolBar.MORE),
             ToolBar.ROW2)
-        assertEquals(7, ToolBar.ROW2.size); assertEquals(ToolBar.MORE, ToolBar.ROW2.last())
-        // seven equal cells on the 360 dp phone: 51 dp each, a finger's target, and never wider than the phone
-        assertEquals(51, ToolBar.row2CellDp(ToolBar.PHONE_DP))
-        for (w in listOf(360, 393, 412)) {
-            assertTrue(ToolBar.row2CellDp(w) >= ToolBar.CELL_MIN_DP, "$w dp")
-            assertTrue(ToolBar.row2CellDp(w) * ToolBar.ROW2.size <= w, "$w dp")
-        }
+        assertEquals(8, ToolBar.ROW2.size); assertEquals(ToolBar.MORE, ToolBar.ROW2.last())
+        // COLOUR STANDS DIRECTLY AFTER DETAILS AND DIRECTLY BEFORE MORE (Amit, 13 Dec 2026, on the pictures: "s good")
+        assertEquals(ToolBar.ROW2.indexOf(ToolBar.DETAILS) + 1, ToolBar.ROW2.indexOf(ToolBar.COLOUR))
+        assertEquals(ToolBar.ROW2.indexOf(ToolBar.MORE) - 1, ToolBar.ROW2.indexOf(ToolBar.COLOUR))
+        assertEquals(1, ToolBar.ROW2.count { it == ToolBar.COLOUR })
+        // EIGHT equal cells on the 360 dp phone: 45 dp each, as the approved picture has them, and never wider than the
+        // phone. That is 3 dp under the bar's 48 ACROSS -- the row is 60 dp tall, so the finger has its 48 the other
+        // way, as it has in landscape's second column (46 by 72). On a wider phone a cell is a full 48 across again.
+        assertEquals(45, ToolBar.row2CellDp(ToolBar.PHONE_DP))
+        assertEquals(3, ToolBar.CELL_MIN_DP - ToolBar.row2CellDp(ToolBar.PHONE_DP))
+        assertTrue(ToolBar.ROW2_ROW_DP >= ToolBar.HIT_DP)
+        assertEquals(49, ToolBar.row2CellDp(393)); assertEquals(51, ToolBar.row2CellDp(412))
+        for (w in listOf(393, 412)) assertTrue(ToolBar.row2CellDp(w) >= ToolBar.CELL_MIN_DP, "$w dp")
+        for (w in listOf(360, 393, 412)) assertTrue(ToolBar.row2CellDp(w) * ToolBar.ROW2.size <= w, "$w dp")
         // 60 dp tall: "Fine move" and "Four corners" stand on two lines
         assertEquals(60, ToolBar.ROW2_ROW_DP)
         val p = wall()
@@ -257,11 +294,69 @@ class ToolBarTest {
         assertFalse(ToolBar.ROW2.contains(SurveyPrepEdit.DELETE))
     }
 
-    @Test fun `nothing picked - the six acts are grey, in plain words, and none runs - More alone is lit`() {
+    @Test fun `nothing picked - the six acts and Colour are grey, in plain words, and none runs - More alone is lit`() {
         val row = ToolBar.second(en, wall(), null, 0, null)
-        assertEquals(listOf("Lock", "Duplicate", "Fine move", "Four corners", "Lock all", "Details", "More"), row.map { it.text })
+        assertEquals(listOf("Lock", "Duplicate", "Fine move", "Four corners", "Lock all", "Details", "Colour", "More"), row.map { it.text })
         for (s in row.dropLast(1)) { assertFalse(s.on, s.id); assertNull(s.act, s.id) }
+        // a grey Colour cell shows no type's colour, and no other cell ever carries one
+        for (s in row) assertNull(s.colour, s.id)
         assertEquals(ToolBar.MORE, row.last().id)
+    }
+
+    // ------------------------------------------------------------------ the Colour cell
+
+    /** Runs [block] with colours chosen and puts back what was chosen before it, whatever happens: the choices are one
+     *  setting of the phone ([MarkColours.chosen]), so a test never leaves one behind for the next. */
+    private fun choosing(block: () -> Unit) {
+        val before = HashMap(MarkColours.chosen)
+        try { block() } finally { MarkColours.chosen.clear(); MarkColours.chosen.putAll(before) }
+    }
+
+    @Test fun `Colour is lit for a picked mark - whatever its layer, its state, its lock or the phase - and grey for what has no type`() {
+        val p = wall()
+        lock(p, W1)
+        val ref = SurveyRef.id("front")
+        var lit = 0; var grey = 0
+        for (id in ids + listOf(null, "no-such-id", ref)) for (st in stages) for (placed in listOf(null, "exist", "wish", "vadd")) {
+            val c = ToolBar.second(en, p, id, st, placed).single { it.id == ToolBar.COLOUR }
+            val mark = id?.let { p.markById(it) }
+            // it runs no act of the model: the screen opens the sheet of colours, as it opens Details
+            assertNull(c.act, "$id at $st"); assertEquals("Colour", c.text); assertEquals("Colour", c.aria)
+            assertEquals(mark != null, c.on, "$id at $st, $placed")
+            if (mark != null) {
+                lit++
+                // THE SWATCH IS THE COLOUR IN FORCE OF THE PICKED MARK'S TYPE on its own surface
+                val type = SurveyPrep.typeOf(mark.first, mark.second.t)
+                assertEquals(type.colour, c.colour, "$id at $st")
+                assertEquals(type.name, ToolBar.colourType(p, id)!!.name, "$id")
+            } else {
+                grey++
+                assertNull(c.colour, "$id at $st"); assertNull(ToolBar.colourType(p, id), "$id")
+            }
+        }
+        assertTrue(lit > 0); assertTrue(grey > 0)
+        // WHICH IS WHICH. Every mark: an Existing one, a locked one, a wish, a vendor-added one, a Note ...
+        assertTrue(p.itemById(W1)!!.locked)
+        for (id in listOf(D1, W1, E1, D2, W2, N1)) assertNotNull(ToolBar.colourType(p, id), id)
+        // ... and nothing that has no type: a kept Tape, a Line, an area, a kept chain, the reference rectangle, nothing
+        for (id in listOf("t1", "m1", "m2", "k1", ref, "no-such-id", null)) assertNull(ToolBar.colourType(p, id), "$id")
+        // the phase never greys it: the colour is a setting of this phone, not a change of the mark
+        for (id in listOf(D1, W1, D2, W2, N1)) for (st in stages)
+            assertTrue(ToolBar.second(en, p, id, st, null).single { it.id == ToolBar.COLOUR }.on, "$id at $st")
+        assertEquals(listOf("Door", "Window", "Electric point", "Door", "Window", "Note"),
+            listOf(D1, W1, E1, D2, W2, N1).map { ToolBar.colourType(p, it)!!.name })
+    }
+
+    @Test fun `the Colour cell's swatch follows the choice at once - the usual colour, the chosen one, and the usual again`() = choosing {
+        val p = wall()
+        fun swatch(id: String) = ToolBar.second(en, p, id, 0, null).single { it.id == ToolBar.COLOUR }.colour
+        MarkColours.chosen.clear()
+        assertEquals(0xff8a3d, swatch(D1)); assertEquals(0x4dabf7, swatch(W1))
+        MarkColours.choose("Window", 0x69db7c)
+        // every Window, the Existing one and the vendor-added one alike; the Door beside them keeps its own
+        assertEquals(0x69db7c, swatch(W1)); assertEquals(0x69db7c, swatch(W2)); assertEquals(0xff8a3d, swatch(D1)); assertEquals(0xff8a3d, swatch(D2))
+        MarkColours.choose("Window", null)
+        assertEquals(0x4dabf7, swatch(W1)); assertEquals(0x4dabf7, swatch(W2))
     }
 
     @Test fun `More is always lit and runs no act of the model - picked or not, in every phase`() {
@@ -347,7 +442,12 @@ class ToolBarTest {
         assertEquals("Show the second row of tools", en.sp_bar_aria_more_tools)
         assertEquals("Hide the second row of tools", en.sp_bar_aria_hide_tools)
         assertEquals("Tools", en.sp_bar_tools)
+        // the Colour cell and its sheet: the type's own name stands in the title and in the line under it
+        assertEquals("Colour", en.sp_bar_colour); assertEquals("Back to the usual colour", en.sp_bar_colour_back)
+        assertEquals("Window colour", en.sp_bar_colour_of_x(T = "Window"))
+        assertEquals("Every Window mark takes this colour.", en.sp_bar_colour_every_x(T = "Window"))
         val banned = "image" + "meter"
-        for (t in listOf(en.sp_bar_aria_more_tools, en.sp_bar_aria_hide_tools, en.sp_bar_delete_past)) assertFalse(t.lowercase().contains(banned))
+        for (t in listOf(en.sp_bar_aria_more_tools, en.sp_bar_aria_hide_tools, en.sp_bar_delete_past, en.sp_bar_colour,
+            en.sp_bar_colour_back, en.sp_bar_colour_of_x(T = "Window"), en.sp_bar_colour_every_x(T = "Window"))) assertFalse(t.lowercase().contains(banned))
     }
 }

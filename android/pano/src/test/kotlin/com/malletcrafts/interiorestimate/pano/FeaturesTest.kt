@@ -234,6 +234,32 @@ class FeaturesTest {
         for (w in listOf<Int?>(null, Album.QUOTE_WORK, 20, 90, 999)) assertTrue(Album.workRowShown(w, siteProgress = true), "$w")
     }
 
+    @Test fun `with site progress off the Quote journey is not named - no heading, no chip, no words after a photo's date - and every other filing keeps its name`() {
+        // Amit, 9 Dec 2026, on the heading "QUOTE JOURNEY" over a room's photos: "Hide it". Every new capture files there while
+        // filing by work is hidden, so the name stood over every room and after every date and told nothing
+        assertFalse(Album.filingNamed(Album.QUOTE_WORK, siteProgress = false))
+        // a work's name and `not filed to a work` still tell one photo from another (and workRowShown leans on the second:
+        // the photo's top bar is where an unfiled capture reads so)
+        assertTrue(Album.filingNamed(null, siteProgress = false))
+        for (w in Album.WORKS) assertTrue(Album.filingNamed(w.id, siteProgress = false), "${w.id} keeps its name")
+        // A PHOTO'S TITLE AND ITS TILE'S READ-OUT: the date alone, with no dot left after it
+        val d = "2026-12-12"
+        for (tx in listOf(Tx.EN, Tx.MR)) {
+            assertEquals(d, Album.dated(tx, d, Album.QUOTE_WORK, siteProgress = false))
+            for (w in listOf<Int?>(null, 20, 90)) assertEquals(d + " · " + Album.workName(tx, w), Album.dated(tx, d, w, siteProgress = false), "$w")
+        }
+        assertEquals("2026-12-12 · not filed to a work", Album.dated(Tx.EN, d, null, siteProgress = false))
+        assertEquals("2026-12-12 · Civil & masonry", Album.dated(Tx.EN, d, 20, siteProgress = false))
+        // THE ROOM'S ORDER: the filing with no heading stands FIRST, so its photos never read as the work's above them
+        val order = Album.filingOrder(listOf(20, Album.QUOTE_WORK, null, 90))
+        assertEquals(listOf(90, 20, Album.QUOTE_WORK, null), order)
+        assertEquals(listOf(Album.QUOTE_WORK, 90, 20, null), order.sortedBy { Album.filingNamed(it, siteProgress = false) })
+        // WITH SITE PROGRESS ON every filing is named and the order is the filing's own (CaptureFilingTest holds the rest)
+        for (w in listOf<Int?>(null, Album.QUOTE_WORK, 20, 90)) assertTrue(Album.filingNamed(w, siteProgress = true), "$w")
+        assertEquals(order, order.sortedBy { Album.filingNamed(it, siteProgress = true) })
+        assertEquals("2026-12-12 · Quote journey", Album.dated(Tx.EN, d, Album.QUOTE_WORK, siteProgress = true))
+    }
+
     // ---- (3) the gates, read as source (only CI compiles :app) ----------------------------------------------
 
     private val app = "app/src/main/kotlin/com/malletcrafts/interiorestimate/"
@@ -279,9 +305,11 @@ class FeaturesTest {
     @Test fun `every gate reads the flag, and the gates are these and no others`() {
         // THE INVENTORY: each source that reads the switch, and how many times. A new gate is added HERE, with its reason.
         val readers = mapOf(
-            // the six pure rules: the default of each one's last parameter
+            // the eight pure rules: the default of each one's last parameter (six until 13 Dec 2026: the two that hide the
+            // Quote journey's name joined them -- Amit, 9 Dec 2026, on the heading "QUOTE JOURNEY": "Hide it")
             pano + "QuoteStage.kt" to 3,     // projectLine (the execution line), roomDot (execution's dot), bandLine (survey prep's band)
-            pano + "Album.kt" to 3,          // execution (filing by work begins), workSub (the WORK row's and line's words), workRowShown (whether they are drawn)
+            pano + "Album.kt" to 5,          // execution (filing by work begins), workSub (the WORK row's and line's words), workRowShown (whether they are drawn),
+                                             // filingNamed (whether a filing's name is drawn), dated (a photo's date, and its filing's name or none)
             // :app's entries
             app + "MainActivity.kt" to 1,    // the album's tile: the album's one entry
             app + "AlbumOutbox.kt" to 3,     // enqueue, enqueueAll, AlbumDrainWorker.doWork: the album outbox's drain
@@ -295,8 +323,9 @@ class FeaturesTest {
         val stage = code(pano + "QuoteStage.kt")
         val album = code(pano + "Album.kt")
         val default = "siteProgress: Boolean = Features.SITE_PROGRESS"
-        assertEquals(3, count(stage, default)); assertEquals(3, count(album, default))
-        for ((src, fn) in listOf(stage to "projectLine", stage to "roomDot", stage to "bandLine", album to "execution", album to "workSub", album to "workRowShown"))
+        assertEquals(3, count(stage, default)); assertEquals(5, count(album, default))
+        for ((src, fn) in listOf(stage to "projectLine", stage to "roomDot", stage to "bandLine", album to "execution", album to "workSub", album to "workRowShown",
+            album to "filingNamed", album to "dated"))
             assertTrue(Regex("""fun $fn\((?:[^()]|\([^()]*\))*siteProgress: Boolean = Features\.SITE_PROGRESS,?\s*\)""").containsMatchIn(src), "$fn's last parameter is the switch")
         assertTrue("if (!siteProgress) {" in stage, "projectLine turns to the approved state's words")
         assertTrue("if (approved && siteProgress) captures.any" in stage, "roomDot keeps the survey's rule")
@@ -306,6 +335,8 @@ class FeaturesTest {
         assertTrue(album.indexOf("!siteProgress -> lead") in 0 until album.indexOf("!approved -> lead + tx.app_stg_locked_quote"),
             "and the switch is asked BEFORE the stage: the lock's words are site progress's on both sides of approval (SP0 review)")
         assertTrue("Boolean = siteProgress || isWork(work)" in album, "workRowShown: always with the switch on, else only a capture filed to a work")
+        assertTrue("Boolean = siteProgress || work != QUOTE_WORK" in album, "filingNamed: always with the switch on, else every filing but the Quote journey")
+        assertTrue("if (filingNamed(work, siteProgress)) date + " in album, "dated: the filing's name follows the date only where filingNamed says so")
 
         // :app -- THE ALBUM: no tile, and the tile is the one place the album opens from
         val main = code(app + "MainActivity.kt")
@@ -338,6 +369,20 @@ class FeaturesTest {
         assertEquals(1, count(shots, "workShown: Boolean,"), "CaptureScreen takes the answer")
         assertTrue(Regex("""if \(workShown\) \{\s*DetailRow\(\s*lead = tx\.album_work_caps,""").containsMatchIn(shots), "and draws its WORK line only then")
         assertEquals(1, count(shots, "lead = tx.album_work_caps,"), "the one place the line is drawn")
+        // :app -- THE QUOTE JOURNEY'S NAME (Amit, 9 Dec 2026, on the heading "QUOTE JOURNEY": "Hide it"): the heading with its
+        // count, the chip, a tile's read-out and the photo's title each ask the rule, with no answer of their own, and
+        // nothing stands in the place of what is not drawn
+        assertEquals(1, count(shots, "present.filter { Album.filingNamed(it) }.forEach { w ->"), "no chip for a filing that is not named")
+        assertEquals(1, count(shots, "if (present.size > 1) {"), "the chips' row stands only with two filings, and of two one is named: All never stands alone")
+        assertTrue(Regex("""if \(Album\.filingNamed\(work\)\) item\(key = "[^"]*", span = \{ GridItemSpan\(maxLineSpan\) \}\) \{\s*WorkHeading\(work, total, byDate\.size\)\s*\}""")
+            .containsMatchIn(shots), "the heading with its count is one grid item: not added, so no empty row is left")
+        assertEquals(1, count(shots, "WorkHeading(work, total, byDate.size)"), "the one place a heading is drawn")
+        assertTrue(Regex("""\.sortedByDescending \{ \(work, _\) -> Album\.filingRank\(work\) \}\s*\.sortedBy \{ \(work, _\) -> Album\.filingNamed\(work\) \}""")
+            .containsMatchIn(shots), "photos that have no heading stand first, under no work's heading")
+        assertEquals(3, count(shots, "Album.filingNamed("), "the chips, the order and the heading")
+        assertEquals(1, count(shots, "contentDescription = Album.dated(tx, c.date, c.work))"), "a tile's read-out")
+        assertEquals(1, count(main, "title = Album.dated(tx, cap.date, cap.work),"), "the photo's title")
+        assertEquals(2, count(shots + main, "Album.dated("), "the two places a date is followed by where the photo is filed")
         // what hangs off the two answers, each still wired as it was
         for (use in listOf(
             "val newWork = Album.newCaptureWork(fileApproved, pickKey?.let { capWorkFor[it] }, fileStates)",

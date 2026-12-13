@@ -60,6 +60,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.malletcrafts.interiorestimate.pano.DeleteGuard
+import com.malletcrafts.interiorestimate.pano.MarkColours
 import com.malletcrafts.interiorestimate.pano.MarkSheet
 import com.malletcrafts.interiorestimate.pano.PhaseTools
 import com.malletcrafts.interiorestimate.pano.Phases
@@ -139,8 +140,8 @@ internal val spLastTool = mutableStateMapOf<String, String>()
  * the rest of the bar is as everywhere. THE BAR HAS NO HANDLE: the thin one on its top edge was "not easy to pull"
  * (Amit, 2 Dec 2026), and the Tools cell, a cell like any other, is the one way to the second row. In landscape the bar
  * is a COLUMN at the far right and has no `▸` cell. No cell is under PlusBar.HANDLE_DP wide and no word wraps. What the
- * bar lists, measures and greys is ToolBar's, tested in :pano; the colour of a mark type is a later build and has no
- * place here.
+ * bar lists, measures and greys is ToolBar's, tested in :pano. The colour of a mark type has no cell here: it is
+ * changed from the Colour cell of the second row (SpToolRow2; 13 Dec 2026).
  */
 @Composable
 internal fun SpToolBar(s: String, tool: String, land: Boolean, last: String, next: SurveyPrepPalette.NextSlot,
@@ -258,20 +259,23 @@ private fun SpBarCell(item: String, s: String, tool: String, last: String, next:
 
 /**
  * THE SECOND ROW, opened by the bar's Tools cell: Lock · Duplicate · Fine move · Four corners (or Rectangle) · Lock all ·
- * Details · More -- always these seven in this order, in equal cells, so nothing moves under the finger; a cell the
- * picked item has no use for is grey (ToolBar.second). More is the last, after a hairline, and opens the menu. A label
- * may stand on two lines. The row lies over the photo's foot (a second column left of the bar in landscape), and a tap
- * inside it never falls through to the photo, a grey cell's included.
+ * Details · Colour · More -- always these eight in this order, in equal cells, so nothing moves under the finger; a cell
+ * the picked item has no use for is grey (ToolBar.second). Colour is a swatch in the colour in force of the picked
+ * mark's type and opens the sheet of colours (SpColourSheet; Amit, 13 Dec 2026: "Every mark of that type"). More is the
+ * last, after a hairline, and opens the menu. A label may stand on two lines. The row lies over the photo's foot (a
+ * second column left of the bar in landscape, which has room for seven cells and is drawn without Colour:
+ * ToolBar.drawn), and a tap inside it never falls through to the photo, a grey cell's included.
  */
 @Composable
 internal fun SpToolRow2(slots: List<ToolBar.Slot>, land: Boolean, modifier: Modifier, onSlot: (ToolBar.Slot) -> Unit) {
     val quiet = remember { MutableInteractionSource() }
+    val cells = ToolBar.drawn(slots, land)   // every cell upright; the column of landscape has no Colour cell
     if (land) Column(modifier.width(ToolBar.LAND_ROW2_WIDTH_DP.dp).background(SP_SHEET_MORE)
         .clickable(interactionSource = quiet, indication = null) { }) {   // a tap inside never falls through
-        for (slot in slots) SpRow2Cell(slot, Modifier.fillMaxWidth().height(ToolBar.LAND_ROW2_CELL_DP.dp), onSlot)
+        for (slot in cells) SpRow2Cell(slot, Modifier.fillMaxWidth().height(ToolBar.LAND_ROW2_CELL_DP.dp), onSlot)
     } else Row(modifier.fillMaxWidth().height(ToolBar.ROW2_ROW_DP.dp).background(SP_SHEET_MORE)
         .clickable(interactionSource = quiet, indication = null) { }) {   // a tap inside never falls through
-        for (slot in slots) {
+        for (slot in cells) {
             if (slot.id == ToolBar.MORE) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 10.dp).background(SP_BAND_DIM))
             SpRow2Cell(slot, Modifier.weight(1f).fillMaxHeight(), onSlot)
         }
@@ -285,7 +289,11 @@ private fun SpRow2Cell(slot: ToolBar.Slot, modifier: Modifier, onSlot: (ToolBar.
         modifier.clickable(enabled = slot.on) { onSlot(slot) }
             .semantics { contentDescription = slot.aria; role = Role.Button },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Canvas(Modifier.size(22.dp)) { drawBarIcon(slot.id, ink) }
+        Canvas(Modifier.size(22.dp)) {
+            // the Colour cell: a swatch in the colour in force of the picked mark's type; grey, the dim outline alone
+            if (slot.id == ToolBar.COLOUR) drawSwatch(slot.colour?.let { Color(SurveyPrepDraw.argb(it)) }, ink)
+            else drawBarIcon(slot.id, ink)
+        }
         Spacer(Modifier.height(2.dp))
         // one line where it fits, two where it does not: "Fine move" and "Four corners" break at their space
         Text(slot.text, color = ink, fontSize = 10.sp, lineHeight = 11.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.Medium,
@@ -348,8 +356,19 @@ private fun DrawScope.drawToolsIcon(open: Boolean, c: Color) {
     drawPath(Path().apply { moveTo(12f * k, tip * k); lineTo(19f * k, base * k); lineTo(5f * k, base * k); close() }, c)
 }
 
-/** The hairline of the strip and of a lit cell of the bar: between two trades, round the + and the Tools cell while
- *  they are open, and the dots that are not lit. */
+/** The Colour cell's swatch, on the same 24-unit grid: a rounded square filled with [fill] -- the colour in force of the
+ *  picked mark's type -- inside an outline in the cell's ink [c]; with no [fill] (the cell is grey) the outline alone. */
+private fun DrawScope.drawSwatch(fill: Color?, c: Color) {
+    val k = size.width / 24f
+    val at = Offset(2f * k, 2f * k)
+    val box = Size(20f * k, 20f * k)
+    val round = CornerRadius(5f * k)
+    if (fill != null) drawRoundRect(fill, topLeft = at, size = box, cornerRadius = round)
+    drawRoundRect(c, topLeft = at, size = box, cornerRadius = round, style = Stroke(2f * k))
+}
+
+/** The hairline of the strip, of the colour sheet and of a lit cell of the bar: between two trades, round the + and the
+ *  Tools cell while they are open, round the sheet of colours, and the dots that are not lit. */
 private val SP_STRIP_HAIR = Color(0xFF4A4F44)
 
 /**
@@ -436,6 +455,67 @@ private fun SpStripTile(key: String, name: String, said: String, col: Color, too
         Spacer(Modifier.height(4.dp))
         Text(name, color = Color(0xFFECEEE8), fontSize = 10.sp, lineHeight = if (tx.mr) 14.sp else 11.sp, letterSpacing = (-0.3).sp,
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * THE COLOURS OF A MARK TYPE (Amit, 13 Dec 2026, on the static pictures: "s good"; "Every mark of that type"; "On this
+ * phone only"). Opened by the second row's Colour cell, it stands just above the bar, as the + strip does, with no
+ * scrim, so the photo and its marks stay in sight: the type's name and Colour as its title with a ✕, one line that says
+ * every mark of the type takes the colour, the twelve of MarkColours.SWATCHES in two rows of six, and "Back to the usual
+ * colour". The swatch of the colour in force is ringed and ticked; none is while that colour is not one of the twelve.
+ * A tap on a swatch is [onPick] with it and "Back to the usual colour" is [onPick] with null: either applies at once --
+ * there is no OK. The ✕ is [onClose]. A swatch is read out by its place, 1 to 12: no colour has a name here. A tap
+ * between two swatches never falls through to the photo. Which colours, and what a choice does, is MarkColours',
+ * tested in :pano; this only draws them.
+ */
+@Composable
+internal fun SpColourSheet(type: SurveyPrep.MarkType, modifier: Modifier, onPick: (Int?) -> Unit, onClose: () -> Unit) {
+    val tx = LocalTx.current
+    val quiet = remember { MutableInteractionSource() }
+    val name = Masters.type(tx, type.name)
+    val now = type.colour
+    val shape = RoundedCornerShape(14.dp)
+    Column(modifier.padding(horizontal = 4.dp).fillMaxWidth().clip(shape).background(SP_SHEET_MORE).border(1.dp, SP_STRIP_HAIR, shape)
+        .clickable(interactionSource = quiet, indication = null) { },   // a tap between two swatches never falls through
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(tx.sp_bar_colour_of_x(T = name), color = Color.White, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 14.dp))
+            Box(Modifier.size(44.dp, 40.dp).clickable { onClose() }.semantics { contentDescription = tx.common_close; role = Role.Button },
+                contentAlignment = Alignment.Center) {
+                Text("✕", color = Color(0xFFCFD3CB), fontSize = 15.sp, lineHeight = 18.sp) // text:value glyph
+            }
+        }
+        Text(tx.sp_bar_colour_every_x(T = name), color = Color(0xFFAEB3AA), fontSize = 12.sp, lineHeight = 16.sp,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 30.dp).padding(horizontal = 14.dp))
+        for ((r, row) in MarkColours.SWATCHES.chunked(6).withIndex()) Row(Modifier.padding(bottom = 6.dp)) {
+            for ((i, c) in row.withIndex()) SpSwatch(c, tx.sp_bar_colour + " " + (r * 6 + i + 1), c == now) { onPick(c) }
+        }
+        val back = RoundedCornerShape(12.dp)
+        Box(Modifier.padding(start = 14.dp, top = 4.dp, end = 14.dp, bottom = 14.dp).fillMaxWidth().height(48.dp).clip(back)
+            .background(Color(0xFF23261F)).border(1.dp, Color(0xFF3A3E35), back).clickable(role = Role.Button) { onPick(null) },
+            contentAlignment = Alignment.Center) {
+            Text(tx.sp_bar_colour_back, color = Color(0xFFECEEE8), fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** One swatch of the sheet: [colour] (0xRRGGBB) in a cell a finger can hit; the one in force ([mine]) stands on a lit
+ *  cell, ringed in white and ticked. [said] is how it is read out. */
+@Composable
+private fun SpSwatch(colour: Int, said: String, mine: Boolean, onPick: () -> Unit) {
+    val cell = RoundedCornerShape(10.dp)
+    Box(Modifier.size(52.dp, 48.dp).clip(cell).background(if (mine) SP_TILE else Color.Transparent)
+        .clickable { onPick() }.semantics { contentDescription = said; role = Role.Button; selected = mine },
+        contentAlignment = Alignment.Center) {
+        Box(Modifier.size(43.dp).then(if (mine) Modifier.border(2.5.dp, Color.White, RoundedCornerShape(12.dp)) else Modifier),
+            contentAlignment = Alignment.Center) {
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(Color(SurveyPrepDraw.argb(colour))), contentAlignment = Alignment.Center) {
+                if (mine) Text("✓", color = SP_INK, fontSize = 18.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold) // text:value glyph
+            }
+        }
     }
 }
 

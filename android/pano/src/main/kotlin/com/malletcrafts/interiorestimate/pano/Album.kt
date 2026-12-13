@@ -610,6 +610,25 @@ object Album {
     fun workRowShown(work: Int?, siteProgress: Boolean = Features.SITE_PROGRESS): Boolean = siteProgress || isWork(work)
 
     /**
+     * WHETHER A FILING IS NAMED over a room's photos, on a filter chip and after the date in a photo's title (Amit,
+     * 9 Dec 2026, on the heading "QUOTE JOURNEY": "Hide it"): always with site progress on. With it off
+     * ([siteProgress] false; [Features.SITE_PROGRESS]) every filing but the Quote journey. Every new capture is filed
+     * there then ([newCaptureWork]), so its name would stand over every room and after every date and tell nothing.
+     * One of the sixteen works and `not filed to a work` keep their names: those still tell one photo from another,
+     * and [workRowShown] leans on the second. Only what is drawn changes: the filing stays in the store and in what
+     * goes to S5, and nothing stands in the name's place.
+     */
+    fun filingNamed(work: Int?, siteProgress: Boolean = Features.SITE_PROGRESS): Boolean = siteProgress || work != QUOTE_WORK
+
+    /**
+     * A PHOTO'S DATE AND WHERE IT IS FILED, as the photo's title and as its thumbnail is read out: [date], a dot and
+     * the filing's name ([workName]) -- [date] alone for a filing that is not named ([filingNamed]), with no dot left
+     * after it.
+     */
+    fun dated(tx: Tx, date: String, work: Int?, siteProgress: Boolean = Features.SITE_PROGRESS): String =
+        if (filingNamed(work, siteProgress)) date + " · " + workName(tx, work) else date
+
+    /**
      * THE SWEEP'S RULE (FW2): whether a capture's copy on S5 is re-filed by S5-R. Only one the web holds
      * ([onWeb]: its upload reads On web), whose filing is not the Quote journey -- S5 filed every record from
      * before AS1 at 0, so 0 needs no re-file -- and that this phone has not already told S5 ([told], the work

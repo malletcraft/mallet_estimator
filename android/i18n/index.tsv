@@ -1573,6 +1573,10 @@ sp.placing_x_tap_x	-	refused	{v2} is the English '360' / 'photo', chosen in code
 sp.plan	sp_plan	static	-
 sp.bar.aria.hide_tools	sp_bar_aria_hide_tools	static	-
 sp.bar.aria.more_tools	sp_bar_aria_more_tools	static	-
+sp.bar.colour	sp_bar_colour	static	-
+sp.bar.colour_back	sp_bar_colour_back	static	-
+sp.bar.colour_every_x	sp_bar_colour_every_x	template	T: String
+sp.bar.colour_of_x	sp_bar_colour_of_x	template	T: String
 sp.bar.delete_past	sp_bar_delete_past	static	-
 sp.bar.tools	sp_bar_tools	static	-
 sp.laser.aim	sp_laser_aim	static	-

@@ -124,6 +124,14 @@ private fun PenBadge(modifier: Modifier = Modifier, label: String? = null) {
  * waterproofing' photo lands under Civil & masonry through the one filing
  * rule ([Album.workOfCapture], applied by the caller into [CaptureCard.work]);
  * no stage name appears here any more.
+ *
+ * THE QUOTE JOURNEY IS NOT NAMED WHILE SITE PROGRESS IS HIDDEN (Amit, 9 Dec
+ * 2026, on the heading "QUOTE JOURNEY": "Hide it"): its heading with the
+ * count, its chip and its name in a tile's read-out are not drawn
+ * ([Album.filingNamed], [Album.dated]), and nothing stands in their place.
+ * Its photos then stand FIRST, above the works: photos with no heading of
+ * their own must never read as the work's above them. With site progress
+ * back, all of it is as the paragraph above says.
  */
 @Composable
 fun CapturesScreen(
@@ -156,11 +164,13 @@ fun CapturesScreen(
         ?: captures
 
     // work -> date -> photos: works high to low, then the Quote journey, then
-    // not filed; dates newest first.
+    // not filed; dates newest first. A filing that is not named has no heading
+    // (Album.filingNamed), so its photos go first: under no work's heading.
     val grouped = remember(shown) {
         shown.groupBy { it.work }
             .toList()
             .sortedByDescending { (work, _) -> Album.filingRank(work) }
+            .sortedBy { (work, _) -> Album.filingNamed(work) }
             .map { (work, rows) ->
                 work to rows.groupBy { it.date }.toList().sortedByDescending { it.first }
             }
@@ -176,7 +186,9 @@ fun CapturesScreen(
             ) {
                 FilterChip(selected = picked == null, onClick = { picked = null },
                     label = { Text(tx.app_all_x(captures.size)) })
-                present.forEach { w ->
+                // A filing that is not named has no chip (Album.filingNamed). Of
+                // two filings one at least is named, so All never stands alone.
+                present.filter { Album.filingNamed(it) }.forEach { w ->
                     val k = filingKey(w)
                     FilterChip(selected = picked == k, onClick = { picked = k },
                         label = { Text(Album.workName(tx, w)) })
@@ -193,7 +205,9 @@ fun CapturesScreen(
             grouped.forEach { (work, byDate) ->
                 val total = byDate.sumOf { it.second.size }
                 val k = filingKey(work)
-                item(key = "work:$k", span = { GridItemSpan(maxLineSpan) }) {
+                // A filing that is not named has no heading, and nothing stands
+                // in its place (Album.filingNamed).
+                if (Album.filingNamed(work)) item(key = "work:$k", span = { GridItemSpan(maxLineSpan) }) {
                     WorkHeading(work, total, byDate.size)
                 }
                 byDate.forEach { (date, rows) ->
@@ -268,9 +282,10 @@ private fun CaptureTile(c: CaptureCard, onOpen: (CaptureCard) -> Unit, onDetails
                 .aspectRatio(4f / 3f),
         ) {
             // Read out as the capture's own title reads: its date, then where
-            // it is filed — never a stage name, which no capture shows now.
+            // it is filed, for a filing that is named (Album.dated) — never a
+            // stage name, which no capture shows now.
             Thumb(ThumbSource.LocalFile(c.panoPath), Modifier.fillMaxSize(),
-                target = 400, contentDescription = "${c.date} · ${Album.workName(tx, c.work)}")
+                target = 400, contentDescription = Album.dated(tx, c.date, c.work))
             Scrim()
             // The work is the HEADING now, so the tile no longer repeats it —
             // it says what kind of capture this is instead, which is the thing

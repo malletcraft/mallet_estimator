@@ -35,6 +35,11 @@ object Features {
      *    promised a pick that never came). Where the line is drawn it says where the capture is filed and nothing
      *    more, on both sides of approval: neither the lock nor `tap to change` ([Album.workSub]);
      *  - the rooms grid's dot keeps the survey's rule after approval ([QuoteStage.roomDot]);
+     *  - THE NAME OF THE QUOTE JOURNEY (Amit, 9 Dec 2026, on the heading "QUOTE JOURNEY" over a room's photos: "Hide
+     *    it"): the heading with its count, the filter chip of the same name and the words after the date in a photo's
+     *    title are not drawn, and nothing stands in their place ([Album.filingNamed], [Album.dated]). Every new capture
+     *    is the Quote journey's while filing by work is hidden, so the name told nothing. A work's name and
+     *    `not filed to a work` are drawn as before;
      *  - the workers that serve only these: the album outbox's drain (AlbumOutbox, AlbumDrainWorker) and the
      *    re-file by work with its sweep and its refusal line (WorkRefile, WorkRefileWorker, AsIsUpload.refileRefused).
      *    What a phone already holds queued STAYS queued, untouched, and goes when this is on again.
@@ -42,7 +47,8 @@ object Features {
      * What it does NOT touch -- the survey to quote journey: survey prep and its wish marks, the wish list, the phase
      * strip and its moves, Approve with its scope sheet, the approved quote view with its APPROVED SCOPE row, every
      * upload, and the album MIRROR's read (AlbumSync), which the Approve and the quote view draw S5's role and scope
-     * from. The room screen's headings stay the filing's name, as they are before approval.
+     * from. Where a capture is filed is untouched too, in the store and in what goes to S5: only the Quote journey's
+     * name is not drawn.
      *
      * STILL SAID WHILE IT IS OFF, AND OPEN FOR AMIT'S RULING (SP0 review, finding 2 -- nothing here decides it): the
      * approval lock's own words name the change requests, which are raised and answered only in the album and so

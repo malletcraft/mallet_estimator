@@ -312,6 +312,10 @@ class MarkSheetPanelTest {
                 ToolBar.DETAILS -> { assertNull(slot.act); assertEquals(MarkSheet.opens(p, id), slot.on, "$id at $st") }
                 // More is no act of the item's: the row's last cell opens the menu, live whatever is picked
                 ToolBar.MORE -> { assertNull(slot.act); assertTrue(slot.on, "$id at $st") }
+                // Colour is no act of the list's either (Amit, 13 Dec 2026: "Every mark of that type"): the colour is the
+                // TYPE's, kept on this phone, so the cell is lit for a mark -- a Note, a wish and a vendor's mark too, in
+                // every phase -- and grey for what has no type: the Tape, the Line, the area and the chain
+                ToolBar.COLOUR -> { assertNull(slot.act); assertEquals(id in listOf(D1, W1, E1, N1, D2, W2), slot.on, "$id at $st") }
                 ToolBar.SHAPE -> assertEquals(a.has(SurveyPrepEdit.SHAPE_FREE) || a.has(SurveyPrepEdit.SHAPE_BOX), slot.on, "$id at $st")
                 else -> { assertEquals(a.has(slot.id), slot.on, "${slot.id} on $id at $st"); assertEquals(if (slot.on) slot.id else null, slot.act) }
             }
@@ -375,7 +379,8 @@ class MarkSheetPanelTest {
         }
         // a mark past Existing: Delete is grey and says why, never READY
         assertEquals(ToolBar.DeleteState.GUARDED, ToolBar.delete(en, p, D2, 0).state)
-        // an item that is gone: six grey cells -- More alone is live -- and a grey, silent Delete
+        // an item that is gone: seven grey cells (Colour among them: no mark, no type) -- More alone is live -- and a
+        // grey, silent Delete
         assertTrue(p.deleteMark(E1))
         assertEquals(listOf(ToolBar.MORE), ToolBar.second(en, p, E1, 0, null).filter { it.on }.map { it.id }); assertEquals(ToolBar.DeleteState.NONE, ToolBar.delete(en, p, E1, 0).state)
     }

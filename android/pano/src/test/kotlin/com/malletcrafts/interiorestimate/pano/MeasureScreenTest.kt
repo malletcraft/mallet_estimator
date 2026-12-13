@@ -359,7 +359,7 @@ class MeasureScreenTest {
 
     // ---- the toolbar's second row (Amit, 1 Dec 2026: it replaces the grip on the photo's bottom edge) -----------------
 
-    @Test fun `Tools opens the second row over the photo's foot - seven cells that never move, More last - and no handle and no grip is left`() {
+    @Test fun `Tools opens the second row over the photo's foot - eight cells that never move, Colour before More, More last - and no handle and no grip is left`() {
         val c = code(sps)
         // ONE WAY IN, AND IT IS VISIBLE: the row is drawn once, only while the toolbar stands and Tools has opened it
         assertEquals(1, count(c, "if (barUp && rowOpen) {"))
@@ -385,16 +385,52 @@ class MeasureScreenTest {
             "                    else Modifier.align(Alignment.BottomCenter).padding(bottom = ToolBar.heightDp().dp))"))
         // THE GRIP IS GONE, with everything that was written for it: nothing in the app names it
         for (src in appSources()) for (gone in listOf("PanelGrip", "SpPanelGrip", "gripAt", "pinching", "notesPx")) assertEquals(0, count(code(src), gone), "$src names $gone")
-        // SEVEN CELLS IN ONE ORDER whatever is picked, so nothing moves under the finger; with nothing picked the six
-        // that act on a pick are grey and More alone is live
+        // EIGHT CELLS IN ONE ORDER whatever is picked, so nothing moves under the finger (Amit, 13 Dec 2026, on the
+        // pictures of the Colour button: "s good" -- Colour stands after Details and before More); with nothing picked
+        // the six that act on a pick and Colour are grey and More alone is live
         val p = wall()
-        val ids = listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, ToolBar.SHAPE, SurveyPrepEdit.LOCK_ALL, ToolBar.DETAILS, ToolBar.MORE)
+        val ids = listOf(SurveyPrepEdit.LOCK, SurveyPrepEdit.DUPLICATE, MarkSheet.FINE, ToolBar.SHAPE, SurveyPrepEdit.LOCK_ALL, ToolBar.DETAILS,
+            ToolBar.COLOUR, ToolBar.MORE)
         assertEquals(ids, ToolBar.ROW2)
         for (id in listOf<String?>(null, "d1", "w1", "m1", "t1")) assertEquals(ids, ToolBar.second(Tx.EN, p, id, 0, null).map { it.id }, "$id")
         assertEquals(listOf(ToolBar.MORE), ToolBar.second(Tx.EN, p, null, 0, null).filter { it.on }.map { it.id })
         assertTrue(ToolBar.second(Tx.EN, p, "d1", 0, null).all { it.on }, "a mark at Survey has every one")
-        // seven EQUAL cells across the 360 dp phone, none under a finger's width
-        assertTrue(ToolBar.row2CellDp(ToolBar.PHONE_DP) >= ToolBar.CELL_MIN_DP); assertTrue(ToolBar.ROW2.size * ToolBar.row2CellDp(ToolBar.PHONE_DP) <= ToolBar.PHONE_DP)
+        // eight EQUAL cells across the 360 dp phone: 45 dp each, as the approved picture has them -- 3 dp under a
+        // finger's width ACROSS, in a row a finger's width and more HIGH (ToolBarTest holds the arithmetic)
+        assertEquals(45, ToolBar.row2CellDp(ToolBar.PHONE_DP)); assertTrue(ToolBar.ROW2_ROW_DP >= ToolBar.HIT_DP)
+        assertTrue(ToolBar.ROW2.size * ToolBar.row2CellDp(ToolBar.PHONE_DP) <= ToolBar.PHONE_DP)
+        // COLOUR, the cell before More (DESIGN-imagemeter §29): it is no act on the mark, so it is asked after the pick
+        // and Details and BEFORE the act and its refusal -- a lock and the phase do not refuse it; it puts the row away
+        // and opens the sheet of colours for the picked mark's TYPE
+        assertEquals(1, count(c, "if (slot.id == ToolBar.COLOUR) { rowOpen = false; colourOf = ToolBar.colourType(prep, id); return }"))
+        val asked = c.indexOf("if (slot.id == ToolBar.COLOUR) {")
+        assertTrue(c.indexOf("val id = pick.picked ?: return\n        if (slot.id == ToolBar.DETAILS)") in 0 until asked, "Colour is asked after the pick is")
+        assertTrue(asked < c.indexOf("val act = slot.act ?: return\n        ToolBar.refusal(tx, prep, id, act, quoteStage)"), "and before a lock or the phase can refuse")
+        // THE SHEET STANDS ON THE BAR, UPRIGHT ONLY: drawn once, only while the bar is up and the phone upright, 6 dp
+        // above the bar; where the bar goes down or the phone is turned it is CLOSED, not hidden, so it never comes
+        // back by itself; and the phone's Back shuts it alone -- after the menu, before the + strip and the row
+        assertEquals(1, count(c, "colourOf?.let { type ->\n                if (barUp && !land) {"))
+        assertEquals(1, count(c, "SpColourSheet(type, Modifier.align(Alignment.BottomCenter).padding(bottom = (ToolBar.heightDp() + 6).dp)\n"))
+        assertEquals(1, count(c, "LaunchedEffect(barUp, land) { if (!barUp || land) colourOf = null }"))
+        // THE PHOTO LIFTS UNDER IT AS UNDER THE PANEL (the third of the pictures approved on 13 Dec 2026 has the picked
+        // mark in view above the sheet): the sheet reports its own top edge on the SCREEN into the state the panel's
+        // grip reports into -- so PhotoLift's one rule answers for both -- and takes it back when it goes, or the
+        // photo would stay up after the sheet has shut
+        assertEquals(1, count(c, ".onGloballyPositioned { c -> val at = IntArray(2); window.getLocationOnScreen(at); panelTop = at[1] + c.positionInRoot().y },"))
+        assertEquals(1, count(c, "DisposableEffect(Unit) { onDispose { panelTop = null } }"))
+        val sheetAt = c.indexOf("colourOf?.let { type ->\n                if (barUp && !land) {")
+        assertTrue(c.indexOf("DisposableEffect(Unit) { onDispose { panelTop = null } }") in sheetAt until c.indexOf("SpColourSheet(type, "), "inside the sheet's own block: it goes when the sheet does")
+        assertEquals(4, count(c, "panelTop = "), "handed to the photo once; set by the panel's grip, by the sheet of colours and by its going -- nothing else moves the lift")
+        assertEquals(1, count(c, "else if (menuOpen) menuOpen = false\n            else if (colourOf != null) colourOf = null\n            else if (moreOpen) moreOpen = false\n"))
+        // a tap anywhere outside the sheet -- the photo, the bar -- shuts it and does nothing else: one box under the
+        // sheet takes it, the whole screen wide, with no ripple
+        assertEquals(1, count(c, ".clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = tx.common_close) { colourOf = null })"))
+        // IN LANDSCAPE THE COLUMN KEEPS ITS SEVEN CELLS: the row asks the rule which cells it draws (ToolBar.drawn),
+        // and the swatch with the tick is the one that IS the colour in force -- none when that is not one of the twelve
+        val t = code(tools)
+        assertEquals(1, count(t, "val cells = ToolBar.drawn(slots, land)"))
+        assertEquals(1, count(t, "val now = type.colour"))
+        assertEquals(1, count(t, "SpSwatch(c, tx.sp_bar_colour + \" \" + (r * 6 + i + 1), c == now) { onPick(c) }"))
     }
 
     @Test fun `no Tape tool is offered - not in the row, not as the tool that is on - and a Tape a room already has is drawn by the rules as its plain band with its code`() {
@@ -479,9 +515,10 @@ class MeasureScreenTest {
         assertEquals(1, count(clocks, "AimFire.State.IDLE -> Unit"))
         assertEquals(1, count(c, "AimFire.BEAM_MS")); assertEquals(1, count(c, "AimFire.FIRE_MS"))
         assertEquals(1, count(c, "LaunchedEffect(aimShown) { if (!aimShown) { aimAt = null; aimDo(AimFire.Event.HIDDEN) } }"))
-        // they stand only where AimFire.shown says, and their own drawing sends nothing
+        // they stand only where AimFire.shown says, and their own drawing sends nothing; the sheet of colours covers
+        // their corner as the second row, the + strip, the panel and the menu do, so they are away under it too
         assertEquals(1, count(c, "marking && AimFire.shown(link(), scene(), pick, keypad = padOpen,"))
-        assertEquals(1, count(c, "covered = rowOpen || moreOpen || panel != null || menuOpen || NudgePad.after(prep, pad, pick, quoteStage) != null)"))
+        assertEquals(1, count(c, "covered = rowOpen || moreOpen || colourOf != null || panel != null || menuOpen || NudgePad.after(prep, pad, pick, quoteStage) != null)"))
         assertEquals(1, count(c, "if (aimShown) SpAimFire(aim, Modifier.align(Alignment.BottomEnd), { at -> aimAt = at },"))
         assertEquals(1, count(c, "onAim = { aimDo(AimFire.Event.AIM) }, onFire = { aimDo(AimFire.Event.FIRE) })"))
         val drawn = body(c, "private fun SpAimFire(st: AimFire.State, modifier: Modifier, onPlaced: (Rect) -> Unit, onAim: () -> Unit, onFire: () -> Unit)")

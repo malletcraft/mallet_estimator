@@ -647,8 +647,12 @@ object SurveyPrep {
     // ------------------------------------------------------------- marks
 
     /** A mark type: its token ([letter]) -- one of v52's twelve LETTERS, or one of the ten abbreviations NOTE, GRL … DEF
-     *  ([MarkTypes], port 62 slice L5) -- its name, its colour (0xRRGGBB). */
-    class MarkType(val letter: String, val name: String, val colour: Int)
+     *  ([MarkTypes], port 62 slice L5) -- its name, its USUAL colour (0xRRGGBB). Its [colour] is THE COLOUR IN FORCE:
+     *  the one chosen on this phone for every mark of the type with this name, else [usual] ([MarkColours], the Colour
+     *  button of 13 Dec 2026). Whatever shows a type's colour reads [colour], and reads it when it draws. */
+    class MarkType(val letter: String, val name: String, val usual: Int) {
+        val colour: Int get() = MarkColours.inForce(name, usual)
+    }
 
     /**
      * The mark types of each KIND of surface (prototype v52, sp.js TYPES). Letters repeat

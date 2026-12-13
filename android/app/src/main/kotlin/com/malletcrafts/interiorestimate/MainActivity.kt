@@ -82,7 +82,6 @@ import com.malletcrafts.interiorestimate.pano.Features
 import com.malletcrafts.interiorestimate.pano.Handover
 import com.malletcrafts.interiorestimate.pano.OldStages
 import com.malletcrafts.interiorestimate.pano.Panorama
-import com.malletcrafts.interiorestimate.pano.PhaseTools
 import com.malletcrafts.interiorestimate.pano.Phases
 import com.malletcrafts.interiorestimate.pano.QuoteStage
 import com.malletcrafts.interiorestimate.pano.QuoteView
@@ -3050,7 +3049,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
             TreeTopBar(
                 // `<date> · <where filed>` (v61c §4.4): the Quote journey, the
                 // work, or not filed to a work. No stage name, for any capture.
-                title = "${cap.date} · ${Album.workName(tx, cap.work)}",
+                // The date alone for a filing that is not named (Album.dated:
+                // the Quote journey's while site progress is hidden).
+                title = Album.dated(tx, cap.date, cap.work),
                 subtitle = RoomToken.label(tx, navRoom ?: "") + " · " + cap.deviceId,
                 // The magnifier used to open the API-KEY dialog from here.
                 // That is the worst thing a button can do: a search icon that

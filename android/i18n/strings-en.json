@@ -13840,7 +13840,7 @@
  "sp.bar.aria.hide_tools": {
   "en": "Hide the second row of tools",
   "where": [
-   "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 3 Dec 2026: \"Yes, build this\"): what a screen reader is told for the toolbar's Tools cell (▼) while the second row (Lock, Duplicate, Fine move, Four corners, Lock all, Details, More) is open -- the cell took the place of the handle on the toolbar's edge · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+   "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 3 Dec 2026: \"Yes, build this\"): what a screen reader is told for the toolbar's Tools cell (▼) while the second row (Lock, Duplicate, Fine move, Four corners, Lock all, Details, Colour, More) is open -- the cell took the place of the handle on the toolbar's edge · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [
@@ -13850,9 +13850,55 @@
  "sp.bar.aria.more_tools": {
   "en": "Show the second row of tools",
   "where": [
-   "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 3 Dec 2026: \"Yes, build this\"): what a screen reader is told for the toolbar's Tools cell (▲), which opens the second row (Lock, Duplicate, Fine move, Four corners, Lock all, Details, More) -- the cell took the place of the handle on the toolbar's edge · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+   "S2 APK phone text · SurveyPrepTools.kt SpBarCell · Survey prep · 2 · Mark, the one toolbar (Amit, 3 Dec 2026: \"Yes, build this\"): what a screen reader is told for the toolbar's Tools cell (▲), which opens the second row (Lock, Duplicate, Fine move, Four corners, Lock all, Details, Colour, More) -- the cell took the place of the handle on the toolbar's edge · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.bar.colour": {
+  "en": "Colour",
+  "where": [
+   "S2 APK phone text · SurveyPrepTools.kt SpRow2Cell · Survey prep · 2 · Mark, the one toolbar's second row (Amit, 13 Dec 2026: \"Every mark of that type\"; \"On this phone only\"; \"Yes, build it\"): the word under the Colour cell, after Details and before More -- a swatch in the colour of the picked mark's type; a tap opens the sheet of twelve colours for that type · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.bar.colour_back": {
+  "en": "Back to the usual colour",
+  "where": [
+   "S2 APK phone text · SurveyPrepTools.kt SpColourSheet · Survey prep · 2 · Mark, the colour sheet over the toolbar (Amit, 13 Dec 2026: \"Yes, build it\"): the button under the twelve swatches, which takes the chosen colour away, so that every mark of the type has its usual colour again · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.bar.colour_every_x": {
+  "en": "Every {T} mark takes this colour.",
+  "where": [
+   "S2 APK phone text · SurveyPrepTools.kt SpColourSheet · Survey prep · 2 · Mark, the colour sheet over the toolbar (Amit, 13 Dec 2026: \"Every mark of that type\"): the line under the sheet's title -- the colour is the type's, on every wall, the floor and the ceiling, on this phone only · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "T": "the mark type's name through Masters.type (type.*)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.bar.colour_of_x": {
+  "en": "{T} colour",
+  "where": [
+   "S2 APK phone text · SurveyPrepTools.kt SpColourSheet · Survey prep · 2 · Mark, the colour sheet over the toolbar (Amit, 13 Dec 2026: \"Yes, build it\"): the sheet's title, the picked mark's type and the word colour -- Window colour · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "T": "the mark type's name through Masters.type (type.*)"
+  },
   "flags": [
    "phone-text"
   ]

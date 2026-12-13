@@ -3109,3 +3109,107 @@ where a reading lands stands, and so does §18 — no photo estimate, in either 
 gold. AIM and FIRE appear at the lower right of the photo. Tap AIM: the beam stays on; point it; tap FIRE: the reading
 lands on the gold figure and the gold moves to the next one. The meter's own button still works. Tap `mm` in the top
 bar: the figures on the photo read in inches, `47 3/8"`; tap `in` to go back.
+
+## 29. The Colour of a mark type; the heading QUOTE JOURNEY is hidden (13 Dec 2026)
+
+Written 13 Dec 2026 (IST) with the slice it describes. **Phone side only; `:app` not yet compiled** (CI compiles it).
+Amit, 1 Dec 2026, among his points on 0.3.360: "changing a color of mark type is also so easy"; on the static
+pictures of the one toolbar: "One build, colour next". On 13 Dec 2026, on the static pictures of the Colour button
+(`mcft-workspace` `docs/s2-proposals/2026-12-13-colour/`): "s good" — read as his yes; he named neither place, so
+the recommended one stands — then "1: Every mark of that type (Recommended)", "1: On this phone only (Recommended)"
+and "1: Yes, build it (Recommended)": ONE Play build that also hides the heading "QUOTE JOURNEY", for which he had
+chosen "1: Hide it (Recommended)" on 9 Dec 2026; and of everything site progress hides, on 15 Nov 2026: "Do not
+delete any site progress code but toggle it as feature flag". This section is the "Colour is the next build" of §26.
+It supersedes §27's count of the second row — eight cells, not seven — and what DESIGN-layers §11 left as "Amit's to
+rule" on the filing name `Quote journey`; the rest of §26–§28 stands.
+
+- **`Colour` is a cell of the second row, after Details and before More** (`ToolBar.COLOUR` in `ToolBar.ROW2`): Lock ·
+  Duplicate · Fine move · Four corners · Lock all · Details · Colour | More — eight equal cells, 45 dp on the 360 dp
+  phone (`ToolBar.row2CellDp`), the row 60 dp tall as before. The first row is untouched. The cell is a swatch in
+  the colour in force of the picked mark's type over the word `Colour` (`drawSwatch`). With nothing picked, and for
+  an item that has no type — a Line, an area, a kept Tape, a kept chain, the reference rectangle — it is the bar's
+  dim outline and a tap does nothing (`ToolBar.colourType`).
+- **A tap puts the second row away and opens the colour sheet** (`SpColourSheet`), 6 dp above the bar on the + strip's
+  own surface, the photo not dimmed: the title "Window colour" with a ✕, the line "Every Window mark takes this
+  colour.", the twelve swatches of `MarkColours.SWATCHES` in two rows of six — a white ring and a tick on the one in
+  force, none when the colour in force is not one of the twelve — and "Back to the usual colour". A swatch applies
+  at once and closes the sheet; "Back to the usual colour" takes the choice away and closes it; ✕, Back or a tap
+  anywhere outside closes it and changes nothing. There is no OK button. In 2 · Mark the photo lifts under the sheet
+  as under the panel: the sheet reports its top edge into the panel's own `panelTop`, and `PhotoLift` decides. The
+  same cell and sheet stand in 3 · 360, where nothing lifts.
+- **Every mark of that type, on every wall, floor and ceiling.** A type's colour is asked in ONE place,
+  `SurveyPrep.MarkType.colour`, which answers `MarkColours.inForce(name, usual)`. The choice is kept under the type's
+  NAME, so a type listed once per kind of surface — the Column, the Beam, the Opening, the points, the Fan, Other —
+  changes on all of them together. Whatever shows a type's colour takes it: the photo and the 360, the + strip's
+  tiles, the last-type cell, the tool chip, the kinds list, the room Plan with its SVG and PDF, and pictures saved
+  afterwards. With nothing chosen every colour is exactly as before. Not touched: the layers' colours, the mark-state
+  colours, the trade dots, the selection gold, Lines and Tapes; a Wish-list or Vendor mark keeps its layer's colour on
+  its outline, as today.
+- **On this phone only.** The choices are one text, `mark_colours`, beside `photo_inch` in the `capture` preferences
+  (`MarkColours.stored` and `read`: `name=rrggbb;…`), for every project on the phone and across app starts. A text,
+  or a part of one, that cannot be read is skipped, never a failure. The app reads it once at its start
+  (`SitePhotosApp`) into a map the screens observe, so a tap repaints at once; the tap also moves the screen's `rev`,
+  which rebuilds the Plan. Nothing of a colour is in the room's record, the survey file or what is sent to S5: a mark
+  is still `id, t, code, x0, x1, y0, y1`, and the AS-IS photo that is uploaded draws no marks at all.
+- **Not an Undo step:** `colourPick` takes no snapshot, so Undo and Redo never move a colour.
+- **Landscape has no Colour cell.** The second column holds seven cells of 46 dp, 322 dp of its 324; eight would
+  need 368 dp, and a cell is not made lower to fit. `ToolBar.LAND_ROW2` is the row without `COLOUR`, and the row is
+  drawn through `ToolBar.drawn`. More's menu there is two fixed halves already cut to the screen's height, not a list
+  of entries, so `Colour` is not put into it either. A colour chosen upright shows in landscape too; turning the
+  phone closes the sheet.
+- **The heading "QUOTE JOURNEY" is hidden while site progress is** (`Album.filingNamed`, `Album.dated`; the switch,
+  `Features.SITE_PROGRESS`, is the default of their last parameter): over a room's photos the heading with its count
+  and its filter chip are not drawn, and a photo's title and a tile's read-out are the date alone. Nothing stands in
+  their place. The filing's photos stand first, so that photos with no heading never read as the work's above them.
+  A work's name and `not filed to a work` keep theirs. The code is kept; all of it is back with site progress.
+- **English first:** the four new texts — `sp.bar.colour`, `sp.bar.colour_of_x`, `sp.bar.colour_every_x`,
+  `sp.bar.colour_back` — are keyed with English as their Marathi value and listed in `mr-pending.tsv`; the type's
+  name in the title and the line is its own keyed name. `literal-counts.tsv` carries the ratchet's whole rewrite:
+  `MarkColours.kt` and seven files of the builds of 4–7 Dec that had no row, each at 0; no count moved.
+
+Claude's choices here (his to turn round):
+
+1. The place: the second row, before More (picture 1, the recommended one). Eight cells are 45 dp wide on his phone,
+   3 dp under the first row's 48 dp, as in the picture he approved; the row is 60 dp tall.
+2. A colour change is not an Undo step.
+3. Pictures saved afterwards and the Plan's SVG and PDF take the colour in force; pictures already saved keep theirs.
+4. Landscape: `Colour` is left out rather than put first in More — the reason is above.
+5. The twelve are type colours the app already has, in the picture's order: Window, Fan, Plumbing point, Niche,
+   Opening, Grill, Electric point, Door, Defect, Switch plate, Column, Low-voltage point. The selection gold is not
+   offered; a Beam, whose usual colour is that gold, shows no tick until a colour is chosen for it.
+6. Types change together by NAME, never by token: `S` is a Switch plate on a wall and a Step on the floor.
+7. `Colour` is lit for any picked mark — locked, frozen, a wish, a vendor answer, a Note, at every phase: it is a
+   setting of the phone, not a change of the mark.
+8. A tap outside the sheet closes it and does nothing else, on the photo or on the bar. The sheet also closes when
+   the bar goes down (the keypad, 1 · Lines, the Plan) and when the phone is turned. AIM and FIRE are not drawn while
+   it is open; a reading from the meter's own button still lands.
+9. The photo lifts under the sheet (picture 3) by the panel's own rule; nothing lifts in 3 · 360, as under the panel.
+10. A swatch is read out by its place, "Colour 1" to "Colour 12" — the colours have no names — and the one in force
+    as selected.
+11. On the Plan a point mark stays a white disc, so a chosen colour shows there on box marks only.
+12. A name no type has, found in the stored text, is kept and colours nothing.
+13. Only the Quote journey's NAME is hidden, and its photos stand first. With its chip gone they cannot be filtered
+    to alone in a room that has other filings too; `All` and the other chips stay.
+14. The unused `PhaseTools` import of `MainActivity.kt` is removed.
+
+Looked for elsewhere, and left as it is: the sheet "Which work?" (`TreeShell.kt`, `WorkSheet`) lists the sixteen works
+and never offers the Quote journey. The stored filing, the album's rules and what goes to S5 are untouched: hiding
+the heading changes the screen only.
+
+Not in this slice: his two asks of 13 Dec 2026 — a switch that shows or hides the photo, and the laser for the
+room's measurements — and the room export; each is shown to him as static pictures first.
+
+Tested in `:pano`: every type's usual colour with nothing chosen, all twenty-three; a chosen colour on every surface,
+a second choice, and back; types that share a name change together, types that share only a token do not; the stored
+text and what cannot be read in it; the twelve; the survey file is the same text whatever is chosen, and nothing that
+files, saves or sends names the choice; the app's one read at its start and the screen's one write, pinned from the
+source (`MarkColoursTest`); the row's eight cells and their widths, the cell's lit state for every kind of picked
+item, its swatch following the choice, and landscape's seven (`ToolBarTest`); the sheet's place, what closes it and
+the lift, pinned from the source (`MeasureScreenTest`); the heading, the chip and the words after the date, with the
+switch stated either way (`FeaturesTest`, `CaptureFilingTest`). `:pano`: 1,888 tests, 19 of them new.
+
+**Build note for Amit:** hold the phone upright, open a room at 2 · Mark and tap a Window mark. Tap ▲ Tools, then
+`Colour`: the sheet "Window colour" stands above the bar. Tap a swatch: every Window mark of the room takes that
+colour at once, on every wall, and so does the Window tile under `+`; a Door keeps its own. `Colour` again and "Back
+to the usual colour" brings the old colour back. The colour stays after the app is closed, on this phone only. In a
+room's photos the heading QUOTE JOURNEY, its chip and the words after a photo's date are gone.
