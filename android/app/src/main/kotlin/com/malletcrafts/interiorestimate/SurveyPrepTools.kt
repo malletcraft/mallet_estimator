@@ -461,7 +461,8 @@ private fun SpStripTile(key: String, name: String, said: String, col: Color, too
 /**
  * THE COLOURS OF A MARK TYPE (Amit, 13 Dec 2026, on the static pictures: "s good"; "Every mark of that type"; "On this
  * phone only"). Opened by the second row's Colour cell, it stands just above the bar, as the + strip does, with no
- * scrim, so the photo and its marks stay in sight: the type's name and Colour as its title with a ✕, one line that says
+ * DARK scrim, so the photo and its marks stay in sight; the screen lays a clear box under it, the whole screen wide,
+ * and a tap outside the sheet closes it. It shows the type's name and Colour as its title with a ✕, one line that says
  * every mark of the type takes the colour, the twelve of MarkColours.SWATCHES in two rows of six, and "Back to the usual
  * colour". The swatch of the colour in force is ringed and ticked; none is while that colour is not one of the twelve.
  * A tap on a swatch is [onPick] with it and "Back to the usual colour" is [onPick] with null: either applies at once --

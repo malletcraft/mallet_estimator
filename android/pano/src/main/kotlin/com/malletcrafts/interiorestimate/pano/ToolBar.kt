@@ -138,18 +138,20 @@ object ToolBar {
 
     /** THE TYPE WHOSE COLOUR THE COLOUR CELL CHANGES with [id] picked: a mark's type, whatever its layer, its state or
      *  its lock -- the colour is a setting of this phone, not a change of the mark. Null when nothing is picked and
-     *  for an item that has no type: a Line, an area, a kept Tape, a kept chain, the reference rectangle. */
+     *  for an item that has no type: a Line, an area, a kept Tape, a kept chain, the reference rectangle. Null for a
+     *  Note too ([MarkLife.isNote]): its pin is drawn in fixed colours ([NotePin]), so a colour chosen for its type
+     *  would not show on the pin. */
     fun colourType(p: SurveyPrep.Prep, id: String?): SurveyPrep.MarkType? =
-        id?.let { p.markById(it) }?.let { (s, m) -> SurveyPrep.typeOf(s, m.t) }
+        id?.let { p.markById(it) }?.takeUnless { (_, m) -> MarkLife.isNote(m) }?.let { (s, m) -> SurveyPrep.typeOf(s, m.t) }
 
     /**
      * THE SECOND ROW with [id] picked (null: nothing). Always eight cells in [ROW2]'s order, so nothing moves under
      * the finger: a cell is lit exactly when the picked item has that act ([MarkSheet.acts], the same rule the slide-up
      * panel's cells had -- the phase, the lock and the kind of item decide), Details when the item has a sheet
-     * ([MarkSheet.opens]), and Colour when it is a mark ([colourType]). With nothing picked the six acts and Colour
-     * are grey: Lock all works from a picked item. [MORE], the last, opens the menu and asks for no picked item: it is
-     * ALWAYS lit. [placedAs] is what this capture's chip was cycled to ([PhaseTools.copyOk]: Duplicate asks it), and
-     * has no default.
+     * ([MarkSheet.opens]), and Colour when it is a mark that is no Note ([colourType]). With nothing picked the six
+     * acts and Colour are grey: Lock all works from a picked item. [MORE], the last, opens the menu and asks for no
+     * picked item: it is ALWAYS lit. [placedAs] is what this capture's chip was cycled to ([PhaseTools.copyOk]:
+     * Duplicate asks it), and has no default.
      */
     fun second(tx: Tx, p: SurveyPrep.Prep, id: String?, stage: Int?, placedAs: String?): List<Slot> {
         val a = if (id != null && p.itemById(id) != null) MarkSheet.acts(tx, p, id, stage, placedAs, shape = true) else MarkSheet.Acts.NONE

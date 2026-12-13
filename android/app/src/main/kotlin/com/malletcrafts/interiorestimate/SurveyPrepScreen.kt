@@ -911,9 +911,11 @@ internal fun SurveyPrepDialog(
         goldTurned(before)
         rev++
     }
-    /** The panel or the + strip is open, or a finger is on the photo: a reading that lands now is written, and the
-     *  gold WAITS for the release (Pick row 20). Fine move's pad holds nothing back: it is no sheet (NudgePad.after). */
-    fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet
+    /** The panel, the + strip or the colour sheet is open, or a finger is on the photo: a reading that lands now is
+     *  written, and the gold WAITS for the release (Pick row 20) -- under the colour sheet too, which names the picked
+     *  mark's type and must not have the gold move on beneath it. Fine move's pad holds nothing back: it is no sheet
+     *  (NudgePad.after). */
+    fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet || colourOf != null
     /** The sheet closed, or the finger lifted: a reading that landed meanwhile moves the gold on now (Landing.released). */
     fun released() {
         val code = waiting ?: return
@@ -2733,7 +2735,7 @@ internal fun SurveyPrepDialog(
     }
 
     // A READING THAT LANDED UNDER A SHEET OR A FINGER MOVES THE GOLD ON AT THE RELEASE (Pick row 20; Landing.released):
-    // asked whenever the last of them goes -- the panel, the + strip, the finger on the photo
+    // asked whenever the last of them goes -- the panel, the + strip, the colour sheet, the finger on the photo
     val held0 = sheetOrFinger()
     LaunchedEffect(held0) { if (!held0) released() }
 

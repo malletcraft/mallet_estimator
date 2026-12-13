@@ -313,9 +313,10 @@ class MarkSheetPanelTest {
                 // More is no act of the item's: the row's last cell opens the menu, live whatever is picked
                 ToolBar.MORE -> { assertNull(slot.act); assertTrue(slot.on, "$id at $st") }
                 // Colour is no act of the list's either (Amit, 13 Dec 2026: "Every mark of that type"): the colour is the
-                // TYPE's, kept on this phone, so the cell is lit for a mark -- a Note, a wish and a vendor's mark too, in
-                // every phase -- and grey for what has no type: the Tape, the Line, the area and the chain
-                ToolBar.COLOUR -> { assertNull(slot.act); assertEquals(id in listOf(D1, W1, E1, N1, D2, W2), slot.on, "$id at $st") }
+                // TYPE's, kept on this phone, so the cell is lit for a mark -- a wish and a vendor's mark too, in every
+                // phase -- and grey for a Note (N1, in ALL: its pin is drawn in fixed colours, so its type's colour would
+                // not show on it) and for what has no type: the Tape, the Line, the area and the chain
+                ToolBar.COLOUR -> { assertNull(slot.act); assertEquals(id in listOf(D1, W1, E1, D2, W2), slot.on, "$id at $st") }
                 ToolBar.SHAPE -> assertEquals(a.has(SurveyPrepEdit.SHAPE_FREE) || a.has(SurveyPrepEdit.SHAPE_BOX), slot.on, "$id at $st")
                 else -> { assertEquals(a.has(slot.id), slot.on, "${slot.id} on $id at $st"); assertEquals(if (slot.on) slot.id else null, slot.act) }
             }

@@ -3178,11 +3178,13 @@ Claude's choices here (his to turn round):
    Opening, Grill, Electric point, Door, Defect, Switch plate, Column, Low-voltage point. The selection gold is not
    offered; a Beam, whose usual colour is that gold, shows no tick until a colour is chosen for it.
 6. Types change together by NAME, never by token: `S` is a Switch plate on a wall and a Step on the floor.
-7. `Colour` is lit for any picked mark — locked, frozen, a wish, a vendor answer, a Note, at every phase: it is a
-   setting of the phone, not a change of the mark.
+7. `Colour` is lit for any picked mark but a Note — locked, frozen, a wish, a vendor answer, at every phase: it is a
+   setting of the phone, not a change of the mark — and it is the bar's dim outline for a Note, whose pin is drawn in
+   fixed colours (`NotePin`), so a colour chosen for its type would not show on the pin (`ToolBar.colourType`).
 8. A tap outside the sheet closes it and does nothing else, on the photo or on the bar. The sheet also closes when
    the bar goes down (the keypad, 1 · Lines, the Plan) and when the phone is turned. AIM and FIRE are not drawn while
-   it is open; a reading from the meter's own button still lands.
+   it is open; a reading from the meter's own button still lands. A reading that lands while it is open is written,
+   and the gold waits until the sheet closes, as it waits under the panel and the + strip (`sheetOrFinger`).
 9. The photo lifts under the sheet (picture 3) by the panel's own rule; nothing lifts in 3 · 360, as under the panel.
 10. A swatch is read out by its place, "Colour 1" to "Colour 12" — the colours have no names — and the one in force
     as selected.

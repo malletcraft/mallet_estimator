@@ -312,14 +312,16 @@ class ToolBarTest {
         try { block() } finally { MarkColours.chosen.clear(); MarkColours.chosen.putAll(before) }
     }
 
-    @Test fun `Colour is lit for a picked mark - whatever its layer, its state, its lock or the phase - and grey for what has no type`() {
+    @Test fun `Colour is lit for a picked mark that is no Note - whatever its layer, its state, its lock or the phase - and grey for a Note and for what has no type`() {
         val p = wall()
         lock(p, W1)
         val ref = SurveyRef.id("front")
         var lit = 0; var grey = 0
         for (id in ids + listOf(null, "no-such-id", ref)) for (st in stages) for (placed in listOf(null, "exist", "wish", "vadd")) {
             val c = ToolBar.second(en, p, id, st, placed).single { it.id == ToolBar.COLOUR }
-            val mark = id?.let { p.markById(it) }
+            // THE RULE: a mark that is no Note. A Note's pin is drawn in fixed colours ([NotePin]), so its type's colour
+            // would not show on it: its cell is grey, with no swatch and no type to change
+            val mark = id?.let { p.markById(it) }?.takeUnless { MarkLife.isNote(it.second) }
             // it runs no act of the model: the screen opens the sheet of colours, as it opens Details
             assertNull(c.act, "$id at $st"); assertEquals("Colour", c.text); assertEquals("Colour", c.aria)
             assertEquals(mark != null, c.on, "$id at $st, $placed")
@@ -335,16 +337,22 @@ class ToolBarTest {
             }
         }
         assertTrue(lit > 0); assertTrue(grey > 0)
-        // WHICH IS WHICH. Every mark: an Existing one, a locked one, a wish, a vendor-added one, a Note ...
+        // WHICH IS WHICH. Every mark that is no Note: an Existing one, a locked one, a wish, a vendor-added one ...
         assertTrue(p.itemById(W1)!!.locked)
-        for (id in listOf(D1, W1, E1, D2, W2, N1)) assertNotNull(ToolBar.colourType(p, id), id)
-        // ... and nothing that has no type: a kept Tape, a Line, an area, a kept chain, the reference rectangle, nothing
-        for (id in listOf("t1", "m1", "m2", "k1", ref, "no-such-id", null)) assertNull(ToolBar.colourType(p, id), "$id")
-        // the phase never greys it: the colour is a setting of this phone, not a change of the mark
-        for (id in listOf(D1, W1, D2, W2, N1)) for (st in stages)
+        for (id in listOf(D1, W1, E1, D2, W2)) assertNotNull(ToolBar.colourType(p, id), id)
+        // ... and not the Note -- it IS a mark, with a type of its own, and it is left out all the same ...
+        val (noteAt, note) = p.markById(N1)!!
+        assertTrue(MarkLife.isNote(note)); assertEquals("Note", SurveyPrep.typeOf(noteAt, note.t).name)
+        // ... nor anything that has no type: a kept Tape, a Line, an area, a kept chain, the reference rectangle, nothing
+        for (id in listOf(N1, "t1", "m1", "m2", "k1", ref, "no-such-id", null)) assertNull(ToolBar.colourType(p, id), "$id")
+        // the phase never greys it: the colour is a setting of this phone, not a change of the mark ...
+        for (id in listOf(D1, W1, D2, W2)) for (st in stages)
             assertTrue(ToolBar.second(en, p, id, st, null).single { it.id == ToolBar.COLOUR }.on, "$id at $st")
-        assertEquals(listOf("Door", "Window", "Electric point", "Door", "Window", "Note"),
-            listOf(D1, W1, E1, D2, W2, N1).map { ToolBar.colourType(p, it)!!.name })
+        // ... and no phase lights it for the Note
+        for (st in stages)
+            assertFalse(ToolBar.second(en, p, N1, st, null).single { it.id == ToolBar.COLOUR }.on, "$N1 at $st")
+        assertEquals(listOf("Door", "Window", "Electric point", "Door", "Window"),
+            listOf(D1, W1, E1, D2, W2).map { ToolBar.colourType(p, it)!!.name })
     }
 
     @Test fun `the Colour cell's swatch follows the choice at once - the usual colour, the chosen one, and the usual again`() = choosing {
