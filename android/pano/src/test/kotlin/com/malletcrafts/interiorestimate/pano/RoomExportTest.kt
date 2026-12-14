@@ -169,11 +169,11 @@ class RoomExportTest {
     @Test fun `the scope of an estimate is offered only while the room is frozen under an estimate number`() {
         val open = RoomFreeze.NONE
         val thawed = RoomFreeze.Freeze(2, false, 3, "2026-12-06T05:00:00.000Z", "pm-x", "", "", "")
-        assertTrue(RoomExport.offered(RoomExport.ESTIMATE, frozen, 3))
-        assertFalse(RoomExport.offered(RoomExport.ESTIMATE, frozen, 0))
-        assertFalse(RoomExport.offered(RoomExport.ESTIMATE, open, 3))
-        assertFalse(RoomExport.offered(RoomExport.ESTIMATE, thawed, 3), "a room unfrozen again is not the scope of an estimate")
-        for (d in listOf(RoomExport.MARK, RoomExport.CLIENT, RoomExport.VENDOR)) for (f in listOf(frozen, open, thawed)) assertTrue(RoomExport.offered(d, f, 0), d)
+        assertTrue(RoomExport.canMake(RoomExport.ESTIMATE, frozen, 3))
+        assertFalse(RoomExport.canMake(RoomExport.ESTIMATE, frozen, 0))
+        assertFalse(RoomExport.canMake(RoomExport.ESTIMATE, open, 3))
+        assertFalse(RoomExport.canMake(RoomExport.ESTIMATE, thawed, 3), "a room unfrozen again is not the scope of an estimate")
+        for (d in listOf(RoomExport.MARK, RoomExport.CLIENT, RoomExport.VENDOR)) for (f in listOf(frozen, open, thawed)) assertTrue(RoomExport.canMake(d, f, 0), d)
         for (r in listOf(room(open, 3), room(frozen, 0), room(thawed, 3))) {
             assertFailsWith<IllegalArgumentException> { RoomExport.file(RoomExport.ESTIMATE, home(), r, SET, null, textW) }
         }

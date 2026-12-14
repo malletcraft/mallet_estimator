@@ -267,10 +267,13 @@ class I18nLiteralTest {
         // the room export (14 Dec 2026): the four files of a room ARE documents too, so the whole of the builder
         // that places their words is scanned, with the same exemption
         "pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomExport.kt",
+        // ... and the whole of the writer that turns those pages into the PDF and the pictures: it paints each
+        // surface's marks through the app's own painter, as FaceWriter does, so it passes the literal Tx.EN too
+        "app/src/main/kotlin/com/malletcrafts/interiorestimate/RoomExportWriter.kt",
     )
     private val H_UPLOAD = "app/src/main/kotlin/com/malletcrafts/interiorestimate/AsIsUpload.kt"
     /** The files whose sheet renders may pass the painter or the drawing the literal `Tx.EN`. */
-    private val H_PINNED = setOf("FaceWriter.kt", "SurveyExport.kt", "RoomExport.kt")
+    private val H_PINNED = setOf("FaceWriter.kt", "SurveyExport.kt", "RoomExport.kt", "RoomExportWriter.kt")
 
     /** Check (h) over [scans]: every Tx mention in an export or upload builder, minus the pinned-English exemption. */
     private fun exportBuilderMentions(scans: List<LiteralScan.FileScan>): List<String> {
@@ -311,7 +314,7 @@ class I18nLiteralTest {
         off += exportBuilderMentions(scans)
         (H_WHOLE + H_UPLOAD).filter { rel -> scans.none { it.rel == rel } }
             .forEach { off += "${it.substringAfterLast('/')}: not found (update this check)" }
-        I18n.check("h · Tx in an export or upload builder", off, "the PDF, the images, the saved sheets and the upload body stay English (decision 4 of 21 Oct): they take no Tx -- FaceWriter, SurveyExport and RoomExport may pass only the literal Tx.EN (M3b, M3c, the room export)")
+        I18n.check("h · Tx in an export or upload builder", off, "the PDF, the images, the saved sheets and the upload body stay English (decision 4 of 21 Oct): they take no Tx -- FaceWriter, SurveyExport, RoomExport and RoomExportWriter may pass only the literal Tx.EN (M3b, M3c, the room export)")
     }
 
     @Test fun `h fires on a Tx mention at SurveyExport's pano path, and passes the pinned Tx EN with its import`() {

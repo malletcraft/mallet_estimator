@@ -348,8 +348,9 @@ class MeasureScreenTest {
         assertEquals(1, count(d, "val solid = NudgePad.solid(o.nudge, e.id, Quad.PARTS[i])"), "a free mark's four corners")
         assertEquals(4, count(d, "NudgePad.solid("))
         // (the layer sheets hold a reading back as the panel does: Layers on a photo; and so does the colour sheet -- it
-        //  names the picked mark's type, so the gold must not move on beneath it: DESIGN-imagemeter §29, choice 8)
-        assertEquals(1, count(c, "fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet || colourOf != null\n"), "the pad holds no reading back: it is no sheet")
+        //  names the picked mark's type, so the gold must not move on beneath it: DESIGN-imagemeter §29, choice 8; and
+        //  so does the room export's sheet, which covers the photo: DESIGN-imagemeter §32)
+        assertEquals(1, count(c, "fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet || colourOf != null || expOpen\n"), "the pad holds no reading back: it is no sheet")
         // the pure half: the wall's window, long-pressed, then lifted over a half-open panel
         val p = wall(); val o = Pick.longPress(sc(p), Pick.NONE, "d1")
         assertTrue(o.options && o.state.held); assertTrue(MarkSheet.openPanel(p, "d1", 0L, longPress = true) != null)

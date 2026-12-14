@@ -43,9 +43,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.malletcrafts.interiorestimate.pano.Layers
+import com.malletcrafts.interiorestimate.pano.RoomExport
 import com.malletcrafts.interiorestimate.pano.RoomFreeze
 import com.malletcrafts.interiorestimate.pano.StepRoute
+import com.malletcrafts.interiorestimate.pano.SurfaceOrder
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
+import com.malletcrafts.interiorestimate.pano.Trades
 
 /*
  * LAYERS ON A PHOTO, AS SURVEY PREP SHOWS THEM (S2 APK; Amit, 6 Dec 2026: "Yes, build this";
@@ -61,6 +64,9 @@ import com.malletcrafts.interiorestimate.pano.SurveyPrep
  *
  * Every rule -- what is shown, what is held, the counts, the words of a state -- is :pano's (Layers, RoomFreeze),
  * tested there; these only draw and hand the taps back.
+ *
+ * SpExportSheet, the room export's one sheet (14 Dec 2026), stands at the end of this file because it wears the same
+ * sheet, chips and buttons; its rules are :pano's too (RoomExport).
  */
 
 private val LV_FG = Color(0xFFECEEE8)
@@ -400,5 +406,143 @@ internal fun SpRoomSheet(
             for (e in revisions.estimates.sortedByDescending { it.estimate })
                 LvLine(tx.layer_rev_estimate_x_at(n = e.estimate.toString(), at = RoomFreeze.at(e.madeAt)), LV_FG)
         }
+    }
+}
+
+/**
+ * THE EXPORT SHEET (the room export; Amit, 1 Dec 2026: "Export is very important", its options "mark / client wish list
+ * / vendor review / estimate"; 14 Dec 2026, on the static pictures: "1: Yes, build this";
+ * android/docs/port63/DESIGN-imagemeter.md §32). ONE sheet behind both handles -- the Export chip on the room's own
+ * screen and the Export cell after PLAN: which document, for a vendor's review which trade, which surfaces, and PDF or
+ * pictures. It writes nothing and reads nothing: Preview hands the four choices back, and a file is written only under
+ * the preview, by Save to Downloads or Share.
+ *
+ * The four documents are radio rows in the pictures' order and the sheet opens on Mark. The scope of an estimate is
+ * offered only while the room is frozen under an estimate number (RoomExport.canMake); until then its row is grey and
+ * says why. The six surfaces stand in the ONE order, each with the picked document's count: a tap leaves one out or
+ * takes it back in, and a surface whose four lines are not set reads "not set", takes no press and is named in the
+ * Left-out line. A changed document or trade starts from its own surfaces again (RoomExport.byDefault).
+ *
+ * [blocked]: S5 refused this photo's own locked edit, so nothing of it may leave under R n -- the sheet says so, offers
+ * "Take S5's frozen marks", and Preview takes no press until they are taken. [busy] is the line of a preview or a file
+ * being made; the buttons wait for it.
+ */
+@Composable
+internal fun SpExportSheet(
+    room: String,
+    prep: SurveyPrep.Prep,
+    /** The room's L, W, H in use, mm. */
+    l: Double, w: Double, h: Double,
+    freeze: RoomFreeze.Freeze,
+    /** The estimate number the room's scope would leave under, 0 while there is none. */
+    estimate: Int,
+    busy: String?,
+    blocked: Boolean,
+    modifier: Modifier,
+    onTake: () -> Unit,
+    onPreview: (doc: String, surfaces: List<String>, trade: String?, pictures: Boolean) -> Unit,
+    onClose: () -> Unit,
+) {
+    val tx = LocalTx.current
+    var doc by remember { mutableStateOf(RoomExport.MARK) }
+    var trade by remember { mutableStateOf<String?>(null) }
+    var pictures by remember { mutableStateOf(false) }
+    // the trade narrows a vendor's review only; every other document is of all trades
+    val tr = if (doc == RoomExport.VENDOR) trade else null
+    var picked by remember(doc, tr) { mutableStateOf(RoomExport.byDefault(doc, prep, tr, l, w, h).toSet()) }
+    val counts = RoomExport.counts(doc, prep, tr)
+    val leftOut = RoomExport.leftOut(prep, l, w, h)
+    LvSheet(modifier, 600) {
+        LvHead(tx.export_room_title_x(room))
+        LvLine(listOfNotNull(RoomFreeze.state(tx, freeze), RoomFreeze.estimate(tx, estimate)).joinToString(" · "), LV_FG)
+        busy?.let { LvLine(it, LV_AMB) }
+        if (blocked) {
+            LvLine(tx.layer_take_blocks, LV_OUT)
+            LvLine(tx.export_room_refused, LV_OUT)
+            LvButton(tx.layer_take_button, Modifier.fillMaxWidth(), LV_GOLD, enabled = busy == null, fill = true) { onTake() }
+        }
+        for (d in RoomExport.DOCS) {
+            val can = RoomExport.canMake(d, freeze, estimate)
+            val name = when (d) {
+                RoomExport.MARK -> tx.common_mark
+                RoomExport.CLIENT -> tx.quote_client_wish_list
+                RoomExport.VENDOR -> tx.layer_vendor_review
+                else -> tx.export_room_estimate
+            }
+            // why the scope of an estimate cannot be made yet: never frozen, open again, or no estimate number read
+            val why = when {
+                can -> null
+                !freeze.ever -> tx.layer_rev_none
+                !freeze.frozen -> tx.export_room_estimate_open
+                else -> tx.layer_s5_not_read
+            }
+            LvRadio(name, doc == d, can, why) { doc = d }
+        }
+        if (doc == RoomExport.VENDOR) {
+            Text(tx.common_trade, color = LV_MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                LvChip(tx.common_all_trades, trade == null, true) { trade = null }
+                for (id in RoomExport.trades(prep)) LvChip(Trades.name(tx, id), trade == id, true) { trade = id }
+            }
+        }
+        Text(tx.workphase_surfaces, color = LV_MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        for (row in SurfaceOrder.DISPLAY.chunked(3)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (s in row) {
+                    val ready = s !in leftOut
+                    LvSurface(StepRoute.tabName(tx, s), if (ready) (counts[s] ?: 0).toString() else tx.common_not_set,
+                        ready && s in picked, ready, Modifier.weight(1f)) { picked = if (s in picked) picked - s else picked + s }
+                }
+            }
+        }
+        if (leftOut.isNotEmpty())
+            LvLine(tx.export_left_out_x_x(room = room, s = leftOut.joinToString(", ") { StepRoute.tabName(tx, it) }))
+        Text(tx.export_room_file, color = LV_MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            LvChip("PDF", !pictures, true) { pictures = false } // text:value a format name, Latin in every language
+            LvChip(tx.export_room_pictures, pictures, true) { pictures = true }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LvButton(tx.common_cancel, Modifier.weight(1f), LV_LINE, enabled = busy == null) { onClose() }
+            Spacer(Modifier.weight(0.5f))
+            // the scope of an estimate has its page whatever the surfaces; every other file needs one surface in it
+            LvButton(tx.export_room_preview, Modifier.weight(1.3f), LV_GOLD,
+                enabled = busy == null && !blocked && (picked.isNotEmpty() || doc == RoomExport.ESTIMATE), fill = true) {
+                onPreview(doc, SurfaceOrder.DISPLAY.filter { it in picked }, tr, pictures)
+            }
+        }
+    }
+}
+
+/** One document of the export sheet, as a radio row: the ring is gold and filled while [on]; [note], under the words,
+ *  says why a row that cannot be picked is grey. A row that is on, or not [enabled], takes no press. */
+@Composable
+private fun LvRadio(text: String, on: Boolean, enabled: Boolean, note: String?, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(RoundedCornerShape(8.dp)).background(if (on) Color(0xFF2A2D25) else LV_CHIP)
+        .clickable(enabled = enabled && !on) { onClick() }.padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(16.dp).border(1.5.dp, if (on) LV_GOLD else if (enabled) LV_MUTED else LV_DIM, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center) {
+            if (on) Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(LV_GOLD))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text, color = if (enabled) LV_FG else LV_DIM, fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
+            note?.let { LvLine(it) }
+        }
+    }
+}
+
+/** One surface of the export sheet: its name over the picked document's count, gold-edged while it is in the file;
+ *  grey, with "not set" under it and no press, while it is not [enabled] -- its four lines are not set. */
+@Composable
+private fun LvSurface(name: String, under: String, on: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(8.dp)).background(if (on) Color(0xFF2A2D25) else LV_CHIP)
+        .border(1.dp, if (on) LV_GOLD else LV_LINE, RoundedCornerShape(8.dp))
+        .clickable(enabled = enabled) { onClick() }.padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(name, color = if (enabled) LV_FG else LV_DIM, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Text(under, color = if (on) LV_GOLD else if (enabled) LV_MUTED else LV_DIM, fontSize = 11.sp, maxLines = 1, softWrap = false)
     }
 }

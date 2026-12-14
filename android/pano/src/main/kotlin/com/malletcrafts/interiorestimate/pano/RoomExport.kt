@@ -54,9 +54,10 @@ object RoomExport {
 
     /**
      * Whether a document can be made of the room as it stands: the scope of an estimate only while the room IS frozen
-     * and the project has an estimate number; the other three always.
+     * and the project has an estimate number; the other three always. (Its name is not the tool list's: no app source
+     * may ask what is "offered" but through SurveyPrepPalette's own rule -- FeaturesTest reads every app file for it.)
      */
-    fun offered(doc: String, freeze: RoomFreeze.Freeze, estimate: Int): Boolean =
+    fun canMake(doc: String, freeze: RoomFreeze.Freeze, estimate: Int): Boolean =
         doc != ESTIMATE || (freeze.frozen && estimate > 0)
 
     // ------------------------------------------------------------------ the words of the files
@@ -500,11 +501,11 @@ object RoomExport {
     /**
      * THE FILE of document [doc] for the room as it stands: [prep] as the office holds it, the [surfaces] picked (one
      * that is not set is left out), and for the vendor review one [trade] or null for all. Throws for a document
-     * that is not [offered]. A file with no surface in it has no page -- but the scope of an estimate, whose first
-     * page names all six surfaces.
+     * that cannot be made ([canMake]). A file with no surface in it has no page -- but the scope of an estimate, whose
+     * first page names all six surfaces.
      */
     fun file(doc: String, prep: SurveyPrep.Prep, room: Room, surfaces: Collection<String>, trade: String?, textW: (String, Double, Boolean) -> Double): Made {
-        if (doc !in DOCS || !offered(doc, room.freeze, room.estimate)) throw IllegalArgumentException(doc)
+        if (doc !in DOCS || !canMake(doc, room.freeze, room.estimate)) throw IllegalArgumentException(doc)
         val tr = if (doc == VENDOR) trade else null
         val on = on(prep, room, surfaces)
         val flow = Flow(textW)

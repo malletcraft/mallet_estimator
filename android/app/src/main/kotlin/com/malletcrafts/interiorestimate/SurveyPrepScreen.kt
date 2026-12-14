@@ -133,6 +133,7 @@ import com.malletcrafts.interiorestimate.pano.Pick
 import com.malletcrafts.interiorestimate.pano.PlanSave
 import com.malletcrafts.interiorestimate.pano.PlusBar
 import com.malletcrafts.interiorestimate.pano.Quad
+import com.malletcrafts.interiorestimate.pano.RoomExport
 import com.malletcrafts.interiorestimate.pano.RoomFreeze
 import com.malletcrafts.interiorestimate.pano.RoomLaser
 import com.malletcrafts.interiorestimate.pano.SaveStay
@@ -302,6 +303,14 @@ internal fun SurveyPrepDialog(
     projectCode: String = "",
     captureDate: String = "",
     /**
+     * THE ROOM EXPORT (14 Dec 2026; DESIGN-imagemeter §32). [exportOnly]: survey prep was opened by the Export chip on
+     * the room's own screen, for the export alone -- it opens with the export sheet up, and the sheet's Cancel leaves
+     * survey prep the way ← does. [panoPath]: the capture's own 360 on this phone, which a FILE's photos are cut from at
+     * its full size; empty for a capture not filed yet, whose files are cut from [previewPano] as the preview always is.
+     */
+    exportOnly: Boolean = false,
+    panoPath: String = "",
+    /**
      * THE PROJECT'S QUOTE STAGE, AS SURVEY PREP IS GIVEN IT (port 62 slice L3; PhaseTools.stageOf, through
      * QuoteStageSync.prepStage at both call sites): 0-5 for a project S5 lists; 0, Survey's rules, for a project S5
      * does not list -- "The tools keep following the project's own phase, Survey for a project made on the phone"
@@ -410,6 +419,14 @@ internal fun SurveyPrepDialog(
     var planExp by remember { mutableStateOf(false) }
     var planBusy by remember { mutableStateOf(false) }
     var planSaved by remember { mutableStateOf<PlanExport.Saved?>(null) }
+    // THE ROOM EXPORT (14 Dec 2026; DESIGN-imagemeter §32): its one sheet open or not -- open from the start when the
+    // room screen's Export chip opened survey prep; the line of a preview or a file in the making; and the preview --
+    // the pages with what they were made from, the page shown, and that page's photo (null while it is being drawn)
+    var expOpen by remember { mutableStateOf(exportOnly) }
+    var expBusy by remember { mutableStateOf<String?>(null) }
+    var expView by remember { mutableStateOf<SpExpView?>(null) }
+    var expAt by remember { mutableIntStateOf(0) }
+    var expPhoto by remember { mutableStateOf<Bitmap?>(null) }
     val scope = rememberCoroutineScope()
     // ---- PICKED, HELD, GOLD (port 63 slice I1; DESIGN-imagemeter §3.1): what is picked, whether it is HELD -- picked by
     // his own hand, so it shows its handles and can move -- and which figure the laser's next reading lands on. ONE
@@ -920,9 +937,9 @@ internal fun SurveyPrepDialog(
     }
     /** The panel, the + strip or the colour sheet is open, or a finger is on the photo: a reading that lands now is
      *  written, and the gold WAITS for the release (Pick row 20) -- under the colour sheet too, which names the picked
-     *  mark's type and must not have the gold move on beneath it. Fine move's pad holds nothing back: it is no sheet
-     *  (NudgePad.after). */
-    fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet || colourOf != null
+     *  mark's type and must not have the gold move on beneath it, and under the room export's sheet, which covers the
+     *  photo. Fine move's pad holds nothing back: it is no sheet (NudgePad.after). */
+    fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet || colourOf != null || expOpen
     /** The sheet closed, or the finger lifted: a reading that landed meanwhile moves the gold on now (Landing.released). */
     fun released() {
         val code = waiting ?: return
@@ -2160,6 +2177,11 @@ internal fun SurveyPrepDialog(
                             Modifier.weight(1f).fillMaxHeight().tourAnchor("tab:$t", TourState.HOST_SURVEY),
                             ref = refT, land = land, left = left) { showTab(t) }
                     }
+                    // THE ROOM EXPORT'S HANDLE (14 Dec 2026; DESIGN-imagemeter §32): the free fourth place of the second
+                    // row, after PLAN. It is no tab of the room -- it opens the export sheet over whichever tab is open,
+                    // and fires nothing: a file is written only by a button under the preview
+                    if (row.size < StepRoute.TAB_ROWS[0].size)
+                        SpTab(tx.common_export, false, false, Modifier.weight(1f).fillMaxHeight(), land = land) { expOpen = true }
                 }
             }
         }
@@ -2446,6 +2468,99 @@ internal fun SurveyPrepDialog(
     }
     /** Share: the drawing as it stands now, in the format last saved for it, else as a PDF (SurveyExport.shareExt). */
     fun sharePlan() = exportPlan(SurveyExport.shareExt(planSaved?.file?.name, planName()), thenShare = true)
+
+    // ---- THE ROOM EXPORT (Amit, 1 Dec 2026: "Export is very important"; DESIGN-imagemeter §32): one sheet -- which
+    // document, which surfaces, PDF or pictures -- then a preview, and a file only when Save to Downloads or Share is
+    // pressed under the preview. Which marks and words a document carries is RoomExport's in :pano; the photos and the
+    // bytes are RoomExportWriter's; the files go out through PlanExport like the Plan tab's drawing. Everything here is
+    // made from what the phone holds: no S5 read, and nothing is sent.
+    /** Leave the export sheet: back to the tab it was opened over, or -- opened by the room screen's chip -- out of
+     *  survey prep the way ← goes. Never while a preview or a file is in the making. */
+    fun expClose() { if (expBusy == null) { if (exportOnly) back() else expOpen = false } }
+    /** Leave the preview for the sheet, whose choices stand. Never while a file is in the making. */
+    fun expBack() { if (expBusy == null) { expView = null; expPhoto = null } }
+    /** Show page [i] of the preview: its words at once, its photo when it has been squared off the main thread -- one
+     *  photo at a time, and only the page still shown gets its photo. */
+    fun expShow(pv: SpExpView, i: Int) {
+        expAt = i; expPhoto = null
+        val slot = pv.made.pages.getOrNull(i)?.photo ?: return
+        scope.launch {
+            val b = withContext(Dispatchers.Default) {
+                runCatching {
+                    RoomExportWriter.photo(previewPano, pv.doc, pv.prep, pv.shown, pv.room, slot.surface, RoomExportWriter.PREVIEW_SIDE)
+                }.getOrNull()
+            }
+            if (expView === pv && expAt == i) expPhoto = b
+        }
+    }
+    /**
+     * Preview: the pages of [doc] for the room as it stands, laid out off the main thread. Nothing is written. The
+     * pages, every photo and the file itself are made from ONE COPY of the prep, taken here on the main thread: the
+     * prep is edited in place, and a laser reading can land while the sheet is up -- so the file is the preview, and
+     * nothing read in the background changes under its reader.
+     */
+    fun expPreview(doc: String, surfaces: List<String>, trade: String?, pictures: Boolean) {
+        if (expBusy != null) return
+        val room = RoomExport.Room(clientInitials, projectCode, title, captureDate, roomSize[0], roomSize[1], roomSize[2],
+            roomFreeze, maxOf(projectE, roomFreeze.estimate))
+        val of = prep.copy()
+        expBusy = tx.export_making_x(RoomExport.name(doc, room, trade))
+        scope.launch {
+            val r = withContext(Dispatchers.Default) {
+                runCatching {
+                    SpExpView(RoomExportWriter.made(doc, of, room, surfaces, trade), doc, of,
+                        RoomExport.photoPrep(doc, of, room, surfaces, trade), room, pictures)
+                }
+            }
+            expBusy = null
+            r.onSuccess { pv ->
+                if (pv.made.pages.isEmpty()) snack(tx.refuse_export_nothing_export_no_marks, undo = false)
+                else { expView = pv; expShow(pv, 0) }
+            }.onFailure { e -> exportFailed(false, e) }
+        }
+    }
+    /**
+     * Save to Downloads, or Share ([thenShare]): the file is made HERE, when its button is pressed, from the same pages
+     * the preview shows -- off the main thread, each surface's photo squared from the capture's own 360. A PDF is one
+     * file; pictures are one JPEG a page, every one of them made before the first is written. Share writes the private
+     * copies only, as the Plan tab's Share does, so sharing never piles copies into Downloads.
+     */
+    fun expFile(pv: SpExpView, thenShare: Boolean) {
+        if (expBusy != null) return
+        expBusy = tx.export_making_x(pv.made.name)
+        scope.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    val pano = RoomExportWriter.pano(panoPath, previewPano)
+                    fun photoOf(page: RoomExport.Page): Bitmap? = page.photo?.let {
+                        RoomExportWriter.photo(pano, pv.doc, pv.prep, pv.shown, pv.room, it.surface, RoomExportWriter.FILE_SIDE)
+                    }
+                    fun keep(name: String, ext: String, bytes: ByteArray): PlanExport.Saved =
+                        if (thenShare) PlanExport.keepOnly(context, id, name, ext, bytes)
+                        else PlanExport.save(context, id, name, ext, bytes)
+                    if (!pv.pictures)
+                        listOf(keep(pv.made.name, PlanExport.PDF, RoomExportWriter.pdfBytes(pv.made) { photoOf(it) }))
+                    else pv.made.pages.map { page ->
+                        val photo = photoOf(page)
+                        try {
+                            RoomExport.pictureName(pv.made, page) to
+                                RoomExportWriter.pictureBytes(page, photo, RoomExportWriter.PICTURE_W, RoomExportWriter.JPEG_QUALITY)
+                        } finally { photo?.recycle() }
+                    }.map { (name, bytes) -> keep(name, PlanExport.JPG, bytes) }
+                }
+            }
+            expBusy = null
+            r.onSuccess { saved ->
+                if (thenShare) runCatching {
+                    PlanExport.shareMany(context, saved, tx.export_share_x(if (saved.size == 1) saved[0].file.name else pv.made.name))
+                }.onFailure { e ->
+                    snack(tx.sp_msg_could_not_share_x_x(file = pv.made.name, why = e.message ?: e.javaClass.simpleName), undo = false)
+                }
+                else snack(if (saved.size == 1) tx.sp_msg_saved_x_downloads(saved[0].shown)
+                    else tx.export_room_saved_pictures_x_x(n = saved.size.toString(), name = pv.made.name), undo = false)
+            }.onFailure { e -> exportFailed(thenShare, e) }
+        }
+    }
     // over the drawing: the export overlay when open (the whole pane, as v42.css .planx), and over it the note and the
     // snackbar as over a photo (notesOver), lifted clear of the overlay's buttons
     val planOver: @Composable BoxScope.() -> Unit = {
@@ -2761,15 +2876,20 @@ internal fun SurveyPrepDialog(
     }
 
     // A READING THAT LANDED UNDER A SHEET OR A FINGER MOVES THE GOLD ON AT THE RELEASE (Pick row 20; Landing.released):
-    // asked whenever the last of them goes -- the panel, the + strip, the colour sheet, the finger on the photo
+    // asked whenever the last of them goes -- the panel, the + strip, the colour sheet, the export sheet, the finger on
+    // the photo
     val held0 = sheetOrFinger()
     LaunchedEffect(held0) { if (!held0) released() }
 
     // The phone's Back is the screen's own ←: nothing is lost, the work is already saved.
     // ... and with the size sheet open, Back closes the sheet only; with the menu open, the menu only; with the colour
     // sheet open, that sheet only; with the + strip open, the card only; with the toolbar's second row up, the row only.
+    // ... and first of all the room export: with its preview up, Back returns to its sheet; with its sheet up, Back
+    // closes the sheet only -- or, when the room screen's Export chip opened survey prep for it, leaves as ← does.
     Dialog(onDismissRequest = {
-            if (Features.LAYERS && itemSheet != null) itemSheet = null
+            if (expView != null) expBack()
+            else if (expOpen) expClose()
+            else if (Features.LAYERS && itemSheet != null) itemSheet = null
             else if (Features.LAYERS && roomSheet) { if (layerBusy == null) roomSheet = false }
             else if (lwhOpen) lwhOpen = false
             else if (menuOpen) menuOpen = false
@@ -2989,6 +3109,30 @@ internal fun SurveyPrepDialog(
                     onClose = { if (layerBusy == null) roomSheet = false },
                     blocked = frozenBlock == RoomFreeze.Refusal.What.CHANGED.name, onTake = { takeFrozen() })
             }
+            // ---- THE ROOM EXPORT (14 Dec 2026; DESIGN-imagemeter §32): its one sheet over a dimmed screen that a tap
+            // outside closes, and over the sheet -- which stays, so its choices stand when the preview is closed -- the
+            // preview of the pages, on a ground that lets no touch through to the sheet. What a save or a share has to
+            // say is said over both: the snackbar of the pane beneath is covered here
+            if (expOpen) {
+                rev // read on purpose: `prep` is edited in place, so this read is what recomposes the sheet after every edit
+                Box(Modifier.fillMaxSize().background(Color(0x66000000))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { expClose() })
+                val at = Modifier.align(Alignment.BottomCenter).padding(8.dp).let { if (land) it.widthIn(max = 440.dp) else it }.fillMaxWidth()
+                SpExportSheet(SurveyPlan.roomName(title), prep, roomSize[0], roomSize[1], roomSize[2], roomFreeze,
+                    maxOf(projectE, roomFreeze.estimate), expBusy, frozenBlock == RoomFreeze.Refusal.What.CHANGED.name, at,
+                    onTake = { takeFrozen() },
+                    onPreview = { doc, surfaces, trade, pictures -> expPreview(doc, surfaces, trade, pictures) },
+                    onClose = { expClose() })
+                expView?.let { pv ->
+                    Box(Modifier.fillMaxSize().background(SP_BG)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }) {
+                        SpRoomExportPreview(pv.made, expAt, expPhoto, expBusy, Modifier.fillMaxSize().padding(8.dp),
+                            onPage = { expShow(pv, it) }, onSave = { expFile(pv, thenShare = false) },
+                            onShare = { expFile(pv, thenShare = true) }, onClose = { expBack() })
+                    }
+                }
+                if (!snackUndo) snackText?.let { t -> SpSnack(t, false, Modifier.align(Alignment.TopCenter).padding(8.dp).fillMaxWidth()) { } }
+            }
             // ---- THE GUIDED TOUR (port 61c §31): survey prep is a Dialog — its OWN window, which
             // the activity's overlay cannot cover — so it hosts the second TourOverlay instance,
             // and the bridge reports the open tab / step / mark count into the tour's world and
@@ -3110,6 +3254,14 @@ private class SpEnd(val grab: SpGrab?, val mm: DoubleArray, val i: Int? = null)
 
 /** The magnifier(s) while dragging: picture points to centre on, and the finger, canvas px. */
 private class SpLoupe(val points: List<DoubleArray>, val finger: Offset)
+
+/**
+ * A room export on preview (14 Dec 2026): its pages, and what they were made from -- the document, the room as the
+ * office holds it, the marks that document's reader is shown, the room's facts -- which every photo and the file
+ * itself are made from too, so the file is the preview. [pictures]: the file is one picture a page, not a PDF.
+ */
+private class SpExpView(val made: RoomExport.Made, val doc: String, val prep: SurveyPrep.Prep, val shown: SurveyPrep.Prep,
+                        val room: RoomExport.Room, val pictures: Boolean)
 
 /**
  * The editing photo: one zoomable picture with the lines (1) or the marks

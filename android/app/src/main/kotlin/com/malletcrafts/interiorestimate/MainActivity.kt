@@ -418,6 +418,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
     var facePrepStart by remember { mutableStateOf("floor") }
     // Survey prep reopened on a kept capture (Amit, 2026-10-10: "Keep a local copy").
     var surveyKept by remember { mutableStateOf<KeptSurvey?>(null) }
+    // The room screen's Export chip opened it (14 Dec 2026; DESIGN-imagemeter §32): survey prep comes up with the room
+    // export's sheet already open, and closing that sheet leaves survey prep again. Set by every openSurveyFor.
+    var surveyExport by remember { mutableStateOf(false) }
     var surveyLoading by remember { mutableStateOf(false) }
     var surveyTick by remember { mutableStateOf(0) }
     // A 360 whose file went with the upload (before 0.3.204): its id, for the warning.
@@ -540,9 +543,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
         runCatching { store.setRoomSize(deviceId, inch[0], inch[1], inch[2]) }
         refreshQueue()
     }
-    fun openSurveyFor(deviceId: String) {
+    fun openSurveyFor(deviceId: String, export: Boolean = false) {
         val row = queue.firstOrNull { it.deviceId == deviceId } ?: return
         if (row.kind != "360") return
+        surveyExport = export
         if (!File(row.panoPath).exists()) { surveyMissing = deviceId; return }
         val size = SurveyPrep.reopenSize(SurveyPrepStore(context).loadSize(deviceId),
             row.roomLengthIn, row.roomWidthIn, row.roomHeightIn)
@@ -558,6 +562,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
             // the Plan tab's export names its files and fills its title block from these: initials, never the name
             clientInitials = RoomToken.initials(k.row.customerName), projectCode = k.row.project,
             captureDate = k.row.captureDate,
+            // the room export (DESIGN-imagemeter §32): whether the room screen's Export chip opened this, and the full
+            // 360 its files are made from -- the preview above is the in-memory one, 2048 px wide
+            exportOnly = surveyExport, panoPath = k.row.panoPath,
             // THE PROJECT'S QUOTE STAGE (port 62 slice L3): the capture's own project's, as the one store holds it NOW
             // -- read on every recomposition, so a sync that moves the stage while survey prep is open reaches it, as
             // the prototype reads the stage on every render. Survey's rules for a project S5 does not list.
@@ -3871,6 +3878,17 @@ private fun AppScreenBody(onLang: () -> Unit) {
                         Text(it(tx), Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                             style = MaterialTheme.typography.bodySmall)
                     }
+                }
+                // THE ROOM EXPORT'S HANDLE (14 Dec 2026; DESIGN-imagemeter §32): a chip in a row of its own under the
+                // crumb rail, shown while the room has a 360 -- its newest one, the capture the FAB's sizes read too.
+                // It fires nothing: it opens survey prep on that capture with the export's sheet up, and closing the
+                // sheet comes back here. The row stands here, above the screen's own filing chips, because
+                // CapturesScreen's three parameters are pinned (CaptureFilingTest).
+                val exportOf = queue.filter { it.room == roomName && it.kind == "360" &&
+                    it.projectTitle.equals(navProject?.title ?: "", true) }.maxByOrNull { it.createdAt }
+                if (exportOf != null) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    FilterChip(selected = false, onClick = { openSurveyFor(exportOf.deviceId, export = true) },
+                        label = { Text(tx.common_export) })
                 }
                 // THE CHIP PICK IS THE ROOM'S -- the prototype's `S.capWork=null` on the room
                 // crumb's onSibling (index61c2.html:8158). Keyed on the room, the screen and the

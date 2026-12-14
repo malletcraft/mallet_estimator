@@ -1,5 +1,6 @@
 package com.malletcrafts.interiorestimate
 
+import android.graphics.Bitmap
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.malletcrafts.interiorestimate.pano.RoomExport
 import com.malletcrafts.interiorestimate.pano.SurveyExport
 import com.malletcrafts.interiorestimate.pano.SurveyPlan
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
@@ -149,7 +151,9 @@ internal fun SpPlanFoot(info: String, onExport: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(info, color = PLAN_MUTED, fontSize = 11.sp, lineHeight = if (tx.mr) 17.sp else 14.sp, maxLines = 2,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        PlanPill(tx.common_export, true, onExport)
+        // "Export drawing" since the room export (14 Dec 2026): this pill saves the ONE drawing shown here, and the
+        // Export cell after PLAN -- and the chip on the room's own screen -- export the room
+        PlanPill(tx.plan_export_drawing, true, onExport)
     }
 }
 
@@ -214,6 +218,76 @@ internal fun SpPlanExport(name: String, sheet: SurveyExport.Sheet?, busy: Boolea
             PlanPill("PDF", !busy, onPdf) // text:value a format name, Latin in every language (the page's own pill)
             PlanPill(tx.common_share, !busy, onShare)
         }
+    }
+}
+
+/**
+ * THE ROOM EXPORT'S PREVIEW (the room export, 14 Dec 2026; android/docs/port63/DESIGN-imagemeter.md §32): the pages
+ * the file will hold, one at a time, over the whole screen. Each is painted by RoomExportWriter.paintPage -- the same
+ * painter as the PDF and the pictures -- so what is seen is what is saved, and it is wholly English because it IS the
+ * file. Top to bottom, as the drawing's overlay above: the bar with the file's name and ✕; THE PAGE, an A4 portrait, as
+ * large as the pane leaves; "Page 2 of 5" between previous and next; then Save to Downloads and Share -- the ONLY two
+ * controls of the room export that write a file. [photo] is the photo of the page shown: null while it is being drawn,
+ * and on a page that has none. [busy] is the line of a file being made: while there is one it stands in the bar in the
+ * name's place, the pages do not turn, and the two buttons are dimmed and take no press.
+ */
+@Composable
+internal fun SpRoomExportPreview(made: RoomExport.Made, at: Int, photo: Bitmap?, busy: String?, modifier: Modifier,
+                                 onPage: (Int) -> Unit, onSave: () -> Unit, onShare: () -> Unit, onClose: () -> Unit) {
+    val tx = LocalTx.current
+    val page = made.pages.getOrNull(at) ?: return
+    val where = tx.export_page_x_x(v = (at + 1).toString(), length = made.pages.size)
+    val head = busy ?: tx.plan_export_x(made.name)
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(PLAN_X_BG).padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(head, color = PLAN_X_FG, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                    .semantics { contentDescription = head })
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onClose() }
+                .semantics { contentDescription = tx.common_close }, contentAlignment = Alignment.Center) {
+                Text("✕", color = PLAN_X_FG, fontSize = 16.sp, lineHeight = 18.sp) // text:value the close glyph; its words are the contentDescription
+            }
+        }
+        // the A4 page, portrait, whole and centred; the canvas is turned into the page's own points, so the painter
+        // here is the file's painter, line for line
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize().semantics { contentDescription = where }) {
+                val pw = RoomExport.PAGE_W.toFloat(); val ph = RoomExport.PAGE_H.toFloat()
+                val k = minOf(size.width / pw, size.height / ph)
+                if (k > 0f) {
+                    val ox = (size.width - pw * k) / 2f; val oy = (size.height - ph * k) / 2f
+                    drawIntoCanvas { c ->
+                        val nc = c.nativeCanvas
+                        nc.save()
+                        nc.translate(ox, oy)
+                        nc.scale(k, k)
+                        RoomExportWriter.paintPage(nc, page, photo)
+                        nc.restore()
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+            PlanTurn("◀", tx.export_aria_previous_page, busy == null && at > 0) { onPage(at - 1) } // text:value a glyph; its words are the contentDescription
+            Text(where, color = PLAN_X_FG, fontSize = 12.sp, lineHeight = if (tx.mr) 17.sp else 14.sp, maxLines = 1, softWrap = false)
+            PlanTurn("▶", tx.export_aria_next_page, busy == null && at < made.pages.size - 1) { onPage(at + 1) } // text:value a glyph; its words are the contentDescription
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+            PlanPill(tx.common_save_downloads, busy == null, onSave)
+            PlanPill(tx.common_share, busy == null, onShare)
+        }
+    }
+}
+
+/** A page turner of the room export's preview: a 36 dp round cell holding one glyph, named for a screen reader by
+ *  [what]; grey, and it takes no press, while [on] is false -- at either end, and while a file is being made. */
+@Composable
+private fun PlanTurn(glyph: String, what: String, on: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).clickable(enabled = on, role = Role.Button) { onClick() }
+        .semantics { contentDescription = what }, contentAlignment = Alignment.Center) {
+        Text(glyph, color = if (on) PLAN_X_FG else PLAN_MUTED, fontSize = 16.sp, lineHeight = 18.sp)
     }
 }
 

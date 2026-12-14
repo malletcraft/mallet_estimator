@@ -650,7 +650,10 @@ class SheetMarksTest {
         // ONE call on the screen since port 63 slice M2: the editing photo (and its loupe). The second was the list's
         // squared picture, which went with the list (Amit, 15 Nov 2026: "The laundry list of measurements shown below
         // screen is also frustrating.")
+        // The room export (14 Dec 2026) is the third caller: its writer names no audience of its own -- it asks
+        // RoomExport.audience for the document's, which is never the office's (RoomExportTest pins the four)
         assertEquals(mapOf("FaceWriter.kt" to listOf("SheetMarks.Audience.OTHERS"),
+            "RoomExportWriter.kt" to listOf("RoomExport.audience(doc)"),
             "SurveyPrepScreen.kt" to listOf("SheetMarks.Audience.OFFICE")), calls)
         // every call was seen: none is written in a way the reader above does not match
         for (f in files) assertEquals(calls[f]?.size ?: 0, Regex("""SurveyPrepDraw\s*\.\s*drawMarks\(""").findAll(code(f)).count(), f)

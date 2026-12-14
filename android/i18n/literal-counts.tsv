@@ -44,6 +44,7 @@ app/src/main/kotlin/com/malletcrafts/interiorestimate/PhaseStrip.kt	0
 app/src/main/kotlin/com/malletcrafts/interiorestimate/PlanExport.kt	0
 app/src/main/kotlin/com/malletcrafts/interiorestimate/QuoteStageSync.kt	1
 app/src/main/kotlin/com/malletcrafts/interiorestimate/ReadingsSync.kt	1
+app/src/main/kotlin/com/malletcrafts/interiorestimate/RoomExportWriter.kt	0
 app/src/main/kotlin/com/malletcrafts/interiorestimate/S5Clients.kt	0
 app/src/main/kotlin/com/malletcrafts/interiorestimate/S5Keys.kt	0
 app/src/main/kotlin/com/malletcrafts/interiorestimate/S5Session.kt	4

@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
@@ -47,8 +48,14 @@ internal object PlanExport {
 
     const val SVG = "svg"
     const val PDF = "pdf"
+    /** One page of a room's export saved as a picture (the room export, 14 Dec 2026). */
+    const val JPG = "jpg"
 
-    fun mimeOf(ext: String): String = if (ext == SVG) "image/svg+xml" else "application/pdf"
+    fun mimeOf(ext: String): String = when (ext) {
+        SVG -> "image/svg+xml"
+        JPG -> "image/jpeg"
+        else -> "application/pdf"
+    }
 
     /** A file saved: the private copy Share hands out, and the name Downloads gave it (MediaStore may add " (1)"). */
     class Saved(val file: File, val shown: String, val mime: String)
@@ -183,6 +190,25 @@ internal object PlanExport {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         // the grant rides the ClipData through the chooser to whichever app is picked
         send.clipData = ClipData.newRawUri(saved.file.name, uri)
+        context.startActivity(Intent.createChooser(send, title)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+    }
+
+    /** The share sheet for SEVERAL saved files of one kind -- a room's pages as pictures (the room export, 14 Dec
+     *  2026): ACTION_SEND_MULTIPLE with every file's FileProvider content URI and a read grant on each. A single file
+     *  goes through [share]; none starts nothing. [title] is the chooser's heading, as it is there. */
+    fun shareMany(context: Context, saved: List<Saved>, title: String) {
+        if (saved.isEmpty()) return
+        if (saved.size == 1) { share(context, saved[0], title); return }
+        val uris = ArrayList<Uri>()
+        for (s in saved) uris.add(FileProvider.getUriForFile(context, AUTHORITY, s.file))
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE).setType(saved[0].mime)
+            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // one ClipData item per file: the grant rides each of them through the chooser to whichever app is picked
+        val clip = ClipData.newRawUri(saved[0].file.name, uris[0])
+        for (i in 1 until uris.size) clip.addItem(ClipData.Item(uris[i]))
+        send.clipData = clip
         context.startActivity(Intent.createChooser(send, title)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
     }
