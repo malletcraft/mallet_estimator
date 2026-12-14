@@ -397,6 +397,12 @@ fun BottomBar(current: String, queued: Int, onTab: (String) -> Unit) {
  * it holds. A reading outside a box's range lands and is shown as wrong, as a typed one is. With no link nothing is
  * gold and the sheet works as before. The line under the boxes says the meter is ready, after a gold dot; what the
  * link says (a refusal, no meter found) stands in its place for 2.6 s. The boxes stay mm.
+ *
+ * THE KEYBOARD NEVER HIDES THE BOX BEING TYPED INTO (Amit, 14 Dec 2026, his phone test of 0.3.380: "any input
+ * measurement using keyboard should not hide the box its inputting the measurements into"; DESIGN-imagemeter §31): the
+ * sheet opens whole and has no half rest, so the keys coming up no longer send it back to half with the lower boxes
+ * under them; material3 stands the sheet on the keys, and its list scrolls the box being typed into back into view.
+ * One Back or one swipe down closes it; the sizes typed stay the room's, as before.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -471,7 +477,9 @@ fun CaptureSheet(
     LaunchedEffect(Unit) { chipDo(LaserChip.opened(laserMem, link(), blePermitted(), PhaseTools.SURVEY, System.currentTimeMillis())) }
     disto.onState = { st, n -> distoState = st; chipDid(LaserChip.state(laserMem, LaserChip.Link.valueOf(st.name), n)) }
     disto.onRefused = { why -> said = why; saidSeq++ }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // whole, never half: material3's half anchor took the sheet back to half as the keys came up (DESIGN-imagemeter
+    // §23 finding 1) and the lower boxes went under them
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         // read here, in the sheet's own window: the focus a reading clears and the hand it buzzes are the sheet's
         val focus = LocalFocusManager.current
         val haptic = LocalHapticFeedback.current

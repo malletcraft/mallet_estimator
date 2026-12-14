@@ -3353,3 +3353,91 @@ Length, then Width. In survey prep, the L · W · H row of the ⋮ menu opens "R
 the D2 is connected; each press fills L, W, then H, and Apply sets them. In 2 · Mark or 3 · 360 the chip under grid
 reads `photo`: a tap makes it `dim`, the next `hidden` — the marks and their figures on black — and the next brings
 the photo back.
+
+## 31. The keyboard never hides the box being typed into (14 Dec 2026)
+
+Written 14 Dec 2026 (IST) with the slice it describes. **Phone side only; `:app` not yet compiled** (CI compiles it).
+Amit, 14 Dec 2026, his phone test of 0.3.380: "any input measurement using keyboard should not hide the box its
+inputting the measurements into . keyboad is hiding the text box where measurement is going on." He sent no screenshot
+and named no screen; §30 had left the keyboard on both its sheets untried. Every place a measurement is typed with the
+keyboard was looked at: one hid its box and is fixed; in the others Android itself slides the box above the keys, and
+they are unchanged. Nothing stored or sent changes, and no text is added.
+
+- **The Capture 360 sheet** (`TreeShell.kt`, `CaptureSheet`: Height, Length, Width) **now opens whole and has no half
+  rest** (`rememberModalBottomSheetState(skipPartiallyExpanded = true)`): §23's finding 1 again, on this sheet. Read
+  in material3 1.3.1 (`ModalBottomSheet.kt` at JetBrains' `compose-multiplatform-core` tag `v1.7.3`): the sheet's
+  box is `fillMaxSize().imePadding()` (line 169), so the keys shorten it; a sheet taller than half the box has a half
+  anchor (240–242) and opens on it (`show()`, 194, as `rememberModalBottomSheetState`'s KDoc says, 390–392); and
+  each time the box or the sheet changes height, an open sheet's new target is the half anchor whenever there is one
+  (248–260). Its window takes no pan from Android 11 on (`ModalBottomSheet.android.kt`, `SOFT_INPUT_ADJUST_NOTHING`,
+  596–602). So, by the source, as the keys came up the sheet's top went to the middle of the room left above them,
+  and the row of Length and Width went under the keys.
+- **With no half rest the sheet stands on the keys**, no taller than the room above them. Its title stays; its list
+  (`verticalScroll`) is shortened, and a box that was in view is scrolled back into view as it shortens
+  (`ContentInViewNode.onRemeasured`, foundation 1.7.6). No `imePadding` of our own is added: the library's already
+  takes the keys' height, and a second takes nothing more (`WindowInsetsPadding.kt` leaves out what is consumed). The
+  D2 chip, the gold box, a reading landing in it and clearing the focus, and the sizes kept for the room are
+  untouched.
+- **Survey prep's "Room size · mm"** (`SpSizeSheet`) **and the reference's W and H in 1 · Lines** (`SpRefField`):
+  **no change.** Survey prep is its own full-screen Compose `Dialog`. Below Android 12, with `decorFitsSystemWindows`
+  left on, Compose leaves the dialog's window the soft-input mode of its theme (`AndroidDialog.android.kt`,
+  `updateParameters`), and Android's dialog theme asks for a pan (`ThemeOverlay.Material.BaseDialog`:
+  `stateUnspecified|adjustPan`). Android 11 then slides the window up just far enough that the box with the focus —
+  its own rectangle, which Compose reports (`AndroidComposeView.getFocusedRect`) — sits just above the keys
+  (`ViewRootImpl`, `scrollToRectOrFocus`). "Room size · mm" stands high, under the ⋮ menu's L · W · H row, so its
+  boxes are mostly above the keys already, and Done on the keys applies, as before. The reference's boxes are in the
+  panel under the photo: the screen slides up while one is typed into, and comes back as Done commits it and lets go
+  of the focus.
+- **Face prep's "Room box, mm" and "Reference grid"** (its ⋮ menu's "Room size…" and "Grid settings…") **and
+  "{title} · laser sizes"** (`MainActivity.kt`, `SurveyDimsDialog`): **no change.** Each is a material3 `AlertDialog`,
+  a Compose `Dialog` with the same pan.
+- **Not measurements, and not touched:** the sign-in and server boxes, names, addresses, notes, reasons, dates and the
+  search. The annotate screen's dimension dialog is dormant (`ANNOTATION_ENABLED = false`).
+- **The keypad of 2 · Mark and 3 · 360 is not the same fault, and is unchanged** (`SpMeasurePad`). It is not the
+  keyboard: its four rows stand in the column in the tool row's place (`StepRoute.underMark`, `Under.KEYPAD`), the
+  photo giving up the height and the face refitted into what is left, so the gold plate being keyed stays in view.
+
+Claude's choices here (his to turn round):
+
+1. The Capture 360 sheet always opens whole; before, it opened at half whenever it was taller than half the screen.
+2. One Back, or one swipe down, closes it; before, from whole, the first went to half. With the keys up the first Back
+   puts them down, as before, and what was typed stays the room's.
+3. Survey prep and the three dialogs are left to Android's pan, with no code: while a box low on the screen is typed
+   into, the top of the screen, or of the dialog, is out of sight.
+4. No `imePadding` of our own on the Capture sheet; the album's sheets and the mark's sheet stay as they are.
+5. The keypad of Mark and 360 is unchanged.
+6. "{title} · laser sizes" keeps its full keyboard; it still takes digits only.
+
+Not tried on a phone, and to watch for: on the Capture sheet, each of Height, Length and Width above the keys as it is
+typed into — the list scrolling back to the box was read in the library, not seen; with the keys up the Shoot button
+is further down the list, reached by scrolling or by putting the keys down; in landscape little of the list is left
+above the keys. Elsewhere the pan lifts the box, not what is under it: Apply, OK or Cancel can stay under the keys (in
+"Room size · mm" Done applies). The tall "Reference grid" may lose its top while a lower box is typed into. How far a
+screen slides depends on the keyboard's height, not measured on the Mi A3; "{title} · laser sizes" brings the full
+keyboard, which is taller. With a photo zoomed in, that the keypad leaves the gold plate in view was not checked.
+Only Android 11, the Mi A3's, was read; a phone on Android 12 or later was not looked at.
+
+Read, and assumed: compose-bom 2024.12.01 is taken to be Compose 1.7.6 and material3 1.3.1, as the tag `v1.7.3`
+names them (`libraryversions.toml`), and that tag's files to be Google's: Google's BOM and Maven could not be fetched
+here. Android 11 was read from AOSP's `android11-release`: `ViewRootImpl`, `PhoneWindow`, `Window`,
+`themes_material.xml`. This narrows §23 finding 1's "not verified here": material3 1.3.1 does give an open sheet its
+half anchor as the new target whenever it has one; that the BOM is 1.3.1 still rests on the tag. Assumed, not read:
+that `show()` opens a tall sheet on its half anchor, as the KDoc says, and that the sheet then moves to the new target
+it is given (the bodies of `SheetState` and of the anchored drag were not read); that Android's `Dialog` takes
+`?android:dialogTheme` when given no theme (Compose's own `FloatingDialogWindowTheme` changes that attribute to change
+its dialogs, which works only if it does); that a box brings itself into view as it takes the focus; that the phone's
+Android 11 and its keyboard behave as AOSP's do here; that a small dialog slides inside its own window, its top cut,
+rather than moving up whole.
+
+Not in this slice: no change to the album's sheets or the mark's sheet, which already stand on the keys; no number
+keys for "{title} · laser sizes"; nothing for the app's own window, where no measurement is typed; and the room
+export, which still waits.
+
+Tested in `:pano`: the Capture sheet's call, read from `TreeShell.kt`, has no half rest (`CaptureFilingTest`);
+Android's pan has no test here. `:pano`: 1,902 tests, 1 of them new.
+
+**Build note for Amit:** tap the Capture 360 button: the sheet opens whole. Tap Length: the keys come up and the
+sheet stands on them with Length in view; the same for Width and Height. In survey prep, open "Room size · mm" from
+the L · W · H row of the ⋮ menu and tap a box: the screen slides up only if the keys would cover it, and Done on the
+keys applies. In 1 · Lines, tap the reference's W or H under the photo: the screen slides up until the box is just
+above the keys, and comes back down after Done.

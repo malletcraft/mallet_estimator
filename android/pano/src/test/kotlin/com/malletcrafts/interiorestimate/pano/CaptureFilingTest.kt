@@ -298,6 +298,14 @@ class CaptureFilingTest {
         assertTrue(src.contains("supportingContent = { Text(Album.stateText(tx, states?.get(w.id)?.state)) },"), "each with its state")
     }
 
+    @Test fun `the capture sheet opens whole and has no half rest, so the keys never send its size boxes under them (TreeShell kt)`() {
+        // THE KEYBOARD NEVER HIDES THE BOX BEING TYPED INTO (Amit, 14 Dec 2026; DESIGN-imagemeter §31): with material3's
+        // half anchor the sheet went back to half as the keys came up, and Length and Width were under them
+        val src = app("TreeShell.kt")
+        val sheet = src.substring(src.indexOf("fun CaptureSheet("), src.indexOf("fun WorkSheet("))
+        assertTrue(sheet.contains("ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {"), "no half rest")
+    }
+
     @Test fun `the STG row is the WORK line, read-only before approval, and every text of the capture screen is keyed (CaptureScreens kt)`() {
         val src = app("CaptureScreens.kt")
         for (gone in listOf("\"STG\"", "onPickStage", "workStage", "val stage: String", "\"No stage set\"", "\"no phase\"", "tap to correct"))
