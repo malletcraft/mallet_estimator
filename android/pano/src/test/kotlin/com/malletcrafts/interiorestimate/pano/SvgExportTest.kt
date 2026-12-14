@@ -7,6 +7,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -191,16 +192,19 @@ class SvgExportTest {
         assertEquals("room_plan", bare.name)
     }
 
-    @Test fun `both footnote lines, word for word -- DTITLE from survey prep, laser sizes -- and the estimate's grey note`() {
+    @Test fun `both footnote lines, word for word -- DTITLE from survey prep, laser sizes -- and that only measured sizes are shown`() {
         val p = gb()
         for ((v, _) in SurveyPlan.VIEWS) {
             val s = SurveyExport.sheet(v, p, L, W, H, meta)
             assertEquals(listOf("${SurveyPlan.DTITLE.getValue(v)} from survey prep · laser sizes",
-                "≈ = from the photo, not yet measured · MCFT S2"), s.footnotes())
+                "Only measured sizes are shown · MCFT S2"), s.footnotes())
             val svg = SvgWriter.write(s)
             assertTrue(svg.contains(">${SurveyPlan.DTITLE.getValue(v)} from survey prep · laser sizes</text>"), v)
-            assertTrue(svg.contains(">≈ = from the photo, not yet measured · MCFT S2</text>"), v)
+            assertTrue(svg.contains(">Only measured sizes are shown · MCFT S2</text>"), v)
+            // the sheet has no approx sign to explain: not one is written on it (DESIGN-imagemeter §18 rule 1, §32.3)
+            assertFalse(svg.contains("≈"), v)
         }
+        assertEquals("Only measured sizes are shown · MCFT S2", SurveyExport.FOOT_MEASURED)
         assertEquals("Front wall elevation from survey prep · laser sizes", SurveyExport.footSource("front"))
     }
 
@@ -268,7 +272,8 @@ class SvgExportTest {
         assertEquals(listOf("FW1"), el.map { it.key })
         assertEquals(listOf(listOf(600.0, 1030.0), listOf(2970.0, 1800.0), listOf(2970.0, 250.0), listOf(600.0, 250.0)),
             el.single().rings.single().map { c -> c.map { Math.round(it * 10) / 10.0 } })
-        assertEquals(listOf("≈2492", "≈1550", "≈2370", "≈780"), listOf("bottom", "right", "top", "left").map { s.drawing.dim("FW1.$it")?.text })
+        // none of its sides is read: the sheet has its outline and its code, and no figure for it (DESIGN-imagemeter §32.3)
+        assertEquals(listOf<String?>(null, null, null, null), listOf("bottom", "right", "top", "left").map { s.drawing.dim("FW1.$it")?.text })
         // written like any polygon: one path, four points, closed -- and one element per item, as for every sheet
         val g = children(parse(SvgWriter.write(s))).single { it.getAttribute("data-plan") == "1" }
         assertEquals(s.drawing.items.size, children(g).size)
@@ -280,17 +285,27 @@ class SvgExportTest {
         val box = children(children(parse(SvgWriter.write(SurveyExport.sheet("front", q, l, w, h, meta)))).single { it.getAttribute("data-plan") == "1" })
             .single { it.getAttribute("data-r") == "el" && it.getAttribute("data-k") == "FW1" }
         assertFalse(box.getAttribute("d") == path.getAttribute("d"))
+        // each side of the four-corner window takes its figure once it is read
+        p.actual.putAll(mapOf("FW1.bottom" to 2492.0, "FW1.right" to 1550.0, "FW1.top" to 2370.0, "FW1.left" to 780.0))
+        val read = SurveyExport.sheet("front", p, l, w, h, meta).drawing
+        assertEquals(listOf("2492", "1550", "2370", "780"), listOf("bottom", "right", "top", "left").map { read.dim("FW1.$it")?.text })
     }
 
-    @Test fun `the inks are the screen's -- a laser reading in ink, the photo's estimate grey with its approx sign`() {
+    @Test fun `the inks are the screen's -- a laser reading in ink and bold, and a size nobody read not on the sheet at all`() {
         val s = SurveyExport.sheet("front", gb(), L, W, H, meta)
         val root = parse(SvgWriter.write(s))
         val g = children(root).single { it.getAttribute("data-plan") == "1" }
         val dims = children(g).filter { it.localName == "text" && it.getAttribute("data-r") == "dim" }
         val sill = dims.single { it.getAttribute("data-k") == "FW1.s" }
         assertEquals("920", sill.textContent); assertEquals("#1d1f1a", sill.getAttribute("fill")); assertEquals("700", sill.getAttribute("font-weight"))
-        val w = dims.single { it.getAttribute("data-k") == "FW1.w" }
-        assertTrue(w.textContent.startsWith("≈")); assertEquals("#8a8f86", w.getAttribute("fill"))
+        // the window's width is not read: no figure for it in any ink, and no approx sign anywhere on the sheet
+        assertTrue(dims.none { it.getAttribute("data-k") == "FW1.w" }); assertNull(s.drawing.dim("FW1.w"))
+        assertTrue(children(g).none { it.localName == "text" && it.textContent.contains("≈") })
+        // read, it is written in the same ink as the sill
+        val p = gb(); p.actual["FW1.w"] = 1170.0
+        val w = children(children(parse(SvgWriter.write(SurveyExport.sheet("front", p, L, W, H, meta)))).single { it.getAttribute("data-plan") == "1" })
+            .single { it.localName == "text" && it.getAttribute("data-r") == "dim" && it.getAttribute("data-k") == "FW1.w" }
+        assertEquals("1170", w.textContent); assertEquals("#1d1f1a", w.getAttribute("fill")); assertEquals("700", w.getAttribute("font-weight"))
     }
 
     @Test fun `text is escaped and numbers never print an exponent or minus zero`() {

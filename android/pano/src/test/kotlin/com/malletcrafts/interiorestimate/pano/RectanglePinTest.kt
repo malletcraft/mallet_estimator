@@ -30,8 +30,9 @@ import kotlin.test.assertTrue
  * and F1 (Play 0.3.341). At the merge this very file was copied into a plain checkout of 030a2f7f5 (a temporary
  * worktree, removed afterwards) and run there with MCFT_RECTPIN_OUT: the dump it wrote and the dump of the merge are
  * the SAME FILE, byte for byte (all 21 sections; sha256 a8742a81…bf6c4890). So:
- *  - SEVENTEEN SECTIONS ARE STILL HELD TO 7c49835 -- ask, dims, the three plates, every, touch, moves, p360, the six
- *    plans, sheet and file: 030a2f7f5 prints for each exactly what 7c49835 printed, so neither H1 nor F1 moved them.
+ *  - ELEVEN SECTIONS ARE STILL HELD TO 7c49835 -- ask, dims, the three plates, every, touch, moves, p360, sheet and
+ *    file: 030a2f7f5 prints for each exactly what 7c49835 printed, so neither H1 nor F1 moved them. (The six plans were
+ *    held with them, seventeen in all, until the room export's slice: the last point below.)
  *  - `flow` IS NOW HELD TO 030a2f7f5. One thing in it moved, and F1 moved it on purpose: THE MENU'S DELETE ROW IS THE
  *    LAST ROW (Amit, 16 Nov 2026: "same for delete button for any item"; DeleteGuard.last) -- `menu 0`, `menu null` and
  *    `menu3` read `Duplicate|Lock|Lock all Window|Cancel|Delete` where 7c49835 printed `Delete|Duplicate|…|Cancel`.
@@ -49,6 +50,19 @@ import kotlin.test.assertTrue
  *    where it stands with no handles shown and held, and what it keeps clear of (eight tabs, a point's middle -- no
  *    `corners`). Slice Q2 hands the chip a free mark's four corners; a rectangle's chip must not move for it. The other
  *    twenty sections printed the same digest before and after that commit.
+ *  - THE SIX PLANS ARE HELD TO THE ROOM EXPORT'S SLICE (DESIGN-imagemeter §32.3, 14 Dec 2026), which took the photo's
+ *    estimate off the Plan tab and the six drawings ON PURPOSE (§18 rules 1 and 2: a size nobody read is left off, a
+ *    wall nobody measured is outlines and codes). The dump was taken with MCFT_RECTPIN_OUT on the commit before and on
+ *    that one, and the two were compared line by line. WHAT WENT is every unread figure -- its line, its two arrow
+ *    heads, its text behind the approx sign and its `dim` row: 12 on the front wall, 3 on the right, 6 on the left, 6
+ *    on the back, 8 on the ceiling -- with the extension lines of each row under the floor that has no read figure
+ *    left; on the floor plan four openings' labels lost their unread width (`FW1 ≈1171` reads `FW1`) and three unread
+ *    offset labels went. WHAT MOVED WITH THEM, and nothing else: the rows under the floor close up, so the front wall's
+ *    one read width (FD1.w, 905) stands in the first row with its two extension lines, and the wall's name, the scale
+ *    bar and the box's height rise by the rows that went. No read figure changed its text or its ink, no `dim` row of
+ *    a read figure was lost, and the other fifteen sections printed the same digest before and after -- `dims`, the
+ *    three plates and `flow` among them, which still print the approx sign: they dump MarkDims and DimLayout, which
+ *    that slice left as they were ([SurveyPlan.figure] too, whose text they take).
  * A section that moves again and is NOT explained by a change meant to alter a rectangle is a bug in the code, not a pin
  * to re-take.
  */
@@ -293,8 +307,8 @@ class RectanglePinTest {
 
     private companion object {
         /** Section -> "<lines> <digest>": the first seventeen from the dump taken on commit 7c49835 (and printed the same by
-         *  030a2f7f5); `flow`, `gold` and `body` from the dump taken on a plain checkout of 030a2f7f5; `chip` from the
-         *  commit that built the chip (port 63 slice I2b). */
+         *  030a2f7f5) -- but the six plans, re-taken by the room export's slice; `flow`, `gold` and `body` from the dump
+         *  taken on a plain checkout of 030a2f7f5; `chip` from the commit that built the chip (port 63 slice I2b). */
         val PINNED: Map<String, String> = linkedMapOf(
             "ask" to "6 098b908ecc4c33ce",
             "dims" to "19 51bf777fdbc63d03",
@@ -305,12 +319,15 @@ class RectanglePinTest {
             "touch" to "2511 1472be296f05e8b2",
             "moves" to "37 14dccbbd678167c3",
             "p360" to "12 de6cd7249974aaf7",
-            "plan.front" to "180 f5b5fc7ca4e695ae",
-            "plan.right" to "105 b5e738f510e476a8",
-            "plan.left" to "122 89c420da14e7300f",
-            "plan.back" to "123 533031dd71cd290f",
-            "plan.floor" to "73 715589fb55bfb935",
-            "plan.ceil" to "87 205d027ae8a6ef59",
+            // the room export's slice (DESIGN-imagemeter §32.3): no unread figure on a drawing. On 7c49835 these six were
+            // 180 f5b5fc7ca4e695ae, 105 b5e738f510e476a8, 122 89c420da14e7300f, 123 533031dd71cd290f, 73 715589fb55bfb935
+            // and 87 205d027ae8a6ef59; the class comment says what went and what moved with it
+            "plan.front" to "114 ecc309a912131b8b",
+            "plan.right" to "88 409b49defeea8d35",
+            "plan.left" to "88 fe1292ad6fef9426",
+            "plan.back" to "89 a3f40e80e7556ac3",
+            "plan.floor" to "70 35d434b31ff56013",
+            "plan.ceil" to "47 37c374d9d9cc1d0f",
             "sheet" to "19 8b6e0a86c8a2facd",
             "file" to "1 9ad60fbb7c4e0524",
             // 030a2f7f5 (F1: the delete row is the menu's LAST; on 7c49835 this was 20 1bb9557a6b810aba)

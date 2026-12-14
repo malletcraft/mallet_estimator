@@ -16,7 +16,8 @@ import kotlin.math.max
  * PORTED FROM plan.js's #planexp handler (v36build/plan.js 221-234) and held to ct52 DR's export assertions: the sheet is
  * A4 landscape (297 × 210 mm) with a 277 × 162 mm drawing area; the drawing goes on it at 1:50, or at the first coarser
  * 1:10n that fits ([sheetScale]); the title block's first row is "Drawing" and the drawing's full name; the two lines
- * under the drawing are "<DTITLE> from survey prep · laser sizes" and "≈ = from the photo, not yet measured · MCFT S2";
+ * under the drawing are "<DTITLE> from survey prep · laser sizes" and "Only measured sizes are shown · MCFT S2" (until
+ * DESIGN-imagemeter §32.3 the second was plan.js's legend of the approx sign, which no sheet prints any more);
  * the file is named by [exportName] and ends _plan, _ceiling-plan or _<face>-elevation, never _plan_plan.
  *
  * Everything on the sheet is decided HERE, so the SVG ([SvgWriter]) and the phone's PDF (painted from the same [Sheet])
@@ -47,8 +48,9 @@ object SurveyExport {
     /** The title block's and the footnotes' grey (plan.js #6b6f66). */
     const val MUTED = 0x6b6f66
 
-    /** The second footnote, word for word (plan.js, ct52 DR). */
-    const val FOOT_ESTIMATE = "≈ = from the photo, not yet measured · MCFT S2" // text:value the sheet IS the file: English for good (decision 4)
+    /** The second footnote. It was plan.js's legend of the approx sign (ct52 DR); a sheet prints no photo estimate
+     *  since DESIGN-imagemeter §32.3 -- a size nobody read is left off -- so the line says why a size is missing. */
+    const val FOOT_MEASURED = "Only measured sizes are shown · MCFT S2" // text:value the sheet IS the file: English for good (decision 4)
 
     /** The first footnote: "<DTITLE> from survey prep · laser sizes". */
     fun footSource(view: String): String = "${SurveyPlan.DTITLE.getValue(view)} from survey prep · laser sizes" // text:value the sheet IS the file: English for good (decision 4)
@@ -178,7 +180,7 @@ object SurveyExport {
         row("Captured", meta.captured, 193.5) // text:value the title block IS the file: English for good (decision 4)
         row("Scale", "1:$sc on A4 · drawn ${meta.drawn}", 199.0) // text:value the title block IS the file: English for good (decision 4)
         ls.add(Label(10.0, 196.0, footSource(view), MUTED, 3.0, false, "foot"))
-        ls.add(Label(10.0, 201.0, FOOT_ESTIMATE, MUTED, 3.0, false, "foot"))
+        ls.add(Label(10.0, 201.0, FOOT_MEASURED, MUTED, 3.0, false, "foot"))
         return Sheet(d, view, exportName(meta.initials, roomToken(meta.room), meta.project, view), sc,
             ox - b[0] / sc, oy - b[1] / sc, ls)
     }

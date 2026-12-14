@@ -3622,3 +3622,67 @@ Claude's choices in it (his to turn round), numbered on from §32.1:
 
 Read, and assumed: the Mark photo's prep still shares the room's own surface keys with the painter (as a saved
 picture's does), the vendor's answers among them; the painter prints none of them for that audience.
+
+### 32.3 No `≈` on the Plan or the six drawings (`SurveyPlan.kt`, `SurveyExport.kt`)
+
+§18 left this open: "The Plan tab and the six drawings (`SurveyPlan.figure`) still print `≈`; they are not M3's and
+are left for their own slice." This build is that slice (choice 41 of the pictures' `NOTES.md`): the room export
+stands beside the PLAN tab's own export, now `Export drawing`, and no file a person reads may print a figure nobody
+measured (§18 rule 1). So §18 rule 2 — "nothing at all for an unread side. A wall nobody has measured is outlines and
+codes" — now holds on the Plan tab and on the six drawings too.
+
+- **A dimension that is not READ is left off the drawing whole**: no line, no arrow heads, no figure, and no entry in
+  `Drawing.dims` (`Kit.dim` returns before it draws). The mark keeps its outline and its code. Every dimension a
+  drawing carries is therefore a read one, in ink; there is no grey figure left to explain.
+- **Elevations.** A row under the floor line keeps its READ parts only (the offset from the corner, the width); a row
+  left with none is not drawn, has no witness lines and takes no lane, so the rows close up and the wall's name, the
+  scale bar and the drawing's box rise with them. Up the wall, a sill, a height or a point's height is drawn once
+  read; a window's head (its sill plus its height) only when BOTH are read, as before — where it used to fall back to
+  `≈`, it is now absent. A four-corner mark has a figure along each side that is read and nothing along the others.
+- **Floor plan.** An opening's label is its code alone, in grey, until its width is read ("FD1", then "FD1 900" in
+  ink); a four-corner opening's figure is still its level side that spans its box, and one with no such side has the
+  code alone whatever is read. "905 from left corner" is written once that offset is read.
+- **Ceiling plan.** A mark's two offsets to its nearer walls are drawn once read, each on its own.
+- **The room's own W, L and H** are on every drawing as before: they are the room's size from the Capture 360 sheet,
+  not a figure taken off a photo.
+- **The sheet's second footnote** was the key to the sign: "≈ = from the photo, not yet measured · MCFT S2". It now
+  reads "Only measured sizes are shown · MCFT S2" (`SurveyExport.FOOT_MEASURED`, which was `FOOT_ESTIMATE`).
+
+Claude's choices in it (his to turn round), numbered on:
+
+17. An unread dimension goes WITH its line, not as a line with a blank where the number would be: a dimension line
+    with no number reads as a mistake on a drawing, and §18 rule 2 says "nothing at all".
+18. An opening's label on the floor plan is its code alone while its width is unread: no blank and no `?` after it.
+19. "at the left corner" / "at the right corner" stay on the floor plan whether or not anything is read. They are
+    words about where the mark was drawn, they hold no figure, and an offset of nothing is never asked for on site
+    (`SurveyPrep.measures`), so there would be no reading to wait for.
+20. The second footnote's new words, above. The line is kept, rather than dropped, so that a reader of a sheet with
+    few figures on it is told why.
+21. **`SurveyPlan.figure` itself is not changed**, though the pictures' note names it as the place. It still answers
+    `≈` and the photo's size for an unread key, and nothing on the Plan or the six drawings uses that answer any
+    more: an unread figure is dropped before its text is looked at. The function is also what `MarkDims.value` takes
+    its text from (`DimLayout`, the dimension-line rules of port 63), and `MarkDimsTest` and `RectanglePinTest` pin
+    that the two say the same. Changing its text would have moved those rules and their pins for no gain on any
+    drawing, so the change was made where the drawings are drawn.
+
+`RectanglePinTest` pins the six Plan drawings of its room by line count and digest, and its room has unread marks, so
+all six pins moved and were taken again by the file's own procedure, after every changed line of the old and the new
+dump had been accounted for: each line that went is a line, an arrow head, a figure or a `dim` row of an unread
+dimension, a witness line of a row left empty, or an unread width or offset on the floor plan's labels; each line
+that moved is a row that closed up, or the wall's name, scale bar or box that rose with it. No read figure changed
+its text or its ink, and the file's other fifteen sections kept their digests.
+
+Read, and assumed: a mark drawn within 1 mm of a corner whose offset IS read and whose width is NOT still takes a
+row under the floor with its two witness lines and no figure (the offset's own line is shorter than 1 mm and is never
+drawn; that a row starts at the corner is the prototype's behaviour and is pinned). It needs a reading of an offset
+nobody is asked for, so it was left. The two table texts that explain the sign (`export.photo_not_yet_measured`,
+`sp.photo_not_yet_measured`) are called by nothing, as before this slice — the footnote was always a constant of
+`SurveyExport` — and were left in `android/i18n/`; `port61c/DESIGN-port61c.md` still names `FOOT_ESTIMATE` as
+history. Nothing in `:app` named `FOOT_ESTIMATE`, `Drawing.dims` or `SurveyPlan.figure`, so this part changes no file
+of `:app`.
+
+Tested in `:pano`: `SurveyPlanTest` now measures its rooms before it asks where a dimension stands (`measured`: every
+line a mark asks for, read at the mm it was drawn at) and says, for each drawing it already tested, both halves —
+absent while unread, in ink and without `≈` once read; one new test walks all six drawings of three unread rooms for
+a sign, a `?`, a dimension line or a number beside a code. `SvgExportTest` and `SurveyDrawMarathiTest` follow
+(the footnote word for word; no `≈` in any sheet's SVG; the Marathi offset words with a READ offset).

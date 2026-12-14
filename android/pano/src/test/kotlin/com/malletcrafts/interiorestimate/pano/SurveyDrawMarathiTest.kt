@@ -191,18 +191,24 @@ class SurveyDrawMarathiTest {
 
     @Test fun `the floor plan draws समोर, the corner fills and the beam and loft tails in Marathi`() {
         val p = planRoom()
-        p.actual["BD1.l"] = 905.0   // a read offset: the figure in ink, no ≈
+        p.actual["BD1.l"] = 905.0   // a read offset: the figure in ink
+        // FD2's offset and FD1's width are not read yet: no words for the one, the code alone for the other -- and the
+        // corner's own words, which hold no figure, are there all the same (DESIGN-imagemeter §18 rule 2, §32.3)
+        val u = SurveyPlan.drawing(Tx.MR, "floor", p, pL, pW, pH)
+        assertEquals(emptyList<String>(), texts(u, "opo", "FD2")); assertEquals(listOf("FD1"), texts(u, "opl", "FD1"))
+        assertEquals(listOf("डाव्या कोपऱ्यात"), texts(u, "opo", "FD1"))
+        p.actual["FD2.r"] = 907.0; p.actual["FD1.w"] = 903.0
         val d = SurveyPlan.drawing(Tx.MR, "floor", p, pL, pW, pH)
         assertEquals(listOf("समोर"), texts(d, "frontlab"))
         assertEquals(listOf("डाव्या कोपऱ्यात"), texts(d, "opo", "FD1"))
-        assertEquals(listOf("उजव्या कोपऱ्यापासून ≈905"), texts(d, "opo", "FD2"))
+        assertEquals(listOf("उजव्या कोपऱ्यापासून 907"), texts(d, "opo", "FD2"))
         assertEquals(listOf("डाव्या कोपऱ्यापासून 905"), texts(d, "opo", "BD1"))
         assertEquals(listOf("FB1 वर बीम"), texts(d, "mkl", "FB1"))
         assertEquals(listOf("FL1 वर लॉफ्ट"), texts(d, "mkl", "FL1"))
         // identities stay Latin on the same drawing: the room's W and L, the 1 m bar, a code-and-figure label
         assertEquals(listOf("W 2678"), texts(d, "dimW")); assertEquals(listOf("L 3319"), texts(d, "dimL"))
         assertEquals(listOf("1 m"), texts(d, "scalebar"))
-        assertEquals(listOf("FD1 ≈905"), texts(d, "opl", "FD1"))
+        assertEquals(listOf("FD1 903"), texts(d, "opl", "FD1"))
     }
 
     @Test fun `the ceiling plan draws its title, समोर and the beam and loft words in Marathi`() {

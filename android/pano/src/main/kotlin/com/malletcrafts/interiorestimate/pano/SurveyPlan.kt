@@ -19,8 +19,10 @@ import kotlin.math.sin
  * Floor · Ceiling · Front · Right · Back · Left, each a PURE DISPLAY LIST in millimetres (lines, polygons, circles, arcs,
  * text, the floor hatch): built here from what survey prep already holds -- the laser L × W × H, every mark in its
  * surface's mm, and the readings -- and only painted by the screen. Nothing is guessed from the photo except what the
- * marks already say, and every figure says where it came from: a laser reading in ink ([INK], #1d1f1a), the photo's
- * estimate as ≈ in grey ([GREY], #8a8f86).
+ * marks already say: a mark stands where the photo put it, and THE ONLY FIGURES ARE LASER READINGS, in ink ([INK],
+ * #1d1f1a). A SIZE NOBODY HAS READ IS LEFT OFF -- no dimension line, no figure, never the photo's estimate: a wall
+ * nobody has measured is outlines and codes (DESIGN-imagemeter §18 rules 1 and 2, built for these drawings in §32.3;
+ * until then such a size was drawn in grey behind the approx sign).
  *
  * PORTED FROM THE PROTOTYPE'S plan.js ONLY (v36build/plan.js, v52) plus its fan symbol (sp.js 1364-1369). NEVER from sp.js
  * 1235-1330, which is the v45 plan that drew the front at the bottom with the right wall still on the right -- the room's
@@ -45,7 +47,8 @@ object SurveyPlan {
 
     /** A laser reading: ink. */
     const val INK = 0x1d1f1a
-    /** The photo's estimate, shown with ≈: grey. */
+    /** What is not a reading: grey -- an extension line, the neighbour walls' names, a niche's label, and an opening's
+     *  code on the floor plan while its width is unread. (Until §32.3 also the photo's estimate, which is not drawn.) */
     const val GREY = 0x8a8f86
     /** The wall band on the plans, the floor hatch. */
     const val WALL = 0x55594f
@@ -154,7 +157,8 @@ object SurveyPlan {
     class Text(val x: Double, val y: Double, val text: String, val colour: Int, val size: Double, val anchor: Anchor,
                val bold: Boolean, val rot: Double, role: String = "", key: String? = null) : Item(role, key)
 
-    /** A dimension as drawn: its reading key, the figure shown, and whether it is a laser reading. */
+    /** A dimension as drawn: its reading key, the figure shown, and whether it is a laser reading -- which every one
+     *  drawn is, since an unread size is left off the drawing ([Kit.dim]). */
     class Dim(val key: String, val text: String, val read: Boolean)
 
     /**
@@ -168,12 +172,17 @@ object SurveyPlan {
         fun withKey(role: String, key: String): List<Item> = items.filter { it.role == role && it.key == key }
     }
 
-    /** A figure for the drawing: the laser reading if there is one (ink), else the photo's estimate (≈, grey). */
+    /** A figure: the laser reading if there is one ([read]). THE SIX DRAWINGS DRAW ONLY A READ ONE ([Kit.dim] and the
+     *  floor plan's labels leave an unread one off, DESIGN-imagemeter §18 and §32.3); the text of an unread one is
+     *  [figure]'s, and is for [MarkDims.value] alone. */
     class Fig(val t: String, val read: Boolean)
 
     /** JS Math.round: half up. */
     private fun rnd(v: Double): Long = Math.round(v)
 
+    /** The figure under the reading key [code]: the reading; with none, the text [MarkDims.value] has always taken from
+     *  here for the photo's own figure -- the approx sign and the photo's estimate [est], or `?`. No drawing prints
+     *  that text: an unread figure is left off the Plan tab and off every sheet. */
     fun figure(actual: Map<String, Double>, code: String, est: Double?): Fig {
         actual[code]?.let { return Fig(rnd(it).toString(), true) }
         if (est == null) return Fig("?", false)
@@ -207,17 +216,19 @@ object SurveyPlan {
         }
 
         /** A dimension from (x1, y1) to (x2, y2), its figure beside the middle: above a horizontal one, left of a
-         *  vertical one reading upwards ([side] -1: the other side). Nothing under 1 mm. */
+         *  vertical one reading upwards ([side] -1: the other side). Nothing under 1 mm -- AND NOTHING FOR A FIGURE
+         *  NOBODY READ: no line, no heads, no text, no [Dim] (DESIGN-imagemeter §18 rule 2, §32.3). So every dimension
+         *  on a drawing is a reading, in ink. */
         fun dim(x1: Double, y1: Double, x2: Double, y2: Double, f: Fig, key: String, cls: String = "dim", side: Double = 1.0) {
             val d = hypot(x2 - x1, y2 - y1)
-            if (d < 1) return
-            val ux = (x2 - x1) / d; val uy = (y2 - y1) / d; val c = if (f.read) INK else GREY; val vert = abs(uy) > abs(ux)
-            ln(x1, y1, x2, y2, c, 0.05, role = "$cls.line", key = key)
-            if (d >= fs * 1.2) { head(x1, y1, -ux, -uy, c, "$cls.head", key); head(x2, y2, ux, uy, c, "$cls.head", key) }
+            if (d < 1 || !f.read) return
+            val ux = (x2 - x1) / d; val uy = (y2 - y1) / d; val vert = abs(uy) > abs(ux)
+            ln(x1, y1, x2, y2, INK, 0.05, role = "$cls.line", key = key)
+            if (d >= fs * 1.2) { head(x1, y1, -ux, -uy, INK, "$cls.head", key); head(x2, y2, ux, uy, INK, "$cls.head", key) }
             val mx = (x1 + x2) / 2; val my = (y1 + y2) / 2
             val tx = if (vert) mx - side * fs * 0.6 else mx; val ty = if (vert) my else my - side * fs * 0.6
-            txt(tx, ty, f.t, c, sz = 0.8, b = f.read, rot = if (vert) -90.0 else 0.0, role = cls, key = key)
-            dims.add(Dim(key, f.t, f.read))
+            txt(tx, ty, f.t, INK, sz = 0.8, b = true, rot = if (vert) -90.0 else 0.0, role = cls, key = key)
+            dims.add(Dim(key, f.t, true))
         }
 
         /** The 1 m bar with its ticks and "1 m" (plan.js scaleBar). */
@@ -266,13 +277,13 @@ object SurveyPlan {
      * WHAT THE SIX DRAWINGS MAKE OF A FOUR-CORNER MARK (DESIGN-quad §3.7). A mark with no `quad` is drawn by none of
      * this: every drawing of it is what it was.
      *  - floor plan, a mark on a WALL: keeps the box -- the gap, niche, column or leaf is placed by the box's two ends;
-     *    its label is the code and the reading of a level side that spans the box, else ≈ the box's width ([widthFig]);
+     *    its label is the code and the reading of a level side that spans the box, else the code alone ([widthFig]);
      *  - floor plan and ceiling plan, a mark ON the floor or the ceiling: the real shape ([ring]);
      *  - the four elevations: the real shape; a dimension along each side, 0.9 text sizes inside it; a door's head along
      *    its top side; a window's transom between the mid-points of its left and right sides. Under the floor, the
      *    corner offset only -- no width segment, for it has no `w`. Up the wall, the floor or ceiling offset at the
      *    corner it runs to ([Quad.touch]); a window's head as its sill and the upright side that spans the box, when
-     *    both are read, else ≈; no `h`;
+     *    both are read, else not drawn; no `h`;
      *  - ceiling plan: an opening's cross along its two diagonals; its offsets to the corner.
      */
 
@@ -281,13 +292,21 @@ object SurveyPlan {
     private fun ring(e: SurveyPrep.Mark, y: (Double) -> Double): List<DoubleArray>? =
         if (Quad.of(e) == null) null else Quad.corners(e).map { doubleArrayOf(it[0], y(it[1])) }
 
-    /** A mark's width as the floor plan labels it: its `w`, with the photo's [est] -- or, for a four-corner mark, the
-     *  reading of a level side that spans its box ([Quad.spanW]), else ≈ the box's width. */
+    /** A mark's width as the floor plan labels it: the reading of its `w` -- or, for a four-corner mark, of a level
+     *  side that spans its box ([Quad.spanW]). With no reading the figure is unread, whatever the photo's [est], and
+     *  its label is the code alone ([opLabel]). */
     private fun widthFig(k: Kit, e: SurveyPrep.Mark, est: Double?): Fig {
         if (Quad.of(e) == null) return k.fig(e.code + ".w", est)
         val read = Quad.spanW(e)?.let { k.actual[e.code + "." + it] }
-        return if (read != null) Fig(rnd(read).toString(), true) else Fig("≈" + rnd(e.x1 - e.x0), false)
+        return if (read != null) Fig(rnd(read).toString(), true) else UNREAD
     }
+
+    /** A figure nobody read, where the drawing works one out itself: never drawn, so it has no text. */
+    private val UNREAD = Fig("", false)
+
+    /** An opening's or a niche's label on the floor plan: its code and its width as read -- the code alone while the
+     *  width is unread (DESIGN-imagemeter §18 rule 2: outlines and codes). */
+    private fun opLabel(e: SurveyPrep.Mark, fw: Fig): String = if (fw.read) "${e.code} ${fw.t}" else e.code // text:value a code and its figure
 
     /** The first of a mark's checklist lines across: l / r, or a point's cl / cr (plan.js hxOf). */
     private fun hxOf(ms: List<SurveyPrep.Measure>) = ms.firstOrNull { Regex("^c?[lr]$").matches(it.key) }
@@ -359,12 +378,13 @@ object SurveyPlan {
                     // its width and its offset from the nearer corner, outside the wall
                     val fw = widthFig(k, e, get("w")?.est)
                     val hx = SurveyPrep.measures0(s, e, a, ab[1]).firstOrNull { it.key == "l" || it.key == "r" }
-                    // an opening at the corner still says so
+                    // an opening at the corner still says so: words that hold no figure. Any other offset nobody read is
+                    // left off (§18 rule 2), as the width is from its label
                     val fo = hx?.let { m -> if (m.est != null && m.est < SurveyPrep.ZERO && actual[e.code + "." + m.key] == null) Fig("0", false)
                                             else k.fig(e.code + "." + m.key, m.est) }
                     val lab = moved(mid, n, -(T + fs * 1.1)); val lab2 = moved(mid, n, -(T + fs * 2.3))
-                    k.txt(lab[0], lab[1], "${e.code} ${fw.t}", if (fw.read) INK else GREY, sz = 0.85, b = true, rot = rot, role = "opl", key = e.code) // text:value a code and its figure
-                    if (fo != null && hx != null) {
+                    k.txt(lab[0], lab[1], opLabel(e, fw), if (fw.read) INK else GREY, sz = 0.85, b = true, rot = rot, role = "opl", key = e.code)
+                    if (fo != null && hx != null && (fo.read || fo.t == "0")) {
                         // left or right picked by hx.key, as the card's own where-notes split sp.at_*_corner / sp.x_from_*_corner
                         val left = hx.key == "l"
                         k.txt(lab2[0], lab2[1],
@@ -378,7 +398,7 @@ object SurveyPlan {
                     val dp = min(T * 0.8, max(40.0, orJs(actual[e.code + ".p"], 100.0)))
                     k.items.add(Poly(listOf(listOf(a0, a1, moved(a1, n, -dp), moved(a0, n, -dp))), NICHE, 1.0, INK, fs * 0.07, null, "op", e.code, s))
                     val lab = moved(mid, n, -(T + fs * 1.1))
-                    k.txt(lab[0], lab[1], "${e.code} ${widthFig(k, e, get("w")?.est).t}", GREY, sz = 0.8, rot = rot, role = "opl", key = e.code) // text:value a code and its figure
+                    k.txt(lab[0], lab[1], opLabel(e, widthFig(k, e, get("w")?.est)), GREY, sz = 0.8, rot = rot, role = "opl", key = e.code)
                     continue
                 }
                 if (t == "C" || t == "B" || t == "L") {
@@ -455,7 +475,7 @@ object SurveyPlan {
                 // v52 fix: a spot is placed by its centre -- from the nearer corner (in the row under the floor) and from
                 // the floor (or the ceiling, when nearer) up to its centre, beside it
                 val hx = hxOf(ms); val vy = ms.firstOrNull { Regex("^c?[st]$").matches(it.key) }
-                if (hx != null) {
+                if (hx != null && f(hx).read) {   // unread: no row under the floor for it (§18 rule 2)
                     val left = side(hx.key) == 'l'
                     rows.add(Row(if (left) 0.0 else cx, if (left) cx else a,
                         listOf((if (left) doubleArrayOf(0.0, cx) else doubleArrayOf(cx, a)) to (f(hx) to e.code + "." + hx.key)), cx, cx))
@@ -502,6 +522,8 @@ object SurveyPlan {
                 seg.add(if (hx.key == "l") doubleArrayOf(0.0, x0) to (k.fig(e.code + ".l", hx.est) to e.code + ".l")
                         else doubleArrayOf(x1, a) to (k.fig(e.code + ".r", hx.est) to e.code + ".r"))
             if (get("w") != null) seg.add(doubleArrayOf(x0, x1) to (k.fig(e.code + ".w", mw) to e.code + ".w"))
+            // a figure nobody read is left off (§18 rule 2): the row keeps its read lines, and a mark with none takes no row
+            seg.retainAll { it.second.first.read }
             if (seg.isNotEmpty()) rows.add(Row(seg.minOf { it.first[0] }, seg.maxOf { it.first[1] }, seg, x0, x1))
             // up the wall: sill and head for a window, height for a door / opening / niche / other, underside for a
             // loft, drop for a beam, height from the floor for a switch plate
@@ -516,7 +538,7 @@ object SurveyPlan {
                     val sf = k.fig(e.code + ".s", y0)
                     // its head: the sill and its height -- a four-corner window's the upright side that spans its box, if it has one
                     val rs = actual[e.code + ".s"]; val rh = if (four) Quad.spanH(e)?.let { actual[e.code + "." + it] } else actual[e.code + ".h"]
-                    val hf = if (rs != null && rh != null) Fig(rnd(rs + rh).toString(), true) else Fig("≈" + rnd(y1), false)
+                    val hf = if (rs != null && rh != null) Fig(rnd(rs + rh).toString(), true) else UNREAD
                     vdims.add { k.dim(low(inside), yy(0.0), low(inside), yy(y0), sf, e.code + ".s") }
                     vdims.add { k.dim(vx(fs * 0.8), yy(0.0), vx(fs * 0.8), yy(y1), hf, e.code + ".head") }
                 }
