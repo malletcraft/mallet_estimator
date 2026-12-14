@@ -973,7 +973,9 @@ class FeaturesTest {
         assertEquals(1, count(code(pano + "SurveyMeas.kt"), "fun tapeName(code: String?, chipped: Boolean, tapes: Boolean = Features.TAPES): String ="))
         assertEquals(1, count(code(pano + "SurveyMeas.kt"), "fun tapeSays(code: String?, len: Double, chipped: Boolean = false, tapes: Boolean = Features.TAPES): String ="))
         assertEquals(1, count(code(pano + "SurveyMeas.kt"), "tapeFigure(len, tapes).ifEmpty { tapeName(code, chipped, tapes) }"), "one label a Tape: its length, else its name")
-        assertEquals(1, count(code(pano + "PhotoFigures.kt"), "} + items(prep, s, a, b, pick, toPx, dp, textW, ready, ask, tapes, inch)"))
+        // (the review of the room export, 15 Dec 2026, moved this pin: the layout hands `named` on too, LAST, after the
+        //  switch and `inch` -- a file of the wish round names its Lines, areas and chains; the switch is handed on as it was)
+        assertEquals(1, count(code(pano + "PhotoFigures.kt"), "} + items(prep, s, a, b, pick, toPx, dp, textW, ready, ask, tapes, inch, named)"))
         // :app NEVER OVERRIDES IT: no app source names the switch or hands a rule its own answer
         val apps = all.filter { it.startsWith("app/") || it.startsWith("camera/") }
         assertTrue(apps.size > 40, "the app's sources were walked (${apps.size})")
@@ -1001,7 +1003,9 @@ class FeaturesTest {
         // ... and ON A SAVED PICTURE the saved layout's (port 63 slice M3), which passes `tapes = false` itself: a Tape's
         // code and never its length, whichever way the switch stands -- the one place a rule is handed its answer, in :pano
         assertEquals(1, count(draw, "PhotoFigures.saved(tx, o.prep, s, o.a, o.b, toPx, du, dp, textW, audience)"))
-        assertEquals(1, count(code(pano + "PhotoFigures.kt"), "layout(tx, SheetMarks.prep(prep, audience), s, a, b, SAVED_PICK, toPx, u, dp, textW, ask = false, tapes = false)"))
+        // (the review of the room export, 15 Dec 2026, moved this pin to the WHOLE call as it stands now: `tapes = false`
+        //  is passed as it was, and after it `named`, on for the vendor's and the client's files alone -- PhotoFigures.saved)
+        assertEquals(1, count(code(pano + "PhotoFigures.kt"), "layout(tx, SheetMarks.prep(prep, audience), s, a, b, SAVED_PICK, toPx, u, dp, textW, ask = false, tapes = false, named = audience == SheetMarks.Audience.VENDOR || audience == SheetMarks.Audience.CLIENT)"))
         for (rel in apps) { assertEquals(0, count(code(rel), "PhotoFigures.tape("), rel); assertEquals(0, count(code(rel), "PhotoFigures.items("), rel) }
         // THE TWO PAINTERS ASK THE RULES (port 63 slice F3b MOVED these four pins: F3a held the old lines as its work
         // list -- `tapeTicks(len)` twice, `tapeShown(len)` twice -- because it edited no painter). Each asks :pano now with

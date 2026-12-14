@@ -112,7 +112,7 @@ object SheetMarks {
      *  - an item is in the file only when its `born` is the word this build writes for a wish ("wish") or, in the
      *    vendor's file alone, for a vendor-added mark ("vadd"). The room as surveyed (no `born`, or "exist"), a Note,
      *    and a `born` a later build writes are in neither -- stricter than [Layers.of], which reads any unknown `born`
-     *    as a wish for the office's screen;
+     *    as a wish for the office's screen; nor is a mark whose stored state is Dropped ([leaves]);
      *  - of its other keys an item keeps the ones named here and nothing else, each only as the text it should be:
      *    never its state, stamp, act, why, lock or audience, and never a key this build does not know;
      *  - a note travels only where the file prints it and only when it is FOR EVERYONE -- it has no `vis` key at all
@@ -138,9 +138,14 @@ object SheetMarks {
 
     /**
      * Whether the mark LEAVES THE OFFICE in the file of the wish round for [audience]: never a Note, never the room as
-     * surveyed -- and for the two audiences that are not such a file, never at all.
+     * surveyed -- and for the two audiences that are not such a file, never at all. NEVER A DROPPED ONE either (the
+     * review of the room export, 15 Dec 2026, finding F7): a record from before the layers (0.3.374, 7 Dec 2026) may
+     * hold a mark that was placed as a wish, or added by a vendor, and whose stored state is Dropped ([MarkLife.DROP]).
+     * Its `born` still says what it was placed as, and it is no live wish, so it is neither listed nor drawn. A copy
+     * this rule has made carries no state at all, so the rule still holds when it is applied to its own answer.
      */
-    fun leaves(e: SurveyPrep.Mark, audience: Audience): Boolean = !MarkLife.isNote(e) && inFile(e.extra, audience)
+    fun leaves(e: SurveyPrep.Mark, audience: Audience): Boolean =
+        !MarkLife.isNote(e) && MarkLife.lifeOf(e) != MarkLife.DROP && inFile(e.extra, audience)
 
     /** What an item's `extra` keeps in the file for [audience]; [note] whether its own note may travel at all. */
     private fun kept(extra: Map<String, Any?>, audience: Audience, note: Boolean): Map<String, Any?> {

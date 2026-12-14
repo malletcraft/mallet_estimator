@@ -462,6 +462,46 @@ class SheetMarksTest {
         }
     }
 
+    /**
+     * A WISH SINCE DROPPED (the review of the room export, 15 Dec 2026, finding F7). A record from before the layers
+     * (0.3.374, 7 Dec 2026) may hold a mark that was placed as a wish and whose stored state is Dropped: `born` "wish",
+     * `life` "drop". It is no live wish, so neither file of the wish round lists it or draws it, and no answer of a
+     * vendor's travels for it; nor is a mark a vendor added, since Dropped, in the vendor's file.
+     */
+    @Test fun `a wish whose stored state is Dropped is in neither file of the wish round -- a live wish still is in both`() {
+        val gone = mark("x9", "X", "FX9", "born" to "wish", "life" to "drop", "act" to "remove", "why" to WHY)
+        val live = mark("x8", "X", "FX8", "born" to "wish", "life" to "wish")
+        val added = mark("e7", "E", "FE7", "born" to "vadd", "life" to "drop")
+        for (a in Audience.values()) {
+            assertFalse(SheetMarks.leaves(gone, a), "a wish since Dropped: $a")
+            assertFalse(SheetMarks.leaves(added, a), "what a vendor added, since Dropped: $a")
+        }
+        assertEquals(listOf(false, false, true, true), Audience.values().map { SheetMarks.leaves(live, it) }, "a live wish: both files, and those two alone")
+        // every other state a wish may hold, and a `life` that is no state at all, leaves it a wish in the file
+        for (life in listOf<Any?>("wish", "vrev", "vok", "vadd", "cok", "scope", "later", "DROP", 7, null)) for (a in ROUND)
+            assertTrue(SheetMarks.leaves(mark("q", "X", "FX7", "born" to "wish", "life" to life), a), "life=$life: $a")
+        for (a in ROUND) assertEquals(listOf("FX8"), SheetMarks.marks(listOf(gone, live, added), a).map { it.code }, "$a")
+
+        // In a room: neither copy holds it, a surface whose only wish it was has nothing for a file, and the answer to it stays behind.
+        val room = roundRoom(); val front = room.surface("front")
+        put(room, "front", "X", "FX9", 300.0, 800.0, 0.0, 700.0, "born" to "wish", "life" to "drop", "why" to WHY)
+        put(room, "left", "X", "LX1", 300.0, 800.0, 0.0, 700.0, "born" to "wish", "life" to "drop")
+        front.extra = front.extra + ("answers" to ((front.extra["answers"] as List<*>) + answer("a9", "id-FX9", "agree", "")))
+        assertEquals("agree", Layers.answerOn(front, "id-FX9")?.ans, "the room itself holds the answer")
+        val before = shape(room)
+        for (a in ROUND) {
+            val o = SheetMarks.prep(room, a)
+            assertEquals(if (a == Audience.CLIENT) listOf("FX1", "FCRP1", "FW7") else listOf("FX1", "FCRP1", "FE9", "FE8", "FW7"),
+                o.surface("front").marks.map { it.code }, "$a: the live wishes, and not FX9")
+            assertTrue(o.surface("left").marks.isEmpty(), "$a")
+            assertFalse(SheetMarks.any(room.surface("left"), a), "$a: a surface whose only wish was Dropped has nothing for the file")
+            assertTrue(SheetMarks.any(front, a), "$a")
+            assertNull(Layers.answerOn(o.surface("front"), "id-FX9"), "$a: no answer travels for a wish that is not in the file")
+            assertEquals("agree", Layers.answerOn(o.surface("front"), "id-FX1")?.ans, "$a")
+        }
+        assertEquals(before, shape(room), "the prep the files were made from is not changed")
+    }
+
     @Test fun `what a wish keeps in each file is an allow-list -- its kind and shape, for the vendor its trade, for the client what it is tied to and her own note for everyone`() {
         assertEquals(setOf("born", "sub", "cat", "quad"), SheetMarks.VENDOR_KEPT)
         assertEquals(setOf("born", "sub", "quad", "tied"), SheetMarks.CLIENT_KEPT)

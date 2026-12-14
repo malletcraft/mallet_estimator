@@ -185,7 +185,9 @@ class PhotoUnitTest {
             assertTrue("898" in t && "1240" in t && "905" in t, "$a $t"); assertTrue(t.none { "\"" in it }, "$a $t")
         }
         val src = I18n.android.resolve("pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PhotoFigures.kt").readText()
-        assertEquals(1, Regex.fromLiteral("layout(tx, SheetMarks.prep(prep, audience), s, a, b, SAVED_PICK, toPx, u, dp, textW, ask = false, tapes = false)").findAll(src).count(),
+        // (the review of the room export, 15 Dec 2026, moved this pin to the WHOLE call as it stands now: it gained `named`,
+        //  for the two files of the wish round, and still holds no `inch`)
+        assertEquals(1, Regex.fromLiteral("layout(tx, SheetMarks.prep(prep, audience), s, a, b, SAVED_PICK, toPx, u, dp, textW, ask = false, tapes = false, named = audience == SheetMarks.Audience.VENDOR || audience == SheetMarks.Audience.CLIENT)").findAll(src).count(),
             "saved() never hands the switch on: its layout is mm")
     }
 }

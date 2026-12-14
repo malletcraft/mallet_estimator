@@ -127,15 +127,19 @@ object PhotoFigures {
      * [inch]: the photo's switch (Amit, 4 Dec 2026; [PhotoUnit]) -- on, every READ figure of the face, a mark's, a
      * Line's, an area's and a chain's, is written in inches to the eighth, and its plate is as wide as that text. A
      * saved picture never asks it ([saved]): pictures and exports stay mm.
+     *
+     * [named]: a file of the wish round ([saved] for the vendor and the client; the review of the room export, 15 Dec
+     * 2026), handed on to [items] -- on, a Line, an area and a chain are NAMED, by their code alone, and carry no
+     * figure. Off, its default, everywhere else: the editing photo, the office, the room as surveyed.
      */
     fun layout(tx: Tx, prep: SurveyPrep.Prep, s: String, a: Double, b: Double, pick: Pick.State, toPx: (Double, Double) -> DoubleArray,
                u: Double, dp: Double, textW: (text: String, fs: Double, bold: Boolean) -> Double, live: String? = null,
                ready: Boolean = true, free: (SurveyPrep.Mark) -> Boolean = { false }, ask: Boolean = true,
-               tapes: Boolean = Features.TAPES, inch: Boolean = false): List<DimLayout.Mark> =
+               tapes: Boolean = Features.TAPES, inch: Boolean = false, named: Boolean = false): List<DimLayout.Mark> =
         (prep.surfaces[s]?.marks ?: emptyList<SurveyPrep.Mark>()).filter { !MarkLife.isNote(it) }.map { e ->
             val on = pick.picked == e.id
             DimLayout.markShown(tx, prep.actual, s, e, a, b, on, on && pick.held, pick.gold, toPx, u, dp, textW, live, free(e), ready, ask, inch)
-        } + items(prep, s, a, b, pick, toPx, dp, textW, ready, ask, tapes, inch)
+        } + items(prep, s, a, b, pick, toPx, dp, textW, ready, ask, tapes, inch, named)
 
     /** What a SAVED PICTURE has picked, held and gold: nothing ([saved]). */
     val SAVED_PICK = Pick.State(null, false, null)
@@ -161,7 +165,8 @@ object PhotoFigures {
      * THE FIGURES A SAVED PICTURE OF THE FACE [s] CARRIES (port 63 slice M3, 30 Nov 2026; DESIGN-imagemeter §18 and
      * §25). Amit, 16 Nov 2026: "Measured figures only" -- and "No foto estimation at all. It confuses user". It is
      * [layout] with NOTHING PICKED ([SAVED_PICK]) and nothing to act on ([ask] false), over the room as [audience] is
-     * given it ([SheetMarks.prep]: for anyone but the office no wish and no Note, so no wish's reading is printed):
+     * given it ([SheetMarks.prep]: for the office all of it; for others the room as surveyed, with no wish mark and no
+     * Note; for the vendor and the client the wish round alone, WITH NO READING AT ALL):
      *  - a mark: every figure that has been READ -- its size, where it sits, a four-corner mark's sides and diagonal
      *    (`<code>.bottom` `.right` `.top` `.left` `.diag`) -- each only if read; an unread one is LEFT OFF: no `?`, no
      *    `≈`, no photo figure, no gold. The gross check's `!` stays on a read figure: it quotes no number;
@@ -169,11 +174,20 @@ object PhotoFigures {
      *  - a chain: its read segments and its read total; no derived and no photo segment;
      *  - a TAPE: its CODE and no length, WHICHEVER WAY [Features.TAPES] STANDS -- a Tape's length is the photo's.
      * Every label the number alone, along its own line, placed by [DimLayout.placeShown] as on the editing photo.
+     *
+     * A FILE OF THE WISH ROUND -- [audience] the VENDOR (the vendor-review file and the frozen scope) or the CLIENT
+     * (the room export; its review of 15 Dec 2026, findings F1 and F2; DESIGN-imagemeter §32.5) -- CARRIES NO FIGURE
+     * AT ALL AND NAMES EVERY ITEM INSTEAD ([layout]'s `named`): a mark by the code the painter draws on it, and a
+     * Line, an area, a Tape and a chain by its CODE ALONE ([items]) -- the mark code its row names (`F-M1`) for the
+     * vendor, and for the client the wish's NUMBER, which [RoomExport.photoPrep] has put in the code's place. A wish
+     * goes out as drawn, with no size. Left to the figures above, with no reading in that prep, a wished Line and a
+     * wished area stood unnamed on the photo, and a wished chain drawn from wall to wall printed the WALL's own size
+     * as its `Σ` total ([SurveyChain.vals]) -- a size on the client's photo, which shows none.
      */
     fun saved(tx: Tx, prep: SurveyPrep.Prep, s: String, a: Double, b: Double, toPx: (Double, Double) -> DoubleArray,
               u: Double, dp: Double, textW: (text: String, fs: Double, bold: Boolean) -> Double,
               audience: SheetMarks.Audience = SheetMarks.Audience.OTHERS): List<DimLayout.Mark> =
-        layout(tx, SheetMarks.prep(prep, audience), s, a, b, SAVED_PICK, toPx, u, dp, textW, ask = false, tapes = false)
+        layout(tx, SheetMarks.prep(prep, audience), s, a, b, SAVED_PICK, toPx, u, dp, textW, ask = false, tapes = false, named = audience == SheetMarks.Audience.VENDOR || audience == SheetMarks.Audience.CLIENT)
 
     /**
      * EVERY FIGURE OF THE FACE [s] THAT IS NOT A MARK'S, as [DimLayout.placeShown] takes it ([DimLayout.item]; port 63
@@ -188,24 +202,33 @@ object PhotoFigures {
      *  - a CHAIN: each segment's [chainSeg] figure along that segment, and its [chainTotal] at its last point, level.
      * A figure that shows nothing ("", or a chain segment with none) is not handed in: it costs the layout nothing.
      * [inch]: the photo's switch ([PhotoUnit]) -- a READ Line, area, chain segment and chain total is written in inches.
+     *
+     * [named]: a file of the wish round ([saved] for the vendor and the client) -- on, NO FIGURE OF ANY KIND, each item
+     * NAMED where its figure would stand, as a Tape is by [tapeLabel]: a LINE by its CODE alone, along it; an AREA by
+     * its code at its middle, level; a CHAIN by its code ONCE, at its last point, level -- no segment's figure and no
+     * `Σ` total, which with no reading would be the wall's own size ([SurveyChain.vals]). In the client's copy the
+     * code is the wish's number ([RoomExport.photoPrep]). Such a label takes no reading: it is no tap target, never
+     * picked and never gold.
      */
     fun items(prep: SurveyPrep.Prep, s: String, a: Double, b: Double, pick: Pick.State, toPx: (Double, Double) -> DoubleArray, dp: Double,
               textW: (text: String, fs: Double, bold: Boolean) -> Double, ready: Boolean = true, ask: Boolean = true,
-              tapes: Boolean = Features.TAPES, inch: Boolean = false): List<DimLayout.Mark> {
+              tapes: Boolean = Features.TAPES, inch: Boolean = false, named: Boolean = false): List<DimLayout.Mark> {
         val sf = prep.surfaces[s] ?: return emptyList()
         val out = ArrayList<DimLayout.Mark>()
         fun px(p: DoubleArray) = toPx(p[0], p[1])
         for (m in sf.meas) if ((m.kind == SurveyMeas.LINE || m.kind == SurveyMeas.AREA) && m.pts.isNotEmpty()) {
+            val (from, to) = if (m.kind == SurveyMeas.LINE && m.pts.size >= 2) px(m.pts.first()) to px(m.pts.last())
+                             else px(doubleArrayOf(m.pts.map { it[0] }.average(), m.pts.map { it[1] }.average())) to null
+            if (named) { DimLayout.item(m.id, null, m.code, from, to, false, false, false, dp, textW)?.let { out += it }; continue }
             val t = line(m, prep.actual, pick, ready, ask, inch)
             val key = SurveyMeas.key(m)
             val read = key != null && prep.actual[key] != null
-            val (from, to) = if (m.kind == SurveyMeas.LINE && m.pts.size >= 2) px(m.pts.first()) to px(m.pts.last())
-                             else px(doubleArrayOf(m.pts.map { it[0] }.average(), m.pts.map { it[1] }.average())) to null
             DimLayout.item(m.id, t.key, t.text, from, to, pick.picked == m.id, t.gold, read, dp, textW)?.let { out += it }
         }
         for (m in sf.meas) if (m.kind == SurveyMeas.TAPE && m.pts.size == 2)
             DimLayout.item(m.id, null, tapeLabel(m, pick.picked == m.id, tapes), px(m.pts[0]), px(m.pts[1]), pick.picked == m.id, false, false, dp, textW)?.let { out += it }
         for (c in sf.chains) if (c.nodes.size >= 2) {
+            if (named) { DimLayout.item(c.id, null, c.code, px(c.nodes.last()), null, false, false, false, dp, textW)?.let { out += it }; continue }
             val v = SurveyChain.vals(c, prep.actual, a, b)
             for (i in 0 until c.nodes.size - 1) chainSeg(c, v, i, pick, ready, ask, inch)?.let { t ->
                 DimLayout.item(c.id, t.key, t.text, px(c.nodes[i]), px(c.nodes[i + 1]), pick.picked == c.id, t.gold, v.meas.getOrNull(i) != null, dp, textW)?.let { out += it } }

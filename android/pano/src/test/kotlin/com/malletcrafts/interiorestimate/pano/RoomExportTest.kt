@@ -431,6 +431,56 @@ class RoomExportTest {
         assertEquals("FX1", mk(p, "front", "FX1").code, "the room itself is not touched")
     }
 
+    /**
+     * WHAT IS LAID OUT ON THE PHOTO, by the writer's own path (the review of the room export, 15 Dec 2026, findings F1
+     * and F2; DESIGN-imagemeter §32.5): the document's prep ([RoomExport.photoPrep]) laid out for the document's
+     * audience ([PhotoFigures.saved]) over the frame of the room itself. The copy of the wish round holds no reading,
+     * so before the review a wished Line and a wished area stood unnamed, and a wished chain drawn from wall to wall
+     * printed the wall's own size as its total -- a size on the client's photo, which shows none.
+     */
+    @Test fun `on a photo of the wish round every wished Line, area, Tape and chain is named -- by its number for the client, by its code for the vendor -- and by no size`() {
+        val p = SurveyPrep.fresh(L, W, H)
+        SurveyPrep.SLOTS.forEach { p.surface("front").set[it] = true }
+        val f = assertNotNull(SurveyPrep.frameOf("front", p, L, W, H), "the frame is the room's own")
+        assertEquals(listOf(W, H), listOf(f.a, f.b), "the laser's wall")
+        p.addMeas("front", SurveyMeas.LINE, listOf(doubleArrayOf(100.0, 2000.0), doubleArrayOf(900.0, 2000.0)), "m-line")
+        p.addMeas("front", SurveyMeas.AREA, listOf(doubleArrayOf(1200.0, 1200.0), doubleArrayOf(1800.0, 1200.0), doubleArrayOf(1800.0, 1800.0), doubleArrayOf(1200.0, 1800.0)), "m-area")
+        p.addMeas("front", SurveyMeas.TAPE, listOf(doubleArrayOf(100.0, 2300.0), doubleArrayOf(900.0, 2300.0)), "m-tape")
+        p.addChain("front", "x", listOf(doubleArrayOf(0.0, 900.0), doubleArrayOf(f.a, 900.0)), listOf(null, null), "k-full")     // from wall to wall
+        p.addChain("front", "y", listOf(doubleArrayOf(400.0, 0.0), doubleArrayOf(400.0, f.b)), listOf(null, null), "k-tall")     // from floor to ceiling
+        val sf = p.surface("front")
+        for (m in sf.meas) m.extra = mapOf("born" to "wish")
+        for (c in sf.chains) c.extra = mapOf("born" to "wish")
+        assertEquals(listOf("F-M1", "F-M2", "F-T1", "FK1", "FK2"), sf.meas.map { it.code } + sf.chains.map { it.code })
+        assertTrue(p.actual.isEmpty(), "a face with no reading")
+
+        val toPx = { x: Double, y: Double -> doubleArrayOf(x * 340 / f.a, 340 - y * 340 / f.b) }
+        fun laid(doc: String) = PhotoFigures.saved(Tx.EN, RoomExport.photoPrep(doc, p, room(), listOf("front"), null), "front", f.a, f.b, toPx, 1.0, 2.0, textW, RoomExport.audience(doc))
+        fun labels(ms: List<DimLayout.Mark>) = ms.flatMap { m -> m.figs.map { m.id to it.text } }
+
+        assertEquals(listOf("m-line" to "1", "m-area" to "2", "m-tape" to "3", "k-full" to "4", "k-tall" to "5"), labels(laid(RoomExport.CLIENT)), "the client's: the numbers of her list")
+        for (doc in listOf(RoomExport.VENDOR, RoomExport.ESTIMATE))
+            assertEquals(listOf("m-line" to "F-M1", "m-area" to "F-M2", "m-tape" to "F-T1", "k-full" to "FK1", "k-tall" to "FK2"), labels(laid(doc)), "$doc: the codes its rows name")
+        for (doc in listOf(RoomExport.CLIENT, RoomExport.VENDOR, RoomExport.ESTIMATE)) for (m in laid(doc)) for (g in m.figs) {
+            for (no in listOf("Σ", "≈", "2678", "2677", "3319")) assertFalse(g.text.contains(no), "$doc ${m.id}: ${g.text}")
+            assertFalse(g.measured || g.taps || g.active, "$doc ${m.id}: a name, never a reading, a tap target or the gold one")
+        }
+        val (line, area, _, full, tall) = laid(RoomExport.CLIENT).map { it.figs.single() }
+        assertEquals((toPx(100.0, 2000.0) + toPx(900.0, 2000.0)).toList(), line.line!!.let { listOf(it.x1, it.y1, it.x2, it.y2) }, "a Line's name runs along it, from its first point to its last")
+        assertEquals(toPx(1500.0, 1500.0).toList(), area.at!!.toList(), "an area's stands level at its middle")
+        assertEquals(toPx(f.a, 900.0).toList(), full.at!!.toList(), "a chain's stands ONCE, level, at its last point")
+        assertEquals(toPx(400.0, f.b).toList(), tall.at!!.toList())
+        assertTrue(line.at == null && area.line == null && full.line == null && tall.line == null)
+
+        // For anyone else nothing has changed: the room as surveyed is laid out as it is without the switch, and as it was.
+        val others = PhotoFigures.saved(Tx.EN, p, "front", f.a, f.b, toPx, 1.0, 2.0, textW, SheetMarks.Audience.OTHERS)
+        val plain = PhotoFigures.layout(Tx.EN, SheetMarks.prep(p, SheetMarks.Audience.OTHERS), "front", f.a, f.b, PhotoFigures.SAVED_PICK, toPx, 1.0, 2.0, textW, ask = false, tapes = false)
+        fun whole(ms: List<DimLayout.Mark>) = ms.map { m -> Triple(m.id, m.picked, m.figs.map { listOf(it.code, it.text, it.measured, it.taps, it.line?.let { l -> listOf(l.x1, l.y1, l.x2, l.y2) }, it.at?.toList()) }) }
+        assertEquals(whole(plain), whole(others))
+        assertEquals(listOf("m-tape" to "F-T1", "k-full" to "Σ 2678", "k-tall" to "Σ 2677"), labels(others), "the laser's own totals of a chain from edge to edge, where no file of the wish round is being drawn")
+        assertTrue(laid(RoomExport.MARK).isEmpty(), "and the Mark file, the room as surveyed, shows no wished item at all")
+    }
+
     // ------------------------------------------------------------------ Estimate: the frozen scope, no amounts
 
     @Test fun `the scope of an estimate names all six surfaces in the one order, tallies the room and says it holds no amounts`() {
