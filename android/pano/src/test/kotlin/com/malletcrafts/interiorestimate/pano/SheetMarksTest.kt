@@ -58,7 +58,9 @@ class SheetMarksTest {
     @Test fun `the office is handed every mark as it is -- the very list, so the screen draws what it drew`() {
         val w = wall()
         assertSame(w, SheetMarks.marks(w, Audience.OFFICE))
-        assertEquals(listOf(Audience.OFFICE, Audience.OTHERS), Audience.values().toList(), "two audiences, and nothing between them")
+        // Two until the room export (14 Dec 2026), which names its two files of the wish round after them.
+        assertEquals(listOf(Audience.OFFICE, Audience.OTHERS, Audience.VENDOR, Audience.CLIENT), Audience.values().toList(),
+            "the office, the room as surveyed, and the two files of the wish round -- and nothing between them")
     }
 
     @Test fun `a sheet for others is the room as surveyed -- no mark born a wish or Vendor added, no Note of either audience`() {
@@ -380,6 +382,227 @@ class SheetMarksTest {
         assertTrue(draw.contains("val tag = NotePin.tag(e, u.toDouble()) { t -> pen.measureText(t).toDouble() }"))
         // the 360 is the office's own screen: it is never saved, and FaceWriter and the Plan's export name no Note painter at all
         for (f in listOf("FaceWriter.kt", "PlanExport.kt")) assertFalse(code(f).contains("NotePin") || code(f).contains("notePin"), f)
+    }
+
+    // ------------------------------------------------------------------ the two files of the wish round (the room export, 14 Dec 2026)
+
+    private val ANS_NOTE = "Make it 1100 wide, to leave room for the curtain."
+    private val VADD_NOTE = "For the AC."
+    private val VADD_OFFICE = "ask the office about the wiring"
+    private val LINE_NOTE = "run the skirting to here"
+    private val QUAD = listOf(listOf(0.0, 0.5), listOf(1.0, 0.0), listOf(1.0, 1.0), listOf(0.0, 1.0))
+    private val ROUND = listOf(Audience.CLIENT, Audience.VENDOR)
+
+    /** Every word a value holds, keys included, however deep: all a file made from it could print. */
+    private fun said(v: Any?): List<String> = when (v) {
+        is String -> listOf(v); is Map<*, *> -> v.keys.flatMap { said(it) } + v.values.flatMap { said(it) }; is Iterable<*> -> v.flatMap { said(it) }; else -> emptyList() }
+
+    /** One vendor's answer as a surface keeps it, with two keys no build writes, to show they stay behind. */
+    private fun answer(id: String, on: String, ans: String, note: String): Map<String, Any?> =
+        mapOf("id" to id, "on" to on, "ans" to ans, "note" to note, "by" to "vendor-x", "at" to 5)
+
+    /** All a prep holds that a file could draw or print, as plain values. */
+    private fun shape(p: SurveyPrep.Prep): List<Any?> = listOf(p.surfaces.mapValues { (_, sf) -> listOf(
+        sf.marks.map { listOf(it.id, it.t, it.code, it.x0, it.x1, it.y0, it.y1, it.extra) },
+        sf.meas.map { listOf(it.id, it.kind, it.code, it.pts.map { q -> q.toList() }, it.extra) },
+        sf.chains.map { listOf(it.id, it.code, it.axis, it.nodes.map { q -> q.toList() }, it.snaps.toList(), it.extra) },
+        sf.extra, sf.set.toMap(), sf.lines.mapValues { (_, l) -> l.map { q -> q.toList() } }, sf.measKey, sf.chainsKey) }, p.actual.toMap(), p.extra, p.extraSurfaces)
+
+    /**
+     * A room in the wish round as the Layers build keeps it. Front wall: a surveyed door (locked, read); a wish with a
+     * note for everyone and a trade; a wished unit TIED to the door, four-cornered, its note the office's, with a state,
+     * an act, a why, a lock and a key no build writes; two points a vendor added, one note for everyone, one the
+     * office's; a Note born a wish; a `born` and a `vis` this build does not write; a surveyed Line, a wished Line and
+     * a vendor's, each with a note; a surveyed chain and a wished one; the vendor's answers, the reference rectangle
+     * and a lock on the surface itself. A wish on the right wall, a vendor's point overhead, a surveyed step on the floor.
+     */
+    private fun roundRoom(): SurveyPrep.Prep {
+        val p = SurveyPrep.fresh(L, W, H)
+        put(p, "front", "D", "FD1", 100.0, 1000.0, 0.0, 2100.0, "locked" to true)
+        put(p, "front", "X", "FX1", 0.0, 2600.0, 2100.0, 2600.0, "born" to "wish", "life" to "wish", "lifeAt" to "2026-12-06T10:30:00+05:30",
+            "lifeAs" to "client", "cat" to "carpentry", "note" to BORN_NOTE)
+        put(p, "front", "CRP", "FCRP1", 1200.0, 2300.0, 0.0, 750.0, "born" to "wish", "life" to "vrev", "lifeAs" to "staff", "sub" to "kbase",
+            "tied" to "id-FD1", "quad" to QUAD, "act" to "replace", "why" to WHY, "locked" to true, "note" to NOTE_OFFICE, "vis" to "office",
+            "later" to mapOf("by" to "v70"))
+        put(p, "front", "E", "FE9", 325.0, 375.0, 325.0, 375.0, "born" to "vadd", "life" to "vadd", "lifeAs" to "vendor", "note" to VADD_NOTE)
+        put(p, "front", "E", "FE8", 525.0, 575.0, 325.0, 375.0, "born" to "vadd", "life" to "cok", "note" to VADD_OFFICE, "vis" to "office")
+        put(p, "front", "NOTE", "FNOTE1", 1000.0, 1050.0, 1000.0, 1050.0, "born" to "wish", "note" to NOTE_ALL)
+        put(p, "front", "W", "FW9", 1500.0, 2000.0, 900.0, 2100.0, "born" to "later", "note" to DROPPED_NOTE)
+        put(p, "front", "W", "FW7", 1500.0, 2000.0, 900.0, 2100.0, "born" to "wish", "note" to WISH_NOTE, "vis" to "everyone")
+        put(p, "right", "X", "RX1", 200.0, 1200.0, 0.0, 2100.0, "born" to "wish")
+        put(p, "ceil", "E", "CE1", 1725.0, 1775.0, 725.0, 775.0, "born" to "vadd")
+        put(p, "floor", "S", "GS1", 889.0, 1789.0, 150.0, 450.0)
+        for (y in listOf(200.0, 400.0, 600.0)) p.addMeas("front", SurveyMeas.LINE, listOf(doubleArrayOf(100.0, y), doubleArrayOf(900.0, y)), "m${y.toInt()}")
+        for (y in listOf(500.0, 700.0)) p.addChain("front", "x", listOf(doubleArrayOf(0.0, y), doubleArrayOf(900.0, y)), listOf(null, null), "k${y.toInt()}")
+        val sf = p.surface("front")
+        sf.meas[1].extra = mapOf("born" to "wish", "cat" to "carpentry", "note" to LINE_NOTE, "locked" to true)
+        sf.meas[2].extra = mapOf("born" to "vadd", "note" to LINE_NOTE)
+        sf.chains[1].extra = mapOf("born" to "wish", "note" to LINE_NOTE)
+        sf.extra = mapOf("ref" to mapOf("w" to 1200.0, "h" to 2100.0), "lock" to true, "answers" to listOf(
+            answer("a1", "id-FX1", "agree", ""), answer("a2", "id-FCRP1", "change", ANS_NOTE), answer("a3", "id-FD1", "cannot", "not ours"),
+            answer("a4", sf.meas[1].id, "agree", ""), answer("a5", "id-FE9", "agree", ""), "not an answer", mapOf("on" to "id-FX1", "ans" to 7)))
+        p.actual["FD1.w"] = 898.0; p.actual["FX1.w"] = 2600.0; p.actual["FCRP1.w"] = 1100.0; p.actual["FE9.cs"] = 450.0
+        return p
+    }
+
+    @Test fun `the two files of the wish round -- the client's holds her wishes alone, the vendor's the wishes and what a vendor added, neither the room as surveyed`() {
+        val w = wall(); val by = w.associateBy { it.code }
+        assertEquals(listOf("FX1"), SheetMarks.marks(w, Audience.CLIENT).map { it.code })
+        assertEquals(listOf("FX1", "FX2"), SheetMarks.marks(w, Audience.VENDOR).map { it.code })
+        // mark by mark: a surveyed mark never, whatever state a wish gave it; a Note never; a `born` this build does not write, never
+        for (c in listOf("FW1", "FD1", "FW2", "FW3", "FNOTE1", "FNOTE2", "FE1", "FW9", "FW8")) for (a in ROUND)
+            assertFalse(SheetMarks.leaves(by.getValue(c), a), "$c is in the file for $a")
+        assertEquals(listOf(false, false, true, true), Audience.values().map { SheetMarks.leaves(by.getValue("FX1"), it) }, "a wish: both files, and those two alone")
+        assertEquals(listOf(false, false, true, false), Audience.values().map { SheetMarks.leaves(by.getValue("FX2"), it) }, "what a vendor added is the vendor's file's alone")
+        for (born in listOf<Any?>("exist", "later", "WISH", "wish ", "", 1, true, listOf("wish"))) for (a in Audience.values())
+            assertFalse(SheetMarks.leaves(mark("q", "X", "FX7", "born" to born), a), "born=$born: $a")
+        for (a in Audience.values()) {
+            assertFalse(SheetMarks.leaves(mark("q", "X", "FX7"), a), "no born: $a")
+            assertFalse(SheetMarks.leaves(mark("n", "NOTE", "FNOTE3", "born" to "wish", "note" to NOTE_ALL), a), "a Note born a wish is still a Note: $a")
+        }
+    }
+
+    @Test fun `what a wish keeps in each file is an allow-list -- its kind and shape, for the vendor its trade, for the client what it is tied to and her own note for everyone`() {
+        assertEquals(setOf("born", "sub", "cat", "quad"), SheetMarks.VENDOR_KEPT)
+        assertEquals(setOf("born", "sub", "quad", "tied"), SheetMarks.CLIENT_KEPT)
+        assertEquals(setOf("id", "on", "ans", "note"), SheetMarks.ANSWER_KEPT)
+        val marks = roundRoom().surface("front").marks; val src = marks.associateBy { it.code }
+        val c = SheetMarks.marks(marks, Audience.CLIENT); val v = SheetMarks.marks(marks, Audience.VENDOR)
+        assertEquals(listOf("FX1", "FCRP1", "FW7"), c.map { it.code }); assertEquals(listOf("FX1", "FCRP1", "FE9", "FE8", "FW7"), v.map { it.code })
+        val cx = c.associate { it.code to it.extra }; val vx = v.associate { it.code to it.extra }
+        // the client's: her own note where it is for everyone -- never the trade, the state, the act, the why, the lock
+        assertEquals(mapOf("born" to "wish", "note" to BORN_NOTE), cx["FX1"])
+        assertEquals(mapOf("born" to "wish", "sub" to "kbase", "tied" to "id-FD1", "quad" to QUAD), cx["FCRP1"], "an office-only note stays in the office")
+        assertEquals(mapOf("born" to "wish"), cx["FW7"], "a `vis` this build does not write keeps the note in the office too")
+        // the vendor's: the trade, and a note only on what the vendor added
+        assertEquals(mapOf("born" to "wish", "cat" to "carpentry"), vx["FX1"], "a wish's own note is not in the vendor's file")
+        assertEquals(mapOf("born" to "wish", "sub" to "kbase", "quad" to QUAD), vx["FCRP1"], "nor what it is tied to")
+        assertEquals(mapOf("born" to "vadd", "note" to VADD_NOTE), vx["FE9"]); assertEquals(mapOf("born" to "vadd"), vx["FE8"], "the vendor mark's office-only note")
+        assertEquals(mapOf("born" to "wish"), vx["FW7"])
+        // the box and the names are the mark's own, on a NEW mark: the prep's is never changed
+        for (e in c + v) { val o = src.getValue(e.code)
+            assertNotSame(o, e, e.code); assertEquals(listOf(o.id, o.t, o.code, o.x0, o.x1, o.y0, o.y1), listOf(e.id, e.t, e.code, e.x0, e.x1, e.y0, e.y1), e.code) }
+        assertEquals(NOTE_OFFICE, MarkLife.noteOf(src.getValue("FCRP1").extra)); assertTrue(MarkLife.isOffice(src.getValue("FCRP1").extra))
+        // each key only as the text it should be
+        val odd = mark("o", "X", "FX6", "born" to "wish", "sub" to 5, "cat" to listOf("carpentry"), "tied" to mapOf("id" to "id-FD1"), "note" to 12)
+        for (a in ROUND) assertEquals(mapOf("born" to "wish"), SheetMarks.marks(listOf(odd), a).single().extra, "$a")
+        // a mark that carries nothing else IS the mark: nothing to copy
+        val bare = mark("b", "X", "FX5", "born" to "wish")
+        for (a in ROUND) assertSame(bare, SheetMarks.marks(listOf(bare), a).single(), "$a")
+    }
+
+    @Test fun `each rule of the wish round answers itself -- the painter and the saved figures both apply it again to what it gave`() {
+        val room = roundRoom()
+        for (a in ROUND) {
+            val once = SheetMarks.marks(room.surface("front").marks, a); val twice = SheetMarks.marks(once, a)
+            assertEquals(once.size, twice.size, "$a")
+            for (i in once.indices) assertSame(once[i], twice[i], "$a ${once[i].code}: the very mark, so a second pass changes nothing")
+            val o = SheetMarks.prep(room, a)
+            assertEquals(shape(o), shape(SheetMarks.prep(o, a)), "$a: the prep of the prep is the same room")
+        }
+    }
+
+    @Test fun `the prep a file of the wish round is made from -- always a new prep, with no reading, no reference, no lock and no key of the room's own`() {
+        val room = roundRoom(); val before = shape(room)
+        val front = room.surface("front"); val wishLine = front.meas[1]; val vendorLine = front.meas[2]; val wishChain = front.chains[1]
+        for (a in ROUND) {
+            val o = SheetMarks.prep(room, a)
+            assertNotSame(room, o); assertEquals(room.surfaces.keys.toList(), o.surfaces.keys.toList(), "$a: every surface, in the prep's own order")
+            assertTrue(o.actual.isEmpty(), "$a: a wish has no measured size, and the room's figures are the Mark file's: ${o.actual}")
+            assertTrue(o.extra.isEmpty() && o.extraSurfaces.isEmpty(), "$a")
+            for (s in SurveyPrep.SURFACES) {
+                val x = room.surface(s); val y = o.surface(s)
+                assertSame(x.lines, y.lines, "$a $s: its own four lines"); assertSame(x.set, y.set, "$a $s")
+                assertEquals(listOf(x.measKey, x.chainsKey), listOf(y.measKey, y.chainsKey), "$a $s")
+                assertEquals(SheetMarks.marks(x.marks, a).map { it.code to it.extra }, y.marks.map { it.code to it.extra }, "$a $s")
+                assertNotSame(x.marks, y.marks); assertNotSame(x.meas, y.meas); assertNotSame(x.chains, y.chains)
+                assertTrue(y.extra.keys.all { it == "answers" }, "$a $s: of a surface's own keys only the answers: ${y.extra.keys}")
+            }
+            val y = o.surface("front")
+            assertEquals(if (a == Audience.CLIENT) listOf(wishLine.id to mapOf("born" to "wish"))
+                else listOf(wishLine.id to mapOf("born" to "wish", "cat" to "carpentry"), vendorLine.id to mapOf("born" to "vadd")),
+                y.meas.map { it.id to it.extra }, "$a: a Line only when it is itself a wish (or the vendor's), and never its note")
+            assertEquals(listOf(wishChain.id to mapOf("born" to "wish")), y.chains.map { it.id to it.extra }, "$a")
+            assertNotSame(wishLine, y.meas[0]); assertSame(wishLine.pts, y.meas[0].pts, "its points are the Line's own")
+            assertEquals(listOf(wishLine.code, wishLine.kind), listOf(y.meas[0].code, y.meas[0].kind))
+            // the vendor's answers to the wishes kept, each as its four words: not the one on the surveyed door, nor on a vendor's own mark
+            assertEquals(listOf(mapOf("id" to "a1", "on" to "id-FX1", "ans" to "agree", "note" to ""), mapOf("id" to "a2", "on" to "id-FCRP1", "ans" to "change", "note" to ANS_NOTE),
+                mapOf("id" to "a4", "on" to wishLine.id, "ans" to "agree", "note" to ""), mapOf("on" to "id-FX1")), y.extra["answers"], "$a")
+            assertEquals("change", Layers.answerOn(y, "id-FCRP1")?.ans); assertEquals(ANS_NOTE, Layers.answerOn(y, "id-FCRP1")?.note)
+            assertEquals("agree", Layers.answerOn(y, "id-FX1")?.ans); assertNull(Layers.answerOn(y, "id-FW7"), "no answer yet")
+            assertNull(Layers.answerOn(y, "id-FD1"), "an answer on something surveyed is not a wish's"); assertNull(Layers.answerOn(y, "id-FE9"))
+            assertEquals(listOf("RX1"), o.surface("right").marks.map { it.code }); assertTrue(o.surface("floor").marks.isEmpty())
+            assertEquals(if (a == Audience.VENDOR) listOf("CE1") else emptyList(), o.surface("ceil").marks.map { it.code }, "$a")
+            assertTrue(o.surface("floor").extra.isEmpty() && o.surface("right").extra.isEmpty())
+        }
+        assertEquals(before, shape(room), "the prep the files were made from is not changed")
+    }
+
+    @Test fun `not a word of the office reaches either file -- and no figure, no surveyed mark and no vendor-added mark the client's`() {
+        val room = roundRoom()
+        for (a in ROUND) {
+            val o = SheetMarks.prep(room, a)
+            val words = o.surfaces.values.flatMap { sf -> sf.marks.flatMap { listOf(it.id, it.t, it.code) + said(it.extra) } +
+                sf.meas.flatMap { listOf(it.id, it.code) + said(it.extra) } + sf.chains.flatMap { listOf(it.id, it.code) + said(it.extra) } + said(sf.extra) } +
+                o.actual.keys + said(o.extra) + said(o.extraSurfaces)
+            for (word in listOf(NOTE_OFFICE, VADD_OFFICE, WISH_NOTE, DROPPED_NOTE, NOTE_ALL, LINE_NOTE, WHY, "office", "staff", "client", "everyone", "replace", "vrev",
+                "cok", "lock", "ref", "later", "v70", "vendor", "not ours"))
+                assertTrue(words.none { word in it }, "$a: '$word' is in the file: $words")
+            assertTrue(words.any { ANS_NOTE in it }, "$a: the vendor's answer and its note are in both files")
+            assertEquals(a == Audience.CLIENT, words.any { BORN_NOTE in it }, "$a: a wish's own note for everyone is the client's file's")
+            assertEquals(a == Audience.VENDOR, words.any { VADD_NOTE in it }, "$a: a vendor mark's note is the vendor's file's")
+            assertEquals(a == Audience.VENDOR, words.any { "carpentry" in it }, "$a: the trade")
+            assertEquals(a == Audience.VENDOR, words.any { it == "vadd" }, "$a: what a vendor added")
+            val codes = o.surfaces.values.flatMap { sf -> sf.marks.map { it.code } }.toSet()
+            assertEquals(if (a == Audience.CLIENT) setOf("FX1", "FCRP1", "FW7", "RX1") else setOf("FX1", "FCRP1", "FE9", "FE8", "FW7", "RX1", "CE1"), codes, "$a")
+            for (sf in o.surfaces.values) {
+                for (e in sf.marks) { assertFalse(MarkDims.asked(e), "$a ${e.code}: a wish is asked no size"); assertFalse(SheetMarks.surveyed(e), "$a ${e.code}") }
+                assertTrue(SheetMarks.marks(sf.marks, Audience.OTHERS).isEmpty(), "$a: nothing in the file is the room as surveyed")
+            }
+        }
+    }
+
+    @Test fun `whether a surface has anything for a file of the wish round -- a wish for both, a vendor's mark for the vendor alone, the room as surveyed for neither`() {
+        fun surface(vararg m: SurveyPrep.Mark) = SurveyPrep.fresh(L, W, H).surface("front").also { it.marks.addAll(m) }
+        val w = wall().associateBy { it.code }
+        for (a in ROUND) {
+            assertFalse(SheetMarks.any(surface(), a), "$a: an empty surface")
+            assertFalse(SheetMarks.any(surface(w.getValue("FW1"), w.getValue("FW2"), w.getValue("FNOTE1"), w.getValue("FNOTE2"), w.getValue("FW9")), a), "$a: surveyed marks, Notes, a later build's born")
+            assertTrue(SheetMarks.any(surface(w.getValue("FW1"), w.getValue("FX1")), a), "$a: one wish among them")
+        }
+        val added = surface(w.getValue("FX2"))
+        assertTrue(SheetMarks.any(added, Audience.VENDOR)); assertFalse(SheetMarks.any(added, Audience.CLIENT), "what a vendor added is not in the client's file")
+        // a surveyed Line or chain is on neither; one the vendor added on the vendor's alone; one that is itself a wish on both
+        val p = SurveyPrep.fresh(L, W, H)
+        p.addMeas("front", SurveyMeas.LINE, listOf(doubleArrayOf(100.0, 200.0), doubleArrayOf(900.0, 200.0)), "m1")
+        p.addChain("front", "x", listOf(doubleArrayOf(0.0, 500.0), doubleArrayOf(900.0, 500.0)), listOf(null, null), "k1")
+        val sf = p.surface("front")
+        assertTrue(SheetMarks.any(sf, Audience.OTHERS)); assertFalse(SheetMarks.any(sf, Audience.CLIENT)); assertFalse(SheetMarks.any(sf, Audience.VENDOR))
+        sf.meas[0].extra = mapOf("born" to "vadd")
+        assertTrue(SheetMarks.any(sf, Audience.VENDOR)); assertFalse(SheetMarks.any(sf, Audience.CLIENT))
+        sf.chains[0].extra = mapOf("born" to "wish")
+        assertTrue(SheetMarks.any(sf, Audience.VENDOR)); assertTrue(SheetMarks.any(sf, Audience.CLIENT))
+        // ... and it is the prep's own answer: any() of a surface says whether prep() left it anything
+        val room = roundRoom()
+        for (a in ROUND) for (s in SurveyPrep.SURFACES) {
+            val y = SheetMarks.prep(room, a).surface(s)
+            assertEquals(y.marks.isNotEmpty() || y.meas.isNotEmpty() || y.chains.isNotEmpty(), SheetMarks.any(room.surface(s), a), "$a $s")
+        }
+    }
+
+    @Test fun `a room nobody has wished in gives both files nothing, and still a new prep -- an older wish round's room, the marks born in it alone and none of their readings`() {
+        val v52 = surveyedRoom(); val before = shape(v52)
+        for (a in ROUND) {
+            val o = SheetMarks.prep(v52, a)
+            assertNotSame(v52, o, "$a"); assertTrue(o.actual.isEmpty(), "$a: ${o.actual}")
+            for (s in SurveyPrep.SURFACES) { assertTrue(o.surface(s).marks.isEmpty(), "$a $s"); assertFalse(SheetMarks.any(v52.surface(s), a), "$a $s") }
+        }
+        assertEquals(before, shape(v52), "the room keeps its marks and its readings")
+        val w = wishedRoom()
+        fun codes(a: Audience) = SheetMarks.prep(w, a).surfaces.values.flatMap { sf -> sf.marks.map { it.code } }.toSet()
+        assertEquals(setOf("FO1", "BX1", "LD1", "GX1", "CX1"), codes(Audience.CLIENT), "FW1, wished to be replaced, is the surveyed window: not a wish mark")
+        assertEquals((BORN - "FNOTE1").toSet(), codes(Audience.VENDOR))
+        for (a in ROUND) assertTrue(SheetMarks.prep(w, a).actual.isEmpty(), "$a: the readings taken for a wish stay behind")
     }
 
     // ------------------------------------------------------------------ the wiring, read from the app's sources

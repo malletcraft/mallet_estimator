@@ -3481,3 +3481,74 @@ above the keys, and Done on the keys applies. Do the same from ⋮ in 1 · Lines
 1 · Lines, tap the reference's W or H under the photo: the screen slides up until the box is just above the keys, and
 comes back down after Done. (4) In face prep, open "Room size…" and then "Grid settings…" from its ⋮ menu and tap
 each box: the dialog slides up, and the box being typed into stays above the keys.
+
+## 32. The room export (14 Dec 2026)
+
+Written 14 Dec 2026 (IST) with the slice it describes. **Phone side only; `:app` not yet compiled** (CI compiles it).
+Amit, 1 Dec 2026: "Export is very important" — mark / client wish list / vendor review / estimate. He was shown
+static pictures (`mcft-workspace`, `docs/s2-proposals/2026-12-14-room-export/`; Claude's 44 choices are its `NOTES.md`
+§4) and answered at 19:39 IST, 14 Dec 2026. His four answers, as they are read here:
+
+- **"1: Yes, build this"** — two handles open ONE sheet (what, which revision, which surfaces, PDF or pictures), then
+  a preview; a file is written only by `Save to Downloads` or `Share`.
+- **On the client's file, "1,2,3"** — each wish is NUMBERED on the photo and named in plain words, WITH its mark code
+  and the vendor's ANSWER (Agree / Change / Cannot, or "No answer yet") and that answer's note as typed. His words are
+  followed, not picture `b2`, which showed neither a code nor an answer. Still never a vendor's name, a size, an R
+  number or an office note: the E number alone.
+- **On a wish's size** — his answer was the wish TYPES ("wish list should be a separate mark type like a bed a
+  wardrobe a study table a new window …"), which is a later build with pictures of its own. So here a wish goes out AS
+  DRAWN: no size for a wish or a vendor-added mark in any file, and each file of the wish round says "A wish has no
+  measured size." No wish type and no typed size is built in this slice.
+- **On the Estimate, "1 is correct"** — the frozen scope of Estimate E n for the room, surface by surface, with NO
+  AMOUNTS.
+
+### 32.1 Who a file is for: the two audiences of the wish round
+
+The files of the wish round are the first documents that carry a wish OUT of the office. Until now a document for
+anyone else showed the room as surveyed and nothing more (`SheetMarks.Audience.OTHERS`), so no rule had ever said
+what of a wish may leave. That rule is the only thing between an office note and a client, so it is written once, as
+pure code beside the two that were there, and tested as hard as they are (`SheetMarks.kt`, `SheetMarksTest`):
+
+- **`SheetMarks.Audience` has four values**: `OFFICE`, `OTHERS`, and the new `VENDOR` (the vendor-review file, and
+  the frozen scope of an estimate, which lists the same items) and `CLIENT` (the client's wish list). The Mark file is
+  `OTHERS`: the room as surveyed, as a saved picture is.
+- **`born` is read EXACTLY.** An item is in a file of the wish round only when its `born` is the word this build
+  writes for a wish (`wish`) or, in the vendor's file alone, for a mark a vendor added (`vadd`). The room as surveyed
+  (no `born`, or `exist`), every Note, and a `born` a later build writes are in neither file. This is stricter than
+  `Layers.of`, which reads any unknown `born` as a wish for the office's screen: on the office's screen a mark that is
+  wrongly shown does no harm, in a client's file it does.
+- **What an item keeps is an allow-list**, each key only as the text it should be: for the vendor `born`, `sub`,
+  `cat` (the trade) and `quad`; for the client `born`, `sub`, `quad` and `tied`. Never its state (`life…`), its act,
+  its why, its lock, its audience (`vis`), nor any key this build does not know.
+- **A note travels only where the file prints it, and only when it is for everyone**: it has NO `vis` key at all (a
+  note for everyone is stored without one). An office-only note, and a `vis` a later build writes, stay in the office.
+  The client's file prints a wish's own note; the vendor's prints the note of a mark the vendor added.
+- **The vendor's answers** travel as a surface keeps them, in their own order, each reduced to `id`, `on`, `ans` and
+  `note`, and only those that are `on` a wish kept in that file — so the FIRST answer on a wish is still the one read,
+  as S5 reads it (`Layers.answerOn`). An answer on something surveyed, or on a vendor's own mark, stays behind.
+- **A Line, an area, a Tape or a chain** is in such a file only when it is itself a wish (or, for the vendor, vendor-
+  added), with its `born` and, for the vendor, its trade, and never its note.
+- **No reading travels at all.** The prep such a file is made from has an EMPTY map of readings, none of the room's
+  top-level keys, and of a surface's own keys only the answers — so neither the reference rectangle nor a lock goes
+  with it. `PhotoFigures.saved`, which the painter calls for the figures on a saved picture, therefore gives a file of
+  the wish round no figure at all: a wish has no measured size, and the room's figures are the Mark file's.
+- **The prep handed over is always a NEW prep**, and the room's own is never changed. Each rule answers itself: the
+  painter and `PhotoFigures.saved` both apply it again to what it gave, and a second pass changes nothing.
+
+Claude's choices here (his to turn round):
+
+1. A mark a vendor added (`V+`) is NOT in the client's file — not on the photo, not in the list. The client's file is
+   her own wishes with the vendor's answers to them.
+2. The vendor's answer AND its note, as typed, are in the client's file (his "1,2,3"). A vendor's note is written by
+   the vendor for the office to read; nothing here checks its words. A note that names a firm or a price would be
+   printed as typed.
+3. A wish's own note is NOT in the vendor-review file (the file prints the vendor's answer and its note under each
+   wish, as the picture draws it); it is in the client's.
+4. What a wish is tied to (`tied`) is kept for the client's file, where the thing is named in plain words, and not for
+   the vendor's.
+5. A surveyed mark that an older build marked as wished (`life` = wish, no `born`) is the room as surveyed: it is in
+   the Mark file and in neither file of the wish round.
+6. A Note is in no file, whoever it is for and whatever layer it was born in.
+
+Changed with it, and why: `PhotoUnitTest` asked every audience for the three mm figures of a saved picture; for the
+two new audiences it now asks for NO figure at all, which is the rule above.

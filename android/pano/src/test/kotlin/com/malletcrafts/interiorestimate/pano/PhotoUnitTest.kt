@@ -180,6 +180,8 @@ class PhotoUnitTest {
         assertEquals(before, p.actual, "the readings are what they were, in mm")
         for (a in SheetMarks.Audience.values()) {
             val t = PhotoFigures.saved(Tx.EN, p, "front", W, H, toPx, 1.0, 2.0, textW, a).flatMap { m -> m.figs.map { it.text } }
+            // The two files of the wish round (the room export, 14 Dec 2026) carry no reading at all: a wish has no measured size.
+            if (a == SheetMarks.Audience.VENDOR || a == SheetMarks.Audience.CLIENT) { assertTrue(t.isEmpty(), "$a $t"); continue }
             assertTrue("898" in t && "1240" in t && "905" in t, "$a $t"); assertTrue(t.none { "\"" in it }, "$a $t")
         }
         val src = I18n.android.resolve("pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/PhotoFigures.kt").readText()

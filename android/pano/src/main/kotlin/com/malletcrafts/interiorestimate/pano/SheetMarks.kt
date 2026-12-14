@@ -23,8 +23,14 @@ package com.malletcrafts.interiorestimate.pano
  * the painter to forget. `born` is read the same way: anything but absent or "exist" is not in the room, a value a
  * later build writes included.
  *
- * A Tape, a Line, an area and a chain are drawn as they are for every audience: no painter draws their note or
- * their trade, and they carry no state. Pure, and it takes no language: what an EXPORT draws is decided here.
+ * A Tape, a Line, an area and a chain are drawn as they are for the office and for the room as surveyed: no painter
+ * draws their note or their trade, and they carry no state. Pure, and it takes no language: what an EXPORT draws is
+ * decided here.
+ *
+ * THE ROOM EXPORT'S TWO FILES OF THE WISH ROUND (14 Dec 2026) are the first documents that carry a wish OUT of the
+ * office, so each has an audience of its own -- [Audience.VENDOR] for the vendor-review file and the frozen scope,
+ * [Audience.CLIENT] for the client's wish list -- and an allow-list of its own, read exactly: see "the two files of
+ * the wish round" below. Neither shows anything of the room as surveyed; the Mark file is [Audience.OTHERS].
  *
  * THE PLAN TAB'S A4 SHEET IS SUCH A DOCUMENT TOO (the L2 review, finding 1): SurveyExport.sheet is saved to Downloads
  * and shared, and SurveyPlan draws every mark it is handed as v52 does -- on the floor plan a door, a window or an
@@ -40,6 +46,17 @@ object SheetMarks {
         OFFICE,
         /** Anyone else: a saved picture, a document that leaves the phone. The room as surveyed. */
         OTHERS,
+        /**
+         * THE VENDOR-REVIEW FILE of the room export, and the frozen scope of an estimate, which lists the same items
+         * (port 63, the room export, 14 Dec 2026): the wishes and what a vendor added, with the vendor's answers --
+         * and nothing of the room as surveyed. What it keeps of each is [VENDOR_KEPT]; the rule is [leaves].
+         */
+        VENDOR,
+        /**
+         * THE CLIENT'S WISH-LIST FILE of the room export: the client's own wishes with the vendor's answers -- never a
+         * mark the vendor added, never the room as surveyed. What it keeps of each is [CLIENT_KEPT]; the rule is [leaves].
+         */
+        CLIENT,
     }
 
     /**
@@ -83,6 +100,98 @@ object SheetMarks {
     fun marks(marks: List<SurveyPrep.Mark>, audience: Audience): List<SurveyPrep.Mark> = when (audience) {
         Audience.OFFICE -> marks
         Audience.OTHERS -> marks.filter(::surveyed).map(::asSurveyed)
+        Audience.VENDOR, Audience.CLIENT -> marks.filter { leaves(it, audience) }.map { leaving(it, audience) }
+    }
+
+    // ------------------------------------------------------------------ the two files of the wish round
+
+    /**
+     * THE TWO FILES OF THE WISH ROUND (the room export; Amit, 14 Dec 2026: "1: Yes, build this", and on the client's
+     * file "1,2,3" -- each wish numbered, with its mark code and the vendor's answer). They are the first documents
+     * that carry a wish OUT of the office, so each is an allow-list of its own, read EXACTLY:
+     *  - an item is in the file only when its `born` is the word this build writes for a wish ("wish") or, in the
+     *    vendor's file alone, for a vendor-added mark ("vadd"). The room as surveyed (no `born`, or "exist"), a Note,
+     *    and a `born` a later build writes are in neither -- stricter than [Layers.of], which reads any unknown `born`
+     *    as a wish for the office's screen;
+     *  - of its other keys an item keeps the ones named here and nothing else, each only as the text it should be:
+     *    never its state, stamp, act, why, lock or audience, and never a key this build does not know;
+     *  - a note travels only where the file prints it and only when it is FOR EVERYONE -- it has no `vis` key at all
+     *    (MarkLife.withNote removes the key for such a note), so an office-only note, and a `vis` a later build
+     *    writes, stays in the office. The client's file prints a wish's own note; the vendor's prints the note of a
+     *    mark the vendor added, and not a wish's;
+     *  - the client's file has no trade (`cat` stays behind) and no vendor-added mark.
+     * `born` stays on every copy: it is what keeps a wish from being asked for a size (MarkDims.asked), and what makes
+     * the rule hold when it is applied to its own answer, as the painter and PhotoFigures.saved both do.
+     */
+    val VENDOR_KEPT: Set<String> = setOf(MarkLife.KEY_BORN, Trades.KEY_SUB, Trades.KEY_CAT, Quad.KEY)
+    val CLIENT_KEPT: Set<String> = setOf(MarkLife.KEY_BORN, Trades.KEY_SUB, Quad.KEY, Layers.KEY_TIED)
+
+    /** The keys of one vendor's answer both files keep, each only as text: which answer, on which wish, and its note. */
+    val ANSWER_KEPT: Set<String> = setOf("id", "on", "ans", "note")
+
+    /** Whether an item with this `extra` is in the file for [audience]: a wish in both, a vendor-added one in the vendor's. */
+    private fun inFile(extra: Map<String, Any?>, audience: Audience): Boolean = when (extra[MarkLife.KEY_BORN]) {
+        MarkLife.WISH -> audience == Audience.VENDOR || audience == Audience.CLIENT
+        MarkLife.VADD -> audience == Audience.VENDOR
+        else -> false
+    }
+
+    /**
+     * Whether the mark LEAVES THE OFFICE in the file of the wish round for [audience]: never a Note, never the room as
+     * surveyed -- and for the two audiences that are not such a file, never at all.
+     */
+    fun leaves(e: SurveyPrep.Mark, audience: Audience): Boolean = !MarkLife.isNote(e) && inFile(e.extra, audience)
+
+    /** What an item's `extra` keeps in the file for [audience]; [note] whether its own note may travel at all. */
+    private fun kept(extra: Map<String, Any?>, audience: Audience, note: Boolean): Map<String, Any?> {
+        val keys = if (audience == Audience.CLIENT) CLIENT_KEPT else VENDOR_KEPT
+        val words = note && !extra.containsKey(MarkLife.KEY_VIS) &&
+            (audience == Audience.CLIENT || extra[MarkLife.KEY_BORN] == MarkLife.VADD)
+        return extra.filter { (k, v) ->
+            when (k) {
+                Quad.KEY -> k in keys
+                MarkLife.KEY_NOTE -> words && v is String
+                else -> k in keys && v is String
+            }
+        }
+    }
+
+    /** The mark as the file for [audience] carries it: a NEW mark unless it holds nothing else, so the prep is never changed. */
+    private fun leaving(e: SurveyPrep.Mark, audience: Audience): SurveyPrep.Mark {
+        val x = kept(e.extra, audience, note = true)
+        return if (x.size == e.extra.size) e else SurveyPrep.Mark(e.id, e.t, e.code, e.x0, e.x1, e.y0, e.y1, x)
+    }
+
+    /** The vendor's answers of [sf] that are `on` one of [wishes], in their own order, each reduced to [ANSWER_KEPT]. */
+    private fun answers(sf: SurveyPrep.Surface, wishes: Set<String>): Map<String, Any?> {
+        val list = sf.extra[Layers.KEY_ANSWERS] as? List<*> ?: return emptyMap()
+        val kept = list.filterIsInstance<Map<*, *>>().filter { it["on"] in wishes }
+            .map { a -> ANSWER_KEPT.filter { a[it] is String }.associateWith { a[it] } }
+        return if (kept.isEmpty()) emptyMap() else mapOf(Layers.KEY_ANSWERS to kept)
+    }
+
+    /**
+     * The prep a file of the wish round is made from: [p]'s surfaces with their own four lines, and of everything
+     * else only what [audience] may read -- the marks by [marks]; a Line, an area, a Tape or a chain only when it is
+     * itself a wish (or vendor-added), with its `born` and, for the vendor, its trade, and never its note; of a
+     * surface's own keys only the vendor's `answers` to the wishes kept, so neither the reference rectangle nor a
+     * lock travels. NO READING travels at all: a wish has no measured size, and the room's figures are the Mark
+     * file's. The prep's own top-level keys stay behind too. Always a NEW prep; [p] is never changed.
+     */
+    private fun wishRound(p: SurveyPrep.Prep, audience: Audience): SurveyPrep.Prep {
+        val surfaces = LinkedHashMap<String, SurveyPrep.Surface>()
+        for ((s, sf) in p.surfaces) {
+            val marks = marks(sf.marks, audience)
+            val meas = sf.meas.filter { inFile(it.extra, audience) }
+                .map { SurveyPrep.Meas(it.id, it.kind, it.code, it.pts, kept(it.extra, audience, note = false)) }
+            val chains = sf.chains.filter { inFile(it.extra, audience) }
+                .map { SurveyPrep.Chain(it.id, it.code, it.axis, it.nodes, it.snaps, kept(it.extra, audience, note = false)) }
+            val wishes = (marks.map { it.id to it.extra } + meas.map { it.id to it.extra } + chains.map { it.id to it.extra })
+                .filter { it.second[MarkLife.KEY_BORN] == MarkLife.WISH }.map { it.first }.toSet()
+            surfaces[s] = SurveyPrep.Surface(sf.lines, sf.set, marks.toMutableList(), answers(sf, wishes),
+                meas.toMutableList(), sf.measKey, chains.toMutableList(), sf.chainsKey)
+        }
+        return SurveyPrep.Prep(surfaces, LinkedHashMap(), emptyMap(), emptyMap())
     }
 
     /**
@@ -95,6 +204,7 @@ object SheetMarks {
      */
     fun prep(p: SurveyPrep.Prep, audience: Audience): SurveyPrep.Prep {
         if (audience == Audience.OFFICE) return p
+        if (audience != Audience.OTHERS) return wishRound(p, audience)
         val shown = p.surfaces.mapValues { (_, sf) -> marks(sf.marks, audience) }
         if (p.surfaces.all { (s, sf) -> shown.getValue(s).let { m -> m.size == sf.marks.size && m.indices.all { m[it] === sf.marks[it] } } }) return p
         val surfaces = LinkedHashMap<String, SurveyPrep.Surface>()
@@ -108,6 +218,10 @@ object SheetMarks {
      * Line, an area or a chain. A surface that holds only wishes has no "survey marks" picture for others -- as a
      * surface with nothing marked never had one.
      */
-    fun any(sf: SurveyPrep.Surface, audience: Audience): Boolean =
-        marks(sf.marks, audience).isNotEmpty() || sf.meas.isNotEmpty() || sf.chains.isNotEmpty()
+    fun any(sf: SurveyPrep.Surface, audience: Audience): Boolean = when (audience) {
+        Audience.OFFICE, Audience.OTHERS -> marks(sf.marks, audience).isNotEmpty() || sf.meas.isNotEmpty() || sf.chains.isNotEmpty()
+        // A file of the wish round: only what that file shows -- a surveyed Line or chain is not on it.
+        Audience.VENDOR, Audience.CLIENT -> sf.marks.any { leaves(it, audience) } ||
+            sf.meas.any { inFile(it.extra, audience) } || sf.chains.any { inFile(it.extra, audience) }
+    }
 }
