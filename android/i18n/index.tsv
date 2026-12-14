@@ -784,6 +784,14 @@ export.x_x_ist	export_x_x_ist	template	v: String · v2: String
 export.x_x_photo_not	-	refused	{v} is the English 'figure in this scope is' / 'figures in this scope are', chosen in code; split into two whole keys in the table
 export.x_x_vendor_review	export_x_x_vendor_review	template	moved: Int · v: String? · r: String
 export.x_x_vendors_approved	export_x_x_vendors_approved	template	length: Int
+export.room.title_x	export_room_title_x	template	room: String
+export.room.estimate	export_room_estimate	static	-
+export.room.estimate_open	export_room_estimate_open	static	-
+export.room.file	export_room_file	static	-
+export.room.pictures	export_room_pictures	static	-
+export.room.preview	export_room_preview	static	-
+export.room.refused	export_room_refused	static	-
+export.room.saved_pictures_x_x	export_room_saved_pictures_x_x	template	n: String · name: String
 fb.aria.remove_screenshot_x	-	skipped	fb (the prototype's feedback panel)
 fb.aria.screenshot_send	-	skipped	fb (the prototype's feedback panel)
 fb.aria.what_should_change_which	-	skipped	fb (the prototype's feedback panel)
@@ -1240,6 +1248,7 @@ plan.aria.floor_plan_arrange_x	plan_aria_floor_plan_arrange_x	template	plN: Int 
 plan.aria.floor_plan_x_drag	plan_aria_floor_plan_x_drag	template	title: String
 plan.back_start_row_every	plan_back_start_row_every	static	-
 plan.export_x	plan_export_x	template	name: String
+plan.export_drawing	plan_export_drawing	static	-
 plan.fit	plan_fit	static	-
 plan.floor_plan_x	plan_floor_plan_x	template	title: String
 plan.loft_suffix	plan_loft_suffix	static	-
