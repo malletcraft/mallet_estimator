@@ -3686,3 +3686,144 @@ line a mark asks for, read at the mm it was drawn at) and says, for each drawing
 absent while unread, in ink and without `≈` once read; one new test walks all six drawings of three unread rooms for
 a sign, a `?`, a dimension line or a number beside a code. `SvgExportTest` and `SurveyDrawMarathiTest` follow
 (the footnote word for word; no `≈` in any sheet's SVG; the Marathi offset words with a READ offset).
+
+### 32.4 The sheet, the preview and the two handles (`:app`)
+
+Everything a person touches in the export is `:app`'s, and none of it decides what a file holds: the sheet picks among
+what `RoomExport` answers, the preview paints the pages `RoomExport.file` hands it, and a file is those pages again.
+
+- **The handle in survey prep.** An `Export` cell stands in the free fourth place of the second tab row, after PLAN
+  (`SurveyPrepScreen.kt`). It is no tab of the room: it opens the sheet over whichever tab is open, and it fires
+  nothing.
+- **The handle on the room's own screen.** An `Export` chip stands in a row of its own under the crumb rail, above the
+  filing chips, while the room has a 360 (`MainActivity.kt`). It fires nothing either: it opens survey prep on the
+  room's newest 360 with the sheet already up (choice 22).
+- **The PLAN tab's own button** now reads `Export drawing`. What it does is unchanged: the six drawings, as before.
+- **The sheet** (`SpExportSheet`, `LayerViews.kt`). `Export <room>`, and under it the room's state in the words the
+  app already has for it (`RoomFreeze.state`, `RoomFreeze.estimate`). Four radio rows in the pictures' order — `Mark`,
+  `Client wish list`, `Vendor review`, `Estimate` — and the sheet opens on `Mark`; a document that cannot be made is
+  grey and says why under its name. `Trade`, for the vendor review only: `All trades`, then each trade that has a wish
+  or a vendor-added mark in the room. `Surfaces`: six cells in the one order, two rows of three, each with the picked
+  document's count; a tap leaves a surface out or takes it back in, and a surface whose four lines are not set reads
+  `not set`, takes no press and is named in the Left-out line. `File`: `PDF`, `Pictures`. `Cancel` and `Preview`.
+  The sheet is at most 600 dp high and scrolls past that.
+- **The preview** (`SpRoomExportPreview`, `SurveyPlanScreen.kt`). A bar with the file's name and ✕, the page,
+  `◀ Page 2 of 5 ▶`, and `Save to Downloads` and `Share` under it. It covers the sheet, which stays beneath with its
+  choices, so ✕ comes back to them; the phone's Back closes the preview first, then the sheet. Nothing is written
+  until one of the two buttons is pressed.
+- **Painting** (`RoomExportWriter.kt`, new). It measures the words with the phone's own font for `RoomExport.file`,
+  squares a surface's photo as the saved pictures do, and paints the marks on it with the app's ONE painter, for the
+  audience `RoomExport.audience(doc)` names and from the marks `RoomExport.photoPrep` kept. One function paints a
+  page, and the PDF, a picture and the preview all go through it. It holds no word of its own, picks nothing a reader
+  is shown and writes no file: the bytes leave through `PlanExport`, which gained the JPEG kind and a share of several
+  files (`shareMany`).
+- **Nothing is sent.** The export calls neither S5 nor ERP. `LayerSync` is unchanged, no mark, surface or capture
+  gained a key, and the pictures ✓ Save saves are untouched.
+- **The texts.** Nine new keys, English first, each listed in `mr-pending.tsv` with its English as its Marathi:
+  `Export {room}`, `Estimate`, `File`, `Pictures`, `Preview`, `Export drawing`, "Saved {n} pictures of {name} to
+  Downloads", "The room is open now — freeze it to export the scope of its estimate" and "No file is made of this
+  photo until S5's frozen marks are taken back". Every other word of the sheet and the preview is a key the app
+  already had. `PDF` is a format's name, written the same in every language.
+
+Claude's choices in it (his to turn round), numbered on:
+
+22. **The sheet and the preview are hosted in survey prep alone** — a departure from the pictures' note in where the
+    sheet lives, not in what a person sees: both handles still open the one sheet. The room screen's chip opens
+    survey prep with the sheet up, and there `Cancel`, a tap outside the sheet and the phone's Back LEAVE survey prep
+    by its own ←, which keeps what ← always keeps, so the person is back on the room's screen. Only survey prep holds
+    the room's marks as they stand, its sizes, its freeze state as S5 last answered and the 360; a second holder on
+    the room's screen would be a second place for what the audience rule reads to go stale. The cost: the room's 360
+    is loaded before the sheet shows, as for any opening of survey prep.
+23. **The chip's row is written in `MainActivity.kt`, not in `CaptureScreens.kt`** where the pictures' note placed it:
+    `CaptureFilingTest` pins `CapturesScreen`'s parameters, and the row needs nothing of that screen. It has the
+    filing chips' own padding and stands above them. The chip takes the room's ordinary way into survey prep
+    (`openSurveyFor`), so a 360 whose file is gone shows the usual warning, and a room with no sizes is asked for them
+    before the sheet opens.
+24. **Which capture, and no date on the sheet** (a departure from choice 38 of the pictures' note). From survey prep
+    it is the capture that is open; from the room's screen, the room's newest 360. The sheet does not name the
+    capture's date under its title: the file's own header carries it, and the preview shows that page before anything
+    is written.
+25. **ONE Left-out line** names every surface that is not set, joined with commas, in a text the app already had
+    (`export.left_out_x_x`).
+26. **The file is the room as survey prep holds it at the press of `Preview`**, saved by ✓ Save or not. The pages are
+    made from a copy taken at that press (`Prep.copy()`), off the main thread, so a reading that lands meanwhile
+    cannot change a page half made, and the file is exactly the preview.
+27. **The surfaces start as those that are set AND have a row of the picked document** (`RoomExport.byDefault`), and a
+    changed document or trade starts from its own surfaces again. A cell's count is the document's own
+    (`RoomExport.counts`): for `Mark`, the surveyed marks with the Lines and areas that are read; for the client's
+    list, the wishes; for a vendor's review and the scope, the wishes and the vendor-added marks — of the picked
+    trade, in a vendor's review.
+28. **`Preview` takes a press** while nothing is being made, the photo is not refused (choice 30) and at least one
+    surface is picked — or the document is `Estimate`, whose scope page stands whatever the surfaces. A preview that
+    would have no page says "Nothing to export — no marks match" and opens nothing.
+29. **`Estimate` is grey for one of three reasons**, each said under its name: never frozen — "No revision yet — the
+    room has never been frozen"; open again — "The room is open now — freeze it to export the scope of its estimate";
+    frozen with no estimate number read — "S5 could not be read — check the network and try again". The number a file
+    carries is the larger of the project's and the room's own.
+30. **All four documents wait while S5 has refused this photo's own locked edit** — `Mark` too, though the pictures'
+    note asks it only of what would leave under R n. The sheet shows the refusal's own words and "No file is made of
+    this photo until S5's frozen marks are taken back", offers `Take S5's frozen marks`, and `Preview` takes no press
+    until they are taken.
+31. **Photo sizes.** In the preview a surface's photo has its longer side at 640 px and is made from the lighter 360
+    survey prep already holds (2,048 px wide), one page at a time. In a file it is made from the full 360, loaded
+    once, with its longer side at 1,000 px — about 138 px to the inch across the photo's place on the page. A picture
+    is one JPEG per page, 1,240 px wide (A4 at 150 px to the inch), quality 88.
+32. **The painter's scale is the saved pictures'** (its unit is the photo's width over 960), so a label is as large
+    against its photo as on a saved picture. The photo's place on the page is 523 × 340 pt: a surface taller than that
+    shape is fitted by its height, and its figures print smaller.
+33. **The preview paints a page with the PDF's own function**, scaled to the screen, so what is seen is what is
+    written. While a page or a file is being made its line stands in the bar in the name's place; pages do not turn,
+    the two buttons take no press, and neither the preview nor the sheet can be closed. There is no zoom.
+34. **A laser reading that lands while the sheet is up is written, and the gold waits for the sheet to go** (`expOpen`
+    in `sheetOrFinger()`), as under the Colour sheet. `MeasureScreenTest` pins that line and was followed.
+35. **The `Export` cell reuses the tab's cell** (`SpTab`) for its look and its size, so a screen reader announces it
+    as a tab that is not selected.
+36. **Every picture of a set is made before the first is written.** `Share` writes the app's private copies only
+    (`PlanExport.keepOnly`), never Downloads, and a set of pictures is shared in one go (`PlanExport.shareMany`).
+    `Save to Downloads` then names the one file, or says "Saved {n} pictures of {name} to Downloads".
+37. **A message over the export is drawn at the top**, over the sheet and the preview alike, because the screen's own
+    place for it is under them. Over the preview it covers the bar for its few seconds.
+38. **A capture not yet filed makes its file from the lighter 360** (2,048 px wide): the new-capture opening of survey
+    prep was left as it is and hands the export no file path.
+39. **`RoomExport.offered` became `RoomExport.canMake`.** `FeaturesTest` allows no `:app` source to hold the text
+    `offered(`, and the sheet has to ask. The pin was followed, not loosened.
+
+Not tried on a phone: all of it. `:app` is compiled by CI, not here, and nothing of this part has run: the chip row's
+look on the room's screen; the sheet's height on 360 × 780 dp and in landscape; the preview's words — an A4 page is
+about 344 dp wide on that screen, so a 12 pt row is about 7 dp tall: worked out, not seen; the time and the memory a
+six-surface PDF takes, and its size; a saved file opened in another app; the size of a label on a tall surface; the
+share sheet with several pictures.
+
+Read, and assumed: `PdfDocument` keeps what a page drew until `writeTo`, so the writer keeps every page's photo until
+then and recycles them after it; a photo is stored whole in the PDF, so six pages are ESTIMATED at about 9–10 MB, not
+measured; MediaStore's Downloads takes `image/jpeg` as it takes the drawings' PDF; the share of several files grants
+its reads through the intent's `ClipData`, one item per file, as the one-file share does with one. For a file the full
+360 is loaded as ✓ Save loads it — at most 6,500 px wide, about 85 MB — and up to six 1,000 px photos, about 4 MB
+each, are held until the PDF is written. A failure while a set of pictures is being WRITTEN can leave some of them in
+Downloads. The app's private copies of an export stay beside the drawings' copies. `Intent.ACTION_SEND_MULTIPLE`,
+`putParcelableArrayListExtra` and `ClipData.Item` are new to the app. The `:app` code was read against the signatures
+it calls, not compiled.
+
+Not in this slice: `Which revision` — an older revision as it was frozen, and `Changes since R n`. The four documents
+are made of the room as it stands, from what the phone holds, so the export reads nothing from S5 and the plain lines
+for no network, a 503 and a revision S5 did not keep have no place yet. An older revision needs S5's frozen marks read
+back and pages without photos (choice 39 of the pictures' note); it is a slice of its own. Also not here: wish types
+and a typed size (his answer of 14 Dec, which waits for its own pictures), and Face prep's two exports, left as they
+are (choice 42 of the pictures' note).
+
+Tested in `:pano`: nothing of `:app` runs here. What the sheet asks is `RoomExport`'s and is tested there
+(`RoomExportTest`: the four audiences, never the office's; the scope of an estimate only while the room is frozen
+under an estimate number; which surfaces are set, what each holds and which trades are in the room). Four source pins
+read the new `:app` code and were followed, none loosened: `SheetMarksTest` (the painter's third caller names no
+audience of its own and asks `RoomExport.audience(doc)`; `Audience.OFFICE` stays in the screen alone),
+`I18nLiteralTest` with `literal-counts.tsv` (`RoomExportWriter.kt` holds no literal a person reads),
+`MeasureScreenTest` (`sheetOrFinger()`) and `FeaturesTest` (`offered(`). `:pano`: 1,933 tests, 30 of them new in this
+slice.
+
+**Build note for Amit:** five places to test. (1) A room's screen: the `Export` chip under the crumb rail opens the
+sheet, and `Cancel` comes back to the room. (2) Survey prep: `Export` after PLAN opens the same sheet over any tab.
+(3) Each of the four documents in the preview: `Mark` with every read figure; `Client wish list` with each wish
+numbered, named, with its code and the vendor's answer, and no vendor, size or R number; `Vendor review`, for all
+trades and for one; `Estimate`, grey until the room is frozen under an estimate number, then the scope with no
+amounts. (4) `PDF` and `Pictures`, each by `Save to Downloads` and by `Share`. (5) The PLAN tab: its button reads
+`Export drawing`, and no `≈` stands on the Plan or the six drawings.
