@@ -264,10 +264,13 @@ class I18nLiteralTest {
         // SurveyExport.kt -- SvgWriter included -- is scanned, with FaceWriter's exemption: the literal Tx.EN
         // plus the import that names it
         "pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/SurveyExport.kt",
+        // the room export (14 Dec 2026): the four files of a room ARE documents too, so the whole of the builder
+        // that places their words is scanned, with the same exemption
+        "pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomExport.kt",
     )
     private val H_UPLOAD = "app/src/main/kotlin/com/malletcrafts/interiorestimate/AsIsUpload.kt"
     /** The files whose sheet renders may pass the painter or the drawing the literal `Tx.EN`. */
-    private val H_PINNED = setOf("FaceWriter.kt", "SurveyExport.kt")
+    private val H_PINNED = setOf("FaceWriter.kt", "SurveyExport.kt", "RoomExport.kt")
 
     /** Check (h) over [scans]: every Tx mention in an export or upload builder, minus the pinned-English exemption. */
     private fun exportBuilderMentions(scans: List<LiteralScan.FileScan>): List<String> {
@@ -308,7 +311,7 @@ class I18nLiteralTest {
         off += exportBuilderMentions(scans)
         (H_WHOLE + H_UPLOAD).filter { rel -> scans.none { it.rel == rel } }
             .forEach { off += "${it.substringAfterLast('/')}: not found (update this check)" }
-        I18n.check("h · Tx in an export or upload builder", off, "the PDF, the images, the saved sheets and the upload body stay English (decision 4 of 21 Oct): they take no Tx -- FaceWriter and SurveyExport may pass only the literal Tx.EN (M3b, M3c)")
+        I18n.check("h · Tx in an export or upload builder", off, "the PDF, the images, the saved sheets and the upload body stay English (decision 4 of 21 Oct): they take no Tx -- FaceWriter, SurveyExport and RoomExport may pass only the literal Tx.EN (M3b, M3c, the room export)")
     }
 
     @Test fun `h fires on a Tx mention at SurveyExport's pano path, and passes the pinned Tx EN with its import`() {

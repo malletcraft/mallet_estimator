@@ -131,6 +131,7 @@ pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/QuoteView.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Readings.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RenameRoute.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomCorners.kt	2
+pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomExport.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomFreeze.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomLaser.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/RoomQuad.kt	2

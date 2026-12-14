@@ -3552,3 +3552,73 @@ Claude's choices here (his to turn round):
 
 Changed with it, and why: `PhotoUnitTest` asked every audience for the three mm figures of a saved picture; for the
 two new audiences it now asks for NO figure at all, which is the rule above.
+
+### 32.2 The four files, word by word (`RoomExport.kt`)
+
+Every WORD of a file is placed by pure code, `RoomExport` in `:pano`, and tested there (`RoomExportTest`): the phone
+only paints what it is handed. `RoomExport.file(doc, prep, room, surfaces, trade, textW)` gives the file's NAME and
+its PAGES; a page is its words (each with its place, size, weight and colour), its ruled lines and — on a surface's
+first page — the SLOT the photo with its marks is painted into. A page is A4 portrait in points (595 × 842) in large
+print: 16 pt head, 12 pt rows, 10 pt for what stands under a name. The caller measures the text (`textW`), so a line
+is wrapped for the font the phone really draws with, and the same rule is tested here with a made-up width.
+
+- **Who a file is for** is `RoomExport.audience(doc)`: Mark → `OTHERS`, the client's wish list → `CLIENT`, the vendor
+  review and the scope of an estimate → `VENDOR`. No document is `OFFICE`, and an unknown document throws. The photo is
+  drawn as its layer is seen (`RoomExport.look`): the Wish-list layer for the client, the Vendor-review layer for the
+  other two, and as a saved picture for Mark.
+- **Names** (choice 18): `CA_BED_f4b_mark`, `CA_BED_f4b_wish-list_E3`, `CA_BED_f4b_vendor-review_R2`,
+  `CA_BED_f4b_estimate-scope_E3`; one trade picked joins the vendor review's name (`…_vendor-review_carpentry_R2`).
+  The stem is built from the parts a drawing's name is built from (`SurveyExport.safePart`, `roomToken`), so a name
+  never holds a path; `SurveyExport.exportName` itself still throws for anything but the six drawings. `E n` and `R n`
+  are in a name only while the room is frozen. A picture is the file's name and its page: `…_mark_front`,
+  `…_wish-list_E3_front-2`.
+- **One surface order**: front / right / left / back / floor / ceiling, whatever order the surfaces were ticked in. A
+  surface whose four lines are not set has no page (`RoomExport.leftOut` names them for the preview's line).
+- **Mark** — "Mark · Bedroom", the surface and its measured size ("Front wall · 2678 × 2677 mm"), the day of the
+  capture. Under the photo: `Code · What · W · H · From floor`. A figure is printed only when it was READ; a figure
+  the mark asks for and nobody read is a BLANK; one the mark's type does not ask for is "–" (what a mark asks for is
+  `MarkDims.of`, the rule that draws its dimension lines). Then the Lines and areas that have a reading:
+  `Code · What · Reading`. Foot: "Sizes in mm, as measured on site. Blank = not measured. – = does not apply."
+- **Vendor review** — "Vendor review · Bedroom", the trade ("All trades" or the one picked), "R2" and the day it was
+  frozen in India, or where the room stands in words while it is open. Under the photo:
+  `Code · What · trade · Vendor's answer`: each wish with the answer's word and, under it, the answer's note as typed,
+  or "No answer yet"; each mark the vendor added with `V+` after its code, "added by the vendor", and its own note.
+  Foot: "Wall size in mm, as measured. A wish has no measured size."
+- **Client wish list** — "Wish list · Bedroom", "For the client", the surface's name with NO size, "Estimate E3" and
+  its day, or "Not frozen". Under the photo: `No. · What · Code · Vendor's answer`. A wish is named in plain words —
+  its type and its kind ("Carpentry unit · Kitchen base"), the wish's own note as typed, and "on the Door" when it is about
+  something already in the room, named and never coded (choice 29). The numbers run through the file's surfaces in the
+  one order, and the photo shows them: `RoomExport.photoPrep` hands the painter a COPY in which each wish's code is
+  its number and nothing else of the wish is left but its layer, its kind and its shape. Each page says where the
+  other wishes are: "Wishes 1 to 5 are on the Front wall, page 1."
+- **Estimate** — the scope page first, with no photo: "Scope for Estimate E3 · Bedroom", "For the office · R2 is in
+  Estimate E3.", then all SIX surfaces in the one order, each with the rows of the vendor review (every trade); a
+  surface with nothing says so, one whose four lines are not set says that, and its rows are still listed — the scope
+  is the room's, only its photo page is missing. Then the tally, "Wishes 6 · vendor answered 3 of 6 · Vendor marks
+  4", and in a box: "No amounts in this file. It is the frozen scope the priced estimate is made from, in S5 QUOTE."
+  The photo pages follow, as the vendor review's. No amount, rate or total is read anywhere in `RoomExport`.
+- **A list too long for its page** (choice 40) runs on to a page with the same head, the column heads again and no
+  photo (`front-2`, `front-3` …); a note longer than a page is cut line by line. Every page says "page n of m".
+
+Claude's choices in it (his to turn round), numbered on from §32.1:
+
+7. The words ON a file are English, as a drawing's and a saved picture's are (`RoomExport.kt` may name only `Tx.EN`;
+   `I18nLiteralTest` now pins it with `FaceWriter.kt` and `SurveyExport.kt`). The phone's own screen — the sheet and
+   the preview — is keyed in `android/i18n/`.
+8. A face squared from a REFERENCE prints no size in its head: that size is worked out from the photo and the
+   reference's typed size, and nobody measured the wall.
+9. "From floor" is the sill height where the mark asks for one, else the height of a point mark's centre.
+10. A four-corner mark has "–" under W and H: its four sides have their own figures, and those are on the photo.
+11. A Tape and a chain are on the Mark photo and not in its list (a Tape carries no number; a chain's figures are
+    many). A Line or an area of the wish round is in neither: the Mark file is the room as surveyed.
+12. The client's file of a room that is not frozen says "Not frozen" and carries no number at all.
+13. The trade in a file's name is its id (`carpentry`), as the app stores it, not its name in words.
+14. The type-and-kind name is the client's row alone; the vendor's and the scope's rows use the name the app's own
+    lists use, with the trade under it.
+15. The scope of an estimate is offered only while the room IS frozen under an estimate number: these four files are
+    made from what the phone holds, the room as it stands, and that is the frozen scope only while it is frozen.
+16. The Estimate's rows are for the same audience as the vendor review's (`VENDOR`), though its head says "For the
+    office": an office note is in no file at all.
+
+Read, and assumed: the Mark photo's prep still shares the room's own surface keys with the painter (as a saved
+picture's does), the vendor's answers among them; the painter prints none of them for that audience.
