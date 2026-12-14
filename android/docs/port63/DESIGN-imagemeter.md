@@ -3360,8 +3360,9 @@ Written 14 Dec 2026 (IST) with the slice it describes. **Phone side only; `:app`
 Amit, 14 Dec 2026, his phone test of 0.3.380: "any input measurement using keyboard should not hide the box its
 inputting the measurements into . keyboad is hiding the text box where measurement is going on." He sent no screenshot
 and named no screen; §30 had left the keyboard on both its sheets untried. Every place a measurement is typed with the
-keyboard was looked at: one hid its box and is fixed; in the others Android itself slides the box above the keys, and
-they are unchanged. Nothing stored or sent changes, and no text is added.
+keyboard was looked at: two are changed — the Capture 360 sheet hid its boxes, and "Room size · mm" opened low from
+the toolbar's More (found by the slice's review, the same day); in the others Android itself slides the box above the
+keys, and they are unchanged. Nothing stored or sent changes, and no text is added.
 
 - **The Capture 360 sheet** (`TreeShell.kt`, `CaptureSheet`: Height, Length, Width) **now opens whole and has no half
   rest** (`rememberModalBottomSheetState(skipPartiallyExpanded = true)`): §23's finding 1 again, on this sheet. Read
@@ -3378,16 +3379,35 @@ they are unchanged. Nothing stored or sent changes, and no text is added.
   takes the keys' height, and a second takes nothing more (`WindowInsetsPadding.kt` leaves out what is consumed). The
   D2 chip, the gold box, a reading landing in it and clearing the focus, and the sizes kept for the room are
   untouched.
-- **Survey prep's "Room size · mm"** (`SpSizeSheet`) **and the reference's W and H in 1 · Lines** (`SpRefField`):
-  **no change.** Survey prep is its own full-screen Compose `Dialog`. Below Android 12, with `decorFitsSystemWindows`
-  left on, Compose leaves the dialog's window the soft-input mode of its theme (`AndroidDialog.android.kt`,
-  `updateParameters`), and Android's dialog theme asks for a pan (`ThemeOverlay.Material.BaseDialog`:
-  `stateUnspecified|adjustPan`). Android 11 then slides the window up just far enough that the box with the focus —
-  its own rectangle, which Compose reports (`AndroidComposeView.getFocusedRect`) — sits just above the keys
-  (`ViewRootImpl`, `scrollToRectOrFocus`). "Room size · mm" stands high, under the ⋮ menu's L · W · H row, so its
-  boxes are mostly above the keys already, and Done on the keys applies, as before. The reference's boxes are in the
-  panel under the photo: the screen slides up while one is typed into, and comes back as Done commits it and lets go
-  of the focus.
+- **Survey prep's "Room size · mm"** (`SpSizeSheet`) **now stands high while one of its boxes has the focus.** It
+  opens under the L · W · H row of the menu, and the menu stands in one of two places. From ⋮ in the top bar (1 ·
+  Lines, the Plan, and 2 · Mark or 3 · 360 with the keypad up) it hangs under the top bar: the row is high, and the
+  boxes were above the keys already. From More, the last cell of the toolbar's second row (2 · Mark and 3 · 360), it
+  stands over the toolbar: the sheet opened near the foot of the screen, its boxes where the keys come up, and only
+  Android's pan (next point) stood between them. Now, while L, W or H has the focus, the sheet's top is where ⋮'s menu
+  hangs from the top bar (68 dp in portrait, 40 dp in landscape), whichever menu opened it, still kept on the screen;
+  when no box has the focus it goes back under the row. The caller reads the focus on the sheet's modifier
+  (`onFocusChanged`, `hasFocus`); `SpSizeSheet` takes no new parameter. Read at the tag `v1.7.3`, not run: a box taking
+  the focus makes the nearest focus target above it — the sheet's own `clickable`, which holds one (`Clickable.kt`,
+  974–981) — `ActiveParent` (`FocusTransactions.kt`, `performRequestFocus`, `requestFocusForChild`); that target then
+  tells the focus watchers above it (`FocusEventModifierNode.kt`, `refreshFocusEventNodes`), which read its state
+  (`getFocusState`), and `hasFocus` is true for `ActiveParent` (`FocusState.kt`, 84–88). With the D2 not ready, L
+  takes the focus as the sheet opens, so the keys come up and the sheet rises at once; with the D2 ready nothing takes
+  the focus, and the sheet stays under the row until a box is tapped. A reading that moves the gold ring lets go of the
+  focus, as before, and the sheet comes back down. Done on the keys applies, as before.
+- **The reference's W and H in 1 · Lines** (`SpRefField`): **no change; read, not run.** Survey prep is its own
+  full-screen Compose `Dialog` (`DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)`),
+  `decorFitsSystemWindows` left on, and the app's manifest sets no `windowSoftInputMode`. Below Android 12 Compose
+  leaves the dialog's window the soft-input mode of its theme (`AndroidDialog.android.kt`, `updateParameters`), and
+  Android's dialog theme asks for a pan (`ThemeOverlay.Material.BaseDialog`: `stateUnspecified|adjustPan`). Each time
+  the keys come or go, Android 11 lays the window out again (`ViewRootImpl`: `notifyInsetsChanged` asks for a layout,
+  1584–1589; `performLayout` sets `mScrollMayChange`, 3456), and its next draw (3984) slides the window up just far
+  enough that the box with the focus sits above the keys, or back down (`scrollToRectOrFocus`, 4361). The box is the
+  rectangle Compose reports for the focus (`getFocusedRect`, 4414; `AndroidComposeView.getFocusedRect` →
+  `focusOwner.getFocusRect()`); Compose's focus code names this very case, a window panned by `ADJUST_PAN`
+  (`Focusable.kt`, 208–217). The reference's boxes are in the panel under the photo: the screen slides up while one is
+  typed into, and comes back as Done commits it and lets go of the focus. Not seen on the phone: it is the one to
+  watch.
 - **Face prep's "Room box, mm" and "Reference grid"** (its ⋮ menu's "Room size…" and "Grid settings…") **and
   "{title} · laser sizes"** (`MainActivity.kt`, `SurveyDimsDialog`): **no change.** Each is a material3 `AlertDialog`,
   a Compose `Dialog` with the same pan.
@@ -3402,42 +3422,62 @@ Claude's choices here (his to turn round):
 1. The Capture 360 sheet always opens whole; before, it opened at half whenever it was taller than half the screen.
 2. One Back, or one swipe down, closes it; before, from whole, the first went to half. With the keys up the first Back
    puts them down, as before, and what was typed stays the room's.
-3. Survey prep and the three dialogs are left to Android's pan, with no code: while a box low on the screen is typed
-   into, the top of the screen, or of the dialog, is out of sight.
+3. The reference's W and H in 1 · Lines and the three dialogs are left to Android's pan, with no code: while a box low
+   on the screen is typed into, the top of the screen, or of the dialog, is out of sight.
 4. No `imePadding` of our own on the Capture sheet; the album's sheets and the mark's sheet stay as they are.
 5. The keypad of Mark and 360 is unchanged.
 6. "{title} · laser sizes" keeps its full keyboard; it still takes digits only.
+7. "Room size · mm" rises under the top bar while one of its boxes has the focus, whichever menu opened it. From ⋮,
+   where its boxes were above the keys already, it rises too, over the menu's heading, status and size line; keeping
+   it still there would be one condition more. It comes back under the row when the focus goes: Done with a bad
+   figure keeps the focus, and the sheet stays up.
 
 Not tried on a phone, and to watch for: on the Capture sheet, each of Height, Length and Width above the keys as it is
 typed into — the list scrolling back to the box was read in the library, not seen; with the keys up the Shoot button
 is further down the list, reached by scrolling or by putting the keys down; in landscape little of the list is left
-above the keys. Elsewhere the pan lifts the box, not what is under it: Apply, OK or Cancel can stay under the keys (in
-"Room size · mm" Done applies). The tall "Reference grid" may lose its top while a lower box is typed into. How far a
-screen slides depends on the keyboard's height, not measured on the Mi A3; "{title} · laser sizes" brings the full
-keyboard, which is taller. With a photo zoomed in, that the keypad leaves the gold plate in view was not checked.
+above the keys. On "Room size · mm", from More and from ⋮: the sheet rising as a box takes the focus and coming back
+down after a reading; that the screen does not slide as well — the sheet is expected to have risen, a frame after the
+tap, before the keys are up, so that the pan finds its box in view; with the D2 not ready, that it is drawn low for a
+frame before it rises; in landscape its boxes are expected above the keys, its Cancel and Apply perhaps not. On the
+reference's W and H: the pan above, read, not seen. Elsewhere the pan lifts the box, not what is under it: a dialog's
+buttons can stay under the keys. The tall "Reference grid" may lose its top while a lower box is typed into. How
+far a screen slides depends on the keyboard's height, not measured on the Mi A3; "{title} · laser sizes" brings the
+full keyboard, which is taller. With a photo zoomed in, that the keypad leaves the gold plate in view was not checked.
 Only Android 11, the Mi A3's, was read; a phone on Android 12 or later was not looked at.
 
 Read, and assumed: compose-bom 2024.12.01 is taken to be Compose 1.7.6 and material3 1.3.1, as the tag `v1.7.3`
 names them (`libraryversions.toml`), and that tag's files to be Google's: Google's BOM and Maven could not be fetched
-here. Android 11 was read from AOSP's `android11-release`: `ViewRootImpl`, `PhoneWindow`, `Window`,
-`themes_material.xml`. This narrows §23 finding 1's "not verified here": material3 1.3.1 does give an open sheet its
-half anchor as the new target whenever it has one; that the BOM is 1.3.1 still rests on the tag. Assumed, not read:
-that `show()` opens a tall sheet on its half anchor, as the KDoc says, and that the sheet then moves to the new target
-it is given (the bodies of `SheetState` and of the anchored drag were not read); that Android's `Dialog` takes
+here. Android 11 was read from AOSP's `android11-release`: `ViewRootImpl` (for the pan: `notifyInsetsChanged`,
+`performLayout`, `draw`, `scrollToRectOrFocus`), `PhoneWindow`, `Window`, `themes_material.xml`. The same tag was
+read for the focus: `AndroidComposeView.android.kt` (`getFocusedRect`, `onFetchFocusRect`), `FocusTransactions.kt`,
+`FocusEventModifierNode.kt`, `DelegatableNode.kt` (`visitSelfAndAncestors`, `visitSelfAndChildren`), `FocusState.kt`,
+`Clickable.kt`, `Focusable.kt` and `TextFieldGestureModifiers.kt`. That a box brings itself into view as it takes the
+focus is read now, no longer assumed: a text field's focus is a `focusable` (`textFieldFocusModifier`, 28–36), and a
+`focusable` asks to be scrolled into view as it takes the focus (`FocusableNode.onFocusEvent`, `scrollIntoView`,
+222–229). This narrows §23 finding 1's "not verified here": material3 1.3.1 does give an open sheet its half anchor
+as the new target whenever it has one; that the BOM is 1.3.1 still rests on the tag. Assumed, not read: that `show()`
+opens a tall sheet on its half anchor, as the KDoc says, and that the sheet then moves to the new target it is given
+(the bodies of `SheetState` and of the anchored drag were not read); that Android's `Dialog` takes
 `?android:dialogTheme` when given no theme (Compose's own `FloatingDialogWindowTheme` changes that attribute to change
-its dialogs, which works only if it does); that a box brings itself into view as it takes the focus; that the phone's
-Android 11 and its keyboard behave as AOSP's do here; that a small dialog slides inside its own window, its top cut,
-rather than moving up whole.
+its dialogs, which works only if it does); that the phone's Android 11 and its keyboard behave as AOSP's do here; that
+the keys' insets reach the window after the sheet of "Room size · mm" has risen; that a small dialog slides inside its
+own window, its top cut, rather than moving up whole.
 
 Not in this slice: no change to the album's sheets or the mark's sheet, which already stand on the keys; no number
 keys for "{title} · laser sizes"; nothing for the app's own window, where no measurement is typed; and the room
 export, which still waits.
 
-Tested in `:pano`: the Capture sheet's call, read from `TreeShell.kt`, has no half rest (`CaptureFilingTest`);
-Android's pan has no test here. `:pano`: 1,902 tests, 1 of them new.
+Tested in `:pano`: the Capture sheet's call, read from `TreeShell.kt`, has no half rest; "Room size · mm", read from
+`SurveyPrepScreen.kt`, keeps its focus flag inside the open sheet and nowhere else, sets it from `hasFocus`, stands at
+the menu's height under the top bar while it is set and under the size line when not, still clamped on the screen
+(both in `CaptureFilingTest`). That `hasFocus` sees a box's focus, and Android's pan, have no test here. `:pano`:
+1,903 tests, 2 of them new.
 
-**Build note for Amit:** tap the Capture 360 button: the sheet opens whole. Tap Length: the keys come up and the
-sheet stands on them with Length in view; the same for Width and Height. In survey prep, open "Room size · mm" from
-the L · W · H row of the ⋮ menu and tap a box: the screen slides up only if the keys would cover it, and Done on the
-keys applies. In 1 · Lines, tap the reference's W or H under the photo: the screen slides up until the box is just
-above the keys, and comes back down after Done.
+**Build note for Amit:** four places to test. (1) Tap the Capture 360 button: the sheet opens whole. Tap Length: the
+keys come up and the sheet stands on them with Length in view; the same for Width and Height. (2) In 2 · Mark, tap ▲
+Tools, then More at the end of the second row, then the L · W · H row: "Room size · mm" opens. With the D2 not
+connected the keys come up at once, in L; otherwise tap a box. The sheet rises under the top bar with its three boxes
+above the keys, and Done on the keys applies. Do the same from ⋮ in 1 · Lines: the sheet rises the same way. (3) In
+1 · Lines, tap the reference's W or H under the photo: the screen slides up until the box is just above the keys, and
+comes back down after Done. (4) In face prep, open "Room size…" and then "Grid settings…" from its ⋮ menu and tap
+each box: the dialog slides up, and the box being typed into stays above the keys.

@@ -2908,20 +2908,26 @@ internal fun SurveyPrepDialog(
                     menu()
                 }
             }
-            // ---- the size sheet, under the size line, over the screen (nothing scrolls for it)
+            // ---- the size sheet, under the size line, over the screen (nothing scrolls for it). THE KEYBOARD NEVER HIDES THE
+            // BOX BEING TYPED INTO (DESIGN-imagemeter §31): while a box of it has the focus the sheet stands where ⋮'s menu
+            // hangs from the top bar -- opened from the toolbar's More the size line is low, under the keys. The flag goes
+            // with the sheet: it is remembered inside this if, so a closed sheet opens with it false.
             if (lwhOpen) {
                 Box(Modifier.fillMaxSize().background(Color(0x66000000))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { lwhOpen = false })
+                var lwhTyping by remember { mutableStateOf(false) }
                 val gap = with(dens) { 2.dp.toPx() }; val edge = with(dens) { 4.dp.toPx() }
                 val left = max(with(dens) { 8.dp.toPx() }, lwhRowLeft).roundToInt()
-                val top = min(lwhRowBottom - rootTop + gap, rootH - sheetH - edge).coerceAtLeast(edge).roundToInt()
+                val under = if (lwhTyping) with(dens) { (if (land) 40.dp else 68.dp).toPx() } else lwhRowBottom - rootTop + gap
+                val top = min(under, rootH - sheetH - edge).coerceAtLeast(edge).roundToInt()
                 // the laser (DESIGN-imagemeter §30): the ring is drawn only while the link is ready; the sheet's chip is the
                 // top bar's, which the dim layer hides, under the same rules
                 SpSizeSheet(
                     texts = lwhText, bad = lwhBad, ring = if (LaserChip.ready(link())) lwhAt else null, link = link(), land = land,
                     modifier = Modifier.offset { IntOffset(0, top) }.padding(start = with(dens) { left.toDp() }, end = 8.dp)
                         .widthIn(max = 344.dp)
-                        .onSizeChanged { sheetH = it.height },
+                        .onSizeChanged { sheetH = it.height }
+                        .onFocusChanged { lwhTyping = it.hasFocus },
                     onText = { i, v ->
                         lwhText[i] = v.copy(text = SurveyPrep.sizeText(v.text))
                         if (i in lwhBad) lwhBad = lwhBad - i

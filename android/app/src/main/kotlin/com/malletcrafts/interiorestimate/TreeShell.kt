@@ -687,8 +687,9 @@ fun WorkSheet(
     onDismiss: () -> Unit,
     /**
      * Open WHOLE, as the prototype draws every sheet (port 61c slice K5: the progress shot camera's Which work? passes
-     * true, as the album's sheets open since the K4 review, finding 1); the Capture 360 sheet's and the WORK line's calls
-     * keep material3's half-open default -- the app-wide item §19 recorded, not K5's.
+     * true, as the album's sheets open since the K4 review, finding 1); the Which work? of the Capture 360 sheet's WORK
+     * row and of a photo's WORK line keep material3's half-open default -- the app-wide item §19 recorded, not K5's. The
+     * Capture 360 sheet itself is not one of these calls: it opens whole since DESIGN-imagemeter §31.
      */
     skipPartiallyExpanded: Boolean = false,
 ) {

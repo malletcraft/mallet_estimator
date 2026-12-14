@@ -1100,7 +1100,7 @@ class AlbumPageTest {
         assertTrue(c.contains("AlbumPage.CamSheet.ROOM -> roomSheet?.let { AlbumRoomSheet(it, onPick = onPickRoom, onDismiss = onCamSheetGone) }"))
         val tree = app("TreeShell.kt")
         assertTrue(tree.contains("ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpanded)) {"))
-        assertTrue(tree.contains("skipPartiallyExpanded: Boolean = false,"), "the Capture 360 sheet's and the WORK line's calls keep the default")
+        assertTrue(tree.contains("skipPartiallyExpanded: Boolean = false,"), "the Which work? of the Capture 360 sheet's WORK row and of a photo's WORK line keep the default")
         // the camera draws the model and nothing of its own
         val cam = code(app("AlbumCamera.kt"))
         assertFalse(Regex("""Text\("""" ).containsMatchIn(cam), "no literal text in the camera")

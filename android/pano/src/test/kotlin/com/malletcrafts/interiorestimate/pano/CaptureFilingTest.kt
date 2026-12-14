@@ -306,6 +306,23 @@ class CaptureFilingTest {
         assertTrue(sheet.contains("ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {"), "no half rest")
     }
 
+    @Test fun `room size stands where the top bar menu hangs while a box of it has the focus, and under its size line otherwise (SurveyPrepScreen kt)`() {
+        // THE KEYBOARD NEVER HIDES THE BOX BEING TYPED INTO (Amit, 14 Dec 2026; DESIGN-imagemeter §31): opened from the
+        // toolbar's More in Mark and 360 the size line is low, and the sheet under it stood where the keys come up
+        val src = app("SurveyPrepScreen.kt")
+        val from = src.indexOf("// ---- the size sheet, under the size line")
+        val sheet = src.substring(from, src.indexOf("onApply = { applyLwh() })", from))
+        assertTrue(sheet.contains("if (lwhOpen) {"), "the open size sheet")
+        assertTrue(sheet.contains("var lwhTyping by remember { mutableStateOf(false) }"), "the flag is the open sheet's")
+        assertEquals(1, Regex("""var lwhTyping""").findAll(src).count(), "and nowhere else: a closed sheet opens with it false")
+        assertTrue(sheet.contains(".onFocusChanged { lwhTyping = it.hasFocus },"), "true while one of its boxes holds the focus")
+        assertTrue(sheet.contains("val under = if (lwhTyping) with(dens) { (if (land) 40.dp else 68.dp).toPx() } else lwhRowBottom - rootTop + gap"),
+            "typing: the menu's height under the top bar; not typing: under the L W H row, as before")
+        assertTrue(sheet.contains("val top = min(under, rootH - sheetH - edge).coerceAtLeast(edge).roundToInt()"), "still kept on the screen")
+        assertTrue(src.contains("!barUp -> Modifier.align(Alignment.TopEnd).padding(start = 10.dp, end = 10.dp, bottom = 10.dp, top = if (land) 40.dp else 68.dp)"),
+            "the height the menu hangs from the top bar, which the sheet takes")
+    }
+
     @Test fun `the STG row is the WORK line, read-only before approval, and every text of the capture screen is keyed (CaptureScreens kt)`() {
         val src = app("CaptureScreens.kt")
         for (gone in listOf("\"STG\"", "onPickStage", "workStage", "val stage: String", "\"No stage set\"", "\"no phase\"", "tap to correct"))
