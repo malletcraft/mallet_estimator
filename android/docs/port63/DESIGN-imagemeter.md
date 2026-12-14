@@ -3820,10 +3820,84 @@ audience of its own and asks `RoomExport.audience(doc)`; `Audience.OFFICE` stays
 `MeasureScreenTest` (`sheetOrFinger()`) and `FeaturesTest` (`offered(`). `:pano`: 1,933 tests, 30 of them new in this
 slice.
 
-**Build note for Amit:** five places to test. (1) A room's screen: the `Export` chip under the crumb rail opens the
+**Build note for Amit:** seven places to test. (1) A room's screen: the `Export` chip under the crumb rail opens the
 sheet, and `Cancel` comes back to the room. (2) Survey prep: `Export` after PLAN opens the same sheet over any tab.
 (3) Each of the four documents in the preview: `Mark` with every read figure; `Client wish list` with each wish
 numbered, named, with its code and the vendor's answer, and no vendor, size or R number; `Vendor review`, for all
 trades and for one; `Estimate`, grey until the room is frozen under an estimate number, then the scope with no
 amounts. (4) `PDF` and `Pictures`, each by `Save to Downloads` and by `Share`. (5) The PLAN tab: its button reads
-`Export drawing`, and no `≈` stands on the Plan or the six drawings.
+`Export drawing`, and no `≈` stands on the Plan or the six drawings. Two more since the review (§32.5). (6) With
+the Wish list shown, draw a Line (a drag) and an area (taps with the Line tool), then open the preview: in `Client
+wish list` each is named on the photo by its number, the one its row has; in `Vendor review` — and in `Estimate`
+once the room is frozen — by its code; nowhere with a size. In a room that still has a chain, one moved to the Wish
+list is named the same way, once, with no `Σ`. (7) Only where S5 has refused this photo's edit and the sheet offers
+`Take S5's frozen marks`: a press shows "Reading S5's frozen marks…" in the sheet, the sheet's buttons wait, and how
+it ended is said at the top, over the sheet. Not to be tried by hand: a set of pictures that fails partway leaves
+none of them in Downloads, and a wish Dropped before 0.3.374 is in neither file.
+
+### 32.5 The review of the room export, and what was done (15 Dec 2026)
+
+The slice (§32.1–§32.4) was reviewed by reading and by a probe that calls the real `:pano` rules; nothing was run on
+a phone. The verdict: **FIX FIRST** — two findings marked MUST, both on the photo of a file of the wish round; two
+SHOULD; one caution for Amit; seven NITs; five mentions. Five findings were fixed, phone-only: nothing new is sent
+to S5, no new key, no new text.
+
+- **Findings 1 and 2 (MUST): a file of the wish round names every item on its photo and carries no figure.** The
+  vendor's and the client's copy hold no reading (`SheetMarks.wishRound`), so a wished Line or area had no label at
+  all on the photo, and a wished chain printed what `SurveyChain.vals` works out from the surface's own size: an
+  old wall-to-wall chain moved to the Wish list put `Σ` and the wall's width on the client's photo. Now
+  `PhotoFigures.saved` asks `layout` and `items` to NAME (`named`: on for `Audience.VENDOR` and `Audience.CLIENT`,
+  off for every other caller). A Line carries its name along it, an area level at its middle, a chain once at its
+  last point, with no segment figure and no `Σ`. The name is the wish's number for the client
+  (`RoomExport.numbered` numbers Lines, areas, Tapes and chains alike) and the code for `Vendor review` and
+  `Estimate`. The editing photo, the `Mark` file, the saved pictures and the Plan tab are laid out as before.
+- **Finding 7 (NIT): a wish whose stored state is Dropped is in neither file.** `SheetMarks.leaves` read only where
+  a mark was born, so a record from before 0.3.374 could list and draw a Dropped wish as a live one. It now also
+  asks `MarkLife.lifeOf(e) != MarkLife.DROP`, as the rest of `:pano` does.
+- **Finding 3 (SHOULD): the take of S5's frozen marks is said in the export sheet.** The sheet's button runs the
+  existing `takeFrozen()`, whose line of progress (`layerBusy`) the sheet was not handed and whose three endings
+  went to the note line under the sheet. The sheet is now handed `expBusy ?: layerBusy`, and the export's host
+  draws the note line as well, under the snackbar's place — as the Plan tab's own overlay (`planOver`) draws
+  both over itself.
+- **Finding 4 (SHOULD): a set of pictures is saved whole or not at all.** A set that failed partway left its first
+  pictures in Downloads under "Not saved". `PlanExport.Saved` now carries the Downloads entry its save made, and
+  `expFile` hands the entries of a failed press to `PlanExport.unsave` — the `delete` a half-written save already
+  does on itself. A PDF and a drawing are one file each and are saved as before.
+- **Left, as the review read them.** Finding 5 is a caution Claude gives Amit, no defect in the code: a vendor's
+  answer note and a wish's own note reach the client as typed. Findings 6 and 8 are choices written above (29, the
+  estimate number a file carries; 7, the files' words are not keyed), his to turn round. Findings 9 to 12 are
+  harmless or out of reach as read: turning the phone while a file is made loses the preview and its message, as
+  the Plan tab's export does; the ticked surfaces are remembered by document and trade only; a frozen room whose
+  estimate number reads 0 says "Not frozen" in the client's file; `Preview` does not ask again whether its document
+  can still be made. The mentions asked for nothing: a preview photo that will not render is absent without a word;
+  the room's chip exports its newest 360; the private copies are never cleared; the memory the full 360 takes; and,
+  outside this slice, a wall-to-wall chain's `Σ` on a face squared by the reference rectangle.
+- **What no longer holds above.** §32.4's "A failure while a set of pictures is being WRITTEN can leave some of
+  them in Downloads": it leaves none. §32.1's "no figure at all" and §32.2's "the photo shows them" hold for every
+  wish only since this fix. The place of choice 37, at the top, carries the note line too.
+- Tested in `:pano`: one `RoomExportTest` case lays out the client's, the vendor's and the estimate's photo by the
+  writer's own path — a surface with no reading, holding a wished Line, area and Tape, a chain from wall to wall
+  and one from floor to ceiling — and pins the labels exactly: the numbers 1 to 5, the five codes, no `Σ`, no `≈`,
+  no wall's size; the same room laid out for `Audience.OTHERS` equals the layout without `named`. One
+  `SheetMarksTest` case pins the Dropped wish. Each was seen to fail with its fix switched off. Three source pins
+  read the two changed calls and were MOVED to the new exact text, count still one, none loosened: `FeaturesTest`
+  twice, `PhotoUnitTest` once. `:pano`: 1,935 tests, two of them new.
+- Not tried on a phone, and `:app` was read against the signatures it calls, not compiled: the look of a name on
+  the photo; the note under the snackbar's place; whether Downloads lets the app remove a finished entry it wrote
+  itself — if it does not, the failure is said as before and the pictures stay.
+
+Claude's choices in it (his to turn round), numbered on from 39 — this section's own, not the pictures' note's:
+
+40. **A name on the photo looks as a Tape's code does**: grey on half-black inside a dashed grey outline, not bold,
+    the look of a figure not read. Where the photo has no room for it, it shrinks to a dot as any such label does;
+    the rows under the photo still name every item.
+41. **A mark a vendor added and has since Dropped is refused too**, as a Dropped wish is. Nothing changes for the
+    `Mark` file, the saved pictures, the Plan tab or the screen: they never ask `leaves`.
+42. **Only a note that goes by itself is drawn over the export**; one that stays until the next touch stays under
+    it, as before. So every passing note said while the sheet or the preview is up shows there for its few seconds:
+    the take's three endings, and the line a laser reading says.
+43. **While the take reads, the sheet's `Cancel`, `Preview` and take button wait; a tap outside the sheet and Back
+    still close it**, as before the fix.
+44. **A failed set takes back only the entries that press wrote**, whatever made it fail. The app's private copies
+    stay, as after any save; an entry Downloads will not give up is passed over, and "Not saved" is said all the
+    same. `Share` writes nothing to Downloads, so it has nothing to take back.

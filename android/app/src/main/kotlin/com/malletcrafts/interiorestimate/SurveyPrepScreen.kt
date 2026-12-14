@@ -2523,7 +2523,9 @@ internal fun SurveyPrepDialog(
      * Save to Downloads, or Share ([thenShare]): the file is made HERE, when its button is pressed, from the same pages
      * the preview shows -- off the main thread, each surface's photo squared from the capture's own 360. A PDF is one
      * file; pictures are one JPEG a page, every one of them made before the first is written. Share writes the private
-     * copies only, as the Plan tab's Share does, so sharing never piles copies into Downloads.
+     * copies only, as the Plan tab's Share does, so sharing never piles copies into Downloads. A SET OF PICTURES IS SAVED
+     * WHOLE OR NOT AT ALL (the review of the room export, finding 4; DESIGN-imagemeter §32.5): when one of them will not
+     * be written, the pictures this press has already put in Downloads are taken out again before "Not saved" is said.
      */
     fun expFile(pv: SpExpView, thenShare: Boolean) {
         if (expBusy != null) return
@@ -2540,13 +2542,23 @@ internal fun SurveyPrepDialog(
                         else PlanExport.save(context, id, name, ext, bytes)
                     if (!pv.pictures)
                         listOf(keep(pv.made.name, PlanExport.PDF, RoomExportWriter.pdfBytes(pv.made) { photoOf(it) }))
-                    else pv.made.pages.map { page ->
-                        val photo = photoOf(page)
+                    else {
+                        val jpegs = pv.made.pages.map { page ->
+                            val photo = photoOf(page)
+                            try {
+                                RoomExport.pictureName(pv.made, page) to
+                                    RoomExportWriter.pictureBytes(page, photo, RoomExportWriter.PICTURE_W, RoomExportWriter.JPEG_QUALITY)
+                            } finally { photo?.recycle() }
+                        }
+                        val kept = mutableListOf<PlanExport.Saved>()
                         try {
-                            RoomExport.pictureName(pv.made, page) to
-                                RoomExportWriter.pictureBytes(page, photo, RoomExportWriter.PICTURE_W, RoomExportWriter.JPEG_QUALITY)
-                        } finally { photo?.recycle() }
-                    }.map { (name, bytes) -> keep(name, PlanExport.JPG, bytes) }
+                            for ((name, bytes) in jpegs) kept.add(keep(name, PlanExport.JPG, bytes))
+                            kept
+                        } catch (e: Throwable) {
+                            PlanExport.unsave(context, kept)
+                            throw e
+                        }
+                    }
                 }
             }
             expBusy = null
@@ -3112,14 +3124,18 @@ internal fun SurveyPrepDialog(
             // ---- THE ROOM EXPORT (14 Dec 2026; DESIGN-imagemeter §32): its one sheet over a dimmed screen that a tap
             // outside closes, and over the sheet -- which stays, so its choices stand when the preview is closed -- the
             // preview of the pages, on a ground that lets no touch through to the sheet. What a save or a share has to
-            // say is said over both: the snackbar of the pane beneath is covered here
+            // say is said over both: the snackbar of the pane beneath is covered here. So is the pane's note line, and
+            // that is where the take of S5's frozen marks says how it ended (takeFrozen) -- so a note that goes by
+            // itself is said here as well, under the snackbar's place, and the sheet waits on the take as it waits on a
+            // file: the take's line of progress is `layerBusy` (the review of the room export, finding 3; §32.5)
             if (expOpen) {
                 rev // read on purpose: `prep` is edited in place, so this read is what recomposes the sheet after every edit
                 Box(Modifier.fillMaxSize().background(Color(0x66000000))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { expClose() })
                 val at = Modifier.align(Alignment.BottomCenter).padding(8.dp).let { if (land) it.widthIn(max = 440.dp) else it }.fillMaxWidth()
                 SpExportSheet(SurveyPlan.roomName(title), prep, roomSize[0], roomSize[1], roomSize[2], roomFreeze,
-                    maxOf(projectE, roomFreeze.estimate), expBusy, frozenBlock == RoomFreeze.Refusal.What.CHANGED.name, at,
+                    maxOf(projectE, roomFreeze.estimate), expBusy ?: layerBusy,
+                    frozenBlock == RoomFreeze.Refusal.What.CHANGED.name, at,
                     onTake = { takeFrozen() },
                     onPreview = { doc, surfaces, trade, pictures -> expPreview(doc, surfaces, trade, pictures) },
                     onClose = { expClose() })
@@ -3131,7 +3147,11 @@ internal fun SurveyPrepDialog(
                             onShare = { expFile(pv, thenShare = true) }, onClose = { expBack() })
                     }
                 }
-                if (!snackUndo) snackText?.let { t -> SpSnack(t, false, Modifier.align(Alignment.TopCenter).padding(8.dp).fillMaxWidth()) { } }
+                Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!snackUndo) snackText?.let { t -> SpSnack(t, false, Modifier.fillMaxWidth()) { } }
+                    if (!noteStays) note?.let { SpNote(it, Modifier) }
+                }
             }
             // ---- THE GUIDED TOUR (port 61c §31): survey prep is a Dialog — its OWN window, which
             // the activity's overlay cannot cover — so it hosts the second TourOverlay instance,

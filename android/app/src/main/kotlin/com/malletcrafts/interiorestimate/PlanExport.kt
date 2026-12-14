@@ -31,7 +31,10 @@ import java.io.File
  *  - each file goes to Downloads through MediaStore (the Downloads collection; minSdk is 29, so it is always there and
  *    no storage permission is asked for). NOTHING IN DOWNLOADS IS EVER DELETED OR REPLACED (slice 14a review): two
  *    drawings can share a name -- "Master Bedroom" and "Master Bathroom" are both MB -- so a second save of a name is
- *    named beside the first by MediaStore ("… (1).pdf"), and the snackbar says the name it got;
+ *    named beside the first by MediaStore ("… (1).pdf"), and the snackbar says the name it got. All that is ever
+ *    removed there is what a save that FAILED wrote itself: its own half-written entry, and -- when a set of pictures
+ *    fails partway -- the entries that same press had already written ([unsave]; the review of the room export, 15 Dec
+ *    2026, finding 4), so a press that says "Not saved" leaves none of its files in Downloads;
  *  - a private copy under filesDir/drawings/<capture>/ is what Share hands out, through the app's FileProvider with a
  *    read grant (file_paths.xml "drawings") -- the same provider the update installer and the camera already use. It is
  *    written to a ".part" file and renamed only once whole, so a failed write never leaves a half file to be shared.
@@ -57,8 +60,9 @@ internal object PlanExport {
         else -> "application/pdf"
     }
 
-    /** A file saved: the private copy Share hands out, and the name Downloads gave it (MediaStore may add " (1)"). */
-    class Saved(val file: File, val shown: String, val mime: String)
+    /** A file saved: the private copy Share hands out, the name Downloads gave it (MediaStore may add " (1)"), and
+     *  [entry], the Downloads entry that save made -- null when only the private copy was written ([keepOnly]). */
+    class Saved(val file: File, val shown: String, val mime: String, val entry: Uri? = null)
 
     /** The sheet as an SVG file, UTF-8. */
     fun svgBytes(s: SurveyExport.Sheet): ByteArray = SvgWriter.write(s).toByteArray(Charsets.UTF_8)
@@ -119,7 +123,8 @@ internal object PlanExport {
     fun save(context: Context, deviceId: String, name: String, ext: String, bytes: ByteArray): Saved {
         val display = "$name.$ext"; val mime = mimeOf(ext)
         val file = keep(context, deviceId, display, bytes)
-        return Saved(file, toDownloads(context, display, mime, bytes), mime)
+        val (entry, shown) = toDownloads(context, display, mime, bytes)
+        return Saved(file, shown, mime, entry)
     }
 
     /** [bytes] as the private copy only, for Share: nothing goes to Downloads, so sharing never piles up "(1)" files. */
@@ -148,8 +153,9 @@ internal object PlanExport {
     }
 
     /** Into Downloads through MediaStore, never replacing anything there: a name already taken is named beside it by
-     *  MediaStore ("… (1).pdf"). The name it was given. A write that fails removes only its own half-written entry. */
-    private fun toDownloads(context: Context, display: String, mime: String, bytes: ByteArray): String {
+     *  MediaStore ("… (1).pdf"). The entry it made and the name that was given. A write that fails removes only its own
+     *  half-written entry. */
+    private fun toDownloads(context: Context, display: String, mime: String, bytes: ByteArray): Pair<Uri, String> {
         val resolver = context.contentResolver
         val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val rel = Environment.DIRECTORY_DOWNLOADS
@@ -172,11 +178,19 @@ internal object PlanExport {
             runCatching { resolver.delete(uri, null, null) }
             throw e
         }
-        return runCatching {
+        return uri to (runCatching {
             resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null
             }
-        }.getOrNull() ?: display
+        }.getOrNull() ?: display)
+    }
+
+    /** The Downloads entries of [saved] removed again -- for a set of files that failed partway (a room's pages as
+     *  pictures: the review of the room export, 15 Dec 2026, finding 4). Only what THAT press wrote goes, each by its
+     *  own entry, as [toDownloads] removes a half-written one: nothing else in Downloads is touched. The private copies
+     *  stay, as after any save; a removal that is refused is passed over, and the caller's failure is said as it is. */
+    fun unsave(context: Context, saved: List<Saved>) {
+        for (s in saved) s.entry?.let { uri -> runCatching { context.contentResolver.delete(uri, null, null) } }
     }
 
     /** The share sheet for a saved file: ACTION_SEND with its FileProvider content URI and a read grant.
