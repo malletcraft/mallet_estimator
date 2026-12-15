@@ -226,7 +226,8 @@ internal fun SpItemSheet(
             if (can.isEmpty()) LvLine(tx.layer_tie_none)
             else Row(Modifier.horizontalScroll(rememberScrollState()).semantics { contentDescription = tx.layer_tie_x_to(e.code) },
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (m in can) LvChip(m.code, tied?.id == m.id, hold == null) { onTie(m.id) }
+                // the surveyed mark by its code AND its type, `LN1 · Niche` (wish-size choice 10; DESIGN-imagemeter §33)
+                for (m in can) LvChip(m.code + " · " + SurveyPrep.typeName(tx, e.surface, m.t), tied?.id == m.id, hold == null) { onTie(m.id) }
             }
             if (tied != null) LvButton(tx.layer_untie_x(tied.code), Modifier, LV_LINE, enabled = hold == null) { onUntie() }
         }

@@ -219,12 +219,19 @@ class PhotoFiguresTest {
     }
 
     @Test fun `a mark that is not in the room shows no figure at all, picked or not, whatever it holds`() {
-        val p = wall(); p.actual["FD2.w"] = 800.0   // a reading an earlier build left on a wished door
-        assertTrue(figs(p, D2, picked = false).isEmpty()); assertTrue(figs(p, D2, picked = true).isEmpty())
-        assertTrue(figs(p, D2, true, gold = "FD2.w").isEmpty())
+        // (the wish-size build moved this pin from the Client wish D2 to a window the vendor added, DESIGN-imagemeter §33)
+        val p = wall(); val w2 = p.put("front", "W", 2, 2450.0, 2650.0, 2200.0, 2500.0,
+            mapOf(MarkLife.KEY_BORN to MarkLife.VADD, MarkLife.KEY_LIFE to MarkLife.VADD)).id
+        p.actual["FW2.w"] = 800.0   // a reading an earlier build left on it
+        assertTrue(figs(p, w2, picked = false).isEmpty()); assertTrue(figs(p, w2, picked = true).isEmpty())
+        assertTrue(figs(p, w2, true, gold = "FW2.w").isEmpty())
         assertTrue(figs(p, "id-front-NOTE1", true).isEmpty())
         // it is never asked for a reading either, so nothing is hidden that could be acted on
-        assertFalse(MeasureFlow.takes(p, "FD2.w", PhaseTools.SURVEY, ::ab))
+        assertFalse(MeasureFlow.takes(p, "FW2.w", PhaseTools.SURVEY, ::ab))
+        // A CLIENT WISH IS ASKED ITS OWN SIZE (Amit, 15 Dec 2026): the figure given is shown, picked or not, in the teal
+        p.actual["FD2.w"] = 800.0
+        figs(p, D2, picked = false).let { assertEquals(listOf("FD2.w" to "800"), texts(it)); assertTrue(it.single().wish); assertFalse(it.single().check) }
+        assertTrue(MeasureFlow.takes(p, "FD2.h", PhaseTools.SURVEY, ::ab))
     }
 
     @Test fun `no figure of any mark, in any state, reads an estimate`() {
@@ -489,8 +496,13 @@ class PhotoFiguresTest {
         }
         // reached by the walk: picked, all its figures, NO tabs
         lay(State(W1, false, "FW1.w")).let { ms -> assertTrue(ms[1].picked); assertFalse(ms[1].tabs); assertEquals(5, ms[1].figs.size) }
-        // a held point has no tabs; a held wished door shows its tabs and no figure
+        // a held point has no tabs; a held wished door shows its tabs and its OWN SIZE, teal and inside its outline, `?`
+        // until it is given (the wish-size build moved this pin, DESIGN-imagemeter §33: it showed no figure)
         assertFalse(lay(State(E1, true, "FE1.cr"))[2].tabs)
-        lay(State(D2, true, null))[3].let { assertTrue(it.tabs); assertTrue(it.figs.isEmpty()) }
+        lay(State(D2, true, null))[3].let {
+            assertTrue(it.tabs); assertEquals(listOf("FD2.w", "FD2.h", "FD2.p"), it.figs.map { f -> f.code })
+            assertEquals(listOf("?", "?", "⊥ ?"), it.figs.map { f -> f.text })
+            assertTrue(it.figs.all { f -> f.wish && f.line == null && f.at != null && !f.check })
+        }
     }
 }

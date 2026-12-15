@@ -1258,10 +1258,12 @@ internal object SurveyPrepDraw {
      * and after a reading that fails the check an amber `!`. THE PLATE IS TURNED TO ITS LINE (P5): drawn level, [pw] along
      * its text by [ph] across, about its own middle, then turned by [DimLayout.Plate.angle] -- never upside down
      * (LabelAngle). A small box's compact plate is its two halves, level, with " × " between them. [ringed]: it has just
-     * taken a reading, and keeps a gold ring for a second.
+     * taken a reading, and keeps a gold ring for a second. A CLIENT WISH'S OWN SIZE ([DimLayout.Fig.wish];
+     * DESIGN-imagemeter §33) is teal: a given figure white on solid teal, one not given a teal `?` in a dashed teal
+     * outline -- never the black of a measured figure.
      */
     private fun plate(c: Canvas, p: DimLayout.Plate, dp: Double, times: Double, ringed: Boolean) {
-        val f = p.fig; val st = MarkDims.plate(f.state, f.active); val b = p.box
+        val f = p.fig; val st = MarkDims.plate(f.state, f.active, f.wish); val b = p.box
         val cx = ((b.l + b.r) / 2).toFloat(); val cy = ((b.t + b.b) / 2).toFloat()
         val turned = p.how != DimLayout.How.COMPACT && p.angle != 0.0
         val w = if (p.how == DimLayout.How.COMPACT) b.w else p.pw; val h = if (p.how == DimLayout.How.COMPACT) b.h else p.ph

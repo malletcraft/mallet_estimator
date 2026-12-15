@@ -145,11 +145,21 @@ object MarkDims {
     }
 
     /**
-     * ONLY A MARK THAT IS IN THE ROOM TAKES A READING ([SheetMarks.surveyed]): a mark born a Client wish or Vendor
-     * added is not there to laser, and a Note is only words. Such a mark is never active, and it is not in the walk or
-     * the counts ([MeasureWalk]); a reading it already holds from an earlier build is still shown, and never removed.
+     * ONLY A MARK THAT IS IN THE ROOM TAKES A READING OF THE ROOM ([SheetMarks.surveyed]): a mark born a Client wish or
+     * Vendor added is not there to laser, and a Note is only words. Such a mark is not in the walk or the counts
+     * ([MeasureWalk]) and never [done]; a reading it already holds from an earlier build is never removed. A Client
+     * wish is asked its OWN SIZE instead ([wished]), and that alone.
      */
     fun asked(e: SurveyPrep.Mark): Boolean = SheetMarks.surveyed(e)
+
+    /**
+     * A CLIENT WISH HAS ITS OWN SIZE (Amit, 15 Dec 2026: "A wish should have its own size and also to what survey mark
+     * its tied to"; "1: Typed or lasered"; DESIGN-imagemeter §33): a mark born a Client wish, not a Note, takes the
+     * figures somebody GIVES for what is wished -- on the keypad, or by the meter -- and only its size
+     * ([SurveyPrep.wishMeasures]), never a place. Never read off the photo: no estimate and no check stand by them. It
+     * stays out of the room's walk and counts, and out of [done]. A Vendor-added mark is neither [asked] nor wished.
+     */
+    fun wished(e: SurveyPrep.Mark): Boolean = !MarkLife.isNote(e) && e.extra[MarkLife.KEY_BORN] == MarkLife.WISH
 
     // ------------------------------------------------------------------ the one figure
 
@@ -393,10 +403,20 @@ object MarkDims {
      * grey on half-black inside a dashed grey outline; and the one being measured ([gold]) SOLID GOLD with dark bold
      * text inside a white edge, whatever it holds ([style]'s own gold, H1 as built). [state] is [read]'s: never
      * [State.ESTIMATE] -- handed one, it is painted as not read.
+     *
+     * [wish]: the figure is a Client wish's OWN SIZE ([wished]; DESIGN-imagemeter §33) -- a figure somebody GAVE, so
+     * it is never painted as one measured: given, white and bold on the Wish list's solid teal ([Layers.WISH_COLOUR])
+     * inside a white edge; not given, the `?` in a light teal ([WISH_ASK_INK]) on half-black inside a dashed outline
+     * of the same. Gold is gold.
      */
-    fun plate(state: State, gold: Boolean): Style = when {
+    fun plate(state: State, gold: Boolean, wish: Boolean = false): Style = when {
         gold -> Style(ACTIVE_INK, true, ACTIVE_COLOUR, 0xff, 0xffffff, false)
+        wish && state == State.MEASURED -> Style(0xffffff, true, Layers.WISH_COLOUR, 0xff, 0xffffff, false)
+        wish -> Style(WISH_ASK_INK, false, 0x000000, 0x88, WISH_ASK_INK, true)
         state == State.MEASURED -> Style(0xffffff, true, 0x000000, 0xdd, null, false)
         else -> Style(ASK_INK, false, 0x000000, 0x88, ASK_INK, true)
     }
+
+    /** A Client wish's size not given yet: the `?` and its dashed outline in this light teal ([plate]). */
+    const val WISH_ASK_INK = 0x8fe0d6
 }

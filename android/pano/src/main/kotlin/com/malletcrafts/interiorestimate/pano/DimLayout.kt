@@ -244,12 +244,14 @@ object DimLayout {
      * the side its plate steps off to first; null for every other figure.
      * [taps] (port 63 slice I1c): whether its plate is a tap target ([Out.tags]); false only for a figure that takes
      * no reading -- a Tape's, which IS the photo's -- placed so that nothing lies on it, and touched by nobody.
+     * [wish]: a Client wish's own size ([PhotoFigures.Figure.wish]; DESIGN-imagemeter §33) -- no line, [at] INSIDE
+     * its outline ([markShown]), drawn teal ([MarkDims.plate]).
      */
     class Fig(val code: String, val role: MarkDims.Role, val line: Seg?, val at: DoubleArray?,
               val w: Double, val fs: Double, val rank: Rank, val measured: Boolean,
               val text: String = "", val state: MarkDims.State = if (measured) MarkDims.State.MEASURED else MarkDims.State.ESTIMATE,
               val check: Boolean = false, val active: Boolean = rank == Rank.ACTIVE, val typing: Boolean = false,
-              val span: Seg? = line, val out: DoubleArray? = null, val taps: Boolean = true)
+              val span: Seg? = line, val out: DoubleArray? = null, val taps: Boolean = true, val wish: Boolean = false)
 
     /**
      * ONE MARK'S FIGURES: its [id], its [box] as drawn on the canvas, whether it is the [picked] one, and whether it
@@ -312,8 +314,13 @@ object DimLayout {
      *  - PICKED: every dimension it asks, size and position -- a read one as its figure, an unread one as the quiet `?`
      *    ([MarkDims.read], [MarkDims.plate]), each a tap target; the one being measured ([gold], a reading key) the
      *    gold plate, `▶?` until the reading lands or digits are typed ([MarkDims.figureText]; [ready] false: `▷?`);
-     *  - A MARK THAT IS NOT IN THE ROOM (born a Client wish or Vendor added: [MarkDims.asked]) asks no reading and
-     *    shows NO figure at all, picked or not (§18 rule 6) -- its handles are still its own.
+     *  - A MARK BORN VENDOR ADDED asks no reading and shows NO figure at all, picked or not (§18 rule 6) -- its handles
+     *    are still its own;
+     *  - A CLIENT WISH ([MarkDims.wished]; Amit, 15 Dec 2026: "A wish should have its own size"; DESIGN-imagemeter §33,
+     *    which supersedes §18 rule 6 for it) shows its OWN SIZE by the same rule, each plate teal ([Fig.wish]) and
+     *    INSIDE its outline with no line -- its width above the bottom edge, its height up the right one, turned as a
+     *    height is, its depth in the middle -- each plate [GAP_U] inside its edge, or while the mark shows its tabs as
+     *    far as its tags stand off them ([SurveyPrepTouch.clearance]).
      * A small box's one compact plate so carries its read halves, and an unread half only while the mark is picked.
      *
      * [held]: the mark is picked BY HAND and may move ([Pick.State.held]) -- it then shows its eight tabs
@@ -329,19 +336,28 @@ object DimLayout {
                   textW: (text: String, fs: Double, bold: Boolean) -> Double, live: String? = null, free: Boolean = false,
                   ready: Boolean = true, ask: Boolean = true, inch: Boolean = false): Mark {
         val pt = SurveyPrep.isPoint(e.t) || Quad.of(e) != null; val fs = textSize(picked, dp)
+        val p = toPx(e.x0, e.y1); val q = toPx(e.x1, e.y0)
+        val box = Box(min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1]))
+        // WHICH HANDLES IT SHOWS is the one rule the painter and the code chip ask too (Quad.handles, port 63 slice Q2a):
+        // its eight tabs, or -- its corners free -- its four corners, which are kept clear in the tabs' place
+        val hs = Quad.handles(e, picked && held, free)
+        // a Client wish's plate: its middle this far inside the edge it sits on (this function's header)
+        val ins = (if (hs == Quad.Handles.TABS) SurveyPrepTouch.clearance(u, dp) else GAP_U * u) + plateH(fs, dp) / 2
         // WHICH figures, their texts and their looks are PhotoFigures' -- the one place rule 2 is written ([ask]: the
         // phase keys readings; false after Survey, where the picked mark shows no `?`)
         val figs = PhotoFigures.ofMark(tx, actual, s, e, a, b, picked, gold, live, ready, ask, inch).map { f ->
             val d = f.dim
-            Fig(d.code, d.role, line(d, pt, toPx, LINE_FS_U * u, u), if (d.line) null else anchor(d, toPx),
-                plateW(textW(f.text + (if (f.check) MarkDims.CHECK_GLYPH else ""), fs, f.style.bold), dp), fs,
-                rank(f.gold, picked, false, f.measured), f.measured, f.text, f.state, f.check, f.gold, f.typing, span(d, toPx), outward(d, toPx))
+            val w = plateW(textW(f.text + (if (f.check) MarkDims.CHECK_GLYPH else ""), fs, f.style.bold), dp)
+            val rk = rank(f.gold, picked, false, f.measured)
+            if (f.wish) Fig(d.code, d.role, null, when (d.role) {
+                MarkDims.Role.WIDTH -> doubleArrayOf((box.l + box.r) / 2, box.b - ins)
+                MarkDims.Role.HEIGHT -> doubleArrayOf(box.r - ins, (box.t + box.b) / 2)
+                else -> doubleArrayOf((box.l + box.r) / 2, (box.t + box.b) / 2)
+            }, w, fs, rk, f.measured, f.text, f.state, f.check, f.gold, f.typing, wish = true)
+            else Fig(d.code, d.role, line(d, pt, toPx, LINE_FS_U * u, u), if (d.line) null else anchor(d, toPx), w, fs,
+                rk, f.measured, f.text, f.state, f.check, f.gold, f.typing, span(d, toPx), outward(d, toPx))
         }
-        val p = toPx(e.x0, e.y1); val q = toPx(e.x1, e.y0)
-        // WHICH HANDLES IT SHOWS is the one rule the painter and the code chip ask too (Quad.handles, port 63 slice Q2a):
-        // its eight tabs, or -- its corners free -- its four corners, which are kept clear in the tabs' place
-        val hs = Quad.handles(e, picked && held, free)
-        return Mark(e.id, Box(min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1])), figs, picked, hs == Quad.Handles.TABS,
+        return Mark(e.id, box, figs, picked, hs == Quad.Handles.TABS,
             if (hs == Quad.Handles.CORNERS) Quad.corners(e).map { toPx(it[0], it[1]) } else null)
     }
 
@@ -671,14 +687,18 @@ object DimLayout {
     }
 
     /** Where a figure with NO line may go on the one step: a mark's `p` as [chipCands] puts it; a Tape's, a Line's or
-     *  a chain's figure that has none -- an area's perimeter, a chain's total -- centred on its point, then above it,
-     *  below it, right of it and left of it, one plate height off. Level. */
+     *  a chain's figure that has none -- an area's perimeter, a chain's total -- and a Client wish's ([Fig.wish])
+     *  centred on its point, then above it, below it, right of it and left of it, one plate height off. Level -- but a
+     *  wish's height reads up its edge as a height does, and its steps turn with it. */
     private fun pointCands(f: Fig, hand: Boolean, width: Double, height: Double, u: Double, dp: Double): List<Cand> {
-        if (f.role != MarkDims.Role.ITEM) return chipCands(f, hand, width, height, u, dp)
+        if (f.role != MarkDims.Role.ITEM && !f.wish) return chipCands(f, hand, width, height, u, dp)
         val at = f.at ?: return emptyList()
         val ph = plateH(f.fs, dp); val pw = f.w
-        return listOf(0.0 to 0.0, 0.0 to -ph, 0.0 to ph, (pw / 2 + ph / 2) to 0.0, -(pw / 2 + ph / 2) to 0.0).map { (dx, dy) ->
-            cand(turnedAt(at[0] + dx, at[1] + dy, pw, ph, LabelAngle.LEVEL, width, height, u), How.CHIP, null) }
+        val deg = if (f.wish && f.role == MarkDims.Role.HEIGHT) LabelAngle.UP else LabelAngle.LEVEL
+        val al = LabelAngle.along(deg); val ac = LabelAngle.across(deg)
+        // (across, along): level, across is down the canvas and along is to the right
+        return listOf(0.0 to 0.0, -ph to 0.0, ph to 0.0, 0.0 to (pw / 2 + ph / 2), 0.0 to -(pw / 2 + ph / 2)).map { (k, m) ->
+            cand(turnedAt(at[0] + k * ac[0] + m * al[0], at[1] + k * ac[1] + m * al[1], pw, ph, deg, width, height, u), How.CHIP, null) }
     }
 
     private fun chipCands(f: Fig, hand: Boolean, width: Double, height: Double, u: Double, dp: Double): List<Cand> {

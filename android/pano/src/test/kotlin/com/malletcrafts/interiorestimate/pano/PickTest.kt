@@ -40,8 +40,9 @@ class PickTest {
     private val wish = mapOf(MarkLife.KEY_BORN to MarkLife.WISH, MarkLife.KEY_LIFE to MarkLife.WISH)
     private val vadd = mapOf(MarkLife.KEY_BORN to MarkLife.VADD, MarkLife.KEY_LIFE to MarkLife.VADD)
 
-    /** MeasureFlowTest's wall: a door, an electric point and a window; a Note, a door born a wish and a tape, never
-     *  asked; a Line, an area and a chain that stops short of the corners -- and a window a vendor added. */
+    /** MeasureFlowTest's wall: a door, an electric point and a window; a Note and a tape, never asked; a door born a
+     *  wish, asked its own size alone (DESIGN-imagemeter §33); a Line, an area and a chain that stops short of the
+     *  corners -- and a window a vendor added. */
     private fun wall(): SurveyPrep.Prep {
         val p = SurveyPrep.fresh(L, W, H)
         p.put("front", "W", 1, 1500.0, 2400.0, 900.0, 2100.0)
@@ -139,8 +140,10 @@ class PickTest {
         read(p, "FD1.w", "FD1.h"); assertEquals(State(D1, true, "FD1.l"), Pick.body(sc(p), Pick.NONE, D1).state)
         // none when it has none left ...
         read(p, "FD1.l", "FD1.p"); assertEquals(State(D1, true, null), Pick.body(sc(p), Pick.NONE, D1).state)
-        // ... when it is not in the room (a Client wish, a vendor's mark), a Note or a tape
-        for (id in listOf(D2, W2, "id-front-NOTE1", "t1")) assertEquals(State(id, true, null), Pick.body(sc(p), Pick.NONE, id).state, id)
+        // ... when it is not in the room (a vendor's mark), a Note or a tape
+        for (id in listOf(W2, "id-front-NOTE1", "t1")) assertEquals(State(id, true, null), Pick.body(sc(p), Pick.NONE, id).state, id)
+        // (the wish-size build moved this pin, DESIGN-imagemeter §33: a Client wish is asked its OWN SIZE -- its width first)
+        assertEquals(State(D2, true, "FD2.w"), Pick.body(sc(p), Pick.NONE, D2).state)
         // a Line, an area, a chain: its own reading, its first segment
         assertEquals(State("m1", true, "F-M1.len"), Pick.body(sc(p), Pick.NONE, "m1").state); assertEquals(State("m2", true, "F-M2.per"), Pick.body(sc(p), Pick.NONE, "m2").state)
         assertEquals(State("k1", true, "FK1.1"), Pick.body(sc(p), Pick.NONE, "k1").state)
@@ -215,13 +218,16 @@ class PickTest {
             assertEquals(State(D1, false, null), o.state); assertEquals(Refused.READ_ONLY, o.refused); assertEquals(Pad.SHUT_STORE, o.pad)
             assertNotNull(PhaseTools.readingRefusal(Tx.EN, st))
         }
-        // a mark that is NOT IN THE ROOM, at Survey: asked first, in every phase; held kept if it already was, else no
-        Pick.figure(sc(p), Pick.NONE, "FD2.w").let { assertEquals(State(D2, false, null), it.state); assertEquals(Refused.NOT_IN_ROOM, it.refused) }
-        Pick.figure(sc(p), State(D2, true, null), "FD2.h").let { assertEquals(State(D2, true, null), it.state); assertEquals(Refused.NOT_IN_ROOM, it.refused) }
+        // a mark that is NOT IN THE ROOM (a vendor's), at Survey: asked first, in every phase; held kept if it already was, else no
+        // (the wish-size build moved these pins from the Client wish D2 to the vendor's W2, DESIGN-imagemeter §33)
+        Pick.figure(sc(p), Pick.NONE, "FW2.w").let { assertEquals(State(W2, false, null), it.state); assertEquals(Refused.NOT_IN_ROOM, it.refused) }
+        Pick.figure(sc(p), State(W2, true, null), "FW2.h").let { assertEquals(State(W2, true, null), it.state); assertEquals(Refused.NOT_IN_ROOM, it.refused) }
         assertEquals(Refused.NOT_IN_ROOM, Pick.figure(sc(p, 1), Pick.NONE, "FW2.w").refused)
         assertEquals("Not in the room — a mark placed after the survey has nothing to measure", MeasureText.notInRoom(Tx.EN))
         // whatever was gold is let go
-        assertNull(Pick.figure(sc(p), State(W1, true, "FW1.w"), "FD2.w").state.gold)
+        assertNull(Pick.figure(sc(p), State(W1, true, "FW1.w"), "FW2.w").state.gold)
+        // A CLIENT WISH IS IN THE ROOM FOR ITS OWN SIZE: a tap on its figure makes that figure gold and refuses nothing
+        Pick.figure(sc(p), State(W1, true, "FW1.w"), "FD2.h").let { assertEquals(State(D2, false, "FD2.h"), it.state); assertNull(it.refused) }
     }
 
     @Test fun `row 7 - a tap on the picked item's code chip opens its options and changes nothing`() {

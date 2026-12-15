@@ -49,7 +49,8 @@ object MeasureText {
      *  taken on the wall's own tab". Nothing is measured on the 360; the reading is thrown away. */
     fun on360(tx: Tx, mm: Int): String = tx.sp_laser_on_360_x(mm.toString())
 
-    /** What a tap on a figure of a mark that is not in the room says (a Client wish and a Vendor-added mark alike). */
+    /** What a tap on a figure of a mark that is not in the room says: a Vendor-added mark's. A Client wish takes its own
+     *  size ([MarkDims.wished]; DESIGN-imagemeter §33), so a tap on one of those figures never says this. */
     fun notInRoom(tx: Tx): String = tx.sp_measure_not_in_room
 
     /** A face's name in the language: "Front wall" (surface.*, through Masters). */

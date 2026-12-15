@@ -56,15 +56,17 @@ object PhotoFigures {
     /**
      * ONE FIGURE OF A MARK AS THE PHOTO DRAWS IT: the dimension [dim] it is, its [look], the [text] its plate prints
      * ([MarkDims.figureText]; the `!` is drawn after it when [check]), whether a reading is STORED under it
-     * ([measured]) and whether its text is the keypad's uncommitted digits ([typing]).
+     * ([measured]) and whether its text is the keypad's uncommitted digits ([typing]). [wish]: it is a Client wish's
+     * own size ([MarkDims.wished]), painted in the Wish list's teal, never as a figure measured.
      */
-    class Figure(val dim: MarkDims.Dim, val look: Look, val text: String, val check: Boolean, val measured: Boolean, val typing: Boolean) {
+    class Figure(val dim: MarkDims.Dim, val look: Look, val text: String, val check: Boolean, val measured: Boolean, val typing: Boolean,
+                 val wish: Boolean = false) {
         val code: String get() = dim.code
         val gold: Boolean get() = look == Look.GOLD
         /** What [MarkDims.plate] and [DimLayout.Fig] call it: a reading, or not read. Never an estimate. */
         val state: MarkDims.State get() = if (measured || typing) MarkDims.State.MEASURED else MarkDims.State.UNKNOWN
         /** How its plate is painted. */
-        val style: MarkDims.Style get() = MarkDims.plate(state, gold)
+        val style: MarkDims.Style get() = MarkDims.plate(state, gold, wish)
     }
 
     /**
@@ -76,8 +78,13 @@ object PhotoFigures {
      *    are typed on the keypad ([live], [MeasurePad.live]; null or empty: none) it reads those digits, in the
      *    reading's own style and with no `!` -- nothing has been checked yet. A gold `⊥` chip carries its own name,
      *    in [tx]'s language, while it is gold: `▶⊥ reveal depth ?` ([MarkDims.figureText]);
-     *  - a mark that is NOT IN THE ROOM ([MarkDims.asked] false: born a Client wish or Vendor added, or a Note): NONE,
-     *    picked or not (§18 rule 6);
+     *  - a mark that is NOT IN THE ROOM ([MarkDims.asked] false: born Vendor added, or a Note): NONE, picked or not
+     *    (§18 rule 6);
+     *  - A CLIENT WISH ([MarkDims.wished]; Amit, 15 Dec 2026: "A wish should have its own size"; DESIGN-imagemeter §33,
+     *    which supersedes §18 rule 6 for it): its OWN SIZE alone ([SurveyPrep.wishMeasures]) by the same rule -- every
+     *    figure given, the picked wish's `?`, the gold one -- each [Figure.wish], painted in the Wish list's teal and
+     *    never with a `!`: it is given, and the box it is drawn as is no measure of it. With [ask] false NONE at all, so
+     *    a saved picture ([saved]) never carries a wished figure (§33 choice 6);
      *  - [ask] false -- the phase keys no readings ([MeasureFlow.canRead]: after Survey): the picked mark shows its READ
      *    figures only, and no `?` -- "not read is shown only where it can be acted on" (rule 2), and nothing can be read
      *    there (the review of I1, finding 5);
@@ -86,15 +93,19 @@ object PhotoFigures {
      */
     fun ofMark(tx: Tx, actual: Map<String, Double>, s: String, e: SurveyPrep.Mark, a: Double, b: Double, picked: Boolean, gold: String?,
                live: String? = null, ready: Boolean = true, ask: Boolean = true, inch: Boolean = false): List<Figure> {
-        if (!MarkDims.asked(e)) return emptyList()
+        val wish = ask && MarkDims.wished(e)
+        if (!MarkDims.asked(e) && !wish) return emptyList()
+        val size = if (wish) SurveyPrep.wishMeasures(s, e, a, b).map { it.key } else null
         return MarkDims.of(s, e, a, b).mapNotNull { d ->
+            if (size != null && d.key !in size) return@mapNotNull null
             val stored = MarkDims.read(actual, s, e, d, a, b, inch)
             val on = d.code == gold
             val measured = stored.state == MarkDims.State.MEASURED
             if (!((picked && ask) || on || measured)) return@mapNotNull null
             val typing = on && !live.isNullOrEmpty()
             val v = if (typing) MarkDims.Value(live!!, MarkDims.State.MEASURED, false) else stored
-            Figure(d, if (on) Look.GOLD else if (measured) Look.READ else Look.ASK, MarkDims.figureText(v, d.role, on, ready, d.what(tx)), v.check, measured, typing)
+            Figure(d, if (on) Look.GOLD else if (measured) Look.READ else Look.ASK, MarkDims.figureText(v, d.role, on, ready, d.what(tx)),
+                v.check && !wish, measured, typing, wish)
         }
     }
 

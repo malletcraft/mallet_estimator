@@ -341,6 +341,17 @@ object Pick {
         return Out(State(o.id, false, gold), pad = pad, byItself = true)
     }
 
+    /** A CLIENT WISH'S OWN SIZE ([MarkDims.wished]; DESIGN-imagemeter §33): after its figure [code] the gold is its
+     *  next figure not given, in its own order -- and after its last, none: the wish stays picked, nothing is gold, no
+     *  note is said and nothing wraps. A wish is in no walk of the room and no count of a tab. Null: [code] is not a
+     *  wish's. */
+    private fun wishWalk(sc: Scene, code: String): Out? {
+        val (s, e) = sc.prep.markOf(code)?.takeIf { MarkDims.wished(it.second) } ?: return null
+        val z = sc.ab(s); val ks = sc.prep.keysOf(s, e, z[0], z[1])
+        val to = ks.drop(ks.indexOf(code) + 1).firstOrNull { sc.prep.actual[it] == null } ?: return Out(State(e.id, false, null))
+        return Out(State(e.id, false, to), byItself = true)
+    }
+
     /**
      * ROWS 18, 19 AND 20 -- A READING HAS BEEN WRITTEN TO THE GOLD FIGURE [code] (the screen writes it first, then
      * asks), by the laser -- or [typed]: the keypad's Next ▸ stored a figure:
@@ -353,12 +364,12 @@ object Pick {
      *  - it passes, or it was TYPED (row 18; a typed figure is deliberate and keeps its `!`): the handles go and the
      *    gold moves on by itself -- to the same item's next unread figure, else the face's next unread one, whose
      *    mark becomes the picked one; with nothing left the pick is unchanged, nothing is gold, and the wall-finished
-     *    note is said ([Out.finished]).
+     *    note is said ([Out.finished]). A Client wish's figure: its own next, never the face's ([wishWalk]).
      */
     fun landed(sc: Scene, st: State, code: String, busy: Boolean, typed: Boolean = false): Out {
         if (busy) return Out(st, waits = true)
         if (!typed && MeasureFlow.flagged(sc.prep, code, sc.ab)) return Out(st.copy(held = false))
-        return walkedTo(sc, st, onward(sc, code))
+        return wishWalk(sc, code) ?: walkedTo(sc, st, onward(sc, code))
     }
 
     /** ROW 20, LATER -- the sheet closed or the finger lifted after a reading landed on [code] while it was open or
@@ -369,7 +380,7 @@ object Pick {
      * ROWS 21 AND 22 -- `▸`, on the open face [face] (and the keypad's Next ▸ when nothing was typed):
      *  - a figure gold (row 21): the face's next unread figure AFTER it, accepting a `!` -- the one skipped comes
      *    round again, and the only one left is its own next; nothing left: the gold is cleared and the wall-finished
-     *    note is said;
+     *    note is said -- a Client wish's figure: its own next, and none after its last ([wishWalk]);
      *  - nothing gold (row 22): the picked item's first unread figure, else the face's first unread one.
      * Its owner is picked WITHOUT handles. Where nothing may be gold, or with nothing to go to, nothing changes.
      */
@@ -377,7 +388,7 @@ object Pick {
         if (!goldOk(sc) || !StepRoute.isFace(face)) return Out(st)
         val z = sc.ab(face)
         val g = st.gold
-        if (g != null) return walkedTo(sc, st, MeasureWalk.next(sc.prep, face, z[0], z[1], g))
+        if (g != null) return wishWalk(sc, g) ?: walkedTo(sc, st, MeasureWalk.next(sc.prep, face, z[0], z[1], g))
         val to = st.picked?.let { firstGold(sc, it) } ?: MeasureWalk.next(sc.prep, face, z[0], z[1], null) ?: return Out(st)
         return walkedTo(sc, st, to)
     }

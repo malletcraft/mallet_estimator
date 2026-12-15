@@ -231,14 +231,17 @@ object Layers {
 
     /**
      * MOVE TO LAYER: the item [id] joins [layer]. A wish that leaves the Wish list loses its vendor answer and its
-     * tie (both are a wish's); a surveyed mark that leaves Survey unties the wishes tied to it. False, with nothing
-     * changed, when there is no such item or it is in [layer] already.
+     * tie (both are a wish's); a surveyed mark that leaves Survey unties the wishes tied to it. A MARK THAT MOVES INTO
+     * OR OUT OF THE WISH LIST DROPS ITS FIGURES, in this same step (DESIGN-imagemeter §33, wish-size choice 3): a
+     * measured figure never becomes a wished one, nor a wished one measured. A Line, an area and a chain keep theirs.
+     * False, with nothing changed, when there is no such item or it is in [layer] already.
      */
     fun moveTo(p: SurveyPrep.Prep, id: String, layer: String): Boolean {
         if (layer !in LAYERS) return false
         val e = entry(p, id) ?: return false
         if (e.layer == layer) return false
         setExtra(p, id) { stamp(it, layer) }
+        if (e.list == ELS && (e.layer == WISH || layer == WISH)) p.actual.keys.removeAll { it.startsWith(e.code + ".") }
         if (e.layer == WISH) p.surfaces[e.surface]?.let { clearAnswer(it, id) }
         prune(p)
         return true
@@ -415,7 +418,8 @@ object Layers {
 
     /**
      * AFTER AN UNDO OR A REDO: [back] is the room as the step [step] held it -- but the readings are never undone
-     * ([SurveyPrepEdit.undoTo]), so a wish may come back with the answer the vendor gave to OTHER figures. Every wish
+     * ([SurveyPrepEdit.undoTo]; save those of a mark that crossed into or out of the Wish list, DESIGN-imagemeter §33),
+     * so a wish may come back with the answer the vendor gave to OTHER figures. Every wish
      * of [back] whose [signature] differs from its signature in [step] loses that answer; [sigs] is then set to what
      * [back] is, so the next [afterChange] compares with this state and not with the one that was undone. The codes
      * cleared.

@@ -927,6 +927,18 @@ object SurveyPrep {
     }
 
     /**
+     * WHAT A CLIENT WISH IS ASKED ([MarkDims.wished]; Amit, 15 Dec 2026, "1: Its size only"; DESIGN-imagemeter §33):
+     * of its type's checklist, the width, the height and the depth -- the keys S5 shows as a wish's size
+     * (`asis_view.js` `wishSize`: `w` `h` `p`, never a drop, so not a ceiling's `p`) -- and a Curtain track's width
+     * alone. Never a place figure. A FOUR-CORNER wish is asked nothing in this build: its corners ask sides, and a side
+     * is no size -- it goes as drawn, as before (DESIGN-imagemeter §33).
+     */
+    fun wishMeasures(s: String, e: Mark, a: Double, b: Double): List<Measure> =
+        if (Quad.of(e) != null) emptyList() else measures(s, e, a, b).filter { m ->
+            m.key == "w" || e.t != "CTR" && (m.key == "h" || m.key == "p" && MarkTypes.kindOf(s) != MarkTypes.CEIL)
+        }
+
+    /**
      * A mark dragged: [part] "body" moves it whole (kept on the surface);
      * otherwise any of l r t b resize that edge (never under [MIN_SIZE]).
      * [o] is the mark as it was when the drag started.
@@ -1282,8 +1294,9 @@ object SurveyPrep {
             if (any) sf.extra = withKey(sf.extra, SEQ, seq)
         }
 
-        /** The reading keys of a mark, in checklist order. */
-        fun keysOf(s: String, e: Mark, a: Double, b: Double): List<String> = measures(s, e, a, b).map { e.code + "." + it.key }
+        /** The reading keys of a mark, in checklist order -- a Client wish's, its own size alone ([wishMeasures]). */
+        fun keysOf(s: String, e: Mark, a: Double, b: Double): List<String> =
+            (if (MarkDims.wished(e)) wishMeasures(s, e, a, b) else measures(s, e, a, b)).map { e.code + "." + it.key }
 
         /** The next of a mark's readings still missing after [after] (wrapping), or null when all are in. */
         fun nextOpen(s: String, e: Mark, after: String?, a: Double, b: Double): String? = nextOf(keysOf(s, e, a, b), after)

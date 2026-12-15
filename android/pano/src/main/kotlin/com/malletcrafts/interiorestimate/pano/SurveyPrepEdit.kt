@@ -587,9 +587,15 @@ object SurveyPrepEdit {
      * winning, and kept only where their owner is there again (a mark, a Tape / Line / area, or a chain: FK1.2 stays
      * with FK1, v52 slice 11); and every code counter raised to what [cur] handed out ([keepSeq]). Readings are not
      * geometry: one taken since stays, and one a delete took away comes back with its owner. Pure: neither is changed.
+     * BUT A MARK THAT CROSSED INTO OR OUT OF THE WISH LIST between the two ([Layers.moveTo]) keeps only the figures it
+     * had then: those of now are of the other kind -- a measured figure never becomes a wished one, nor a wished one
+     * measured (DESIGN-imagemeter §33, wish-size choice 3), by ↶ or by ↷ either.
      */
     fun undoTo(cur: SurveyPrep.Prep, old: SurveyPrep.Prep): SurveyPrep.Prep {
-        val merged = old.actual.toMutableMap().apply { putAll(cur.actual) }
+        val crossed = old.surfaces.values.flatMap { it.marks }.filter { m ->
+            cur.markById(m.id)?.second?.let { (Layers.of(it.extra) == Layers.WISH) != (Layers.of(m.extra) == Layers.WISH) } == true
+        }.map { it.code + "." }
+        val merged = old.actual.toMutableMap().apply { putAll(cur.actual.filterKeys { k -> crossed.none { k.startsWith(it) } }) }
         val o = old.copy()
         val back = SurveyPrep.Prep(o.surfaces, mutableMapOf(), o.extra, o.extraSurfaces)
         for ((k, v) in merged) if (back.ownerOf(k) != null) back.actual[k] = v

@@ -12,8 +12,8 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
  * So measuring happens ON THE PHOTO, and since slice I1b on the same step as marking (DESIGN-imagemeter): what is
  * picked, held and gold is [Pick]'s, where a reading lands is [Landing]'s, and the rules both ask are HERE, pure and
  * tested -- the screen (:app) is compiled only by CI and only draws the answers:
- *  - [canRead] / [takes] / [activeFor]: readings follow the phase -- after Survey nothing turns gold -- and a mark that
- *    is not in the room (born a Client wish or Vendor added) is never asked for one;
+ *  - [canRead] / [takes] / [activeFor]: readings follow the phase -- after Survey nothing turns gold -- a mark born
+ *    Vendor added is never asked for one, and a mark born a Client wish only for its own size ([MarkDims.wished]);
  *  - [figure]: what a tap on a FIGURE is -- its owner, the reading it makes gold (on the gold one: the keypad opens),
  *    or why nothing turns gold ([Refused]);
  *  - [firstOpen]: an item's first unread figure, the one picking or placing it makes gold;
@@ -39,22 +39,25 @@ object MeasureFlow {
      */
     fun canRead(stage: Int?): Boolean = PhaseTools.prepShows(PhaseTools.Tool.READINGS, stage)
 
-    /** The owner is a mark that is NOT IN THE ROOM (born a Client wish or Vendor added) or a Note: never asked. */
+    /** The owner is a mark that takes NO reading -- born Vendor added, or a Note -- never asked. A Client wish takes its
+     *  own size ([MarkDims.wished]). */
     private fun away(prep: SurveyPrep.Prep, o: SurveyPrep.Item): Boolean =
-        o.kind == MARK && prep.markById(o.id)?.second?.let { !MarkDims.asked(it) } == true
+        o.kind == MARK && prep.markById(o.id)?.second?.let { !MarkDims.asked(it) && !MarkDims.wished(it) } == true
 
     /** [SurveyPrep.Item.kind] of a mark. */
     private const val MARK = "mark" // text:value an item's stored kind, never shown
 
     /**
      * WHETHER THE READING [code] TAKES A READING NOW: the phase keys readings ([canRead]) and something asks for this
-     * very key -- a mark that is in the room ([MarkDims.asked]) and whose checklist has it, a Line's length or an
-     * area's perimeter, a chain's segment or its total (not the total the laser gives: [SurveyChain.openKeys]). A
-     * tape, a Note, a mark born a wish and a key nothing owns take none. [ab] a face's size, across and up.
+     * very key -- a mark that is in the room ([MarkDims.asked]) and whose checklist has it, a Client wish's own size
+     * ([MarkDims.wished]: [SurveyPrep.Prep.keysOf] holds its size alone), a Line's length or an area's perimeter, a
+     * chain's segment or its total (not the total the laser gives: [SurveyChain.openKeys]). A tape, a Note, a mark born
+     * Vendor added and a key nothing owns take none. [ab] a face's size, across and up.
      */
     fun takes(prep: SurveyPrep.Prep, code: String, stage: Int?, ab: (String) -> DoubleArray): Boolean {
         if (!canRead(stage)) return false
-        prep.markOf(code)?.let { (s, e) -> val z = ab(s); return MarkDims.asked(e) && code in prep.keysOf(s, e, z[0], z[1]) }
+        prep.markOf(code)?.let { (s, e) -> val z = ab(s)
+            return (MarkDims.asked(e) || MarkDims.wished(e)) && code in prep.keysOf(s, e, z[0], z[1]) }
         prep.measOf(code)?.let { (_, m) -> return code in prep.keysOf(m) }
         prep.chainOf(code)?.let { (s, c) -> val z = ab(s); return code in SurveyChain.openKeys(c, z[0], z[1]) }
         return false
@@ -66,12 +69,14 @@ object MeasureFlow {
 
     /**
      * WHAT PICKING OR PLACING THE ITEM [id] MAKES ACTIVE: its first reading still missing -- a mark's first
-     * unmeasured dimension ([SurveyPrep.Prep.nextOpen]), a chain's first open segment, a Line's or an area's key while
-     * unread. Null after Survey, for a mark that is not in the room, for a tape, and for an item with nothing left.
+     * unmeasured dimension ([SurveyPrep.Prep.nextOpen]; a Client wish's, of its own size), a chain's first open
+     * segment, a Line's or an area's key while unread. Null after Survey, for a mark born Vendor added, for a tape, and
+     * for an item with nothing left.
      */
     fun firstOpen(prep: SurveyPrep.Prep, id: String, stage: Int?, ab: (String) -> DoubleArray): String? {
         if (!canRead(stage)) return null
-        prep.markById(id)?.let { (s, e) -> if (!MarkDims.asked(e)) return null; val z = ab(s); return prep.nextOpen(s, e, null, z[0], z[1]) }
+        prep.markById(id)?.let { (s, e) -> if (!MarkDims.asked(e) && !MarkDims.wished(e)) return null
+            val z = ab(s); return prep.nextOpen(s, e, null, z[0], z[1]) }
         prep.measById(id)?.let { (_, m) -> return prep.nextOpen(m, null) }
         prep.chainById(id)?.let { (s, c) -> val z = ab(s); return prep.nextOpen(c, null, z[0], z[1]) }
         return null
@@ -81,7 +86,7 @@ object MeasureFlow {
 
     /** Why a tap on a figure made nothing active. */
     enum class Refused {
-        /** Its mark is not in the room -- a Client wish and a Vendor-added mark alike: [MeasureText.notInRoom]. */
+        /** Its mark takes no reading -- a Vendor-added mark (a Client wish takes its own size): [MeasureText.notInRoom]. */
         NOT_IN_ROOM,
         /** Readings are Survey's: [PhaseTools.readingRefusal]. */
         READ_ONLY,
@@ -100,8 +105,8 @@ object MeasureFlow {
      *  - its owner is picked ([Tap.pick]), so the owner's label can open its Mark sheet;
      *  - at Survey (or while the stage is unread) and for an owner that takes readings, [code] becomes active -- and on
      *    the figure that is ALREADY active the pad opens;
-     *  - on a mark NOT IN THE ROOM it says so ([Refused.NOT_IN_ROOM]) -- asked first: such a mark is never measured, in
-     *    any phase, so "move the phase back" would be a false promise there;
+     *  - on a mark that takes NO reading (born Vendor added) it says so ([Refused.NOT_IN_ROOM]) -- asked first: such a
+     *    mark is never measured, in any phase, so "move the phase back" would be a false promise there;
      *  - after Survey it says the phase's refusal ([Refused.READ_ONLY]).
      * In the last two the owner is picked and nothing is active. A key nothing owns: nobody's tap.
      */
@@ -136,11 +141,14 @@ object MeasureFlow {
      * WHETHER THE READING UNDER [code] KEEPS ITS `!` -- what its plate carries ([MarkDims.read]): a MARK's side whose
      * reading fails the gross guard ([MarkDims.guard]: more than twice, or less than half, the side as the mark is
      * drawn), or a four-corner mark's sloping side while its four readings do not close ([Quad.closing]). False for a
-     * key with no reading, a Line's, an area's and a chain's, which are checked against nothing. This is what "a
-     * reading that fails the check" means wherever the one step asks ([Pick.landed], [Landing.after]).
+     * key with no reading, a Line's, an area's and a chain's, which are checked against nothing -- and a Client wish's
+     * own size ([MarkDims.wished]): it is GIVEN, and the box it is drawn as is no measure of it (DESIGN-imagemeter
+     * §33). This is what "a reading that fails the check" means wherever the one step asks ([Pick.landed],
+     * [Landing.after]).
      */
     fun flagged(prep: SurveyPrep.Prep, code: String, ab: (String) -> DoubleArray): Boolean {
         val (s, e) = prep.markOf(code) ?: return false
+        if (MarkDims.wished(e)) return false
         val z = ab(s)
         val d = MarkDims.of(s, e, z[0], z[1]).firstOrNull { it.code == code } ?: return false
         return MarkDims.read(prep.actual, s, e, d, z[0], z[1]).check
@@ -176,9 +184,10 @@ object MeasureFlow {
     fun guardText(tx: Tx, prep: SurveyPrep.Prep, code: String, ab: (String) -> DoubleArray): String? = guardMsg(prep, code, ab)?.invoke(tx)
 
     /** Whether the reading under [code] fails the GROSS GUARD by itself ([MarkDims.guard]) -- [flagged] without the
-     *  closing check's share of the `!`. */
+     *  closing check's share of the `!`; never a Client wish's ([flagged]). */
     private fun gross(prep: SurveyPrep.Prep, code: String, ab: (String) -> DoubleArray): Boolean {
         val (s, e) = prep.markOf(code) ?: return false
+        if (MarkDims.wished(e)) return false
         val z = ab(s)
         val d = MarkDims.of(s, e, z[0], z[1]).firstOrNull { it.code == code } ?: return false
         return MarkDims.guard(prep.actual, s, e, d, z[0], z[1])

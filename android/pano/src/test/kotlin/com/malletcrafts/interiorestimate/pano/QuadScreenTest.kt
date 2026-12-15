@@ -291,7 +291,8 @@ class QuadScreenTest {
         }
         // after Survey nothing can be read: the picked mark shows its READ figures only, and no `?`
         assertEquals(listOf("FW1.top"), layout(q, State(W1, false, null), ask = false).second.plates.map { it.code })
-        // A WISHED FOUR-CORNER UNIT is not in the room: no figure at all, picked or not (§18 rule 6)
+        // A WISHED FOUR-CORNER UNIT: no figure at all, picked or not (§18 rule 6; since §33 a wish is asked its own size,
+        // and a four-corner one none: its corners ask sides, and a side is no size)
         mark(q, W1).extra = mark(q, W1).extra + mapOf(MarkLife.KEY_BORN to MarkLife.WISH, MarkLife.KEY_LIFE to MarkLife.WISH)
         assertTrue(layout(q, State(W1, true, null)).second.plates.isEmpty())
     }

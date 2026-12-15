@@ -16,7 +16,9 @@ package com.malletcrafts.interiorestimate.pano
  *  3. then the Lines and areas, in stored order (a tape has no reading);
  *  4. then each chain's [SurveyChain.openKeys], in stored order -- its segments, then its total, the total left out
  *     where the laser gives it.
- * Notes, tapes and marks not in the room are left out. Faces follow the tabs ([FACES]).
+ * Notes, tapes and marks not in the room are left out. Faces follow the tabs ([FACES]). A Client wish's own size
+ * ([MarkDims.wished]; DESIGN-imagemeter §33, wish-size choice 4) is in no walk and no count either: [Pick] walks the
+ * picked wish's own figures alone, and stops at its last.
  *
  * WHAT COUNTS AS LEFT ([left]): a stop with no reading -- and, for a chain's key, no figure from [SurveyChain.vals]
  * either. A chain is used to read n - 1 segments and derive the last, and with every segment read its total is
