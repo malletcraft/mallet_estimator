@@ -32,9 +32,12 @@ class RoomExportTest {
         const val LINE_NOTE = "skirting, linenote"               // the note of a Line or a chain: no file
         const val ANS_NOTE = "Make it 1100 wide, to leave room for the curtain, ansnote."
         const val ANS_SURVEYED = "notours"                       // an answer on a mark that is no wish: no file
+        const val DOOR_NOTE = "opens inward, doornote"           // a surveyed mark's own note, no `vis`: the Mark file only
+        const val SURVEY_OFFICE = "fixed later, surveyoffice"    // a surveyed mark's note, `vis` office: no file
+        const val LINE_SHOWN = "skirting to be replaced, surveyline" // a surveyed Line's own note: the Mark file only
 
         /** What no file of a room may hold, whoever it is for. */
-        val NEVER = listOf("officeonly", "whyreplace", "notemark", "laterbuild", "visnote", "vaddoffice", "linenote", "notours", "vendor-x", "v70", "pm-x", "≈")
+        val NEVER = listOf("officeonly", "whyreplace", "notemark", "laterbuild", "visnote", "vaddoffice", "linenote", "notours", "vendor-x", "v70", "pm-x", "surveyoffice", "≈")
 
         /** The figures the fixture holds for a wish, a vendor-added mark and a wish Line: none is in any file. */
         val SIZES = listOf("2611", "1133", "477", "7777")
@@ -64,7 +67,7 @@ class RoomExportTest {
      */
     private fun home(): SurveyPrep.Prep {
         val p = SurveyPrep.fresh(L, W, H)
-        put(p, "front", "D", "FD1", 100.0, 1000.0, 0.0, 2100.0, "locked" to true)
+        put(p, "front", "D", "FD1", 100.0, 1000.0, 0.0, 2100.0, "locked" to true, "note" to DOOR_NOTE)
         put(p, "front", "X", "FX1", 0.0, 2600.0, 2100.0, 2600.0, "born" to "wish", "life" to "wish", "lifeAt" to "2026-12-06T10:30:00+05:30", "lifeAs" to "client", "cat" to "carpentry", "note" to OWN_NOTE)
         put(p, "front", "CRP", "FCRP1", 1200.0, 2300.0, 0.0, 750.0, "born" to "wish", "life" to "vrev", "lifeAs" to "staff", "sub" to "kbase", "tied" to "id-FD1", "quad" to QUAD, "act" to "replace", "why" to WHY, "locked" to true, "note" to OFFICE_NOTE, "vis" to "office", "later" to mapOf("by" to "v70"))
         put(p, "front", "E", "FE9", 325.0, 375.0, 325.0, 375.0, "born" to "vadd", "life" to "vadd", "lifeAs" to "vendor", "note" to VADD_NOTE)
@@ -74,10 +77,11 @@ class RoomExportTest {
         put(p, "front", "W", "FW7", 1500.0, 2000.0, 900.0, 2100.0, "born" to "wish", "note" to SHOWN_NOTE, "vis" to "everyone")
         put(p, "right", "X", "RX1", 200.0, 1200.0, 0.0, 2100.0, "born" to "wish")
         put(p, "ceil", "E", "CE1", 1725.0, 1775.0, 725.0, 775.0, "born" to "vadd")
-        put(p, "floor", "S", "GS1", 889.0, 1789.0, 150.0, 450.0)
+        put(p, "floor", "S", "GS1", 889.0, 1789.0, 150.0, 450.0, "note" to SURVEY_OFFICE, "vis" to "office")
         for (y in listOf(200.0, 400.0, 600.0)) p.addMeas("front", SurveyMeas.LINE, listOf(doubleArrayOf(100.0, y), doubleArrayOf(900.0, y)), "m${y.toInt()}")
         for (y in listOf(500.0, 700.0)) p.addChain("front", "x", listOf(doubleArrayOf(0.0, y), doubleArrayOf(900.0, y)), listOf(null, null), "k${y.toInt()}")
         val sf = p.surface("front")
+        sf.meas[0].extra = mapOf("note" to LINE_SHOWN)
         sf.meas[1].extra = mapOf("born" to "wish", "cat" to "carpentry", "note" to LINE_NOTE, "locked" to true)
         sf.meas[2].extra = mapOf("born" to "vadd", "note" to LINE_NOTE)
         sf.chains[1].extra = mapOf("born" to "wish", "note" to LINE_NOTE)
@@ -112,6 +116,9 @@ class RoomExportTest {
     /** The first cell of every row, and every heading, down the pages. */
     private fun firsts(pages: List<RoomExport.Page>): List<String> =
         pages.flatMap { pg -> pg.runs.filter { it.x == 36.0 && it.bold && it.size == 12.0 }.sortedBy { it.y }.map { it.s } }
+
+    /** A page's column heads, table by table, left to right. */
+    private fun heads(pg: RoomExport.Page): List<String> = pg.runs.filter { it.size == 9.5 }.sortedWith(compareBy<RoomExport.Run>({ it.y }, { it.x })).map { it.s }
 
     /** The row whose first cell is [first], cell by cell under its table's column heads; a cell's lines joined by a space. */
     private fun rowOf(pages: List<RoomExport.Page>, first: String): List<String> {
@@ -261,14 +268,34 @@ class RoomExportTest {
         assertEquals("CA · f4b", lead(front))
         assertEquals("Captured " + SurveyExport.drawn(LocalDate.of(2026, 12, 2)) + " · page 1 of 3", state(front))
         assertEquals("Sizes in mm, as measured on site. Blank = not measured. – = does not apply.", foot(front))
-        assertEquals(listOf("Code", "What", "W", "H", "From floor", "Code", "What", "Reading"), front.runs.filter { it.size == 9.5 }.sortedWith(compareBy<RoomExport.Run>({ it.y }, { it.x })).map { it.s })
-        assertEquals(listOf("FD1", named(p, "front", "FD1"), "898", "", "–"), rowOf(listOf(front), "FD1"))
+        assertEquals(listOf("Code", "What", "Width", "Height", "From corner", "From floor / ceiling", "Depth", "Code", "What", "Measurement", "Reading", "Trade", "Note"), heads(front))
+        assertEquals(listOf("FD1", what(p, "front", "FD1") + " “opens inward, doornote”", "898", "", "from left corner", "–", "reveal depth"), rowOf(listOf(front), "FD1"),
+            "the type, its trade and its own note; the width read; the height blank, its name the head's; a figure asked and unread blank with its name under it; a dash where nothing is asked")
         val line = p.surface("front").meas[0]
-        assertEquals(listOf(line.code, SurveyMeas.typeName(Tx.EN, line), "802"), rowOf(listOf(front), line.code))
+        assertEquals(listOf(line.code, SurveyMeas.typeName(Tx.EN, line), "length", "802", Trades.name(Tx.EN, Trades.of("front", line)), "“skirting to be replaced, surveyline”"), rowOf(listOf(front), line.code))
         assertEquals(listOf("FD1", line.code), firsts(listOf(front)), "no wish, no vendor's mark, no Note, no chain")
         assertTrue(read(m.pages[1]).contains("No surveyed mark on this surface."))
-        assertEquals(listOf("GS1"), firsts(listOf(m.pages[2])))
+        val floor = m.pages[2]
+        assertEquals(listOf("GS1"), firsts(listOf(floor)))
+        assertEquals(listOf("Code", "What", "Width", "Depth", "From side wall", "From front / back", "Height / drop"), heads(floor), "a floor has the plan's heads")
+        assertEquals(listOf("GS1", what(p, "floor", "GS1"), "width, left– right", "depth, front– back", "from left wall", "from back wall", "height"), rowOf(listOf(floor), "GS1"),
+            "nothing read: every figure blank with its name under it; an Office only note is not printed")
+        val gs = floor.runs.first { it.x == 36.0 && it.s == "GS1" }
+        val width = floor.runs.first { it.size == 9.5 && it.s == "Width" }.x
+        assertEquals(listOf("width," to gs.y + 16.0, "left–" to gs.y + 32.0, "right" to gs.y + 48.0), floor.runs.filter { it.x == width && it.y >= gs.y }.map { it.s to it.y },
+            "the blank keeps its line and its name stands under it, cut after its dash")
         assertEquals(text(m), text(file(RoomExport.MARK, p, room(RoomFreeze.NONE, 0))), "the room as surveyed is the same file, frozen or open")
+        for (d in RoomExport.DOCS) for (n in listOf("doornote", "surveyline")) assertEquals(d == RoomExport.MARK, text(file(d, p)).contains(n), "$d: $n")
+    }
+
+    @Test fun `a four-corner mark's sides stand under Width and Height and its diagonal under Depth, each by its name`() {
+        val p = home()
+        put(p, "front", "W", "FW2", 300.0, 900.0, 900.0, 2000.0, "quad" to listOf(listOf(0.0, 0.0), listOf(1.0, 0.2), listOf(0.8, 1.0), listOf(0.2, 1.0)))
+        p.actual["FW2.bottom"] = 612.0
+        val m = file(RoomExport.MARK, p)
+        assertEquals(listOf("FW2", what(p, "front", "FW2"), "612 bottom side top side", "right side left side", "from left corner, to its nearest corner",
+            "sill, from floor, to its nearest corner", "diagonal, bottom-left to top-right reveal depth"), rowOf(pages(m, "front"), "FW2"))
+        assertFalse(text(m).contains("≈"))
     }
 
     @Test fun `the Mark photo holds the room as surveyed and none of the wish round's Lines and chains`() {
@@ -583,6 +610,14 @@ class RoomExportTest {
         assertEquals("abcd…", RoomExport.clip("abcdefghij", 30.0, 12.0, false, textW))
         assertEquals("ab…", RoomExport.clip("ab cdefghij", 24.0, 12.0, false, textW), "no space before the dots")
         assertEquals("…", RoomExport.clip("abcdefghij", 1.0, 12.0, false, textW))
+    }
+
+    @Test fun `a word wider than its line is cut just after a dash that fits`() {
+        fun w(s: String, chars: Int) = RoomExport.wrap(s, chars * 6.0, 12.0, false, textW)
+        assertEquals(listOf("depth,", "front–", "back"), w("depth, front–back", 7))
+        assertEquals(listOf("width,", "left–", "right"), w("width, left–right", 8))
+        assertEquals(listOf("front–back"), w("front–back", 10), "a word that fits is not cut")
+        assertEquals(listOf("abcd", "efgh"), w("abcdefgh", 4), "no dash: cut where the line ends")
     }
 
     // ------------------------------------------------------------------ what never leaves

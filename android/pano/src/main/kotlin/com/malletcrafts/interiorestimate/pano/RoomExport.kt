@@ -10,10 +10,14 @@ import java.time.LocalDate
  * squared photo, so that it is tested without a phone: the app's writer only paints what it is handed.
  *
  * What may leave the office is [SheetMarks]' part ([audience]): this file never asks for the office's own view, and
- * it reads a wish, a vendor-added mark, an answer and a note only from the prep [SheetMarks.prep] gives that audience.
+ * it reads a wish, a vendor-added mark, an answer and a note only from the prep [SheetMarks.prep] gives that audience
+ * -- save the Mark file, whose marks that prep strips to the room as surveyed: there a surveyed mark's trade and note
+ * are read from the office's record of that very mark, the note only where no `vis` keeps it in the office
+ * (DESIGN-imagemeter §33).
  *
- * mm only, and only figures that were READ: a figure nobody measured is a blank cell, a dash where the mark does not
- * ask for it. A wish and a vendor-added mark have no size in any file. No amount is ever printed.
+ * mm only, and only figures that were READ: a figure nobody measured is a blank cell with the figure's name under it,
+ * a dash where the mark does not ask for it. A wish and a vendor-added mark have no size in any file. No amount is
+ * ever printed.
  *
  * Like the drawing ([SurveyExport]) the file IS the document: its words are English for good (decision 4), so every
  * one of them is a marked constant below, and a name comes from the tables in their pinned English.
@@ -79,9 +83,17 @@ object RoomExport {
     private const val T_IS_IN = " is in Estimate E" // text:value the file IS the document: English for good (decision 4)
     private const val T_CODE = "Code" // text:value the file IS the document: English for good (decision 4)
     private const val T_WHAT = "What" // text:value the file IS the document: English for good (decision 4)
-    private const val T_W = "W" // text:value the file IS the document: English for good (decision 4)
-    private const val T_H = "H" // text:value the file IS the document: English for good (decision 4)
-    private const val T_FROM_FLOOR = "From floor" // text:value the file IS the document: English for good (decision 4)
+    private const val T_WIDTH = "Width" // text:value the file IS the document: English for good (decision 4)
+    private const val T_HEIGHT = "Height" // text:value the file IS the document: English for good (decision 4)
+    private const val T_FROM_CORNER = "From corner" // text:value the file IS the document: English for good (decision 4)
+    private const val T_FROM_FLOOR_CEILING = "From floor / ceiling" // text:value the file IS the document: English for good (decision 4)
+    private const val T_DEPTH = "Depth" // text:value the file IS the document: English for good (decision 4)
+    private const val T_FROM_SIDE_WALL = "From side wall" // text:value the file IS the document: English for good (decision 4)
+    private const val T_FROM_FRONT_BACK = "From front / back" // text:value the file IS the document: English for good (decision 4)
+    private const val T_HEIGHT_DROP = "Height / drop" // text:value the file IS the document: English for good (decision 4)
+    private const val T_MEASUREMENT = "Measurement" // text:value the file IS the document: English for good (decision 4)
+    private const val T_TRADE = "Trade" // text:value the file IS the document: English for good (decision 4)
+    private const val T_NOTE = "Note" // text:value the file IS the document: English for good (decision 4)
     private const val T_READING = "Reading" // text:value the file IS the document: English for good (decision 4)
     private const val T_WHAT_TRADE = "What · trade" // text:value the file IS the document: English for good (decision 4)
     private const val T_ANSWER = "Vendor's answer" // text:value the file IS the document: English for good (decision 4)
@@ -89,7 +101,6 @@ object RoomExport {
     private const val T_NO_ANSWER = "No answer yet" // text:value the file IS the document: English for good (decision 4)
     private const val T_ADDED = "added by the vendor" // text:value the file IS the document: English for good (decision 4)
     private const val T_VPLUS = " V+" // text:value the file IS the document: English for good (decision 4)
-    private const val T_PERIMETER = " · perimeter" // text:value the file IS the document: English for good (decision 4)
     private const val T_ON_THE = "on the " // text:value the file IS the document: English for good (decision 4)
     private const val T_FOOT_MARK = "Sizes in mm, as measured on site. Blank = not measured. – = does not apply." // text:value the file IS the document: English for good (decision 4)
     private const val T_FOOT_CLIENT = "Each wish is shown where it was marked on the photo." // text:value the file IS the document: English for good (decision 4)
@@ -130,12 +141,6 @@ object RoomExport {
 
     /** The tag of the scope page of an [ESTIMATE] file; a surface's page carries the surface's own key. */
     const val SCOPE = "scope"
-
-    private const val KEY_W = "w"
-    private const val KEY_H = "h"
-    private const val KEY_S = "s"
-    private const val KEY_CS = "cs"
-    private const val DOT = "."
 
     // ------------------------------------------------------------------ the page
 
@@ -254,11 +259,18 @@ object RoomExport {
             y += 4.0
         }
 
-        /** One row: each cell wrapped to its column; kept whole where it fits a page, else cut line by line. */
+        /**
+         * One row: each cell wrapped to its column; kept whole where it fits a page, else cut line by line. An empty
+         * part that another part of its cell follows keeps its one line, empty -- a figure nobody read stands blank
+         * with its name under it (DESIGN-imagemeter §33).
+         */
         fun row(cells: List<List<Part>>) {
             val lines = cells.mapIndexed { i, parts ->
                 val width = cols[i + 1] - cols[i] - GUTTER
-                parts.flatMap { p -> wrap(p.s, width, if (p.small) SMALL else MAIN, p.bold, textW).map { Part(it, p.small, p.bold) } }
+                parts.flatMapIndexed { j, p ->
+                    val wrapped = wrap(p.s, width, if (p.small) SMALL else MAIN, p.bold, textW).map { Part(it, p.small, p.bold) }
+                    if (wrapped.isEmpty() && j < parts.size - 1) listOf(Part("", p.small, p.bold)) else wrapped
+                }
             }
             val n = lines.maxOfOrNull { it.size } ?: 0
             if (n == 0) return
@@ -267,6 +279,7 @@ object RoomExport {
                 room(LEAD)
                 for (i in lines.indices) {
                     val p = lines[i].getOrNull(k) ?: continue
+                    if (p.s.isEmpty()) continue
                     page.runs.add(Run(cols[i], y + RISE, p.s, if (p.small) SMALL else MAIN, p.bold, if (p.small) SurveyExport.MUTED else SurveyPlan.INK))
                 }
                 y += LEAD
@@ -340,8 +353,9 @@ object RoomExport {
     }
 
     /**
-     * [s] in lines no wider than [width], broken at its spaces; a word wider than a line is cut. [textW] measures words
-     * of a size, bold or not, in points -- the app's own painter on the phone.
+     * [s] in lines no wider than [width], broken at its spaces; a word wider than a line is cut, just after its last
+     * dash that fits where it has one ("front–" / "back", a plan's figure name in its narrow column). [textW] measures
+     * words of a size, bold or not, in points -- the app's own painter on the phone.
      */
     fun wrap(s: String, width: Double, size: Double, bold: Boolean, textW: (String, Double, Boolean) -> Double): List<String> {
         val out = ArrayList<String>()
@@ -355,6 +369,8 @@ object RoomExport {
                 var k = word.length - 1
                 while (k > 1 && textW(word.substring(0, k), size, bold) > width) k--
                 if (k < 1) k = 1
+                val dash = word.lastIndexOf(DASH, k - 1)
+                if (dash > 0) k = dash + 1
                 out.add(word.substring(0, k))
                 word = word.substring(k)
             }
@@ -570,12 +586,44 @@ object RoomExport {
         return out
     }
 
+    /** The heads of a Mark page's table of marks: a wall's, and a floor's or a ceiling's ([SurveyPrep.isPlan]). */
+    private val MARK_HEADS = listOf(T_CODE, T_WHAT, T_WIDTH, T_HEIGHT, T_FROM_CORNER, T_FROM_FLOOR_CEILING, T_DEPTH)
+    private val PLAN_HEADS = listOf(T_CODE, T_WHAT, T_WIDTH, T_DEPTH, T_FROM_SIDE_WALL, T_FROM_FRONT_BACK, T_HEIGHT_DROP)
+    private val MARK_COLS = doubleArrayOf(0.12, 0.19, 0.10, 0.10, 0.17, 0.18, 0.14)
+    private val LINE_HEADS = listOf(T_CODE, T_WHAT, T_MEASUREMENT, T_READING, T_TRADE, T_NOTE)
+    private val LINE_COLS = doubleArrayOf(0.12, 0.19, 0.14, 0.11, 0.18, 0.26)
+
     /**
-     * THE ROOM AS SURVEYED: each surveyed mark with the figures READ for it -- W, H and From floor; blank where the
-     * mark asks for the figure and nobody read it, a dash where it does not ask (a point has no width; a mark of four
-     * free corners has its four sides on the photo, not a W and an H). From floor is the mark's own height from the
-     * floor, or a point's centre's. Then the Lines and the areas with their reading: an area's perimeter, never its
-     * square metres. A chain and a Tape are on the photo only.
+     * The column of the table of marks a figure stands in, by its ROLE ([MarkDims.Role]): across, with a four-corner
+     * mark's bottom and top sides; up (a plan: front to back), with its left and right sides; from a corner (a plan: a
+     * side wall); from the floor or the ceiling (a plan: the front or the back wall), with a Beam's drop; and the rest
+     * -- a depth, a height on a plan, a diagonal, a key this build has no drawing for.
+     */
+    private fun column(d: MarkDims.Dim): Int = when (d.role) {
+        MarkDims.Role.WIDTH -> 2
+        MarkDims.Role.HEIGHT -> 3
+        MarkDims.Role.SIDE -> if (Quad.SIDES.indexOf(d.key) % 2 == 0) 2 else 3
+        MarkDims.Role.OFF_H -> 4
+        MarkDims.Role.OFF_V, MarkDims.Role.DROP -> 5
+        else -> 6
+    }
+
+    /** A surveyed mark's or Line's own note, small in quotes -- none where a `vis` keeps it in the office, as [SheetMarks] keeps it. */
+    private fun ownNote(extra: Map<String, Any?>): List<Part> {
+        val said = MarkLife.noteOf(extra).trim()
+        return if (said.isEmpty() || extra.containsKey(MarkLife.KEY_VIS)) emptyList() else listOf(Part(QUOTE_OPEN + said + QUOTE_CLOSE, small = true))
+    }
+
+    /**
+     * THE ROOM AS SURVEYED (`t1a`, DESIGN-imagemeter §33): a row per surveyed mark -- its code; its type, and small
+     * under it its trade and its note, both from the office's record of that very mark, the note only where it is not
+     * Office only; then each figure the mark asks for ([MarkDims.of]) in the column of its role ([column]) -- a
+     * four-corner mark's bottom and top sides under Width, its left and right sides under Height, its diagonal under
+     * Depth. A figure is its reading, the number alone, and small under it its own name, unless the name says no more
+     * than the head. A figure the mark asks for and nobody read is BLANK with its name still under it; "–" where the
+     * mark asks nothing of the column. A floor or a ceiling has the plan's heads. Then the Lines and the areas, each
+     * with what it measures (length, perimeter -- never square metres), its reading, blank where unread, its trade and
+     * its note. A chain and a Tape are on the photo only. Never a figure from the photo.
      */
     private fun markPages(flow: Flow, prep: SurveyPrep.Prep, room: Room, on: List<String>, roomName: String) {
         val p = photoPrep(MARK, prep, room, on, null)
@@ -583,26 +631,41 @@ object RoomExport {
             val f = SurveyPrep.frameOf(s, prep, room.l, room.w, room.h) ?: continue
             flow.open(s, Head(T_MARK + SEP + roomName, under(prep, s, room), who(room, null), T_CAPTURED + capturedDay(room), T_FOOT_MARK), s)
             val sf = p.surface(s)
-            val read = sf.meas.filter { SurveyMeas.key(it) != null }
-            if (sf.marks.isEmpty() && read.isEmpty()) {
+            val lines = sf.meas.filter { SurveyMeas.key(it) != null }
+            if (sf.marks.isEmpty() && lines.isEmpty()) {
                 flow.para(T_NONE_MARK, MAIN, false, SurveyExport.MUTED)
                 continue
             }
             if (sf.marks.isNotEmpty()) {
-                flow.table(listOf(T_CODE, T_WHAT, T_W, T_H, T_FROM_FLOOR), doubleArrayOf(0.16, 0.36, 0.14, 0.14, 0.20))
+                val heads = if (SurveyPrep.isPlan(s)) PLAN_HEADS else MARK_HEADS
+                flow.table(heads, MARK_COLS)
                 for (e in sf.marks) {
-                    val asked = MarkDims.of(s, e, f.a, f.b).map { it.key }
-                    val cells = listOf(KEY_W, KEY_H, if (KEY_S in asked) KEY_S else KEY_CS).map { if (it in asked) read(p, e.code + DOT + it) else DASH }
-                    flow.row(listOf(listOf(Part(e.code, bold = true)), listOf(Part(MarkTypes.displayName(Tx.EN, s, e)))) + cells.map { listOf(Part(it)) })
+                    val office = prep.markById(e.id)?.second ?: e
+                    val dims = MarkDims.of(s, e, f.a, f.b)
+                    val what = listOf(Part(MarkTypes.displayName(Tx.EN, s, e)), Part(Trades.name(Tx.EN, Trades.of(s, office)), small = true)) + ownNote(office.extra)
+                    val figures = (2 until heads.size).map { c ->
+                        dims.filter { column(it) == c }.flatMap { d ->
+                            val name = d.what(Tx.EN)
+                            listOf(Part(read(p, d.code))) + if (name.equals(heads[c], ignoreCase = true)) emptyList() else listOf(Part(name, small = true))
+                        }.ifEmpty { listOf(Part(DASH)) }
+                    }
+                    flow.row(listOf(listOf(Part(e.code, bold = true)), what) + figures)
                 }
                 flow.end()
             }
-            if (read.isNotEmpty()) {
+            if (lines.isNotEmpty()) {
                 flow.gap(6.0)
-                flow.table(listOf(T_CODE, T_WHAT, T_READING), doubleArrayOf(0.16, 0.50, 0.34))
-                for (m in read) {
-                    val what = SurveyMeas.typeName(Tx.EN, m) + if (m.kind == SurveyMeas.AREA) T_PERIMETER else ""
-                    flow.row(listOf(listOf(Part(m.code, bold = true)), listOf(Part(what)), listOf(Part(read(p, SurveyMeas.key(m).orEmpty())))))
+                flow.table(LINE_HEADS, LINE_COLS)
+                for (m in lines) {
+                    val measures = SurveyMeas.measures(m).firstOrNull()?.what?.invoke(Tx.EN).orEmpty()
+                    flow.row(listOf(
+                        listOf(Part(m.code, bold = true)),
+                        listOf(Part(SurveyMeas.typeName(Tx.EN, m))),
+                        listOf(Part(measures)),
+                        listOf(Part(read(p, SurveyMeas.key(m).orEmpty()))),
+                        listOf(Part(Trades.name(Tx.EN, Trades.of(s, m)), small = true)),
+                        ownNote(m.extra),
+                    ))
                 }
                 flow.end()
             }
