@@ -177,7 +177,8 @@ object PhotoFigures {
      * §25). Amit, 16 Nov 2026: "Measured figures only" -- and "No foto estimation at all. It confuses user". It is
      * [layout] with NOTHING PICKED ([SAVED_PICK]) and nothing to act on ([ask] false), over the room as [audience] is
      * given it ([SheetMarks.prep]: for the office all of it; for others the room as surveyed, with no wish mark and no
-     * Note; for the vendor and the client the wish round alone, WITH NO READING AT ALL):
+     * Note; for the vendor and the client the wish round alone, whose ONLY readings are the wishes' own sizes, and
+     * those no saved picture draws: see below):
      *  - a mark: every figure that has been READ -- its size, where it sits, a four-corner mark's sides and diagonal
      *    (`<code>.bottom` `.right` `.top` `.left` `.diag`) -- each only if read; an unread one is LEFT OFF: no `?`, no
      *    `≈`, no photo figure, no gold. The gross check's `!` stays on a read figure: it quotes no number;
@@ -190,10 +191,12 @@ object PhotoFigures {
      * (the room export; its review of 15 Dec 2026, findings F1 and F2; DESIGN-imagemeter §32.5) -- CARRIES NO FIGURE
      * AT ALL AND NAMES EVERY ITEM INSTEAD ([layout]'s `named`): a mark by the code the painter draws on it, and a
      * Line, an area, a Tape and a chain by its CODE ALONE ([items]) -- the mark code its row names (`F-M1`) for the
-     * vendor, and for the client the wish's NUMBER, which [RoomExport.photoPrep] has put in the code's place. A wish
-     * goes out as drawn, with no size. Left to the figures above, with no reading in that prep, a wished Line and a
-     * wished area stood unnamed on the photo, and a wished chain drawn from wall to wall printed the WALL's own size
-     * as its `Σ` total ([SurveyChain.vals]) -- a size on the client's photo, which shows none.
+     * vendor, and for the client the wish's NUMBER, which [RoomExport.photoPrep] has put in the code's place. A wish's
+     * own size is NEVER on the photo (DESIGN-imagemeter §33): [ask] being false, [ofMark] gives a wish no figure, and
+     * the size stands in the file's list, under Wished size. Left to the figures above, with no reading of theirs in
+     * that prep, a wished Line and a wished area stood unnamed on the photo, and a wished chain drawn from wall to wall
+     * printed the WALL's own size as its `Σ` total ([SurveyChain.vals]) -- a size on the client's photo, which shows
+     * none.
      */
     fun saved(tx: Tx, prep: SurveyPrep.Prep, s: String, a: Double, b: Double, toPx: (Double, Double) -> DoubleArray,
               u: Double, dp: Double, textW: (text: String, fs: Double, bold: Boolean) -> Double,

@@ -542,13 +542,13 @@ class SheetMarksTest {
         }
     }
 
-    @Test fun `the prep a file of the wish round is made from -- always a new prep, with no reading, no reference, no lock and no key of the room's own`() {
+    @Test fun `the prep a file of the wish round is made from -- always a new prep, with no reading but a wish's own size, no reference, no lock and no key of the room's own`() {
         val room = roundRoom(); val before = shape(room)
         val front = room.surface("front"); val wishLine = front.meas[1]; val vendorLine = front.meas[2]; val wishChain = front.chains[1]
         for (a in ROUND) {
             val o = SheetMarks.prep(room, a)
             assertNotSame(room, o); assertEquals(room.surfaces.keys.toList(), o.surfaces.keys.toList(), "$a: every surface, in the prep's own order")
-            assertTrue(o.actual.isEmpty(), "$a: a wish has no measured size, and the room's figures are the Mark file's: ${o.actual}")
+            assertEquals(mapOf("FX1.w" to 2600.0), o.actual, "$a: a wish's own size travels and no other reading -- not the room's FD1.w, not a four-corner wish's, not a vendor mark's")
             assertTrue(o.extra.isEmpty() && o.extraSurfaces.isEmpty(), "$a")
             for (s in SurveyPrep.SURFACES) {
                 val x = room.surface(s); val y = o.surface(s)
@@ -596,7 +596,10 @@ class SheetMarksTest {
             val codes = o.surfaces.values.flatMap { sf -> sf.marks.map { it.code } }.toSet()
             assertEquals(if (a == Audience.CLIENT) setOf("FX1", "FCRP1", "FW7", "RX1") else setOf("FX1", "FCRP1", "FE9", "FE8", "FW7", "RX1", "CE1"), codes, "$a")
             for (sf in o.surfaces.values) {
-                for (e in sf.marks) { assertFalse(MarkDims.asked(e), "$a ${e.code}: a wish is asked no size"); assertFalse(SheetMarks.surveyed(e), "$a ${e.code}") }
+                for (e in sf.marks) {
+                    assertFalse(MarkDims.asked(e), "$a ${e.code}: a wish is not asked the room's figures"); assertFalse(SheetMarks.surveyed(e), "$a ${e.code}")
+                    assertEquals(e.extra["born"] == "wish", MarkDims.wished(e), "$a ${e.code}: a wish, and only a wish, is asked its own size -- a vendor's mark is not")
+                }
                 assertTrue(SheetMarks.marks(sf.marks, Audience.OTHERS).isEmpty(), "$a: nothing in the file is the room as surveyed")
             }
         }
@@ -630,7 +633,7 @@ class SheetMarksTest {
         }
     }
 
-    @Test fun `a room nobody has wished in gives both files nothing, and still a new prep -- an older wish round's room, the marks born in it alone and none of their readings`() {
+    @Test fun `a room nobody has wished in gives both files nothing, and still a new prep -- an older wish round's room, the marks born in it alone and of their readings a wish's own size only`() {
         val v52 = surveyedRoom(); val before = shape(v52)
         for (a in ROUND) {
             val o = SheetMarks.prep(v52, a)
@@ -642,7 +645,18 @@ class SheetMarksTest {
         fun codes(a: Audience) = SheetMarks.prep(w, a).surfaces.values.flatMap { sf -> sf.marks.map { it.code } }.toSet()
         assertEquals(setOf("FO1", "BX1", "LD1", "GX1", "CX1"), codes(Audience.CLIENT), "FW1, wished to be replaced, is the surveyed window: not a wish mark")
         assertEquals((BORN - "FNOTE1").toSet(), codes(Audience.VENDOR))
-        for (a in ROUND) assertTrue(SheetMarks.prep(w, a).actual.isEmpty(), "$a: the readings taken for a wish stay behind")
+        for (a in ROUND) assertEquals(mapOf("LD1.w" to 905.0, "GX1.w" to 600.0), SheetMarks.prep(w, a).actual,
+            "$a: a wish's own size travels -- the surveyed window's, the dropped door's and a vendor's mark's readings stay behind")
+    }
+
+    @Test fun `a file of the wish round carries a wish's own size alone -- the keys its type asks, never a place, a four-corner wish's, a vendor's mark's or a wished Line's`() {
+        val room = roundRoom(); val line = SurveyMeas.key(room.surface("front").meas[1])!!
+        room.actual["FX1.h"] = 500.0; room.actual["FX1.l"] = 0.0; room.actual["FX1.t"] = 100.0; room.actual["FX1.p"] = 600.0
+        room.actual["RX1.w"] = 1000.0; room.actual[line] = 777.0
+        val before = shape(room)
+        for (a in ROUND) assertEquals(mapOf("FX1.w" to 2600.0, "FX1.h" to 500.0, "RX1.w" to 1000.0), SheetMarks.prep(room, a).actual,
+            "$a: an Other is asked its width and height -- not its place, not a depth its type has not got, not FD1's (surveyed), FCRP1's (four corners), FE9's (a vendor's) or the wished Line's")
+        assertEquals(before, shape(room), "the room keeps every reading")
     }
 
     // ------------------------------------------------------------------ the wiring, read from the app's sources

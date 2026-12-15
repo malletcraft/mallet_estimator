@@ -120,7 +120,8 @@ object SheetMarks {
      *    writes, stays in the office. The client's file prints a wish's own note; the vendor's prints the note of a
      *    mark the vendor added, and not a wish's;
      *  - the client's file has no trade (`cat` stays behind) and no vendor-added mark.
-     * `born` stays on every copy: it is what keeps a wish from being asked for a size (MarkDims.asked), and what makes
+     * `born` stays on every copy: it is what keeps a wish from being asked the room's figures (MarkDims.asked), what
+     * says it is asked its own size instead (MarkDims.wished -- the only readings [wishRound] carries), and what makes
      * the rule hold when it is applied to its own answer, as the painter and PhotoFigures.saved both do.
      */
     val VENDOR_KEPT: Set<String> = setOf(MarkLife.KEY_BORN, Trades.KEY_SUB, Trades.KEY_CAT, Quad.KEY)
@@ -180,13 +181,19 @@ object SheetMarks {
      * else only what [audience] may read -- the marks by [marks]; a Line, an area, a Tape or a chain only when it is
      * itself a wish (or vendor-added), with its `born` and, for the vendor, its trade, and never its note; of a
      * surface's own keys only the vendor's `answers` to the wishes kept, so neither the reference rectangle nor a
-     * lock travels. NO READING travels at all: a wish has no measured size, and the room's figures are the Mark
-     * file's. The prep's own top-level keys stay behind too. Always a NEW prep; [p] is never changed.
+     * lock travels. OF THE READINGS ONLY A WISH'S OWN SIZE travels (Amit, 15 Dec 2026: "A wish should have its own
+     * size"; DESIGN-imagemeter §33): a wished mark's figures under the keys it is asked ([SurveyPrep.Prep.keysOf] --
+     * its width, height and depth, never a place). No reading of the room, of a vendor's mark, or of a Line, an area
+     * or a chain travels: the room's figures are the Mark file's. The prep's own top-level keys stay behind too.
+     * Always a NEW prep; [p] is never changed.
      */
     private fun wishRound(p: SurveyPrep.Prep, audience: Audience): SurveyPrep.Prep {
         val surfaces = LinkedHashMap<String, SurveyPrep.Surface>()
+        val actual = LinkedHashMap<String, Double>()
         for ((s, sf) in p.surfaces) {
             val marks = marks(sf.marks, audience)
+            // a wish's size keys never hang on the face's size (only a place figure does), so none is given
+            for (e in marks) if (MarkDims.wished(e)) for (k in p.keysOf(s, e, 0.0, 0.0)) p.actual[k]?.let { actual[k] = it }
             val meas = sf.meas.filter { inFile(it.extra, audience) }
                 .map { SurveyPrep.Meas(it.id, it.kind, it.code, it.pts, kept(it.extra, audience, note = false)) }
             val chains = sf.chains.filter { inFile(it.extra, audience) }
@@ -196,7 +203,7 @@ object SheetMarks {
             surfaces[s] = SurveyPrep.Surface(sf.lines, sf.set, marks.toMutableList(), answers(sf, wishes),
                 meas.toMutableList(), sf.measKey, chains.toMutableList(), sf.chainsKey)
         }
-        return SurveyPrep.Prep(surfaces, LinkedHashMap(), emptyMap(), emptyMap())
+        return SurveyPrep.Prep(surfaces, actual, emptyMap(), emptyMap())
     }
 
     /**

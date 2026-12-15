@@ -14,7 +14,9 @@ import kotlin.math.floor
  * it reads a wish, a vendor-added mark, an answer and a note only from the prep [SheetMarks.prep] gives that audience
  * -- save the Mark file, whose marks that prep strips to the room as surveyed: there a surveyed mark's trade and note
  * are read from the office's record of that very mark, the note only where no `vis` keeps it in the office
- * (DESIGN-imagemeter §33).
+ * (DESIGN-imagemeter §33) -- and the surveyed thing a wish is TIED TO, which [tied] reads by the wish's id from the
+ * office's record for every file of the wish round alike: with its measured size for the vendor and the scope, by its
+ * name alone for the client.
  *
  * mm only, and only figures that were READ: a figure nobody measured is a blank cell with the figure's name under it,
  * a dash where the mark does not ask for it. A wish's own size is a figure somebody GAVE on site, never measured,
@@ -484,7 +486,10 @@ object RoomExport {
      *  - the vendor review of one [trade] keeps that trade's wishes and vendor-added marks only;
      *  - the client's wish list carries, in the place of each code, the wish's NUMBER as its list has it -- running
      *    through the [surfaces] of the file in the one order -- and nothing of a wish but where it is and its shape:
-     *    no note, no tie, no answer, and nothing at all on a surface that is not in the file.
+     *    no note, no tie, no answer, no reading (its own size is in her list), and nothing at all on a surface that
+     *    is not in the file.
+     * The vendor review's and the scope's photos are handed the wishes' own size readings with the rest of that prep;
+     * a saved picture draws none of them ([PhotoFigures.saved]: a wish shows no figure there).
      */
     fun photoPrep(doc: String, prep: SurveyPrep.Prep, room: Room, surfaces: Collection<String>, trade: String?): SurveyPrep.Prep {
         val p = SheetMarks.prep(prep, audience(doc))
@@ -510,7 +515,9 @@ object RoomExport {
         }
         val out = rebuilt(p) { s, _ -> got[s] ?: Kept(emptyList(), emptyList(), emptyList()) }
         for (sf in out.surfaces.values) sf.extra = emptyMap()
-        return out
+        // no reading either: a number stands where the code its readings are filed under stood, and a wish's own size
+        // is in her list, never on the photo
+        return SurveyPrep.Prep(out.surfaces, LinkedHashMap(), out.extra, out.extraSurfaces)
     }
 
     // ------------------------------------------------------------------ the pages
@@ -677,7 +684,11 @@ object RoomExport {
         }
     }
 
-    /** The heads of the vendor's table and of the scope's (`t3`, `t4`), and of the client's (`b1`). */
+    /**
+     * The heads of the vendor's table and of the scope's (`t3`, `t4`), and of the client's (`b1`). Wished size is read
+     * from the file's own prep, which carries a wish's own size and no other reading ([SheetMarks.wishRound]); Tied to
+     * from the office's record ([tied]) in all three, so the vendor's copy needs no `tied` key (DESIGN-imagemeter §33).
+     */
     private val VENDOR_HEADS = listOf(T_CODE, T_WHAT, T_LAYER, T_TRADE, T_WISHED, T_TIED, T_ANSWER)
     private val VENDOR_COLS = doubleArrayOf(0.10, 0.15, 0.11, 0.14, 0.15, 0.14, 0.21)
     private val CLIENT_HEADS = listOf(T_NO, T_WISH_HEAD, T_WISHED, T_NOTE, T_TIED, T_CODE, T_ANSWER)

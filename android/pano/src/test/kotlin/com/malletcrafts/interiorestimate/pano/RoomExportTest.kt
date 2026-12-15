@@ -39,8 +39,13 @@ class RoomExportTest {
         /** What no file of a room may hold, whoever it is for. */
         val NEVER = listOf("officeonly", "whyreplace", "notemark", "laterbuild", "visnote", "vaddoffice", "linenote", "notours", "vendor-x", "v70", "pm-x", "surveyoffice", "≈")
 
-        /** The figures the fixture holds for a wish, a vendor-added mark and a wish Line: none is in any file. */
+        /**
+         * The figures the fixture holds for a wish, a four-corner wish, a vendor-added mark and a wish Line: none is in the
+         * Mark file or on any photo, and of the four only the wish's own size, [WISHED], is in a file -- the client's, the
+         * vendor's and the scope's, under Wished size (DESIGN-imagemeter §33).
+         */
         val SIZES = listOf("2611", "1133", "477", "7777")
+        const val WISHED = "2611"
 
         val QUAD = listOf(listOf(0.0, 0.5), listOf(1.0, 0.0), listOf(1.0, 1.0), listOf(0.0, 1.0))
         val SET = listOf("front", "right", "floor")
@@ -344,7 +349,7 @@ class RoomExportTest {
         val wish = "Wish list"; val added = "Vendor review"
         fun row(s: String, code: String, layer: String, wished: String, tie: String, ans: String) =
             listOf(code, named(p, s, code), layer, trade(Trades.of(s, mk(p, s, code))).trim(), wished, tie, ans)
-        assertEquals(row("front", "FX1", wish, "", "", agree), rowOf(front, "FX1"), "a wish's own note is not the vendor's")
+        assertEquals(row("front", "FX1", wish, "width $WISHED", "", agree), rowOf(front, "FX1"), "its own size by its name, its height unread left out -- a wish's own note is not the vendor's")
         assertEquals(row("front", "FCRP1", wish, "", named(p, "front", "FD1") + " width 898", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(front, "FCRP1"),
             "the tie by its name, never its code, with the width it was read at; its height, unread, left out")
         assertEquals(row("front", "FE9", added, "–", "", "“$VADD_NOTE”"), rowOf(front, "FE9"))
@@ -430,7 +435,7 @@ class RoomExportTest {
         assertEquals(listOf("1", "2", "3", "4", "5"), firsts(listOf(front)))
         assertEquals(listOf("6"), firsts(listOf(right)))
         val agree = Layers.answerWord(Tx.EN, "agree")
-        assertEquals(listOf("1", named(p, "front", "FX1"), "", "“$OWN_NOTE”", "", "FX1", agree), rowOf(listOf(front), "1"))
+        assertEquals(listOf("1", named(p, "front", "FX1"), "width $WISHED", "“$OWN_NOTE”", "", "FX1", agree), rowOf(listOf(front), "1"), "her wish's own size, by its name")
         assertEquals(listOf("2", "Carpentry unit · Kitchen base", "", "", named(p, "front", "FD1"), "FCRP1", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(listOf(front), "2"))
         assertEquals(listOf("3", named(p, "front", "FW7"), "", "", "", "FW7", "No answer yet"), rowOf(listOf(front), "3"))
         assertEquals(listOf("4", SurveyMeas.typeName(Tx.EN, wishLine), "", "", "", wishLine.code, agree), rowOf(listOf(front), "4"))
@@ -485,7 +490,8 @@ class RoomExportTest {
     /**
      * WHAT IS LAID OUT ON THE PHOTO, by the writer's own path (the review of the room export, 15 Dec 2026, findings F1
      * and F2; DESIGN-imagemeter §32.5): the document's prep ([RoomExport.photoPrep]) laid out for the document's
-     * audience ([PhotoFigures.saved]) over the frame of the room itself. The copy of the wish round holds no reading,
+     * audience ([PhotoFigures.saved]) over the frame of the room itself. The copy of the wish round holds no reading of
+     * a Line, an area or a chain (a wish MARK's own size alone, DESIGN-imagemeter §33, which no saved picture draws),
      * so before the review a wished Line and a wished area stood unnamed, and a wished chain drawn from wall to wall
      * printed the wall's own size as its total -- a size on the client's photo, which shows none.
      */
@@ -557,6 +563,7 @@ class RoomExportTest {
             assertEquals(rowOf(pages(vendor, "front"), c), rowOf(scope, c), c)
             assertEquals(rowOf(pages(vendor, "front"), c), rowOf(pages(m, "front"), c), c)
         }
+        assertEquals("width $WISHED", rowOf(scope, "FX1")[4], "the frozen wish's own size, under Wished size")
         val front = pages(m, "front")[0]
         assertEquals("front", assertNotNull(front.photo).surface)
         assertEquals("Scope for Estimate E3 · Bedroom", head(front))
@@ -665,9 +672,16 @@ class RoomExportTest {
         for (doc in RoomExport.DOCS) {
             val m = file(doc, p)
             val said = words(m).joinToString("\n") + "\n" + m.name + "\n" + m.pages.joinToString("\n") { RoomExport.pictureName(m, it) }
-            for (n in NEVER + SIZES) assertFalse(said.contains(n), "$doc: $n")
+            for (n in NEVER + SIZES) if (n != WISHED || doc == RoomExport.MARK) assertFalse(said.contains(n), "$doc: $n")
+            assertEquals(doc != RoomExport.MARK, said.contains("width $WISHED"), "$doc: a wish's own size, by its name, is in the wish round's files alone")
             for (c in listOf("FNOTE1", "FW9")) assertFalse(words(m).any { it == c || it.startsWith("$c ") }, "$doc: $c")
             val prep = RoomExport.photoPrep(doc, p, room(), SET, null)
+            for (s in SET) {
+                val f = assertNotNull(SurveyPrep.frameOf(s, p, L, W, H), "$doc $s")
+                val on = PhotoFigures.saved(Tx.EN, prep, s, f.a, f.b, { x, y -> doubleArrayOf(x, y) }, 1.0, 2.0, textW, RoomExport.audience(doc))
+                    .flatMap { mk -> mk.figs.map { it.text } }
+                for (n in SIZES) assertFalse(on.any { it.contains(n) }, "$doc $s, on the photo: $n -- a wish's own size stands in the list, never on a picture: $on")
+            }
             val held = prep.surfaces.values.flatMap { s ->
                 s.marks.flatMap { listOf(it.code) + strings(it.extra) } + s.meas.flatMap { listOf(it.code) + strings(it.extra) } +
                     s.chains.flatMap { listOf(it.code) + strings(it.extra) } + if (doc == RoomExport.MARK) emptyList() else strings(s.extra)
@@ -688,7 +702,7 @@ class RoomExportTest {
                 else -> {
                     assertTrue(said.contains("ansnote") && said.contains("vaddnote"), doc)
                     assertFalse(said.contains("ownwish") || held.any { it.contains("ownwish") }, "$doc: a wish's own note is the client's")
-                    assertTrue(prep.actual.isEmpty(), "$doc: no figure rides with a wish")
+                    assertEquals(mapOf("FX1.w" to 2611.0), prep.actual, "$doc: a wish's own size rides with it, and no other figure")
                 }
             }
         }
