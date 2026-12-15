@@ -427,6 +427,9 @@ internal fun SurveyPrepDialog(
     var expView by remember { mutableStateOf<SpExpView?>(null) }
     var expAt by remember { mutableIntStateOf(0) }
     var expPhoto by remember { mutableStateOf<Bitmap?>(null) }
+    // the side the preview's photos are squared at: the light one until the page is first zoomed, then the file's own
+    // (the export's zoom, 15 Dec 2026; DESIGN-imagemeter §33), until the next preview
+    var expSide by remember { mutableIntStateOf(RoomExportWriter.PREVIEW_SIDE) }
     val scope = rememberCoroutineScope()
     // ---- PICKED, HELD, GOLD (port 63 slice I1; DESIGN-imagemeter §3.1): what is picked, whether it is HELD -- picked by
     // his own hand, so it shows its handles and can move -- and which figure the laser's next reading lands on. ONE
@@ -2480,18 +2483,29 @@ internal fun SurveyPrepDialog(
     /** Leave the preview for the sheet, whose choices stand. Never while a file is in the making. */
     fun expBack() { if (expBusy == null) { expView = null; expPhoto = null } }
     /** Show page [i] of the preview: its words at once, its photo when it has been squared off the main thread -- one
-     *  photo at a time, and only the page still shown gets its photo. */
-    fun expShow(pv: SpExpView, i: Int) {
-        expAt = i; expPhoto = null
+     *  photo at a time, and only the page still shown gets its photo, at the side still asked for. [keep] leaves the
+     *  photo shown until the new one lands: the same page, made again sharper. */
+    fun expShow(pv: SpExpView, i: Int, keep: Boolean = false) {
+        expAt = i
+        if (!keep) expPhoto = null
         val slot = pv.made.pages.getOrNull(i)?.photo ?: return
+        val side = expSide
         scope.launch {
             val b = withContext(Dispatchers.Default) {
                 runCatching {
-                    RoomExportWriter.photo(previewPano, pv.doc, pv.prep, pv.shown, pv.room, slot.surface, RoomExportWriter.PREVIEW_SIDE)
+                    RoomExportWriter.photo(previewPano, pv.doc, pv.prep, pv.shown, pv.room, slot.surface, side)
                 }.getOrNull()
             }
-            if (expView === pv && expAt == i) expPhoto = b
+            if (expView === pv && expAt == i && expSide == side) expPhoto = b
         }
+    }
+    /** The page was zoomed (the export's zoom, 15 Dec 2026; DESIGN-imagemeter §33): its photo is made again at the
+     *  file's own side -- the marks, codes and figures painted into it as large as the file has them, squared from the
+     *  same light 360 so one photo of 4 MB at most is held -- and so is every page turned to until the next preview. */
+    fun expZoom(pv: SpExpView) {
+        if (expSide == RoomExportWriter.FILE_SIDE) return
+        expSide = RoomExportWriter.FILE_SIDE
+        expShow(pv, expAt, keep = true)
     }
     /**
      * Preview: the pages of [doc] for the room as it stands, laid out off the main thread. Nothing is written. The
@@ -2515,7 +2529,7 @@ internal fun SurveyPrepDialog(
             expBusy = null
             r.onSuccess { pv ->
                 if (pv.made.pages.isEmpty()) snack(tx.refuse_export_nothing_export_no_marks, undo = false)
-                else { expView = pv; expShow(pv, 0) }
+                else { expView = pv; expSide = RoomExportWriter.PREVIEW_SIDE; expShow(pv, 0) }
             }.onFailure { e -> exportFailed(false, e) }
         }
     }
@@ -3143,8 +3157,9 @@ internal fun SurveyPrepDialog(
                     Box(Modifier.fillMaxSize().background(SP_BG)
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }) {
                         SpRoomExportPreview(pv.made, expAt, expPhoto, expBusy, Modifier.fillMaxSize().padding(8.dp),
-                            onPage = { expShow(pv, it) }, onSave = { expFile(pv, thenShare = false) },
-                            onShare = { expFile(pv, thenShare = true) }, onClose = { expBack() })
+                            onPage = { expShow(pv, it) }, onZoom = { expZoom(pv) },
+                            onSave = { expFile(pv, thenShare = false) }, onShare = { expFile(pv, thenShare = true) },
+                            onClose = { expBack() })
                     }
                 }
                 Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(8.dp),

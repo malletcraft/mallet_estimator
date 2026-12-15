@@ -35,7 +35,8 @@ internal object RoomExportWriter {
     /** The longer side of a surface's squared photo in a FILE, px. A PDF keeps a photo whole, so this is what bounds
      *  its size: about 138 px to the inch across the photo's place on the page. */
     const val FILE_SIDE = 1000
-    /** The same for the preview on the phone, which is drawn from the lighter 360 the screen already holds. */
+    /** The same for the preview on the phone, which is drawn from the lighter 360 the screen already holds. Once the
+     *  preview's page is zoomed its photos are made at [FILE_SIDE], still from that lighter 360 (DESIGN-imagemeter §33). */
     const val PREVIEW_SIDE = 640
     /** A page as a picture: A4 at 150 px to the inch across. */
     const val PICTURE_W = 1240

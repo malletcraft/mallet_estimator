@@ -9,6 +9,7 @@ import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,11 +40,13 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -51,6 +55,7 @@ import com.malletcrafts.interiorestimate.pano.RoomExport
 import com.malletcrafts.interiorestimate.pano.SurveyExport
 import com.malletcrafts.interiorestimate.pano.SurveyPlan
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
+import com.malletcrafts.interiorestimate.pano.Viewport
 import com.malletcrafts.interiorestimate.pano.i18n.Masters
 import kotlin.math.roundToInt
 
@@ -230,14 +235,37 @@ internal fun SpPlanExport(name: String, sheet: SurveyExport.Sheet?, busy: Boolea
  * controls of the room export that write a file. [photo] is the photo of the page shown: null while it is being drawn,
  * and on a page that has none. [busy] is the line of a file being made: while there is one it stands in the bar in the
  * name's place, the pages do not turn, and the two buttons are dimmed and take no press.
+ *
+ * THE PAGE ZOOMS (the export's zoom and tables, 15 Dec 2026; DESIGN-imagemeter.md §33): it opens whole, with the photo
+ * viewer's own pill "Pinch to zoom · double-tap to magnify" in the dark band under it -- the visible handle: a tap on
+ * it zooms too. Pinch zooms about the fingers from the whole page to 6× (Viewport.MIN … MAX), one finger moves a zoomed
+ * page and its edge stops at the box's, and a double-tap goes from the whole page to the readable size about the point
+ * tapped and back. Zoomed, the pill goes and the Plan's chip "fit · 250%" stands at the top right; a tap on it brings
+ * the whole page back, and so do a double-tap, a new preview and a turn of the phone, while ◀ ▶ keep the zoom and the
+ * place. The words and the rules are vector and are painted again at the zoomed scale; [onZoom] tells the screen the
+ * page was zoomed, so the one bitmap -- the photo -- is made again at the file's own size. The file is always the
+ * whole document: nothing here changes what Save to Downloads or Share write.
  */
 @Composable
 internal fun SpRoomExportPreview(made: RoomExport.Made, at: Int, photo: Bitmap?, busy: String?, modifier: Modifier,
-                                 onPage: (Int) -> Unit, onSave: () -> Unit, onShare: () -> Unit, onClose: () -> Unit) {
+                                 onPage: (Int) -> Unit, onZoom: () -> Unit, onSave: () -> Unit, onShare: () -> Unit,
+                                 onClose: () -> Unit) {
     val tx = LocalTx.current
     val page = made.pages.getOrNull(at) ?: return
     val where = tx.export_page_x_x(v = (at + 1).toString(), length = made.pages.size)
     val head = busy ?: tx.plan_export_x(made.name)
+    // the page's box, px, and how far the page is zoomed in it: a new preview, or a box of a new size (the phone
+    // turned), opens whole; a page turn keeps the zoom and the place
+    var box by remember { mutableStateOf(IntSize.Zero) }
+    var view by remember(made, box) { mutableStateOf(Viewport.FIT) }
+    val pw = RoomExport.PAGE_W.toFloat(); val ph = RoomExport.PAGE_H.toFloat()
+    val bw = box.width.toFloat(); val bh = box.height.toFloat()
+    val k = minOf(bw / pw, bh / ph); val fitW = pw * k; val fitH = ph * k; val ready = k > 0f
+    // the readable size: the page's 12 pt words as tall as the phone's own 16 sp text, to the nearest half -- 2.5× on
+    // the Mi A3 upright
+    val sixteen = with(LocalDensity.current) { 16.sp.toPx() }
+    val readable = if (ready) ((sixteen / (12f * k) * 2f).roundToInt() / 2f).coerceIn(Viewport.MIN, Viewport.MAX) else Viewport.MIN
+    LaunchedEffect(view.zoomed) { if (view.zoomed) onZoom() }
     Column(modifier.clip(RoundedCornerShape(12.dp)).background(PLAN_X_BG).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -249,23 +277,58 @@ internal fun SpRoomExportPreview(made: RoomExport.Made, at: Int, photo: Bitmap?,
                 Text("✕", color = PLAN_X_FG, fontSize = 16.sp, lineHeight = 18.sp) // text:value the close glyph; its words are the contentDescription
             }
         }
-        // the A4 page, portrait, whole and centred; the canvas is turned into the page's own points, so the painter
-        // here is the file's painter, line for line
+        // the A4 page, portrait, fitted whole and centred, then zoomed and moved by the view; the canvas is turned into
+        // the page's own points, so the painter here is the file's painter, line for line. The gestures are the photo
+        // viewer's two blocks (ZoomableImage), on the page itself so the pill and the chip above it keep their taps.
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize().semantics { contentDescription = where }) {
-                val pw = RoomExport.PAGE_W.toFloat(); val ph = RoomExport.PAGE_H.toFloat()
-                val k = minOf(size.width / pw, size.height / ph)
-                if (k > 0f) {
-                    val ox = (size.width - pw * k) / 2f; val oy = (size.height - ph * k) / 2f
+            Canvas(Modifier.fillMaxSize().clipToBounds().onSizeChanged { box = it }
+                .pointerInput(made, box) {
+                    detectTapGestures(onDoubleTap = { p ->
+                        if (!ready) return@detectTapGestures
+                        view = if (view.zoomed) Viewport.FIT
+                               else view.zoomAbout(p.x, p.y, readable / view.scale, fitW, fitH, bw, bh)
+                    })
+                }
+                .pointerInput(made, box) {
+                    detectTransformGestures { centroid, pan, zoom, _ ->
+                        if (!ready) return@detectTransformGestures
+                        view = view.zoomAbout(centroid.x, centroid.y, zoom, fitW, fitH, bw, bh).pan(pan.x, pan.y, fitW, fitH, bw, bh)
+                    }
+                }
+                .semantics { contentDescription = where }) {
+                val s = minOf(size.width / pw, size.height / ph) * view.scale
+                if (s > 0f) {
                     drawIntoCanvas { c ->
                         val nc = c.nativeCanvas
                         nc.save()
-                        nc.translate(ox, oy)
-                        nc.scale(k, k)
+                        nc.translate(size.width / 2f - pw * s / 2f + view.offX, size.height / 2f - ph * s / 2f + view.offY)
+                        nc.scale(s, s)
                         RoomExportWriter.paintPage(nc, page, photo)
                         nc.restore()
                     }
                 }
+            }
+            if (!view.zoomed) {
+                // the visible handle: the photo viewer's words in the dark band under the page -- beside it with the
+                // phone turned, where the free room is. A tap zooms to the readable size with the page's left edge
+                // and the top of its tables (under the photo; the page's top on a page without one) at the top left.
+                Text(tx.app_pinch_zoom_double_tap, color = PLAN_X_FG, fontSize = 13.sp, lineHeight = if (tx.mr) 18.sp else 16.sp,
+                    maxLines = 2, textAlign = TextAlign.Center,
+                    modifier = Modifier.align(if (bw - fitW > bh - fitH) Alignment.BottomEnd else Alignment.BottomCenter)
+                        .padding(8.dp).clip(RoundedCornerShape(18.dp)).background(PLAN_CHIP_INK)
+                        .clickable(enabled = ready, role = Role.Button) {
+                            val top = ((page.photo?.let { it.y + it.h } ?: 0.0) / RoomExport.PAGE_H).toFloat()
+                            view = Viewport(readable, fitW * readable / 2f - bw / 2f, (0.5f - top) * fitH * readable - bh / 2f)
+                                .clamp(fitW, fitH, bw, bh)
+                        }
+                        .padding(horizontal = 16.dp, vertical = 10.dp))
+            } else {
+                // zoomed: the Plan's chip says how far in, at the top right; a tap brings the whole page back
+                Text(tx.sp_fit_x((view.scale * 100f).roundToInt().toString()), color = Color.White, fontSize = 12.sp,
+                    lineHeight = if (tx.mr) 17.sp else 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp)
+                        .clip(RoundedCornerShape(6.dp)).background(Color(0xAA000000)).clickable { view = Viewport.FIT }
+                        .padding(horizontal = 8.dp, vertical = 5.dp))
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
