@@ -326,7 +326,7 @@ class RoomExportTest {
 
     // ------------------------------------------------------------------ Vendor review
 
-    @Test fun `the vendor review lists each wish and each vendor mark with its code, its trade and the answer`() {
+    @Test fun `the vendor review lists each wish and each vendor mark with its code, its layer, its trade, its tie and the answer`() {
         val p = home()
         val sf = p.surface("front")
         val wishLine = sf.meas[1]; val vendorLine = sf.meas[2]; val wishChain = sf.chains[1]
@@ -338,20 +338,43 @@ class RoomExportTest {
         assertEquals("Front wall · 2678 × 2677 mm", under(front[0]))
         assertEquals("All trades · CA · f4b", lead(front[0]))
         assertEquals("R2 · $day · page 1 of ${m.pages.size}", state(front[0]))
-        assertEquals("Wall size in mm, as measured. A wish has no measured size.", foot(front[0]))
-        assertEquals(listOf("FX1", "FCRP1", "FE9 V+", "FE8 V+", "FW7", wishLine.code, vendorLine.code + " V+", wishChain.code), firsts(front))
+        assertEquals("Wall size in mm, as measured. Wished size: given on site for the wish, not measured; blank: not given. A size under Tied to is the surveyed thing's own.", foot(front[0]))
+        assertEquals(listOf("FX1", "FCRP1", "FE9", "FE8", "FW7", wishLine.code, vendorLine.code, wishChain.code), firsts(front))
         val agree = Layers.answerWord(Tx.EN, "agree")
-        assertEquals(listOf("FX1", what(p, "front", "FX1"), agree), rowOf(front, "FX1"), "a wish's own note is not the vendor's")
-        assertEquals(listOf("FCRP1", what(p, "front", "FCRP1"), Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(front, "FCRP1"))
-        assertEquals(listOf("FE9 V+", what(p, "front", "FE9") + " added by the vendor", "“$VADD_NOTE”"), rowOf(front, "FE9 V+"))
-        assertEquals(listOf("FE8 V+", what(p, "front", "FE8") + " added by the vendor", ""), rowOf(front, "FE8 V+"))
-        assertEquals(listOf("FW7", what(p, "front", "FW7"), "No answer yet"), rowOf(front, "FW7"))
-        assertEquals(listOf(wishLine.code, SurveyMeas.typeName(Tx.EN, wishLine) + trade(Trades.of("front", wishLine)), agree), rowOf(front, wishLine.code))
-        assertEquals(listOf(vendorLine.code + " V+", SurveyMeas.typeName(Tx.EN, vendorLine) + trade(Trades.of("front", vendorLine)) + " added by the vendor", ""), rowOf(front, vendorLine.code + " V+"))
-        assertEquals(listOf(wishChain.code, SurveyChain.listName(Tx.EN, "front", wishChain, false), "No answer yet"), rowOf(front, wishChain.code))
-        assertEquals(listOf("RX1", what(p, "right", "RX1"), "No answer yet"), rowOf(pages(m, "right"), "RX1"))
+        val wish = "Wish list"; val added = "Vendor review"
+        fun row(s: String, code: String, layer: String, wished: String, tie: String, ans: String) =
+            listOf(code, named(p, s, code), layer, trade(Trades.of(s, mk(p, s, code))).trim(), wished, tie, ans)
+        assertEquals(row("front", "FX1", wish, "", "", agree), rowOf(front, "FX1"), "a wish's own note is not the vendor's")
+        assertEquals(row("front", "FCRP1", wish, "", named(p, "front", "FD1") + " width 898", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(front, "FCRP1"),
+            "the tie by its name, never its code, with the width it was read at; its height, unread, left out")
+        assertEquals(row("front", "FE9", added, "–", "", "“$VADD_NOTE”"), rowOf(front, "FE9"))
+        assertEquals(row("front", "FE8", added, "–", "", ""), rowOf(front, "FE8"))
+        assertEquals(row("front", "FW7", wish, "", "", "No answer yet"), rowOf(front, "FW7"))
+        assertEquals(listOf(wishLine.code, SurveyMeas.typeName(Tx.EN, wishLine), wish, trade(Trades.of("front", wishLine)).trim(), "", "", agree), rowOf(front, wishLine.code))
+        assertEquals(listOf(vendorLine.code, SurveyMeas.typeName(Tx.EN, vendorLine), added, trade(Trades.of("front", vendorLine)).trim(), "–", "", ""), rowOf(front, vendorLine.code))
+        assertEquals(listOf(wishChain.code, SurveyChain.listName(Tx.EN, "front", wishChain, false), wish, "", "", "", "No answer yet"), rowOf(front, wishChain.code))
+        assertEquals(row("right", "RX1", wish, "", "", "No answer yet"), rowOf(pages(m, "right"), "RX1"))
         assertTrue(read(pages(m, "floor")[0]).contains("Nothing for the vendor on this surface."))
-        for (pg in m.pages) assertEquals(listOf("Code", "What · trade", "Vendor's answer").takeIf { firsts(listOf(pg)).isNotEmpty() }.orEmpty(), pg.runs.filter { it.size == 9.5 }.sortedBy { it.x }.map { it.s }, pg.tag)
+        assertFalse("FD1" in words(m) || text(m).contains("V+") || text(m).contains("added by the vendor"))
+        for (pg in m.pages) assertEquals(listOf("Code", "What", "Layer", "Trade", "Wished size", "Tied to", "Vendor's answer").takeIf { firsts(listOf(pg)).isNotEmpty() }.orEmpty(), pg.runs.filter { it.size == 9.5 }.sortedBy { it.x }.map { it.s }, pg.tag)
+    }
+
+    @Test fun `what a wish is tied to is named and never coded, with the size it was READ at and none it was not`() {
+        val p = home()
+        val tie = named(p, "front", "FD1")
+        p.actual["FD1.h"] = 2050.0
+        assertEquals(tie + " width 898 height 2050", rowOf(pages(file(RoomExport.VENDOR, p), "front"), "FCRP1")[5])
+        p.actual.remove("FD1.w"); p.actual.remove("FD1.h")
+        for (d in listOf(RoomExport.VENDOR, RoomExport.ESTIMATE)) {
+            val m = file(d, p)
+            assertEquals(tie, rowOf(pages(m, "front"), "FCRP1")[5], "$d: an unread size is left out, never estimated")
+            assertFalse("FD1" in words(m) || text(m).contains("≈"), d)
+        }
+        val c = file(RoomExport.CLIENT, home())
+        assertEquals(tie, rowOf(listOf(c.pages[0]), "2")[4], "the client's: the name alone, read or not")
+        assertFalse("FD1" in words(c) || text(c).contains("898") || text(c).contains("≈"))
+        p.surface("front").marks.first { it.code == "FCRP1" }.extra = mapOf("born" to "wish", "tied" to "id-FW7")
+        assertEquals("", rowOf(pages(file(RoomExport.VENDOR, p), "front"), "FCRP1")[5], "a tie onto a wish is none")
     }
 
     @Test fun `the vendor review of one trade holds that trade alone, in the list and on the photo`() {
@@ -361,7 +384,7 @@ class RoomExportTest {
         assertEquals("CA_BED_f4b_vendor-review_" + SurveyExport.safePart(t) + "_R2", m.name)
         val front = pages(m, "front")
         assertEquals(Trades.name(Tx.EN, t) + " · CA · f4b", lead(front[0]))
-        assertEquals(listOf("FE9 V+", "FE8 V+"), firsts(front).filter { it.startsWith("FE") })
+        assertEquals(listOf("FE9", "FE8"), firsts(front).filter { it.startsWith("FE") })
         assertEquals(RoomExport.counts(RoomExport.VENDOR, p, t).getValue("front"), firsts(front).size)
         assertFalse("FX1" in words(m)); assertFalse("RX1" in words(m))
         assertTrue(read(pages(m, "right")[0]).contains("Nothing for the vendor on this surface."))
@@ -402,26 +425,27 @@ class RoomExportTest {
         assertEquals("Front wall", under(front), "no size in the client's file")
         assertEquals("For the client · CA · f4b", lead(front))
         assertEquals("Estimate E3 · $day · page 1 of 3", state(front))
-        assertEquals("Each wish is shown where it was marked on the photo.", foot(front))
-        assertEquals(listOf("No.", "What", "Code", "Vendor's answer"), front.runs.filter { it.size == 9.5 }.sortedBy { it.x }.map { it.s })
+        assertEquals("Each wish is shown where it was marked on the photo. A wished size is the size asked for on site, in mm: it was not measured. Blank: no size given.", foot(front))
+        assertEquals(listOf("No.", "Wish", "Wished size", "Note", "Tied to", "Code", "Vendor's answer"), heads(front))
         assertEquals(listOf("1", "2", "3", "4", "5"), firsts(listOf(front)))
         assertEquals(listOf("6"), firsts(listOf(right)))
         val agree = Layers.answerWord(Tx.EN, "agree")
-        assertEquals(listOf("1", named(p, "front", "FX1") + " “" + OWN_NOTE + "”", "FX1", agree), rowOf(listOf(front), "1"))
-        assertEquals(listOf("2", "Carpentry unit · Kitchen base on the " + named(p, "front", "FD1"), "FCRP1", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(listOf(front), "2"))
-        assertEquals(listOf("3", named(p, "front", "FW7"), "FW7", "No answer yet"), rowOf(listOf(front), "3"))
-        assertEquals(listOf("4", SurveyMeas.typeName(Tx.EN, wishLine), wishLine.code, agree), rowOf(listOf(front), "4"))
-        assertEquals(listOf("5", SurveyChain.listName(Tx.EN, "front", wishChain, false), wishChain.code, "No answer yet"), rowOf(listOf(front), "5"))
-        assertEquals(listOf("6", named(p, "right", "RX1"), "RX1", "No answer yet"), rowOf(listOf(right), "6"))
+        assertEquals(listOf("1", named(p, "front", "FX1"), "", "“$OWN_NOTE”", "", "FX1", agree), rowOf(listOf(front), "1"))
+        assertEquals(listOf("2", "Carpentry unit · Kitchen base", "", "", named(p, "front", "FD1"), "FCRP1", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(listOf(front), "2"))
+        assertEquals(listOf("3", named(p, "front", "FW7"), "", "", "", "FW7", "No answer yet"), rowOf(listOf(front), "3"))
+        assertEquals(listOf("4", SurveyMeas.typeName(Tx.EN, wishLine), "", "", "", wishLine.code, agree), rowOf(listOf(front), "4"))
+        assertEquals(listOf("5", SurveyChain.listName(Tx.EN, "front", wishChain, false), "", "", "", wishChain.code, "No answer yet"), rowOf(listOf(front), "5"))
+        assertEquals(listOf("6", named(p, "right", "RX1"), "", "", "", "RX1", "No answer yet"), rowOf(listOf(right), "6"))
         assertTrue(read(front).contains("Wish 6 is on the Right wall, page 2."), read(front))
         assertTrue(read(right).contains("Wishes 1 to 5 are on the Front wall, page 1."), read(right))
         assertTrue(read(floor).contains("No wish on this surface."))
         assertTrue(read(floor).contains("Wishes 1 to 5 are on the Front wall, page 1.") && read(floor).contains("Wish 6 is on the Right wall, page 2."), read(floor))
         val said = text(m)
-        assertFalse(said.contains(" mm") || said.contains("×"), "no size of any kind")
+        assertFalse(Regex("\\d mm").containsMatchIn(said) || said.contains("×") || "898" in said, "no measured size: the tie by its name alone")
         assertFalse(said.contains("R2"), "no revision number")
         for (c in listOf("FE9", "FE8", "CE1", sf.meas[2].code + " V+", "FD1")) assertFalse(c in words(m), c)
         assertFalse(said.contains("V+") || said.contains("added by the vendor"))
+        assertFalse(sf.meas[2].code in words(m) || said.contains("Vendor review"), "no mark the vendor added, and no Layer column")
     }
 
     @Test fun `the client's file of an open room says Not frozen and carries no number of the room`() {
@@ -522,13 +546,14 @@ class RoomExportTest {
         assertEquals("For the office · R2 is in Estimate E3.", under(scope[0]))
         assertEquals("CA · f4b", lead(scope[0]))
         assertEquals("$day · page 1 of ${m.pages.size}", state(scope[0]))
-        assertEquals("A wish has no measured size. Wall sizes are on the photo pages.", foot(scope[0]))
-        assertEquals(listOf("FRONT WALL", "FX1", "FCRP1", "FE9 V+", "FE8 V+", "FW7", sf.meas[1].code, sf.meas[2].code + " V+", sf.chains[1].code,
+        assertEquals("Wall sizes are on the photo pages. Wished size: given on site, not measured; blank: not given; –: does not apply (a mark the vendor added).", foot(scope[0]))
+        assertEquals(listOf("Code", "What", "Layer", "Trade", "Wished size", "Tied to", "Vendor's answer"), heads(scope[0]))
+        assertEquals(listOf("FRONT WALL", "FX1", "FCRP1", "FE9", "FE8", "FW7", sf.meas[1].code, sf.meas[2].code, sf.chains[1].code,
             "RIGHT WALL", "RX1", "LEFT WALL — its four lines are not set", "BACK WALL — its four lines are not set", "FLOOR — nothing in this scope",
-            "CEILING — its four lines are not set", "CE1 V+", "Wishes 6 · vendor answered 3 of 6 · Vendor marks 4"), firsts(scope))
+            "CEILING — its four lines are not set", "CE1", "Wishes 6 · vendor answered 3 of 6 · Vendor marks 4"), firsts(scope))
         assertTrue(text(m).contains("No amounts in this file. It is the frozen scope the priced estimate is made from, in S5 QUOTE."))
         val vendor = file(RoomExport.VENDOR, p)
-        for (c in listOf("FX1", "FCRP1", "FE9 V+", "FW7")) {
+        for (c in listOf("FX1", "FCRP1", "FE9", "FW7")) {
             assertEquals(rowOf(pages(vendor, "front"), c), rowOf(scope, c), c)
             assertEquals(rowOf(pages(vendor, "front"), c), rowOf(pages(m, "front"), c), c)
         }
@@ -553,7 +578,7 @@ class RoomExportTest {
         assertNotNull(front[0].photo)
         for (pg in front.drop(1)) assertNull(pg.photo, pg.tag)
         for (pg in front) {
-            assertEquals(listOf("No.", "What", "Code", "Vendor's answer"), pg.runs.filter { it.size == 9.5 }.sortedBy { it.x }.map { it.s }, pg.tag)
+            assertEquals(listOf("No.", "Wish", "Wished size", "Note", "Tied to", "Code", "Vendor's answer"), heads(pg), pg.tag)
             assertEquals("Wish list · Bedroom", head(pg)); assertEquals("Front wall", under(pg)); assertEquals("For the client · CA · f4b", lead(pg))
         }
         assertEquals((1..45).map { it.toString() }, firsts(front))
@@ -594,6 +619,17 @@ class RoomExportTest {
             assertEquals(1, pg.runs.count { it.y == 806.0 }, "$d ${pg.tag}: one foot")
         }
         assertEquals(595.0, RoomExport.PAGE_W); assertEquals(842.0, RoomExport.PAGE_H)
+    }
+
+    @Test fun `a foot too long for its one line is set smaller, to the quarter point, and kept whole`() {
+        val p = home()
+        for (d in RoomExport.DOCS) for (pg in file(d, p).pages) {
+            val f = pg.runs.single { it.y == 806.0 }
+            assertFalse(f.s.endsWith("…"), "$d ${pg.tag}: never cut")
+            assertTrue(textW(f.s, f.size, f.bold) <= 523.0 + 1e-6 && f.size <= 9.0 && (f.size * 4) % 1.0 == 0.0, "$d ${pg.tag}: ${f.size}")
+        }
+        assertEquals(9.0, file(RoomExport.MARK, p).pages[0].runs.single { it.y == 806.0 }.size, "a foot that fits keeps its size")
+        assertTrue(file(RoomExport.CLIENT, p).pages[0].runs.single { it.y == 806.0 }.size < 9.0, "the client's three sentences are set smaller")
     }
 
     @Test fun `words are wrapped at their spaces, a word wider than its line is cut and nothing is lost`() {

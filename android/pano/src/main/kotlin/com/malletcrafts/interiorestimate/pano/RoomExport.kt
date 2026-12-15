@@ -2,6 +2,7 @@ package com.malletcrafts.interiorestimate.pano
 
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import java.time.LocalDate
+import kotlin.math.floor
 
 /**
  * THE ROOM EXPORT (14 Dec 2026; DESIGN-imagemeter §32): one room, one file, in one of four documents -- [MARK] the
@@ -16,8 +17,8 @@ import java.time.LocalDate
  * (DESIGN-imagemeter §33).
  *
  * mm only, and only figures that were READ: a figure nobody measured is a blank cell with the figure's name under it,
- * a dash where the mark does not ask for it. A wish and a vendor-added mark have no size in any file. No amount is
- * ever printed.
+ * a dash where the mark does not ask for it. A wish's own size is a figure somebody GAVE on site, never measured,
+ * under Wished size alone (DESIGN-imagemeter §33); a vendor-added mark has none. No amount is ever printed.
  *
  * Like the drawing ([SurveyExport]) the file IS the document: its words are English for good (decision 4), so every
  * one of them is a marked constant below, and a name comes from the tables in their pinned English.
@@ -95,17 +96,17 @@ object RoomExport {
     private const val T_TRADE = "Trade" // text:value the file IS the document: English for good (decision 4)
     private const val T_NOTE = "Note" // text:value the file IS the document: English for good (decision 4)
     private const val T_READING = "Reading" // text:value the file IS the document: English for good (decision 4)
-    private const val T_WHAT_TRADE = "What · trade" // text:value the file IS the document: English for good (decision 4)
+    private const val T_LAYER = "Layer" // text:value the file IS the document: English for good (decision 4)
+    private const val T_WISH_HEAD = "Wish" // text:value the file IS the document: English for good (decision 4)
+    private const val T_WISHED = "Wished size" // text:value the file IS the document: English for good (decision 4)
+    private const val T_TIED = "Tied to" // text:value the file IS the document: English for good (decision 4)
     private const val T_ANSWER = "Vendor's answer" // text:value the file IS the document: English for good (decision 4)
     private const val T_NO = "No." // text:value the file IS the document: English for good (decision 4)
     private const val T_NO_ANSWER = "No answer yet" // text:value the file IS the document: English for good (decision 4)
-    private const val T_ADDED = "added by the vendor" // text:value the file IS the document: English for good (decision 4)
-    private const val T_VPLUS = " V+" // text:value the file IS the document: English for good (decision 4)
-    private const val T_ON_THE = "on the " // text:value the file IS the document: English for good (decision 4)
     private const val T_FOOT_MARK = "Sizes in mm, as measured on site. Blank = not measured. – = does not apply." // text:value the file IS the document: English for good (decision 4)
-    private const val T_FOOT_CLIENT = "Each wish is shown where it was marked on the photo." // text:value the file IS the document: English for good (decision 4)
-    private const val T_FOOT_VENDOR = "Wall size in mm, as measured. A wish has no measured size." // text:value the file IS the document: English for good (decision 4)
-    private const val T_FOOT_SCOPE = "A wish has no measured size. Wall sizes are on the photo pages." // text:value the file IS the document: English for good (decision 4)
+    private const val T_FOOT_CLIENT = "Each wish is shown where it was marked on the photo. A wished size is the size asked for on site, in mm: it was not measured. Blank: no size given." // text:value the file IS the document: English for good (decision 4)
+    private const val T_FOOT_VENDOR = "Wall size in mm, as measured. Wished size: given on site for the wish, not measured; blank: not given. A size under Tied to is the surveyed thing's own." // text:value the file IS the document: English for good (decision 4)
+    private const val T_FOOT_SCOPE = "Wall sizes are on the photo pages. Wished size: given on site, not measured; blank: not given; –: does not apply (a mark the vendor added)." // text:value the file IS the document: English for good (decision 4)
     private const val T_NO_AMOUNTS = "No amounts in this file. It is the frozen scope the priced estimate is made from, in S5 QUOTE." // text:value the file IS the document: English for good (decision 4)
     private const val T_NOTHING = " — nothing in this scope" // text:value the file IS the document: English for good (decision 4)
     private const val T_NOT_SET = " — its four lines are not set" // text:value the file IS the document: English for good (decision 4)
@@ -348,7 +349,11 @@ object RoomExport {
             p.runs.add(Run(right - wState, EDGE + 34.0, state, SMALL, false, SurveyPlan.INK))
             p.rules.add(Rule(EDGE, EDGE + 44.0, right, EDGE + 44.0, SurveyPlan.INK))
             p.rules.add(Rule(EDGE, PAGE_H - EDGE - 14.0, right, PAGE_H - EDGE - 14.0, HAIR))
-            p.runs.add(Run(EDGE, PAGE_H - EDGE, clip(h.foot, INNER, FOOT, false, textW), FOOT, false, SurveyExport.MUTED))
+            // A foot too long for its one line is set smaller, to the quarter point, never cut and never on a second
+            // line: the wish round's three feet are kept word for word (DESIGN-imagemeter §33).
+            val wFoot = textW(h.foot, FOOT, false)
+            val foot = if (wFoot <= INNER) FOOT else floor(FOOT * INNER / wFoot * 4) / 4
+            p.runs.add(Run(EDGE, PAGE_H - EDGE, clip(h.foot, INNER, foot, false, textW), foot, false, SurveyExport.MUTED))
         }
     }
 
@@ -672,8 +677,36 @@ object RoomExport {
         }
     }
 
-    private val VENDOR_HEADS = listOf(T_CODE, T_WHAT_TRADE, T_ANSWER)
-    private val VENDOR_COLS = doubleArrayOf(0.18, 0.40, 0.42)
+    /** The heads of the vendor's table and of the scope's (`t3`, `t4`), and of the client's (`b1`). */
+    private val VENDOR_HEADS = listOf(T_CODE, T_WHAT, T_LAYER, T_TRADE, T_WISHED, T_TIED, T_ANSWER)
+    private val VENDOR_COLS = doubleArrayOf(0.10, 0.15, 0.11, 0.14, 0.15, 0.14, 0.21)
+    private val CLIENT_HEADS = listOf(T_NO, T_WISH_HEAD, T_WISHED, T_NOTE, T_TIED, T_CODE, T_ANSWER)
+    private val CLIENT_COLS = doubleArrayOf(0.05, 0.19, 0.15, 0.17, 0.11, 0.10, 0.23)
+
+    /**
+     * The figures of mark [e] on surface [s] that [p] holds a reading of, each small, its name and its reading ("width
+     * 1500") -- one nobody read is left out; [keep] says which of the mark's figures ([MarkDims.of]) are wanted. [ab]
+     * is the surface's size ([SurveyPrep.sizeOf]).
+     */
+    private fun figures(p: SurveyPrep.Prep, s: String, ab: DoubleArray, e: SurveyPrep.Mark, keep: (MarkDims.Dim) -> Boolean): List<Part> =
+        MarkDims.of(s, e, ab[0], ab[1]).filter(keep).mapNotNull { d -> read(p, d.code).ifEmpty { null }?.let { Part(d.what(Tx.EN) + SPACE + it, small = true) } }
+
+    /**
+     * A wish's own size, as it was given on site -- the figures its round ([SheetMarks.wishRound]) carries, blank where
+     * none was given; "–" for a mark the vendor added, which has none (wish-size §3). Never a reading of the room.
+     */
+    private fun wished(p: SurveyPrep.Prep, s: String, ab: DoubleArray, r: Item): List<Part> =
+        if (r.vadd) listOf(Part(DASH)) else r.mark?.let { e -> figures(p, s, ab, e) { true } }.orEmpty()
+
+    /**
+     * The surveyed thing a wish is tied to, by its NAME -- never by a code; for the vendor and the office ([sizes]) its
+     * width and its height small under the name, a four-corner mark's sides, as they were READ: from the office's
+     * record ([prep]), as the vendor's page head has the wall's size, an unread one left out (wish-size §4 choice 20).
+     */
+    private fun tied(prep: SurveyPrep.Prep, s: String, ab: DoubleArray, r: Item, sizes: Boolean): List<Part> {
+        val t = r.mark?.let { Layers.tiedTo(prep, it.id) } ?: return emptyList()
+        return listOf(Part(MarkTypes.displayName(Tx.EN, s, t))) + if (sizes) figures(prep, s, ab, t) { column(it) <= 3 } else emptyList()
+    }
 
     /** A vendor-added mark has no answer: the column holds its own note. A wish has the vendor's answer, or none yet. */
     private fun answer(sf: SurveyPrep.Surface, r: Item): List<Part> {
@@ -684,17 +717,24 @@ object RoomExport {
         return if (said.isEmpty()) listOf(word) else listOf(word, Part(QUOTE_OPEN + said + QUOTE_CLOSE, small = true))
     }
 
-    private fun vendorRow(sf: SurveyPrep.Surface, r: Item): List<List<Part>> {
-        val what = ArrayList<Part>()
-        what.add(Part(r.name))
-        r.trade?.let { what.add(Part(Trades.name(Tx.EN, it), small = true)) }
-        if (r.vadd) what.add(Part(T_ADDED, small = true))
-        return listOf(listOf(Part(if (r.vadd) r.code + T_VPLUS else r.code, bold = true)), what, answer(sf, r))
-    }
+    /**
+     * A row of the vendor's table and of the scope's: the code; what it is; its layer, Wish list or Vendor review; its
+     * trade; its wished size ([wished]); what it is tied to ([tied]); the answer. A wish's own note is not the vendor's.
+     */
+    private fun vendorRow(prep: SurveyPrep.Prep, p: SurveyPrep.Prep, s: String, ab: DoubleArray, r: Item): List<List<Part>> = listOf(
+        listOf(Part(r.code, bold = true)),
+        listOf(Part(r.name)),
+        listOf(Part(if (r.vadd) T_VENDOR_REVIEW else T_WISH_LIST)),
+        r.trade?.let { listOf(Part(Trades.name(Tx.EN, it), small = true)) }.orEmpty(),
+        wished(p, s, ab, r),
+        tied(prep, s, ab, r, true),
+        answer(p.surface(s), r),
+    )
 
     /**
-     * THE VENDOR REVIEW, a page per surface: each wish and each vendor-added mark (tagged V+) -- its code, what it is
-     * and its trade, and the vendor's answer with the answer's note. No vendor is named and nothing has a size.
+     * THE VENDOR REVIEW (`t3`), a page per surface: each wish and each vendor-added mark -- its code, what it is, its
+     * layer and its trade, the wish's own size as given on site, what it is tied to with that thing's measured size,
+     * and the vendor's answer with the answer's note. No vendor is named.
      */
     private fun vendorPages(flow: Flow, prep: SurveyPrep.Prep, room: Room, on: List<String>, trade: String?, left: String, lead: String) {
         val p = SheetMarks.prep(prep, SheetMarks.Audience.VENDOR)
@@ -705,27 +745,18 @@ object RoomExport {
                 flow.para(T_NONE_VENDOR, MAIN, false, SurveyExport.MUTED)
                 continue
             }
-            val sf = p.surface(s)
+            val ab = SurveyPrep.sizeOf(s, prep, room.l, room.w, room.h)
             flow.table(VENDOR_HEADS, VENDOR_COLS)
-            for (r in rows) flow.row(vendorRow(sf, r))
+            for (r in rows) flow.row(vendorRow(prep, p, s, ab, r))
             flow.end()
         }
     }
 
-    /**
-     * What a wish is, in plain words: its type with its kind ("Carpentry unit · Study"), then its own note where one
-     * may reach the client, and the thing in the room it is about BY ITS NAME -- never by a code.
-     */
-    private fun clientWhat(prep: SurveyPrep.Prep, s: String, r: Item): List<Part> {
-        val out = ArrayList<Part>()
+    /** What a wish is, in plain words: its type with its kind ("Carpentry unit · Study"). */
+    private fun clientWhat(s: String, r: Item): String {
         val e = r.mark
         val type = e?.let { MarkTypes.typeName(Tx.EN, it.t) }
-        out.add(Part(if (e != null && type != null && MarkTypes.subOf(s, e) != null && !r.name.startsWith(type)) type + SEP + r.name else r.name))
-        r.own?.let { out.add(Part(QUOTE_OPEN + it + QUOTE_CLOSE, small = true)) }
-        if (e != null && e.extra[Layers.KEY_TIED] is String) {
-            Layers.tiedTo(prep, e.id)?.let { out.add(Part(T_ON_THE + MarkTypes.displayName(Tx.EN, s, it), small = true)) }
-        }
-        return out
+        return if (e != null && type != null && MarkTypes.subOf(s, e) != null && !r.name.startsWith(type)) type + SEP + r.name else r.name
     }
 
     private fun elsewhere(a: Int, b: Int, s: String, page: Int?): String {
@@ -738,10 +769,12 @@ object RoomExport {
     }
 
     /**
-     * THE CLIENT'S WISH LIST, a page per surface: each wish NUMBERED as on its photo -- the numbers run through the
-     * surfaces of the file in the one order -- and named in plain words, with its mark code and the vendor's answer
-     * and the answer's note (Amit, 14 Dec 2026). Never a vendor's name, a size, a revision number or an office note,
-     * and no vendor-added mark; the estimate's number is the only number of the room it carries.
+     * THE CLIENT'S WISH LIST (`b1`), a page per surface: each wish NUMBERED as on its photo -- the numbers run through
+     * the surfaces of the file in the one order -- and named in plain words ([clientWhat]), its own size as given on
+     * site ([wished]), its own note where one may reach the client, the thing in the room it is tied to BY ITS NAME
+     * alone ([tied]), its mark code, and the vendor's answer and the answer's note (Amit, 14 and 15 Dec 2026). Never a
+     * vendor's name, a measured size, a revision number or an office note, and no vendor-added mark; the estimate's
+     * number is the only number of the room it carries.
      */
     private fun clientPages(flow: Flow, prep: SurveyPrep.Prep, room: Room, on: List<String>, roomName: String) {
         val p = SheetMarks.prep(prep, SheetMarks.Audience.CLIENT)
@@ -762,9 +795,18 @@ object RoomExport {
             if (rows.isEmpty()) flow.para(T_NONE_WISH, MAIN, false, SurveyExport.MUTED)
             else {
                 val sf = p.surface(s)
-                flow.table(listOf(T_NO, T_WHAT, T_CODE, T_ANSWER), doubleArrayOf(0.08, 0.40, 0.16, 0.36))
+                val ab = SurveyPrep.sizeOf(s, prep, room.l, room.w, room.h)
+                flow.table(CLIENT_HEADS, CLIENT_COLS)
                 rows.forEachIndexed { i, r ->
-                    flow.row(listOf(listOf(Part((first.getValue(s) + i).toString(), bold = true)), clientWhat(prep, s, r), listOf(Part(r.code)), answer(sf, r)))
+                    flow.row(listOf(
+                        listOf(Part((first.getValue(s) + i).toString(), bold = true)),
+                        listOf(Part(clientWhat(s, r))),
+                        wished(p, s, ab, r),
+                        r.own?.let { listOf(Part(QUOTE_OPEN + it + QUOTE_CLOSE, small = true)) }.orEmpty(),
+                        tied(prep, s, ab, r, false),
+                        listOf(Part(r.code)),
+                        answer(sf, r),
+                    ))
                 }
                 flow.end()
             }
@@ -778,10 +820,10 @@ object RoomExport {
     }
 
     /**
-     * THE SCOPE OF AN ESTIMATE, page 1: all six surfaces named in the one order, each with its wishes, its vendor
-     * marks and the answers -- or that nothing of it is in this scope, or that its four lines are not set (what it
-     * holds is listed all the same: it is in the scope, only its photo cannot be squared); the tally; and, boxed, that
-     * there are NO AMOUNTS in the file. The photo pages follow it.
+     * THE SCOPE OF AN ESTIMATE (`t4`), page 1: all six surfaces named in the one order, each with its wishes and its
+     * vendor marks in the vendor's columns ([vendorRow]) -- or that nothing of it is in this scope, or that its four
+     * lines are not set (what it holds is listed all the same: it is in the scope, only its photo cannot be squared);
+     * the tally; and, boxed, that there are NO AMOUNTS in the file. The photo pages follow it.
      */
     private fun scopePage(flow: Flow, prep: SurveyPrep.Prep, room: Room, left: String) {
         val p = SheetMarks.prep(prep, SheetMarks.Audience.VENDOR)
@@ -796,8 +838,9 @@ object RoomExport {
             val set = isSet(prep, s, room.l, room.w, room.h)
             flow.heading(surfaceName(s).uppercase() + if (!set) T_NOT_SET else if (rows.isEmpty()) T_NOTHING else "")
             val sf = p.surfaces[s] ?: continue
+            val ab = SurveyPrep.sizeOf(s, prep, room.l, room.w, room.h)
             for (r in rows) {
-                flow.row(vendorRow(sf, r))
+                flow.row(vendorRow(prep, p, s, ab, r))
                 if (r.vadd) vmarks += 1 else {
                     wishes += 1
                     if (Layers.answerOn(sf, r.id) != null) answered += 1
