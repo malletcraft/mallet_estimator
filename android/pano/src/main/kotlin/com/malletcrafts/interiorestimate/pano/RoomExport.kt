@@ -405,8 +405,9 @@ object RoomExport {
         SurfaceOrder.DISPLAY.filter { !isSet(prep, it, l, w, h) }
 
     /**
-     * How many rows each surface has in a document, for the six surfaces: the surveyed marks with the Lines and areas
-     * that are read; the wishes; the wishes and vendor-added marks, of one [trade] where one is picked.
+     * How many rows each surface has in a document, for the six surfaces: the surveyed marks with every surveyed Line
+     * and area that takes a reading, read or not (DESIGN-imagemeter §33.2, m4); the wishes; the wishes and
+     * vendor-added marks, of one [trade] where one is picked.
      */
     fun counts(doc: String, prep: SurveyPrep.Prep, trade: String?): Map<String, Int> {
         val out = LinkedHashMap<String, Int>()

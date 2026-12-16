@@ -241,10 +241,11 @@ internal fun SpPlanExport(name: String, sheet: SurveyExport.Sheet?, busy: Boolea
  * it zooms too. Pinch zooms about the fingers from the whole page to 6× (Viewport.MIN … MAX), one finger moves a zoomed
  * page and its edge stops at the box's, and a double-tap goes from the whole page to the readable size about the point
  * tapped and back. Zoomed, the pill goes and the Plan's chip "fit · 250%" stands at the top right; a tap on it brings
- * the whole page back, and so do a double-tap, a new preview and a turn of the phone, while ◀ ▶ keep the zoom and the
- * place. The words and the rules are vector and are painted again at the zoomed scale; [onZoom] tells the screen the
- * page was zoomed, so the one bitmap -- the photo -- is made again at the file's own size. The file is always the
- * whole document: nothing here changes what Save to Downloads or Share write.
+ * the whole page back, and so do a double-tap and a new preview, while ◀ ▶ keep the zoom and the place. A turn of the
+ * phone builds the screen again, and the preview goes with its zoom (DESIGN-imagemeter §33.1, z9). The words
+ * and the rules are vector and are painted again at the zoomed scale; [onZoom] tells the screen the page was zoomed,
+ * so the one bitmap -- the photo -- is made again at the file's own size. The file is always the whole document:
+ * nothing here changes what Save to Downloads or Share write.
  */
 @Composable
 internal fun SpRoomExportPreview(made: RoomExport.Made, at: Int, photo: Bitmap?, busy: String?, modifier: Modifier,
@@ -254,8 +255,8 @@ internal fun SpRoomExportPreview(made: RoomExport.Made, at: Int, photo: Bitmap?,
     val page = made.pages.getOrNull(at) ?: return
     val where = tx.export_page_x_x(v = (at + 1).toString(), length = made.pages.size)
     val head = busy ?: tx.plan_export_x(made.name)
-    // the page's box, px, and how far the page is zoomed in it: a new preview, or a box of a new size (the phone
-    // turned), opens whole; a page turn keeps the zoom and the place
+    // the page's box, px, and how far the page is zoomed in it: a new preview, or a box of a new size, opens whole; a
+    // page turn keeps the zoom and the place (a turn of the phone builds the screen again and the preview is gone)
     var box by remember { mutableStateOf(IntSize.Zero) }
     var view by remember(made, box) { mutableStateOf(Viewport.FIT) }
     val pw = RoomExport.PAGE_W.toFloat(); val ph = RoomExport.PAGE_H.toFloat()

@@ -314,7 +314,7 @@ thumb of the hand that is not holding the laser. One tap on it gives the handles
 
 | Touch | On | Does |
 |---|---|---|
-| Tap | a figure | It turns gold; its mark is picked (held only if it already was). After Survey, or on a mark not in the room: picks the mark and says the existing refusal |
+| Tap | a figure | It turns gold; its mark is picked (held only if it already was). After Survey, or on a mark not in the room: picks the mark and says the existing refusal **(SUPERSEDED for a Client wish 15 Dec 2026, §33.4: a wish's figure turns gold as any other; the refusal stays for a mark a vendor added.)** |
 | Tap | the gold figure | The keypad opens (§5) |
 | Tap | an item's body (mark, Tape band, Line, area, chain) | Picked and held. At Survey the gold stays where it is if it is already one of this item's figures, else the item's first unread figure turns gold |
 | Tap | the picked item's code chip (I2) | The panel opens (§6) |
@@ -386,6 +386,11 @@ lets it be edited (`PhaseTools.editable`) and it is not locked; where it may not
 | 26 | The open face's own tab, the open step, or a thumb under the strip routed to it | – | – | –. No change at all (today's `Move.STAY`, kept: restarting there dropped the dimension he had chosen) |
 | 27 | Anything on 3 · 360, or after Survey | as above | as above | NEVER set. `▸` is not drawn |
 | 28 | 2 · Mark asked for on a face whose four lines do not close | – | – | –. Refused in every phase with the existing `refuse.sp.these_four_lines_do_2` (`SPS:1292`); `PhaseTools.prepMode` falls to 1 · Lines, not to a step that no longer exists |
+
+**(SUPERSEDED for a Client wish 15 Dec 2026, §33.4:** row 1 golds a wish's first figure not given (w11); row 6 no
+longer refuses a wish's figure, and row 4 applies; rows 18 and 21 go on to the picked wish's own next figure not
+given and, after its last, clear the gold, the wish still picked and not held, with no note and no walk on to
+another mark (`Pick.wishWalk`, w10). A mark a vendor added keeps the rows as written.**)**
 
 ---
 
@@ -666,6 +671,8 @@ diagonal, then the type's own, as `DESIGN-quad.md` §3.5 orders it. `Rectangle` 
 - **A mark past Existing is never deleted:** Drop and Restore are the panel's STATE moves and nowhere else (§6).
 - **A mark that is not in the room** (born a wish or Vendor added) shows estimate-style figures, never turns gold
   and is not counted. A tap on its figure picks it and says `sp.measure.not_in_room`.
+  **(SUPERSEDED for a Client wish 15 Dec 2026, §33.4: a wish shows its own size, turns gold while a figure is
+  given, and is still not counted; a mark a vendor added is as before, §18 rule 6.)**
 - **Locked marks** take readings and do not move.
 
 ---
@@ -1006,6 +1013,8 @@ they are not M3's and are left for their own slice.
 6. **A mark that is not in the room** (a Client wish, a Vendor-added mark) asks no reading and so shows no figure at
    all on the phone. How a wished thing's intended size is given — typed, in the panel — belongs to the wish round's
    own design; nothing is built for it here.
+   **(SUPERSEDED for a Client wish 15 Dec 2026, §33.4: a wish is asked its own size, typed on the keypad or read by
+   the D2; a mark a vendor added still asks none.)**
 7. Unchanged: the room's W, L and H and the reference rectangle's W and H are readings or typed figures, never
    estimates. S5 `/projects` still shows the office the photo's figure beside each reading (its Diff column); that
    page is not the surveyor's screen and is asked separately (A9), not changed here.
@@ -1252,6 +1261,8 @@ in I1a: §12's "Deleted" keys and `sp.measure.photo_says_x` still have their rea
 10. **§18 rule 6 against `MarkDims.asked`'s own note:** a mark not in the room shows NO figure, a reading an earlier
     build left on it included. Row 6's "figure of a mark not in the room" can then no longer be tapped; the row is
     kept and tested, for a key that arrives any other way.
+    **(SUPERSEDED for a Client wish 15 Dec 2026, §33.4: a wish shows the size given to it, w19; a mark a vendor
+    added still shows none.)**
 11. **A gold `⊥` chip carries its name** (§2.2) with the reading or `?` after it: "▶⊥ reveal depth ?". `markShown`
     and `PhotoFigures` therefore take a `Tx`.
 12. **The four-corner mark's closing check** (`sp.measure.sides_say_x`, "The other sides make the bottom side ≈2466
@@ -3495,10 +3506,13 @@ static pictures (`mcft-workspace`, `docs/s2-proposals/2026-12-14-room-export/`; 
   and the vendor's ANSWER (Agree / Change / Cannot, or "No answer yet") and that answer's note as typed. His words are
   followed, not picture `b2`, which showed neither a code nor an answer. Still never a vendor's name, a size, an R
   number or an office note: the E number alone.
+  **(NARROWED 15 Dec 2026, §33.3: the client's file carries a wish's wished size; still no measured size.)**
 - **On a wish's size** — his answer was the wish TYPES ("wish list should be a separate mark type like a bed a
   wardrobe a study table a new window …"), which is a later build with pictures of its own. So here a wish goes out AS
   DRAWN: no size for a wish or a vendor-added mark in any file, and each file of the wish round says "A wish has no
   measured size." No wish type and no typed size is built in this slice.
+  **(SUPERSEDED 15 Dec 2026, §33: a wish has its own size, typed or lasered, and the files carry it as Wished size;
+  wish types still wait.)**
 - **On the Estimate, "1 is correct"** — the frozen scope of Estimate E n for the room, surface by surface, with NO
   AMOUNTS.
 
@@ -3532,6 +3546,8 @@ pure code beside the two that were there, and tested as hard as they are (`Sheet
   top-level keys, and of a surface's own keys only the answers — so neither the reference rectangle nor a lock goes
   with it. `PhotoFigures.saved`, which the painter calls for the figures on a saved picture, therefore gives a file of
   the wish round no figure at all: a wish has no measured size, and the room's figures are the Mark file's.
+  **(NARROWED 15 Dec 2026, §33.5 g1: a wish's own size keys travel, and nothing else of the readings; still no
+  figure stands on the photo.)**
 - **The prep handed over is always a NEW prep**, and the room's own is never changed. Each rule answers itself: the
   painter and `PhotoFigures.saved` both apply it again to what it gave, and a second pass changes nothing.
 
@@ -3546,6 +3562,8 @@ Claude's choices here (his to turn round):
    wish, as the picture draws it); it is in the client's.
 4. What a wish is tied to (`tied`) is kept for the client's file, where the thing is named in plain words, and not for
    the vendor's.
+   **(NARROWED 15 Dec 2026, §33.3 r1: a vendor's copy still keeps no `tied`; a vendor's review and the scope name the
+   tie and its measured size, read from the office's record.)**
 5. A surveyed mark that an older build marked as wished (`life` = wish, no `born`) is the room as surveyed: it is in
    the Mark file and in neither file of the wish round.
 6. A Note is in no file, whoever it is for and whatever layer it was born in.
@@ -3579,11 +3597,14 @@ is wrapped for the font the phone really draws with, and the same rule is tested
   the mark asks for and nobody read is a BLANK; one the mark's type does not ask for is "–" (what a mark asks for is
   `MarkDims.of`, the rule that draws its dimension lines). Then the Lines and areas that have a reading:
   `Code · What · Reading`. Foot: "Sizes in mm, as measured on site. Blank = not measured. – = does not apply."
+  **(SUPERSEDED 15 Dec 2026, §33.2: the `Mark` tables; every Line and area that takes a reading is listed, read or
+  not, m4.)**
 - **Vendor review** — "Vendor review · Bedroom", the trade ("All trades" or the one picked), "R2" and the day it was
   frozen in India, or where the room stands in words while it is open. Under the photo:
   `Code · What · trade · Vendor's answer`: each wish with the answer's word and, under it, the answer's note as typed,
   or "No answer yet"; each mark the vendor added with `V+` after its code, "added by the vendor", and its own note.
   Foot: "Wall size in mm, as measured. A wish has no measured size."
+  **(SUPERSEDED 15 Dec 2026, §33.3: a vendor's table and its foot.)**
 - **Client wish list** — "Wish list · Bedroom", "For the client", the surface's name with NO size, "Estimate E3" and
   its day, or "Not frozen". Under the photo: `No. · What · Code · Vendor's answer`. A wish is named in plain words —
   its type and its kind ("Carpentry unit · Kitchen base"), the wish's own note as typed, and "on the Door" when it is about
@@ -3591,12 +3612,15 @@ is wrapped for the font the phone really draws with, and the same rule is tested
   one order, and the photo shows them: `RoomExport.photoPrep` hands the painter a COPY in which each wish's code is
   its number and nothing else of the wish is left but its layer, its kind and its shape. Each page says where the
   other wishes are: "Wishes 1 to 5 are on the Front wall, page 1."
+  **(SUPERSEDED 15 Dec 2026, §33.3: the client's table and its foot.)**
 - **Estimate** — the scope page first, with no photo: "Scope for Estimate E3 · Bedroom", "For the office · R2 is in
   Estimate E3.", then all SIX surfaces in the one order, each with the rows of the vendor review (every trade); a
   surface with nothing says so, one whose four lines are not set says that, and its rows are still listed — the scope
   is the room's, only its photo page is missing. Then the tally, "Wishes 6 · vendor answered 3 of 6 · Vendor marks
   4", and in a box: "No amounts in this file. It is the frozen scope the priced estimate is made from, in S5 QUOTE."
   The photo pages follow, as the vendor review's. No amount, rate or total is read anywhere in `RoomExport`.
+  **(NARROWED 15 Dec 2026, §33.3: the scope's rows take a vendor's new table, "–" under Wished size for a mark the
+  vendor added, and the scope's foot changes; still no amount.)**
 - **A list too long for its page** (choice 40) runs on to a page with the same head, the column heads again and no
   photo (`front-2`, `front-3` …); a note longer than a page is cut line by line. Every page says "page n of m".
 
@@ -3608,13 +3632,16 @@ Claude's choices in it (his to turn round), numbered on from §32.1:
 8. A face squared from a REFERENCE prints no size in its head: that size is worked out from the photo and the
    reference's typed size, and nobody measured the wall.
 9. "From floor" is the sill height where the mark asks for one, else the height of a point mark's centre.
+    **(SUPERSEDED 15 Dec 2026, §33.2: the column is From floor / ceiling, each figure of that role under it by name.)**
 10. A four-corner mark has "–" under W and H: its four sides have their own figures, and those are on the photo.
+    **(SUPERSEDED 15 Dec 2026, §33.2 m1: a four-corner mark's sides stand under Width and Height, each named.)**
 11. A Tape and a chain are on the Mark photo and not in its list (a Tape carries no number; a chain's figures are
     many). A Line or an area of the wish round is in neither: the Mark file is the room as surveyed.
 12. The client's file of a room that is not frozen says "Not frozen" and carries no number at all.
 13. The trade in a file's name is its id (`carpentry`), as the app stores it, not its name in words.
 14. The type-and-kind name is the client's row alone; the vendor's and the scope's rows use the name the app's own
     lists use, with the trade under it.
+    **(NARROWED 15 Dec 2026, §33.3: in a vendor's review and the scope the trade has a column of its own.)**
 15. The scope of an estimate is offered only while the room IS frozen under an estimate number: these four files are
     made from what the phone holds, the room as it stands, and that is the frozen scope only while it is frozen.
 16. The Estimate's rows are for the same audience as the vendor review's (`VENDOR`), though its head says "For the
@@ -3753,6 +3780,8 @@ Claude's choices in it (his to turn round), numbered on:
     (`RoomExport.counts`): for `Mark`, the surveyed marks with the Lines and areas that are read; for the client's
     list, the wishes; for a vendor's review and the scope, the wishes and the vendor-added marks — of the picked
     trade, in a vendor's review.
+    **(CORRECTED 15 Dec 2026, §33.2 m4: the `Mark` count, as its file, holds every Line and area that takes a
+    reading, read or not.)**
 28. **`Preview` takes a press** while nothing is being made, the photo is not refused (choice 30) and at least one
     surface is picked — or the document is `Estimate`, whose scope page stands whatever the surfaces. A preview that
     would have no page says "Nothing to export — no marks match" and opens nothing.
@@ -3768,12 +3797,14 @@ Claude's choices in it (his to turn round), numbered on:
     survey prep already holds (2,048 px wide), one page at a time. In a file it is made from the full 360, loaded
     once, with its longer side at 1,000 px — about 138 px to the inch across the photo's place on the page. A picture
     is one JPEG per page, 1,240 px wide (A4 at 150 px to the inch), quality 88.
+    **(NARROWED 15 Dec 2026, §33.1 z2–z4: once zoomed, a preview's photo is made at 1,000 px from the lighter 360.)**
 32. **The painter's scale is the saved pictures'** (its unit is the photo's width over 960), so a label is as large
     against its photo as on a saved picture. The photo's place on the page is 523 × 340 pt: a surface taller than that
     shape is fitted by its height, and its figures print smaller.
 33. **The preview paints a page with the PDF's own function**, scaled to the screen, so what is seen is what is
     written. While a page or a file is being made its line stands in the bar in the name's place; pages do not turn,
     the two buttons take no press, and neither the preview nor the sheet can be closed. There is no zoom.
+    **(SUPERSEDED 15 Dec 2026, §33.1: the preview zooms, and the zoom does not wait while a file is made, z8.)**
 34. **A laser reading that lands while the sheet is up is written, and the gold waits for the sheet to go** (`expOpen`
     in `sheetOrFinger()`), as under the Colour sheet. `MeasureScreenTest` pins that line and was followed.
 35. **The `Export` cell reuses the tab's cell** (`SpTab`) for its look and its size, so a screen reader announces it
@@ -3810,6 +3841,8 @@ for no network, a 503 and a revision S5 did not keep have no place yet. An older
 back and pages without photos (choice 39 of the pictures' note); it is a slice of its own. Also not here: wish types
 and a typed size (his answer of 14 Dec, which waits for its own pictures), and Face prep's two exports, left as they
 are (choice 42 of the pictures' note).
+**(NARROWED 15 Dec 2026, §33.4: a wish's own size, typed or lasered, is built; wish types still wait for their own
+pictures.)**
 
 Tested in `:pano`: nothing of `:app` runs here. What the sheet asks is `RoomExport`'s and is tested there
 (`RoomExportTest`: the four audiences, never the office's; the scope of an estimate only while the room is frozen
@@ -3834,6 +3867,8 @@ list is named the same way, once, with no `Σ`. (7) Only where S5 has refused th
 `Take S5's frozen marks`: a press shows "Reading S5's frozen marks…" in the sheet, the sheet's buttons wait, and how
 it ended is said at the top, over the sheet. Not to be tried by hand: a set of pictures that fails partway leaves
 none of them in Downloads, and a wish Dropped before 0.3.374 is in neither file.
+**(NARROWED 15 Dec 2026, §33.3: the client's file now carries a wish's wished size, never a measured one; (6)'s
+"nowhere with a size" still holds for a Line and an area.)**
 
 ### 32.5 The review of the room export, and what was done (15 Dec 2026)
 
@@ -3851,6 +3886,8 @@ to S5, no new key, no new text.
   last point, with no segment figure and no `Σ`. The name is the wish's number for the client
   (`RoomExport.numbered` numbers Lines, areas, Tapes and chains alike) and the code for `Vendor review` and
   `Estimate`. The editing photo, the `Mark` file, the saved pictures and the Plan tab are laid out as before.
+  **(NARROWED 15 Dec 2026, §33.5: the vendor's and the client's copy now hold a wish's own size keys; the photo
+  still carries no figure, and the tables carry the size.)**
 - **Finding 7 (NIT): a wish whose stored state is Dropped is in neither file.** `SheetMarks.leaves` read only where
   a mark was born, so a record from before 0.3.374 could list and draw a Dropped wish as a live one. It now also
   asks `MarkLife.lifeOf(e) != MarkLife.DROP`, as the rest of `:pano` does.
@@ -3872,6 +3909,7 @@ to S5, no new key, no new text.
   can still be made. The mentions asked for nothing: a preview photo that will not render is absent without a word;
   the room's chip exports its newest 360; the private copies are never cleared; the memory the full 360 takes; and,
   outside this slice, a wall-to-wall chain's `Σ` on a face squared by the reference rectangle.
+  **(NARROWED 15 Dec 2026, §33.1 z9: a turn of the phone closes the preview at any time, its zoom with it.)**
 - **What no longer holds above.** §32.4's "A failure while a set of pictures is being WRITTEN can leave some of
   them in Downloads": it leaves none. §32.1's "no figure at all" and §32.2's "the photo shows them" hold for every
   wish only since this fix. The place of choice 37, at the top, carries the note line too.
@@ -3901,3 +3939,273 @@ Claude's choices in it (his to turn round), numbered on from 39 — this section
 44. **A failed set takes back only the entries that press wrote**, whatever made it fail. The app's private copies
     stay, as after any save; an entry Downloads will not give up is passed over, and "Not saved" is said all the
     same. `Share` writes nothing to Downloads, so it has nothing to take back.
+
+---
+
+## 33. The export's zoom, the wider tables and a wish's own size (15–16 Dec 2026)
+
+Written 15–16 Dec 2026 (IST) with the build it describes. **Phone side only; `:app` not yet compiled** (CI compiles
+it). One phone-only Play build after 0.3.385 (`917d701`), in six commits on `batch-next`; nothing new is asked of S5.
+
+Amit's words of 15 Dec 2026 — his phone test of 0.3.385, 10:25 IST: "Export preview is not zoomable. Data table
+bellow pictures can have more columns as there is space to show  survey client wish list etc what measurement it is
+like window width or any relevant info"; then "A wish should have its own size and also to what survey mark its tied
+to. Because surveyed wall could be bigger and client may wish a smaller wardrobe or cabinet on it", and "2: In the
+same build". The pictures are `mcft-workspace` `docs/s2-proposals/2026-12-15-export-table/` and
+`docs/s2-proposals/2026-12-15-wish-size/`, each with its `NOTES.md`. He took option 1 of all seven questions, read
+here as:
+
+- `Export zoom + tables`, "1: Yes, build this": the zoom of pictures `z1`–`z3`, and the tables of `t1a` (`Mark`),
+  `t2a` (the client's), `t3` (a vendor's review) and `t4` (the estimate's scope).
+- `Tied sizes`, "Vendor's and estimate's only": the client's file names what a wish is tied to and gives no size of
+  it; a vendor's review and the scope give its measured size, as `t3` and `t4` show. His wish-size answer "1: Wished
+  size, tie by name" says the same of the client's file, and is read here as standing for that question too.
+- `Mark notes`, his "1.": every note not marked Office only goes in the `Mark` file.
+- `Wish size`, "1: Typed or lasered"; `Wish figures`, "1: Its size only"; `Client's file`, "1: Wished size, tie by
+  name" (picture `b1`: `t2a` with a Wished size column); `Wall as tie`, "1: No".
+
+Claude's choices in both notes' §4 stand as written; below they are "export choice n" (1–41) and "wish-size choice
+n" (1–20). Where the two notes differ the wish-size note wins: its §3 column sets, shares and three foot texts
+replace the export note's §3.3 and §3.4, and the export note's "a size of a wish" (choice 40) and "a wish has no
+size" (§2.2) go. S5 QUOTE is unchanged: its slice `13d62bd`, on stage since 20:56 IST, 15 Dec 2026, already keeps a
+wish's figures and its tie and shows them to staff, view-only, reading `w`, `h` and `p` and never a drop.
+
+**What the phone SENDS differently** — the reviewer's first look. (1) A Client wish's own size goes to S5 as its
+readings `<code>.w`, `<code>.h` and `<code>.p`, by the path every reading takes (`ReadingsSync`: every key is sent
+alike). (2) A mark moved into or out of the Wish list loses its readings in that step (`Layers.moveTo`), so the next
+sync sends a delete of each `<code>.*` it had. No new key and no new route; the tie (`tied`) is sent as before.
+
+Claude's choices beyond the two notes are numbered by part — `z` the zoom, `m` the `Mark` file, `r` the round's
+tables, `w` a wish on the phone, `g` what the rounds carry — his to turn round. **FLAG** marks those to weigh first.
+
+### 33.1 The preview zooms (`z1`–`z3`)
+
+The page in the preview pinches from whole to 6×, drags within its edges, and a double-tap goes whole ↔ readable.
+While it is whole a pill reads "Pinch to zoom  ·  double-tap to magnify"; zoomed, a chip at the top right reads
+"fit · 250%", and a tap on it brings the whole page back. Pages turn only with ◀ ▶, and a turn keeps the zoom and
+the place. Save, Share, ✕ and Back behave as before at any zoom, and a file is always the whole document. Both words
+are texts the app already had (export choice 12). `SurveyPlanScreen.kt` (`SpRoomExportPreview`) reuses the photo
+viewer's `Viewport` (1× to 6×) and its two gestures; `SurveyPrepScreen.kt` (`expZoom`) makes the shown page's photo
+again at the file's size.
+
+z1. **The readable size is worked out, not fixed**: the zoom at which a 12 pt row stands as tall as 16 sp, to the
+    nearest half, within 1× and 6× — 2.5× upright on the Mi A3 and about 5× turned (worked out, not seen), not the
+    6× turned of export choice 5. A double-tap and the pill go there.
+z2. **A zoomed page's photo is made from the lighter 360** survey prep already holds (2,048 px wide), at the file's
+    size, 1,000 px — not from the full 360 a file is made from (up to 6,500 px wide, about 85 MB, loaded only for a
+    file). The marks and figures are drawn sharp at any zoom; the photo's grain is softer than the file's. About
+    4 MB more is held at most. This narrows export choice 15.
+z3. **The 640 px photo stays on the page until the 1,000 px one is made**, so a zoom never shows an empty photo
+    place.
+z4. **Once a preview has been zoomed, every later page of it is made at 1,000 px**, zoomed or not, until the next
+    preview opens at 640 px.
+z5. **The pill is 13 sp on the chips' dark ink**, at the bottom centre — at the bottom right when the page leaves
+    more room at its sides than under it, as turned (export choice 16) — and stands only while the page is whole.
+z6. **A tap on the pill zooms to the readable size at the page's left edge and the top of its list**, under the
+    photo where the page has one (export choice 10), the view kept inside the page.
+z7. **The gestures are on the page alone**, so the pill, the chip, ◀ ▶, the two buttons and ✕ keep their own taps.
+    A page box of a new size opens whole, as a new preview does (export choice 1).
+z8. **FLAG — the zoom does not wait while a file is being made**; ◀ ▶ and the two buttons still do (§32 choice 33).
+    A first zoom then makes the shown page's photo at 1,000 px beside the file's own photos and the full 360: more
+    memory at that moment, worked out, not measured.
+z9. **A turn of the phone closes the preview, its zoom with it**: the screen is built again and the preview is not
+    kept (§32.5 finding 9 read this for a file being made; it holds at any time). This narrows export choice 8's
+    "when the phone is turned". Keeping the preview across a turn is left out.
+
+Supersedes §32 choice 33's "There is no zoom"; narrows §32 choice 31 (z2–z4) and §32.5 finding 9 (z9). Corrects the
+message of commit `c13452e`: a turn of the phone does not open the page whole, it closes the preview (z9); the
+readable size turned is about 5×, not about 5.5×; and z8 is not in it.
+
+### 33.2 The `Mark` file's tables (`t1a`)
+
+A wall's table: `Code · What · Width · Height · From corner · From floor / ceiling · Depth` (shares .12 .19 .10 .10
+.17 .18 .14). The floor's and the ceiling's: `Code · What · Width · Depth · From side wall · From front / back ·
+Height / drop` (export choice 27). Each figure stands in the column of its role with its name small under it ("sill"
+under From floor / ceiling); an unread figure leaves its reading blank and its name under it; "–" where the mark has
+no figure of that column. What holds the mark's name, its trade small under it and its note — never a note marked
+Office only (his "1."). The Lines and areas: `Code · What · Measurement · Reading · Trade · Note` (.12 .19 .14 .11
+.18 .26). The foot is unchanged.
+
+m1. **The column follows the figure's role** (`RoomExport.column`): a four-corner mark's bottom and top stand under
+    Width and its right and left under Height, each with its own name; a figure of no other column's role goes
+    under the last (a diagonal under Depth, or under Height / drop on the floor and the ceiling).
+m2. **A name is left out under its figure only where it says what the head says**, case aside: "width" under Width.
+m3. **The trade and the note are read from the office's record of the mark by its id**, as the client's file
+    already read the tie (export note §6, item 6); the photo's painter is handed nothing more.
+m4. **Every Line and area that takes a reading is listed, its Reading blank where nobody read it** — as 0.3.385
+    already did. Export choice 29 and the export note's §3.2, §32.2's "the Lines and areas that have a reading" and
+    §32 choice 27's "the Lines and areas that are read" said otherwise and are corrected here; the count says so in
+    its comment (`RoomExport.counts`).
+m5. **A cell's text is cut after the last dash that fits** (`wrap`), and an empty part keeps one empty line
+    (`Flow.row`, export note §6, item 3), so an unread figure keeps its name under its blank.
+
+Supersedes §32 choices 9 and 10 and §32.2's `Mark` bullet; corrects §32.2's and §32 choice 27's Lines and areas (m4).
+
+### 33.3 The tables of the wish round (`t2a` with `b1`, `t3` with `b2`, `t4` with `b3`)
+
+The heads and shares are the wish-size note's §3:
+
+| File | Heads | Shares |
+|---|---|---|
+| `Client wish list` | No. · Wish · Wished size · Note · Tied to · Code · Vendor's answer | .05 .19 .15 .17 .11 .10 .23 |
+| `Vendor review`, `Estimate` | Code · What · Layer · Trade · Wished size · Tied to · Vendor's answer | .10 .15 .11 .14 .15 .14 .21 |
+
+Wished size: one line per figure given, its name first ("width 1500"), in mm; blank where none was given; "–" for a
+mark the vendor added. Tied to: the surveyed mark's name in plain words ("Window", export choice 31) — and in a
+vendor's review and the scope its READ width and height under it, each named, an unread one left out (export choice
+32); never a wall (his "1: No"). Layer: Wish list or Vendor review, in the place of ` V+` and "added by the vendor"
+(export choice 34). Each head is one line (export choice 37).
+
+The four feet, before → now:
+
+- `Mark`, unchanged: "Sizes in mm, as measured on site. Blank = not measured. – = does not apply."
+- `Client wish list`: "Each wish is shown where it was marked on the photo." → "Each wish is shown where it was
+  marked on the photo. A wished size is the size asked for on site, in mm: it was not measured. Blank: no size
+  given."
+- `Vendor review`: "Wall size in mm, as measured. A wish has no measured size." → "Wall size in mm, as measured.
+  Wished size: given on site for the wish, not measured; blank: not given. A size under Tied to is the surveyed
+  thing's own."
+- `Estimate`: "A wish has no measured size. Wall sizes are on the photo pages." → "Wall sizes are on the photo
+  pages. Wished size: given on site, not measured; blank: not given; –: does not apply (a mark the vendor added)."
+
+r1. **`VENDOR_KEPT` does not gain `tied`** (wish-size note §7.4) — the record the PRECEDENCE asks for. All three
+    tables read the tie, and a vendor's review and the scope its measured size, from the office's record of the room
+    (`Layers.tiedTo`), as the client's file already did; a vendor's copy holds no more than before. Of the two ways,
+    this is the least new code that prints exactly what `t3` and `t4` show, and it keeps the export note's §3.4
+    "read from the office's record". (Also g2.)
+r2. **FLAG — a foot too long for its line is set smaller, never cut** (`stamp`, a quarter point at a time): the
+    client's foot comes out at about 7 pt as `:pano` measures text; the phone's own type was not measured.
+r3. **FLAG — a mark the vendor added shows "–" under Wished size in a vendor's review too**, not only in the scope
+    (wish-size choice 18 names the scope); the vendor's foot does not say what "–" means.
+r4. **The tie's size is the read figures the `Mark` file puts under Width and Height** (Width and Depth on the floor
+    and the ceiling; a four-corner tie's sides too). Only a mark is a tie; a wished Line or area leaves Wished size
+    blank (w2).
+r5. **A wish's own note goes in the client's Note column alone**; a vendor's review prints no note of a wish (export
+    choice 35); a mark the vendor added carries its own note, small, in the Vendor's answer column.
+r6. **Each foot keeps its sentence that is still true**, drops "A wish has no measured size." and adds the wish-size
+    note's §3 text; the vendor's foot also takes export choice 33's sentence on the size under Tied to. The scope's
+    foot, as the export note's §3.4 left it, does not say whose size stands under Tied to — a point for the review.
+
+The Layer column is export choices 19 and 34; the Trade column narrows §32 choice 14 (the trade small under the
+name). Supersedes §32.2's `Vendor review` and `Client wish list` bullets and narrows its `Estimate` bullet; narrows
+§32.1 choice 4 (r1), §32.4's build note (3) and the client's "no size" of the answers that open §32. Corrects the
+message of commit `e8e21b3`: the three feet are not the wish-size note's §3 word for word — each keeps its old
+sentence that still holds (r6).
+
+### 33.4 A wish's own size on the phone
+
+A Client wish — a mark born in the Wish list — is asked its own size: its type's width, height and depth where the
+type has them, never a place (wish-size choice 19). A figure is typed on the keypad or read by the D2, by the
+meter's own button or by AIM and FIRE (wish-size choice 15). The figure being given is gold; a given one is a teal
+plate inside the wish's outline with no dimension line (wish-size choice 11); `?` stands only on the picked wish
+(wish-size choice 14), and an unpicked wish with no size shows nothing (wish-size choice 9). The item sheet's tie
+chips read `LN1 · Niche` and carry no figure (wish-size choices 10 and 17). A changed size loses the vendor's answer
+(wish-size choice 2); a move into or out of the Wish list drops the mark's figures in one undo step (wish-size
+choice 3). A mark the vendor added stays as it was: not in the room, and no figure.
+
+w1. **A wish's keys are `SurveyPrep.wishMeasures`**: of its type's measures, width, height and depth — a curtain
+    track width alone, no depth on a ceiling, none for a four-corner wish (w20).
+w2. **Only a mark born exactly a Client wish is asked** (`MarkDims.wished`), never a Note; a wished Line, area or
+    chain goes as drawn and is asked nothing. The survey's own question (`MarkDims.asked`) is unchanged.
+w3. **No figure of a wish is checked**: no `!`, whatever it reads.
+w4. **No saved picture and no file's photo carries a wished figure** (`PhotoFigures.saved`); the files' tables do.
+    The default box of a type (a wardrobe 1200 × 2100) stays a drawing size, never a figure (wish-size note §8).
+w5. **A wish is in no walk and no count**: the walk, its stops and the counts are unchanged (wish-size choice 4).
+w6. **The inks**: a figure not given is `?` in pale teal (#8fe0d6) on half-black inside a dashed outline; a given
+    figure is white and bold on the Wish list's teal (#0F766E).
+w7. **The height plate stands up the right side, turned**, inset from the outline; the width above the bottom edge;
+    the depth in the middle.
+w8. **A given figure with no free place inside steps two to five plate heights off, on a leader** (`FAR_STEPS` 4);
+    with none free it takes its first place. Only a `?` that is not gold may shrink to a dot, and a dot has no
+    leader.
+w9. **Wish-size choice 16 needed no code of its own**: the layout already slides another mark's plate clear.
+w10. **After the picked wish's last figure the gold clears**; the wish stays picked and not held, with no note and
+     no walk on to another mark (`Pick.wishWalk`; rows 18 and 21).
+w11. **A tap on the body of a wish golds its first figure not given** (row 1).
+w12. **A wish's figure is refused wherever a reading is** (`heldKey`): in a frozen room (wish-size choice 7) and in
+     the Vendor view.
+w13. **AIM, FIRE and the meter's own button reach a wish by the one path every reading takes** (`Landing.target`,
+     then `MeasureFlow.takes`); a wish has no laser code of its own.
+w14. **The move drops a MARK's readings only**: a Line, an area and a mark moved between Survey and Vendor review
+     keep theirs (`Layers.moveTo`); the deletes reach S5 by `ReadingsSync`.
+w15. **The tie chip names the type in the phone's language** (`SurveyPrep.typeName`), the code as it is.
+w16. **The figure being given is gold over its dark casing**, as every gold figure is.
+w17. **Wish-size choice 2 needed no code of its own**: `Layers.signature` already counts a mark's readings.
+w18. **FLAG — the move and Undo / Redo ask the layer (`Layers.of`); the asking asks the birth
+     (`MarkDims.wished`).** They differ only for a Note and for an old `born` value other than the three, which the
+     layer reads as the Wish list. Undo and Redo put back only the figures a mark had then, where it crossed into or
+     out of the Wish list between the two (`SurveyPrepEdit.undoTo`).
+w19. **A reading a wish already holds is read as its size**, as S5 reads it. The wish-size note's §8 risk — a mark
+     moved from Survey to the Wish list before this build keeps its measured readings — was read on S5 stage on
+     15 Dec: three Client-wish marks, none with a reading. Rooms on a phone not yet synced were not read.
+w20. **FLAG — a four-corner wish is asked no size**; it goes as drawn.
+w21. **FLAG — past Survey no wish figure shows or is taken**: a wish's size, as every reading, is taken only while
+     the project's stored stage is Survey or unread (`MeasureFlow.canRead`). Nothing moves the stored stage since
+     the old stages were hidden (0.3.376), but a project already past Survey refuses without a word.
+
+No code was needed for wish-size choices 1, 2, 7, 12, 16 and 17.
+
+Supersedes, for a Client wish only — a mark the vendor added keeps each: §18 rule 6, §10's bullet on a mark not in
+the room, §19.3 item 10, the pick table's rows 1, 6, 18 and 21 and §3's Tap row; and §32's lines that say a wish has
+no size. Corrects the message of commit `81c6b37`: a wish's far place has a leader as any figure's does, and only a
+dot has none (w8); w9, w13, w15, w16, w17 and w21 are not in it.
+
+### 33.5 What the rounds carry
+
+g1. **A vendor's and the client's copy carry a wish's own size keys and nothing else of the room's readings**
+    (`SheetMarks.wishRound`: the readings of each key a wished mark is asked, `Prep.keysOf`). `VENDOR_KEPT` and
+    `CLIENT_KEPT` are unchanged.
+g2. **The tie is read from the office's record**, as r1.
+g3. **The client's photo is laid out from a prep with no reading** (`RoomExport.numbered`), so it still names each
+    wish by its number and carries no figure; the table carries the size.
+g4. **No wished Line's, area's or chain's reading travels**: they are asked none (w2).
+
+Narrows §32.1's "No reading travels at all" and §32.5's findings 1 and 2 (g1).
+
+`:app`, compiled by CI only — five files: `SurveyPlanScreen.kt` (the zoom), `SurveyPrepScreen.kt` (`expSide` and
+`expZoom`), `RoomExportWriter.kt` (a comment), `SurveyPrepDraw.kt` (the teal plates, `MarkDims.plate(state, gold,
+wish)`) and `LayerViews.kt` (the tie chip's words).
+
+Not tried on a phone: all of it. The feel of the pinch and the drag; the readable size, worked out, not seen; the
+1,000 px photo at 6×; the memory a zoom takes while a file is made (z8); the pill and the chip turned; the tables on
+an A4 page in the phone's own type, and the client's foot at about 7 pt; the teal plates beside a niche's green
+(#20c997, wish-size note §8); a wish's figures by the meter's button, AIM and FIRE; the tie chip on a small screen.
+
+Read, and assumed: a gesture on the page's canvas leaves the taps of what is drawn over it to them; a 1,000 px face
+is about 4 MB; S5's `13d62bd` keeps a wish's readings as it keeps every reading, and takes the phone's deletes; the
+`:app` code was read against the signatures it calls, not compiled.
+
+Not in this build: `Which revision` and `Changes since R n` (a slice of their own); wish types (his answer of 14 Dec;
+pictures first, after a pass of the export); a four-corner wish's size (w20); picking the tie by tapping the
+surveyed mark on the photo (not drawn in the wish-size note); a wish's size past Survey (w21); Face prep's two
+exports, as they were; keeping the preview across a turn of the phone (z9); whether a vendor's or a client's S5 login
+sees a wish's size — S5 keeps it office-only today (`seenReadings`, `SEEN_MARK`; wish-size note §6), his decision.
+
+Tested in `:pano`: 1,948 tests, 13 of them new — two for the `Mark` tables, two for the round's tables, eight in
+`WishSizeTest`, one for the rounds — and 0 failed; 1,935 at the start. No i18n key, `literal-counts.tsv` or
+`mr-pending.tsv` changed. Pins moved, none loosened, each named in its commit (lines as before that commit):
+
+- `3377037`: `RoomExportTest` 264, 265 and 267 (the `Mark` heads and rows) and the fixture's notes.
+- `e8e21b3`: `RoomExportTest` 302, 314–327, 337, 378–388, 394, 498, 499, 504 and 529. 337 (one trade: "FE9 V+" →
+  "FE9") is outside the export note's list of pins: the Layer column takes ` V+`'s place. 394: "no size of any kind"
+  → "no measured size".
+- `81c6b37`: `MeasureScreenTest` 610; `PickTest` 43, 142, 219–220 and 224, where the refusal `sp.measure.not_in_room`
+  moves from a wish to a mark the vendor added; `PhotoFiguresTest` 221–227 and 492–494, protected, MOVED with the same
+  assertions onto a mark the vendor added, because a wish now shows its size; `MeasureFlowTest` 38–39, 76–96, 119 and
+  159–170; comments only in `MeasureWalkTest` 264–266 and `QuadScreenTest` 294. `MarkDimsTest` 400–421,
+  `PhotoFiguresTest` 108, `RectanglePinTest` and `DimLayoutTest` did not move.
+- `e6cc618`: `SheetMarksTest` 545 and 633, 551, 645 and 599 (the wish-size note's §7.5 moves 599 on purpose), with one
+  new pin on `wished`; `RoomExportTest` 39, 317, 383, 597 and 620, and a comment at 437.
+
+**Build note for Amit:** eight places to test. (1) The export's preview: pinch, drag and double-tap; the pill while
+the page is whole, the `fit · 250%` chip when zoomed; ◀ ▶ keeps the zoom; Save and Share at any zoom write the whole
+document. (2) `Mark`: each figure under its own head with its name under it, the trade and the note under the name
+(never an Office only note), every Line and area listed with a blank where not read. (3) `Vendor review` and
+`Estimate`: the Layer, Trade, Wished size and Tied to columns, the tie named with its measured width and height.
+(4) `Client wish list`: the Wished size column, the tie named with no size, no vendor and no R number. (5) With the
+Wish list shown, pick a wish: type its width on the keypad, read its height by the meter's own button and its depth
+by AIM and FIRE; the figures turn to teal plates inside the outline, and after the last the gold clears with the wish
+still picked. (6) Move a measured mark into the Wish list and back: its figures go, and Undo and Redo bring back
+only what it had then. (7) Freeze the room: a wish's figure is refused, as in the Vendor view; unfrozen, a size
+changed after a vendor's answer clears that answer. (8) The `mm` / `in` pill: a wish's plates read inches too; the
+files stay in mm.

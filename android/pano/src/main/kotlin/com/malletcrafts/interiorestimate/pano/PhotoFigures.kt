@@ -84,7 +84,7 @@ object PhotoFigures {
      *    which supersedes §18 rule 6 for it): its OWN SIZE alone ([SurveyPrep.wishMeasures]) by the same rule -- every
      *    figure given, the picked wish's `?`, the gold one -- each [Figure.wish], painted in the Wish list's teal and
      *    never with a `!`: it is given, and the box it is drawn as is no measure of it. With [ask] false NONE at all, so
-     *    a saved picture ([saved]) never carries a wished figure (§33 choice 6);
+     *    a saved picture ([saved]) never carries a wished figure (wish-size choice 6);
      *  - [ask] false -- the phase keys no readings ([MeasureFlow.canRead]: after Survey): the picked mark shows its READ
      *    figures only, and no `?` -- "not read is shown only where it can be acted on" (rule 2), and nothing can be read
      *    there (the review of I1, finding 5);
