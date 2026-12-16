@@ -2495,6 +2495,10 @@
   "mr": "The room is open now — freeze it to export the scope of its estimate",
   "note": "the room export (14 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "export.room.all_left_out_x": {
+  "mr": "Left out: {docs}",
+  "note": "the seven fixes, 16 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "export.room.file": {
   "mr": "File",
   "note": "the room export (14 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
@@ -2514,6 +2518,10 @@
  "export.room.saved_pictures_x_x": {
   "mr": "Saved {n} pictures of {name} to Downloads",
   "note": "the room export (14 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "export.room.saved_files_x_x": {
+  "mr": "Saved {n} files of {name} to Downloads",
+  "note": "the seven fixes, 16 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "fb.aria.remove_screenshot_x": {
   "mr": "स्क्रीनशॉट {n} काढा"

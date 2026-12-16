@@ -246,15 +246,18 @@ internal fun SpPlanExport(name: String, sheet: SurveyExport.Sheet?, busy: Boolea
  * and the rules are vector and are painted again at the zoomed scale; [onZoom] tells the screen the page was zoomed,
  * so the one bitmap -- the photo -- is made again at the file's own size. The file is always the whole document:
  * nothing here changes what Save to Downloads or Share write.
+ *
+ * [name] is the file the page shown belongs to: under the sheet's `All` (16 Dec 2026; §34) [made] is the pages of
+ * several files in a row, the bar names the one in view, and the page count is of the whole set.
  */
 @Composable
-internal fun SpRoomExportPreview(made: RoomExport.Made, at: Int, photo: Bitmap?, busy: String?, modifier: Modifier,
+internal fun SpRoomExportPreview(made: RoomExport.Made, name: String, at: Int, photo: Bitmap?, busy: String?, modifier: Modifier,
                                  onPage: (Int) -> Unit, onZoom: () -> Unit, onSave: () -> Unit, onShare: () -> Unit,
                                  onClose: () -> Unit) {
     val tx = LocalTx.current
     val page = made.pages.getOrNull(at) ?: return
     val where = tx.export_page_x_x(v = (at + 1).toString(), length = made.pages.size)
-    val head = busy ?: tx.plan_export_x(made.name)
+    val head = busy ?: tx.plan_export_x(name)
     // the page's box, px, and how far the page is zoomed in it: a new preview, or a box of a new size, opens whole; a
     // page turn keeps the zoom and the place (a turn of the phone builds the screen again and the preview is gone)
     var box by remember { mutableStateOf(IntSize.Zero) }

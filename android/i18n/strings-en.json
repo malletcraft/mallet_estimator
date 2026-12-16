@@ -6388,6 +6388,19 @@
    "phone-text"
   ]
  },
+ "export.room.all_left_out_x": {
+  "en": "Left out: {docs}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpExportSheet (the seven fixes, 16 Dec 2026) · Survey prep · Survey prep · the room export sheet, under its All row: names the documents All does not write because they cannot be made of the room as it stands or have nothing in them (the scope of an estimate for an open room, a wish list with no wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "docs": "the documents left out, by the names their rows have in this sheet, already in the language and joined with commas (text)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
  "export.room.file": {
   "en": "File",
   "where": [
@@ -6437,6 +6450,20 @@
   "placeholders": {
    "n": "how many pictures were saved (data)",
    "name": "the file's name without its ending (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "export.room.saved_files_x_x": {
+  "en": "Saved {n} files of {name} to Downloads",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt expFile (the seven fixes, 16 Dec 2026) · Survey prep · Survey prep · the room export: the line after one Save to Downloads of All wrote more than one file -- the separate files of the documents, PDFs or pictures · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "how many files were saved (data)",
+   "name": "the room's name as the export sheet's head has it (data)"
   },
   "flags": [
    "phone-text"

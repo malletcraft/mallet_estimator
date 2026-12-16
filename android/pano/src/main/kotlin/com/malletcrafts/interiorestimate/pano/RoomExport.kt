@@ -66,6 +66,26 @@ object RoomExport {
     fun canMake(doc: String, freeze: RoomFreeze.Freeze, estimate: Int): Boolean =
         doc != ESTIMATE || (freeze.frozen && estimate > 0)
 
+    /**
+     * The export sheet's `All` (Amit, 16 Dec 2026: "why all layers are not exportable in one go?" -- "One tap, separate
+     * files"; DESIGN-imagemeter §34). It is NOT a fifth document, so it is not in [DOCS]: no file, name or audience is
+     * of it, and [name], [file], [counts] and [audience] refuse it like any word they do not know.
+     */
+    const val ALL = "all"
+
+    /**
+     * What `All` writes: every document that can be made of the room as it stands, in [DOCS]' order, each with the
+     * surfaces its own choice in the sheet starts with ([byDefault], every trade) -- so each file is the file that
+     * choice makes. A document is in by the rule its own Preview button goes by: it [canMake], and it has a surface to
+     * show (the scope of an estimate has its page whatever the surfaces). What is not in is LEFT OUT, and the sheet
+     * names it.
+     */
+    fun allOf(prep: SurveyPrep.Prep, freeze: RoomFreeze.Freeze, estimate: Int, l: Double, w: Double, h: Double): List<Pair<String, List<String>>> =
+        DOCS.mapNotNull { d ->
+            val on = byDefault(d, prep, null, l, w, h)
+            if (canMake(d, freeze, estimate) && (on.isNotEmpty() || d == ESTIMATE)) d to on else null
+        }
+
     // ------------------------------------------------------------------ the words of the files
 
     private const val T_MARK = "Mark" // text:value the file IS the document: English for good (decision 4)

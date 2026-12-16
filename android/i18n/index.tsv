@@ -787,11 +787,13 @@ export.x_x_vendors_approved	export_x_x_vendors_approved	template	length: Int
 export.room.title_x	export_room_title_x	template	room: String
 export.room.estimate	export_room_estimate	static	-
 export.room.estimate_open	export_room_estimate_open	static	-
+export.room.all_left_out_x	export_room_all_left_out_x	template	docs: String
 export.room.file	export_room_file	static	-
 export.room.pictures	export_room_pictures	static	-
 export.room.preview	export_room_preview	static	-
 export.room.refused	export_room_refused	static	-
 export.room.saved_pictures_x_x	export_room_saved_pictures_x_x	template	n: String · name: String
+export.room.saved_files_x_x	export_room_saved_files_x_x	template	n: String · name: String
 fb.aria.remove_screenshot_x	-	skipped	fb (the prototype's feedback panel)
 fb.aria.screenshot_send	-	skipped	fb (the prototype's feedback panel)
 fb.aria.what_should_change_which	-	skipped	fb (the prototype's feedback panel)

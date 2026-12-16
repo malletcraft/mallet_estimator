@@ -163,6 +163,37 @@ class RoomExportTest {
 
     // ------------------------------------------------------------------ who, what it is called, what is asked
 
+    @Test fun `All is every document that can be made, each with the surfaces its own choice starts with -- and never a fifth document`() {
+        // not a document: the four stay the four, and no file, name or audience is of "all"
+        assertTrue(RoomExport.ALL !in RoomExport.DOCS)
+        assertFailsWith<IllegalArgumentException> { RoomExport.audience(RoomExport.ALL) }
+        assertFailsWith<IllegalArgumentException> { RoomExport.name(RoomExport.ALL, room(), null) }
+        assertFailsWith<IllegalArgumentException> { RoomExport.file(RoomExport.ALL, home(), room(), SET, null, textW) }
+        // a frozen room with an estimate number: all four, in the documents' own order, each on its own surfaces
+        val p = home()
+        val all = RoomExport.allOf(p, frozen, 3, L, W, H)
+        assertEquals(RoomExport.DOCS, all.map { it.first })
+        // ...the surfaces its single choice opens with, so each file is the file that choice makes
+        for ((d, on) in all) assertEquals(RoomExport.byDefault(d, p, null, L, W, H), on, d)
+        // the right wall holds a wish and nothing surveyed, the floor a surveyed mark and no wish: each file its own walls
+        assertEquals(listOf("front", "floor"), all.first { it.first == RoomExport.MARK }.second)
+        assertEquals(listOf("front", "right"), all.first { it.first == RoomExport.CLIENT }.second)
+        // an open room, and a room whose project has no estimate number: the scope of an estimate is left out
+        val thawed = RoomFreeze.Freeze(2, false, 3, "2026-12-06T05:00:00.000Z", "pm-x", "", "", "")
+        assertEquals(listOf("mark", "client", "vendor"), RoomExport.allOf(p, thawed, 3, L, W, H).map { it.first })
+        assertEquals(listOf("mark", "client", "vendor"), RoomExport.allOf(p, frozen, 0, L, W, H).map { it.first })
+        assertEquals(listOf("mark", "client", "vendor"), RoomExport.allOf(p, RoomFreeze.NONE, 0, L, W, H).map { it.first })
+        // a room with a surveyed mark and no wish: the client's and the vendor's files have nothing in them and are left out
+        val bare = SurveyPrep.fresh(L, W, H)
+        put(bare, "front", "D", "FD1", 100.0, 1000.0, 0.0, 2100.0)
+        SurveyPrep.SLOTS.forEach { bare.surface("front").set[it] = true }
+        assertEquals(listOf("mark" to listOf("front")), RoomExport.allOf(bare, RoomFreeze.NONE, 0, L, W, H))
+        // ...frozen, the scope of its estimate is in whatever the surfaces, as its own Preview is
+        assertEquals(listOf("mark" to listOf("front"), "estimate" to emptyList()), RoomExport.allOf(bare, frozen, 3, L, W, H))
+        // nothing set: nothing to write while the room is open
+        assertEquals(emptyList(), RoomExport.allOf(SurveyPrep.fresh(L, W, H), RoomFreeze.NONE, 0, L, W, H))
+    }
+
     @Test fun `the four documents are for the saved pictures audience, the client and the vendor and never for the office`() {
         assertEquals(listOf("mark", "client", "vendor", "estimate"), RoomExport.DOCS)
         assertEquals(SheetMarks.Audience.OTHERS, RoomExport.audience(RoomExport.MARK))

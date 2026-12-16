@@ -2516,11 +2516,13 @@ internal fun SurveyPrepDialog(
         expAt = i
         if (!keep) expPhoto = null
         val slot = pv.made.pages.getOrNull(i)?.photo ?: return
+        // the photo is of the file this page belongs to: its document, the marks its reader is shown (All: several)
+        val of = pv.fileAt(i)
         val side = expSide
         scope.launch {
             val b = withContext(Dispatchers.Default) {
                 fun at(px: Int): Bitmap? = runCatching {
-                    RoomExportWriter.photo(previewPano, pv.doc, pv.prep, pv.shown, pv.room, slot.surface, px)
+                    RoomExportWriter.photo(previewPano, of.doc, pv.prep, of.shown, pv.room, slot.surface, px)
                 }.getOrNull()
                 at(side) ?: if (side != RoomExportWriter.PREVIEW_SIDE) at(RoomExportWriter.PREVIEW_SIDE) else null
             }
@@ -2540,18 +2542,27 @@ internal fun SurveyPrepDialog(
      * pages, every photo and the file itself are made from ONE COPY of the prep, taken here on the main thread: the
      * prep is edited in place, and a laser reading can land while the sheet is up -- so the file is the preview, and
      * nothing read in the background changes under its reader.
+     *
+     * [RoomExport.ALL] (16 Dec 2026, "One tap, separate files"; §34) is every document that can be made of that same
+     * copy, each on the surfaces its own choice starts with: the preview turns through the pages of all of them, and
+     * Save or Share writes one file a document. A document with no page is not among them. The set goes by the
+     * room's name, as the sheet's head has it; one document by its file's.
      */
     fun expPreview(doc: String, surfaces: List<String>, trade: String?, pictures: Boolean) {
         if (expBusy != null) return
         val room = RoomExport.Room(clientInitials, projectCode, title, captureDate, roomSize[0], roomSize[1], roomSize[2],
             roomFreeze, maxOf(projectE, roomFreeze.estimate))
         val of = prep.copy()
-        expBusy = tx.export_making_x(RoomExport.name(doc, room, trade))
+        val all = doc == RoomExport.ALL
+        val parts = if (all) RoomExport.allOf(of, room.freeze, room.estimate, room.l, room.w, room.h) else listOf(doc to surfaces)
+        val name = if (all) SurveyPlan.roomName(title) else RoomExport.name(doc, room, trade)
+        expBusy = tx.export_making_x(name)
         scope.launch {
             val r = withContext(Dispatchers.Default) {
                 runCatching {
-                    SpExpView(RoomExportWriter.made(doc, of, room, surfaces, trade), doc, of,
-                        RoomExport.photoPrep(doc, of, room, surfaces, trade), room, pictures)
+                    SpExpView(parts.map { (d, on) ->
+                        SpExpFile(RoomExportWriter.made(d, of, room, on, trade), d, RoomExport.photoPrep(d, of, room, on, trade))
+                    }.filter { it.made.pages.isNotEmpty() }, name, of, room, pictures)
                 }
             }
             expBusy = null
@@ -2568,6 +2579,10 @@ internal fun SurveyPrepDialog(
      * copies only, as the Plan tab's Share does, so sharing never piles copies into Downloads. A SET OF PICTURES IS SAVED
      * WHOLE OR NOT AT ALL (the review of the room export, finding 4; DESIGN-imagemeter §32.5): when one of them will not
      * be written, the pictures this press has already put in Downloads are taken out again before "Not saved" is said.
+     *
+     * `All` (16 Dec 2026; §34) writes its files ONE DOCUMENT AFTER ANOTHER -- each as its single choice writes it, a
+     * document's pictures all made before its first is written -- and the whole press is saved whole or not at all:
+     * when a later file will not be made or written, every file this press has already put in Downloads is taken out.
      */
     fun expFile(pv: SpExpView, thenShare: Boolean) {
         if (expBusy != null) return
@@ -2576,30 +2591,32 @@ internal fun SurveyPrepDialog(
             val r = withContext(Dispatchers.IO) {
                 runCatching {
                     val pano = RoomExportWriter.pano(panoPath, previewPano)
-                    fun photoOf(page: RoomExport.Page): Bitmap? = page.photo?.let {
-                        RoomExportWriter.photo(pano, pv.doc, pv.prep, pv.shown, pv.room, it.surface, RoomExportWriter.FILE_SIDE)
-                    }
                     fun keep(name: String, ext: String, bytes: ByteArray): PlanExport.Saved =
                         if (thenShare) PlanExport.keepOnly(context, id, name, ext, bytes)
                         else PlanExport.save(context, id, name, ext, bytes)
-                    if (!pv.pictures)
-                        listOf(keep(pv.made.name, PlanExport.PDF, RoomExportWriter.pdfBytes(pv.made) { photoOf(it) }))
-                    else {
-                        val jpegs = pv.made.pages.map { page ->
-                            val photo = photoOf(page)
-                            try {
-                                RoomExport.pictureName(pv.made, page) to
-                                    RoomExportWriter.pictureBytes(page, photo, RoomExportWriter.PICTURE_W, RoomExportWriter.JPEG_QUALITY)
-                            } finally { photo?.recycle() }
+                    val kept = mutableListOf<PlanExport.Saved>()
+                    try {
+                        for (f in pv.files) {
+                            fun photoOf(page: RoomExport.Page): Bitmap? = page.photo?.let {
+                                RoomExportWriter.photo(pano, f.doc, pv.prep, f.shown, pv.room, it.surface, RoomExportWriter.FILE_SIDE)
+                            }
+                            if (!pv.pictures)
+                                kept.add(keep(f.made.name, PlanExport.PDF, RoomExportWriter.pdfBytes(f.made) { photoOf(it) }))
+                            else {
+                                val jpegs = f.made.pages.map { page ->
+                                    val photo = photoOf(page)
+                                    try {
+                                        RoomExport.pictureName(f.made, page) to
+                                            RoomExportWriter.pictureBytes(page, photo, RoomExportWriter.PICTURE_W, RoomExportWriter.JPEG_QUALITY)
+                                    } finally { photo?.recycle() }
+                                }
+                                for ((name, bytes) in jpegs) kept.add(keep(name, PlanExport.JPG, bytes))
+                            }
                         }
-                        val kept = mutableListOf<PlanExport.Saved>()
-                        try {
-                            for ((name, bytes) in jpegs) kept.add(keep(name, PlanExport.JPG, bytes))
-                            kept
-                        } catch (e: Throwable) {
-                            PlanExport.unsave(context, kept)
-                            throw e
-                        }
+                        kept
+                    } catch (e: Throwable) {
+                        PlanExport.unsave(context, kept)
+                        throw e
                     }
                 }
             }
@@ -2610,8 +2627,12 @@ internal fun SurveyPrepDialog(
                 }.onFailure { e ->
                     snack(tx.sp_msg_could_not_share_x_x(file = pv.made.name, why = e.message ?: e.javaClass.simpleName), undo = false)
                 }
-                else snack(if (saved.size == 1) tx.sp_msg_saved_x_downloads(saved[0].shown)
-                    else tx.export_room_saved_pictures_x_x(n = saved.size.toString(), name = pv.made.name), undo = false)
+                else snack(when {
+                    saved.size == 1 -> tx.sp_msg_saved_x_downloads(saved[0].shown)
+                    // All: the separate files of several documents -- PDFs, or every picture of every one of them
+                    pv.files.size > 1 -> tx.export_room_saved_files_x_x(n = saved.size.toString(), name = pv.made.name)
+                    else -> tx.export_room_saved_pictures_x_x(n = saved.size.toString(), name = pv.made.name)
+                }, undo = false)
             }.onFailure { e -> exportFailed(thenShare, e) }
         }
     }
@@ -3188,7 +3209,7 @@ internal fun SurveyPrepDialog(
                 expView?.let { pv ->
                     Box(Modifier.fillMaxSize().background(SP_BG)
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }) {
-                        SpRoomExportPreview(pv.made, expAt, expPhoto, expBusy, Modifier.fillMaxSize().padding(8.dp),
+                        SpRoomExportPreview(pv.made, pv.fileAt(expAt).made.name, expAt, expPhoto, expBusy, Modifier.fillMaxSize().padding(8.dp),
                             onPage = { expShow(pv, it) }, onZoom = { expZoom(pv) },
                             onSave = { expFile(pv, thenShare = false) }, onShare = { expFile(pv, thenShare = true) },
                             onClose = { expBack() })
@@ -3322,13 +3343,33 @@ private class SpEnd(val grab: SpGrab?, val mm: DoubleArray, val i: Int? = null)
 /** The magnifier(s) while dragging: picture points to centre on, and the finger, canvas px. */
 private class SpLoupe(val points: List<DoubleArray>, val finger: Offset)
 
+/** One file of a room export: its pages, the document they are of, and the marks that document's reader is shown. */
+private class SpExpFile(val made: RoomExport.Made, val doc: String, val shown: SurveyPrep.Prep)
+
 /**
  * A room export on preview (14 Dec 2026): its pages, and what they were made from -- the document, the room as the
  * office holds it, the marks that document's reader is shown, the room's facts -- which every photo and the file
  * itself are made from too, so the file is the preview. [pictures]: the file is one picture a page, not a PDF.
+ *
+ * [files] are what one Save or Share writes: one file, or under the sheet's `All` (16 Dec 2026; DESIGN-imagemeter §34)
+ * one for every document that could be made, in the documents' order. [name] is what the set goes by.
  */
-private class SpExpView(val made: RoomExport.Made, val doc: String, val prep: SurveyPrep.Prep, val shown: SurveyPrep.Prep,
-                        val room: RoomExport.Room, val pictures: Boolean)
+private class SpExpView(val files: List<SpExpFile>, name: String, val prep: SurveyPrep.Prep, val room: RoomExport.Room,
+                        val pictures: Boolean) {
+    /** What the preview turns through: the one file, or the pages of every file in a row. ONE instance for the
+     *  life of the preview -- the preview keys its zoom on it. */
+    val made: RoomExport.Made = files.singleOrNull()?.made ?: RoomExport.Made(name, files.flatMap { it.made.pages })
+
+    /** The file page [i] of [made] belongs to. */
+    fun fileAt(i: Int): SpExpFile {
+        var n = i
+        for (f in files) {
+            if (n < f.made.pages.size) return f
+            n -= f.made.pages.size
+        }
+        return files.last()
+    }
+}
 
 /**
  * The editing photo: one zoomable picture with the lines (1) or the marks

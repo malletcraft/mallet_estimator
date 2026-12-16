@@ -464,6 +464,12 @@ internal fun SpRoomSheet(
  * [blocked]: S5 refused this photo's own locked edit, so nothing of it may leave under R n -- the sheet says so, offers
  * "Take S5's frozen marks", and Preview takes no press until they are taken. [busy] is the line of a preview or a file
  * being made; the buttons wait for it.
+ *
+ * `All` (Amit, 16 Dec 2026: "why all layers are not exportable in one go?" -- "One tap, separate files";
+ * DESIGN-imagemeter §34) is a fifth row after the four and no document: [onPreview] is handed [RoomExport.ALL] with no
+ * surfaces, and its caller writes every document [RoomExport.allOf] gives as a file of its own. Under it the sheet
+ * picks no surface and no trade -- it lists each file with the surfaces its own choice starts with -- and the row
+ * names, without a press, the documents left out.
  */
 @Composable
 internal fun SpExportSheet(
@@ -485,11 +491,20 @@ internal fun SpExportSheet(
     var doc by remember { mutableStateOf(RoomExport.MARK) }
     var trade by remember { mutableStateOf<String?>(null) }
     var pictures by remember { mutableStateOf(false) }
+    // All is not a document (16 Dec 2026, §34): it writes every document that can be made, each on its own surfaces
+    val one = doc != RoomExport.ALL
+    val all = RoomExport.allOf(prep, freeze, estimate, l, w, h)
     // the trade narrows a vendor's review only; every other document is of all trades
     val tr = if (doc == RoomExport.VENDOR) trade else null
-    var picked by remember(doc, tr) { mutableStateOf(RoomExport.byDefault(doc, prep, tr, l, w, h).toSet()) }
-    val counts = RoomExport.counts(doc, prep, tr)
+    var picked by remember(doc, tr) { mutableStateOf(if (one) RoomExport.byDefault(doc, prep, tr, l, w, h).toSet() else emptySet<String>()) }
+    val counts = if (one) RoomExport.counts(doc, prep, tr) else emptyMap<String, Int>()
     val leftOut = RoomExport.leftOut(prep, l, w, h)
+    fun docName(d: String): String = when (d) {
+        RoomExport.MARK -> tx.common_mark
+        RoomExport.CLIENT -> tx.quote_client_wish_list
+        RoomExport.VENDOR -> tx.layer_vendor_review
+        else -> tx.export_room_estimate
+    }
     LvSheet(modifier, 600) {
         LvHead(tx.export_room_title_x(room))
         LvLine(listOfNotNull(RoomFreeze.state(tx, freeze), RoomFreeze.estimate(tx, estimate)).joinToString(" · "), LV_FG)
@@ -501,12 +516,6 @@ internal fun SpExportSheet(
         }
         for (d in RoomExport.DOCS) {
             val can = RoomExport.canMake(d, freeze, estimate)
-            val name = when (d) {
-                RoomExport.MARK -> tx.common_mark
-                RoomExport.CLIENT -> tx.quote_client_wish_list
-                RoomExport.VENDOR -> tx.layer_vendor_review
-                else -> tx.export_room_estimate
-            }
             // why the scope of an estimate cannot be made yet: never frozen, open again, or no estimate number read
             val why = when {
                 can -> null
@@ -514,8 +523,13 @@ internal fun SpExportSheet(
                 !freeze.frozen -> tx.export_room_estimate_open
                 else -> tx.layer_s5_not_read
             }
-            LvRadio(name, doc == d, can, why) { doc = d }
+            LvRadio(docName(d), doc == d, can, why) { doc = d }
         }
+        // All, after the four (§34): one press, a separate file of every document that can be made -- a document
+        // that cannot be made of the room as it stands, or has nothing in it, is left out and NAMED under the row
+        val out = RoomExport.DOCS.filter { d -> all.none { it.first == d } }
+        LvRadio(tx.common_all, !one, all.isNotEmpty(),
+            if (out.isEmpty()) null else tx.export_room_all_left_out_x(out.joinToString(", ") { docName(it) })) { doc = RoomExport.ALL }
         if (doc == RoomExport.VENDOR) {
             Text(tx.common_trade, color = LV_MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -525,7 +539,10 @@ internal fun SpExportSheet(
             }
         }
         Text(tx.workphase_surfaces, color = LV_MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        for (row in SurfaceOrder.DISPLAY.chunked(3)) {
+        // All picks no surface here: each file is on the surfaces its own choice starts with, and says which
+        if (!one) for ((d, on) in all)
+            LvLine(listOf(docName(d), on.joinToString(", ") { StepRoute.tabName(tx, it) }).filter { it.isNotEmpty() }.joinToString(" · "), LV_FG)
+        if (one) for (row in SurfaceOrder.DISPLAY.chunked(3)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (s in row) {
                     val ready = s !in leftOut
@@ -544,9 +561,10 @@ internal fun SpExportSheet(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LvButton(tx.common_cancel, Modifier.weight(1f), LV_LINE, enabled = busy == null) { onClose() }
             Spacer(Modifier.weight(0.5f))
-            // the scope of an estimate has its page whatever the surfaces; every other file needs one surface in it
+            // the scope of an estimate has its page whatever the surfaces; every other file needs one surface in it;
+            // All needs one document that can be made (its surfaces are each document's own, so none is sent)
             LvButton(tx.export_room_preview, Modifier.weight(1.3f), LV_GOLD,
-                enabled = busy == null && !blocked && (picked.isNotEmpty() || doc == RoomExport.ESTIMATE), fill = true) {
+                enabled = busy == null && !blocked && (if (one) picked.isNotEmpty() || doc == RoomExport.ESTIMATE else all.isNotEmpty()), fill = true) {
                 onPreview(doc, SurfaceOrder.DISPLAY.filter { it in picked }, tr, pictures)
             }
         }
