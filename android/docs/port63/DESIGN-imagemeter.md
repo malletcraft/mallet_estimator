@@ -4139,9 +4139,10 @@ w19. **A reading a wish already holds is read as its size**, as S5 reads it. The
      moved from Survey to the Wish list before this build keeps its measured readings — was read on S5 stage on
      15 Dec: three Client-wish marks, none with a reading. Rooms on a phone not yet synced were not read.
 w20. **FLAG — a four-corner wish is asked no size**; it goes as drawn.
-w21. **FLAG — past Survey no wish figure shows or is taken**: a wish's size, as every reading, is taken only while
-     the project's stored stage is Survey or unread (`MeasureFlow.canRead`). Nothing moves the stored stage since
-     the old stages were hidden (0.3.376), but a project already past Survey refuses without a word.
+w21. **With Layers on, a wish's size, as every reading, is taken whatever the project's stored stage**
+     (`Features.LAYERS`): the screen hands every rule a gate in place of the stage (`Layers.gate`), a number no
+     phase has, so `PhaseTools.phaseOf` answers null, `PhaseTools.can` is true and `MeasureFlow.canRead` never
+     refuses. Only a frozen room and the Vendor view hold a wish's figure (w12).
 
 No code was needed for wish-size choices 1, 2, 7, 12, 16 and 17.
 
@@ -4177,7 +4178,7 @@ is about 4 MB; S5's `13d62bd` keeps a wish's readings as it keeps every reading,
 
 Not in this build: `Which revision` and `Changes since R n` (a slice of their own); wish types (his answer of 14 Dec;
 pictures first, after a pass of the export); a four-corner wish's size (w20); picking the tie by tapping the
-surveyed mark on the photo (not drawn in the wish-size note); a wish's size past Survey (w21); Face prep's two
+surveyed mark on the photo (not drawn in the wish-size note); Face prep's two
 exports, as they were; keeping the preview across a turn of the phone (z9); whether a vendor's or a client's S5 login
 sees a wish's size — S5 keeps it office-only today (`seenReadings`, `SEEN_MARK`; wish-size note §6), his decision.
 
