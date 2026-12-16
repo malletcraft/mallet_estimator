@@ -292,12 +292,17 @@ private fun CaptureTile(c: CaptureCard, onOpen: (CaptureCard) -> Unit, onDetails
             // you cannot tell from a thumbnail.
             if (c.kind == "Photo") {
                 // The noun, upper-cased as the prototype's chip draws it (the card: case only); a no-op on Devanagari.
-                Text(tx.noun_photo(1).uppercase(), color = Color.White,
+                // A PHOTO MARKED LIKE A 360'S FACE (16 Dec 2026; DESIGN-imagemeter §35) opens survey prep from its tile,
+                // so its chip is also the way to the capture's own screen, as a 360's `Details` is. One filed to a
+                // work is the album's: its tile opens that screen itself, and its chip stays the noun alone.
+                val marks = !Album.isWork(c.work)
+                Text(tx.noun_photo(1).uppercase() + if (marks) " · " + tx.app_details else "", color = Color.White,
                     fontSize = 9.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .align(Alignment.TopStart).padding(6.dp)
                         .clip(RoundedCornerShape(4.dp))
                         .background(Color.Black.copy(alpha = .55f))
+                        .then(if (marks) Modifier.clickable { onDetails(c) } else Modifier)
                         .padding(horizontal = 5.dp, vertical = 3.dp))
             }
             if (c.kind == "360") {
@@ -499,15 +504,21 @@ fun CaptureScreen(
             // Tapping opens the SAME viewer a face opens — which is where
             // Original/Annotated and "Annotate in ImageMeter" live. A photo
             // you cannot annotate is half a feature.
+            // A SINGLE PHOTO IS MARKED LIKE A 360'S FACE (Amit, 16 Dec 2026: "should be no different  than the face
+            // fotos from 360"; DESIGN-imagemeter §35): where the caller offers survey prep, the picture opens it and
+            // the row under it is the 360's own `Survey prep` row. Where it does not -- a photo filed to a work, or
+            // one whose file has left the phone -- the viewer and its line stay as they were.
             Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)
-                .clickable { onOpenFace(0) }) {
+                .clickable { if (onSurveyPrep != null) onSurveyPrep() else onOpenFace(0) }) {
                 Thumb(ThumbSource.LocalFile(capture.panoPath), Modifier.fillMaxSize(),
                     target = 1200, contentDescription = tx.app_aria_photograph)
                 if (annotatedFaces.isNotEmpty()) {
                     PenBadge(Modifier.align(Alignment.TopEnd).padding(8.dp), tx.app_marked)
                 }
             }
-            Text(tx.app_tap_open_mark_up,
+            if (onSurveyPrep != null) {
+                DetailRow(lead = "SVY", title = tx.common_survey_prep, subtitle = surveyNote, onClick = onSurveyPrep) // text:value the prototype's own lead token
+            } else Text(tx.app_tap_open_mark_up,
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

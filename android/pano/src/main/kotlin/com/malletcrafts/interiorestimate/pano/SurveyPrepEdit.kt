@@ -583,6 +583,18 @@ object SurveyPrepEdit {
     }
 
     /**
+     * START OVER ON A SINGLE PHOTO (DESIGN-imagemeter §35): [startOver] with no room size -- a photo has none -- and
+     * then the photo's ONE surface gets a photo's own first lines ([SurveyPrep.freshPhoto], from the picture's [w] x [h]
+     * pixels) where [startOver] laid a room's wall lines; lines that are locked stay as [startOver] kept them.
+     */
+    fun startOverPhoto(p: SurveyPrep.Prep, w: Int, h: Int): Restarted {
+        val r = startOver(p, Double.NaN, Double.NaN, Double.NaN)
+        val sf = r.prep.surface(SurveyPrep.PHOTO_SURFACE)
+        if (!SurveyPrep.linesLocked(sf)) sf.lines.putAll(SurveyPrep.freshPhoto(w, h).surface(SurveyPrep.PHOTO_SURFACE).lines)
+        return r
+    }
+
+    /**
      * ↶ (sp.js undo): the older prep [old] put back -- its geometry -- with the readings of NOW and of then merged, now
      * winning, and kept only where their owner is there again (a mark, a Tape / Line / area, or a chain: FK1.2 stays
      * with FK1, v52 slice 11); and every code counter raised to what [cur] handed out ([keepSeq]). Readings are not

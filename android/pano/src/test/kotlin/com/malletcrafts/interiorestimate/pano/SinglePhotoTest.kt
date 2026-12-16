@@ -245,4 +245,33 @@ class SinglePhotoTest {
         val stored = assertNotNull(RoomFreeze.stored(mapOf("prep" to mapOf("w" to mapOf("photo" to mapOf("els" to emptyList<Any?>()))))))
         assertEquals(listOf("front"), stored.w.keys.toList())
     }
+
+    @Test fun `start over on a photo lays the photo's own first lines again - and keeps lines that are locked`() {
+        val photo = edged(8, 6); doorReadWrong(photo)
+        val r = SurveyPrepEdit.startOverPhoto(photo, 8, 6)
+        assertTrue(SurveyPrep.isPhoto(r.prep), "it is still a single photo")
+        val first = SurveyPrep.freshPhoto(8, 6).surface("front"); val sf = r.prep.surface("front")
+        for (k in SurveyPrep.SLOTS) {
+            near(first.lines.getValue(k)[0], sf.lines.getValue(k)[0]); near(first.lines.getValue(k)[1], sf.lines.getValue(k)[1])
+            assertFalse(sf.set[k] == true, "$k is to be set again")
+        }
+        assertTrue(sf.marks.isEmpty()); assertTrue(r.prep.actual.isEmpty())
+        // lines that are locked stay where they are, as on a face
+        val locked = edged(8, 6); locked.surface("front").extra = mapOf(SurveyPrep.LINES_LOCK to true)
+        val kept = SurveyPrepEdit.startOverPhoto(locked, 8, 6)
+        val was = locked.surface("front"); val now = kept.prep.surface("front")
+        for (k in SurveyPrep.SLOTS) {
+            near(was.lines.getValue(k)[0], now.lines.getValue(k)[0]); near(was.lines.getValue(k)[1], now.lines.getValue(k)[1])
+            assertTrue(now.set[k] == true, "$k stays set")
+        }
+        assertEquals(1, kept.kept)
+    }
+
+    @Test fun `the strip, the Tie sheet and the tag call a photo's surface Photo`() {
+        val photo = edged(8, 6)
+        assertEquals("Photo", Layers.surfaceName(Tx.EN, photo, "front"))
+        assertEquals("Front wall", Layers.surfaceName(Tx.EN, SurveyPrep.fresh(3000.0, 2600.0, 2700.0), "front"))
+        assertEquals("Photo ·", StepRoute.stripFace(Tx.EN, "front", "Photo"))
+        assertEquals("Front wall ·", StepRoute.stripFace(Tx.EN, "front"))
+    }
 }

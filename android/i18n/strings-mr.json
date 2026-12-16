@@ -1013,6 +1013,14 @@
  "app.phone_camera_simulated": {
   "mr": "फोन कॅमेरा · सिम्युलेटेड"
  },
+ "app.photo_not_done_yet_tap": {
+  "mr": "Not done yet · tap to set its four lines and mark it",
+  "note": "a single photo marked like a 360's face, 16 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.photo_x_marks_x_read": {
+  "mr": "{marks} marks · {read} read · tap to open",
+  "note": "a single photo marked like a 360's face, 16 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "app.photos": {
   "mr": "फोटो"
  },

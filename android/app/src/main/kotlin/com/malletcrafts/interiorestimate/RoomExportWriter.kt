@@ -58,10 +58,11 @@ internal object RoomExportWriter {
     }
 
     /** The 360 a FILE's photos are squared from: the capture's own file at the size the saved pictures are made from,
-     *  or -- for a capture not filed yet, which has no file to read -- the lighter one the screen holds. */
+     *  or -- for a capture not filed yet, which has no file to read -- the lighter one the screen holds. A single
+     *  photo's file is read as flat as the screen's is ([Panorama.Image.flat]; DESIGN-imagemeter §35). */
     fun pano(panoPath: String, preview: Panorama.Image): Panorama.Image {
         val file = File(panoPath)
-        return if (panoPath.isNotEmpty() && file.isFile) FaceWriter.fullPano(file) else preview
+        return if (panoPath.isNotEmpty() && file.isFile) FaceWriter.fullPano(file, preview.flat) else preview
     }
 
     /**

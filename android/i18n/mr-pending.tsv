@@ -64,6 +64,8 @@
 # item cannot be deleted -- Delete is off, and the guard's own reason (sp.bar.delete_off_x). 214 rows in all.
 # The seven fixes (16 Dec 2026) added two more (DESIGN-imagemeter §34) for the export sheet's All: the line under its row that names
 # the documents left out (export.room.all_left_out_x) and the line after one Save wrote several files (export.room.saved_files_x_x). 216 rows in all.
+# A single photo marked like a 360's face (16 Dec 2026) added two (DESIGN-imagemeter §35): the line under a photo's own Survey prep row,
+# before anything is saved and after (app.photo_not_done_yet_tap, app.photo_x_marks_x_read). 218 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -281,3 +283,5 @@ layer.vendor_answer	Vendor's answer
 sp.bar.delete_off_x	Delete is off: {why}
 export.room.all_left_out_x	Left out: {docs}
 export.room.saved_files_x_x	Saved {n} files of {name} to Downloads
+app.photo_not_done_yet_tap	Not done yet · tap to set its four lines and mark it
+app.photo_x_marks_x_read	{marks} marks · {read} read · tap to open

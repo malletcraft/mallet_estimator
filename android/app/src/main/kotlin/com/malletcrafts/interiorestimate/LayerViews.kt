@@ -261,7 +261,7 @@ internal fun SpItemSheet(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // the surface the wish is on FIRST, by its name (16 Dec 2026); then each surveyed mark by its code AND
                 // its type, `LN1 · Niche` (wish-size choice 10; DESIGN-imagemeter §33)
-                LvChip(Layers.surfaceName(tx, e.surface), onSurface, hold == null) { onTie(Layers.TIE_SURFACE) }
+                LvChip(Layers.surfaceName(tx, prep, e.surface), onSurface, hold == null) { onTie(Layers.TIE_SURFACE) }
                 for (m in can) LvChip(m.code + " · " + SurveyPrep.typeName(tx, e.surface, m.t), to?.id == m.id, hold == null) { onTie(m.id) }
             }
             if (can.isEmpty()) LvLine(tx.layer_tie_none)
@@ -505,6 +505,8 @@ internal fun SpExportSheet(
         RoomExport.VENDOR -> tx.layer_vendor_review
         else -> tx.export_room_estimate
     }
+    // a single photo's ONE surface is named Photo, and the sheet offers no other (DESIGN-imagemeter §35)
+    fun surfaceName(s: String): String = SurveyPrep.photoName(tx, prep, s) ?: StepRoute.tabName(tx, s)
     LvSheet(modifier, 600) {
         LvHead(tx.export_room_title_x(room))
         LvLine(listOfNotNull(RoomFreeze.state(tx, freeze), RoomFreeze.estimate(tx, estimate)).joinToString(" · "), LV_FG)
@@ -541,18 +543,18 @@ internal fun SpExportSheet(
         Text(tx.workphase_surfaces, color = LV_MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         // All picks no surface here: each file is on the surfaces its own choice starts with, and says which
         if (!one) for ((d, on) in all)
-            LvLine(listOf(docName(d), on.joinToString(", ") { StepRoute.tabName(tx, it) }).filter { it.isNotEmpty() }.joinToString(" · "), LV_FG)
-        if (one) for (row in SurfaceOrder.DISPLAY.chunked(3)) {
+            LvLine(listOf(docName(d), on.joinToString(", ") { surfaceName(it) }).filter { it.isNotEmpty() }.joinToString(" · "), LV_FG)
+        if (one) for (row in RoomExport.surfacesOf(prep).chunked(3)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (s in row) {
                     val ready = s !in leftOut
-                    LvSurface(StepRoute.tabName(tx, s), if (ready) (counts[s] ?: 0).toString() else tx.common_not_set,
+                    LvSurface(surfaceName(s), if (ready) (counts[s] ?: 0).toString() else tx.common_not_set,
                         ready && s in picked, ready, Modifier.weight(1f)) { picked = if (s in picked) picked - s else picked + s }
                 }
             }
         }
         if (leftOut.isNotEmpty())
-            LvLine(tx.export_left_out_x_x(room = room, s = leftOut.joinToString(", ") { StepRoute.tabName(tx, it) }))
+            LvLine(tx.export_left_out_x_x(room = room, s = leftOut.joinToString(", ") { surfaceName(it) }))
         Text(tx.export_room_file, color = LV_MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             LvChip("PDF", !pictures, true) { pictures = false } // text:value a format name, Latin in every language

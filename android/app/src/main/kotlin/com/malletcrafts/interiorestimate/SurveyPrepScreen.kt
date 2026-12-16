@@ -366,7 +366,15 @@ internal fun SurveyPrepDialog(
     // lines were squared to, else the capture's; the size sheet changes it, and every face, save and caller follows
     var roomSize by remember { mutableStateOf(decoded?.size ?: doubleArrayOf(lengthMm, widthMm, heightMm)) }
     val prepNote: Msg? = remember { SurveyPrepFile.openedNote(opened) }
-    var prep by remember { mutableStateOf(loaded ?: SurveyPrep.fresh(roomSize[0], roomSize[1], roomSize[2])) }
+    // A SINGLE PHOTO IS MARKED LIKE A 360'S FACE (Amit, 16 Dec 2026: "should be no different  than the face fotos from
+    // 360"; room size "should not be mandatory"; DESIGN-imagemeter §35): the picture handed here is FLAT, so the room
+    // is ONE surface -- its tab alone, no 3 · 360 step, no Plan, and no room size asked, shown or invented
+    // (roomSize is three NaN for it: nothing below may round one).
+    val single = previewPano.flat
+    var prep by remember {
+        mutableStateOf(loaded ?: if (single) SurveyPrep.freshPhoto(previewPano.width, previewPano.height)
+            else SurveyPrep.fresh(roomSize[0], roomSize[1], roomSize[2]))
+    }
     var rev by remember { mutableIntStateOf(0) }
     var tab by remember { mutableStateOf("front") }
     // LAYERS ON A PHOTO (S2 APK; Amit, 6 Dec 2026: "Yes, build this"; DESIGN-layers): with Features.LAYERS on, NO STAGE
@@ -1123,7 +1131,8 @@ internal fun SurveyPrepDialog(
     // the edge of the 960 x 800 view is still in the picture; the coordinates do not move -- (0, 0) is still the view's
     // corner and the picture is drawn ox, oy up and left of it
     LaunchedEffect(Unit) {
-        for (s in listOf(tab) + SurveyPrep.SURFACES.filter { it != tab }) {
+        // (a single photo is ONE surface: only its own view is cut; DESIGN-imagemeter §35)
+        for (s in if (single) listOf(tab) else listOf(tab) + SurveyPrep.SURFACES.filter { it != tab }) {
             val c = withContext(Dispatchers.Default) { SurveyPrep.cutView(previewPano, s, SurveyPrep.baseExt(s)) }
             val bmp = withContext(Dispatchers.Default) { FaceWriter.bitmapOf(c.img) }
             // a cut the wall's lines have already grown (below) is never put back to the border alone
@@ -1142,6 +1151,8 @@ internal fun SurveyPrepDialog(
     val cutHere = views[tab]
     LaunchedEffect(tab, mode, dirty, cutHere != null) {
         if (mode != StepRoute.LINES || !StepRoute.isFace(tab) || SurveyPrep.isPlan(tab)) return@LaunchedEffect
+        // a single photo is flat: there is no angle to reach further into, so its one cut stands (DESIGN-imagemeter §35)
+        if (single) return@LaunchedEffect
         val s = tab
         delay(150)
         val have = views[s] ?: return@LaunchedEffect
@@ -1753,6 +1764,8 @@ internal fun SurveyPrepDialog(
         // a step the phase does not show cannot be opened, and 2 · MARK ON A FACE WHOSE FOUR LINES DO NOT CLOSE is refused
         // in every phase, in the words it always was (Pick row 28; PhaseTools.routeAsk): nothing changes -- not the step,
         // the pick or the gold. The open step itself, or a thumb under the strip routed to it, is no change at all (row 26).
+        // a single photo has no 360 to turn: its strip shows no 3 · 360, and nothing else may open it (DESIGN-imagemeter §35)
+        if (single && m == StepRoute.PANO) return
         val ask = PhaseTools.routeAsk(m, quoteStage) { StepRoute.isFace(tab) && frameOf(tab) != null }
         if (ask == PhaseTools.Ask.LINES_OPEN) say(PhaseTools.routeRefusal(tx))
         val o = Pick.step(pick, mode, m, tab, ask)
@@ -1821,7 +1834,7 @@ internal fun SurveyPrepDialog(
         if (!StepRoute.showStrip(tab)) null
         else StepRoute.stepFor(x.toDouble(), y.toDouble(),
             // ... of the steps the strip draws now: a step the phase hides keeps no touch area (slice L4)
-            PhaseTools.routeSteps(quoteStage).mapNotNull { k ->
+            PhaseTools.routeSteps(quoteStage).filter { !single || it != StepRoute.PANO }.mapNotNull { k ->
                 stepBoxes[k]?.let { r -> StepRoute.Step(k, r.left.toDouble(), r.top.toDouble(), r.right.toDouble(), r.bottom.toDouble()) } },
             stripAt.y.toDouble(), dens.density.toDouble())
     // The long-lived pointer handlers below read these, so a handler started on an earlier frame acts on this one.
@@ -2177,7 +2190,9 @@ internal fun SurveyPrepDialog(
         rev    // read: a drag only bumps rev, and the ✓ on a face that just closed must follow it live
         val rowH = StepRoute.tabRowDp(land).dp
         Column(Modifier.fillMaxWidth()) {
-            for (row in StepRoute.TAB_ROWS) {
+            // (a single photo is ONE surface: its own tab, named Photo, and the room export's handle beside it -- no
+            // other face and no Plan; DESIGN-imagemeter §35)
+            for (row in if (single) listOf(listOf(SurveyPrep.PHOTO_SURFACE)) else StepRoute.TAB_ROWS) {
                 Row(Modifier.fillMaxWidth().height(rowH).drawBehind {
                     drawLine(SP_LINE_BORDER, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), strokeWidth = 1f)
                 }) {
@@ -2191,7 +2206,7 @@ internal fun SurveyPrepDialog(
                         // asked, or after Survey (MeasureFlow.tabLeft). The ✓ keeps its one meaning: four lines set.
                         val left = if (StepRoute.isFace(t)) ab(t).let { z -> MeasureFlow.tabLeft(prep, t, quoteStage, z[0], z[1]) } else 0
                         // the guided tour's `tab:<tab>` anchor (port 61c §31), in the dialog's own window
-                        SpTab(StepRoute.tabName(tx, t), tab == t, tick,
+                        SpTab(SurveyPrep.photoName(tx, prep, t) ?: StepRoute.tabName(tx, t), tab == t, tick,
                             Modifier.weight(1f).fillMaxHeight().tourAnchor("tab:$t", TourState.HOST_SURVEY),
                             ref = refT, land = land, left = left) { showTab(t) }
                     }
@@ -2214,11 +2229,13 @@ internal fun SurveyPrepDialog(
             .pointerInput(Unit) { routeToStep({ stripAt }, { x, y -> routeS(x, y) }, { k -> goStepS(k) }) }
             .padding(start = 2.dp, end = 2.dp, top = 2.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Text(StepRoute.stripFace(tx, tab), color = SP_MUTED, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false,
+            Text(StepRoute.stripFace(tx, tab, SurveyPrep.photoName(tx, prep, tab)),
+                color = SP_MUTED, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false,
                 modifier = Modifier.padding(end = 6.dp))
             // THE THREE STEPS (port 63 slice I1): 1 · Lines, 2 · Mark, 3 · 360 -- those the phase shows, each keeping its
             // own number (PhaseTools.routeSteps; port 62 slice L4)
-            PhaseTools.routeSteps(quoteStage).forEachIndexed { n, k ->
+            // (a single photo has no 3 · 360: there is no 360 to turn; DESIGN-imagemeter §35)
+            PhaseTools.routeSteps(quoteStage).filter { !single || it != StepRoute.PANO }.forEachIndexed { n, k ->
                 val i = StepRoute.routeIndex(k)
                 if (n > 0) Box(Modifier.weight(1f).height(1.5.dp).background(SP_JOIN))
                 val on = i == ci
@@ -2255,13 +2272,16 @@ internal fun SurveyPrepDialog(
     val caption: @Composable () -> Unit = {
         rev    // read: the size follows the reference's W × H and corners
         val ab0 = ab(tab); val tags = SurveyPrep.sizeTag(tab)
-        val faceName = SurveyPrep.NAME[tab]?.let { Masters.surface(tx, it) } ?: tab
+        val faceName = SurveyPrep.photoName(tx, prep, tab) ?: SurveyPrep.NAME[tab]?.let { Masters.surface(tx, it) } ?: tab
         Row(Modifier.fillMaxWidth().onGloballyPositioned { capAt = it.positionInRoot() }
             .pointerInput(Unit) { routeToStep({ capAt }, { x, y -> routeS(x, y) }, { k -> goStepS(k) }) },
             verticalAlignment = Alignment.CenterVertically) {
-            // 2 · Mark's caption is the face, the two axis letters and the size: no word of its own, in either language
+            // 2 · Mark's caption is the face, the two axis letters and the size: no word of its own, in either language.
+            // A SINGLE PHOTO NOBODY HAS SQUARED says its name alone: its frame is a stand-in, and a size worked out
+            // from it would be a figure nobody measured (Amit, 16 Nov 2026; DESIGN-imagemeter §35)
             Text(if (mode == StepRoute.LINES) tx.sp_x_set_four_lines_2(faceName)
                  else if (mode == StepRoute.PANO) Pano360.caption(tx, tab)
+                 else if (SurveyPrep.photoNominal(prep, tab)) faceName
                  else "$faceName · ${tags.first} ${ab0[0].roundToInt()} × ${tags.second} ${ab0[1].roundToInt()}",
                 color = SP_FG, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(start = 6.dp, top = 3.dp, bottom = 3.dp))
@@ -2334,7 +2354,7 @@ internal fun SurveyPrepDialog(
                 // a spinner turning. (2 · Mark falls to 1 · Lines on such a face -- PhaseTools.routeMode -- so this is
                 // only ever a frame's worth, while the fall is made.)
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
-                    Text(tx.sp_x_set_four_lines(SurveyPrep.NAME[tab]?.let { Masters.surface(tx, it) } ?: tab), color = SP_MUTED,
+                    Text(tx.sp_x_set_four_lines(SurveyPrep.photoName(tx, prep, tab) ?: SurveyPrep.NAME[tab]?.let { Masters.surface(tx, it) } ?: tab), color = SP_MUTED,
                         fontSize = 12.sp, lineHeight = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
                 }
             } else if (img == null) {
@@ -2742,7 +2762,8 @@ internal fun SurveyPrepDialog(
             if (!land) Text(statusText, color = SP_MUTED, fontSize = 11.sp, lineHeight = 13.sp, modifier = Modifier.padding(start = 4.dp, top = 2.dp))
             if (openShape) Text(tx.refuse_sp_these_four_lines_do_3, color = SP_AMB, fontSize = 11.sp, lineHeight = 13.sp,
                 modifier = Modifier.padding(start = 4.dp))
-            if (!land) Text(boundedText, color = SP_MUTED, fontSize = 10.sp, lineHeight = 12.sp, modifier = Modifier.padding(start = 4.dp))
+            // (a single photo has ONE surface: nothing "of 6" is said of it; DESIGN-imagemeter §35)
+            if (!land && !single) Text(boundedText, color = SP_MUTED, fontSize = 10.sp, lineHeight = 12.sp, modifier = Modifier.padding(start = 4.dp))
         }
     }
 
@@ -2817,19 +2838,22 @@ internal fun SurveyPrepDialog(
     val menuSizes: @Composable () -> Unit = {
         // sp.this_360 upper-cased, as the prototype's CSS draws its header (.spv .spmenu .mh text-transform: uppercase): THIS 360 as
         // the phone always drew it; uppercase() is a no-op on Devanagari, so हा 360 is untouched (M3a review)
-        Text(tx.sp_this_360.uppercase(), color = SP_MUTED, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp,
+        // A SINGLE PHOTO (Amit, 16 Dec 2026; DESIGN-imagemeter §35) is headed by its own name, and this half says nothing
+        // of a room it does not have: no "squared to the laser size", no "of 6 surfaces", and NO ROOM SIZE -- none is
+        // asked, shown or changed for it (his "it should not be mandatory"; its three are NaN, which nothing may round)
+        Text((if (single) tx.common_photo_2 else tx.sp_this_360).uppercase(), color = SP_MUTED, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp,
             modifier = Modifier.padding(start = 6.dp, bottom = 4.dp))
         // ---- the status
         Column(Modifier.padding(start = 6.dp, end = 6.dp, bottom = 6.dp)) {
-            Text(statusText, color = SP_MUTED, fontSize = 12.sp, lineHeight = 15.sp)
+            if (!single || mode == StepRoute.LINES) Text(statusText, color = SP_MUTED, fontSize = 12.sp, lineHeight = 15.sp)
             if (openShape) Text(tx.refuse_sp_these_four_lines_do_3, color = SP_AMB, fontSize = 12.sp, lineHeight = 15.sp)
             prep.outsideNote(tx, roomSize[0], roomSize[1], roomSize[2])?.let {
                 Text(it, color = SP_OUT, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 4.dp)) }
-            Text(boundedText, color = SP_MUTED, fontSize = 11.sp, lineHeight = 14.sp, modifier = Modifier.padding(top = 2.dp))
+            if (!single) Text(boundedText, color = SP_MUTED, fontSize = 11.sp, lineHeight = 14.sp, modifier = Modifier.padding(top = 2.dp))
         }
         // ---- the laser sizes: a tap opens the size sheet under them (v51)
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { openLwh() }
+        if (!single) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { openLwh() }
             .onGloballyPositioned { c -> val b = c.boundsInRoot(); lwhRowBottom = b.bottom; lwhRowLeft = b.left }
             .padding(4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             for ((k, v, cap) in listOf(Triple("L", roomSize[0], tx.sp_front_back), Triple("W", roomSize[1], tx.sp_left_right), Triple("H", roomSize[2], tx.sp_floor_ceiling))) { // text:value the laser's axis letters
@@ -2845,7 +2869,7 @@ internal fun SurveyPrepDialog(
             }
             Text("✎", color = SP_MUTED, fontSize = 14.sp, lineHeight = 18.sp) // text:value glyph
         }
-        Text(tx.sp_laser_d2_readings_room, color = SP_MUTED, fontSize = 11.sp,
+        if (!single) Text(tx.sp_laser_d2_readings_room, color = SP_MUTED, fontSize = 11.sp,
             lineHeight = 14.sp, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
     }
     // The actions half: the web lines (two lines at most each -- a list of web conflicts is cut, not grown), the
@@ -2905,7 +2929,9 @@ internal fun SurveyPrepDialog(
                     else if (!armed) armed = true
                     else {
                         armed = false
-                        val r = SurveyPrepEdit.startOver(prep, roomSize[0], roomSize[1], roomSize[2])
+                        // (a single photo starts over on ITS first lines, not on a room's wall lines; DESIGN-imagemeter §35)
+                        val r = if (single) SurveyPrepEdit.startOverPhoto(prep, previewPano.width, previewPano.height)
+                            else SurveyPrepEdit.startOver(prep, roomSize[0], roomSize[1], roomSize[2])
                         steps.clear(); lineSel = null; toolSet = SurveyPrepPalette.SEL; moreOpen = false
                         armedClear = null; menuOpen = false; hideSnack(); dropDrafts()
                         // ... and every mark past Existing, locked or not (port 62 slice L2): the note names those first

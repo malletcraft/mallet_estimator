@@ -284,10 +284,12 @@ object Layers {
      * when it is tied to nothing that is there.
      */
     fun tiedName(tx: Tx, p: SurveyPrep.Prep, wishId: String): String? =
-        if (tiedToSurface(p, wishId)) surfaceName(tx, p.markById(wishId)!!.first) else tiedTo(p, wishId)?.code
+        if (tiedToSurface(p, wishId)) surfaceName(tx, p, p.markById(wishId)!!.first) else tiedTo(p, wishId)?.code
 
-    /** The surface [s] by the name a person reads, in the language: what the Tie sheet offers first, and the tag says. */
-    fun surfaceName(tx: Tx, s: String): String = SurveyPrep.NAME[s]?.let { Masters.surface(tx, it) } ?: s
+    /** The surface [s] of [p] by the name a person reads, in the language: what the Tie sheet offers first, and the tag
+     *  says -- a single photo's one surface is "Photo" ([SurveyPrep.photoName]; DESIGN-imagemeter §35). */
+    fun surfaceName(tx: Tx, p: SurveyPrep.Prep, s: String): String =
+        SurveyPrep.photoName(tx, p, s) ?: SurveyPrep.NAME[s]?.let { Masters.surface(tx, it) } ?: s
 
     /**
      * TIE the wish [wishId] to the surveyed mark [toId] of the same surface (`tied` = that mark's id), or, with

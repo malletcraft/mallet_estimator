@@ -528,7 +528,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
         surveyLoading = true
         val title = RoomToken.label(tx, row.room)
         scope.launch(Dispatchers.Default) {
-            val r = runCatching { FaceWriter.previewPano(File(row.panoPath)) }
+            // (a single photo is read FLAT -- one picture, one surface; DESIGN-imagemeter §35)
+            val r = runCatching { FaceWriter.previewPano(File(row.panoPath), row.kind == AsIsPath.KIND_PHOTO) }
             withContext(Dispatchers.Main) {
                 surveyLoading = false
                 r.onSuccess { surveyKept = KeptSurvey(row, title, it, size) }
@@ -539,18 +540,26 @@ private fun AppScreenBody(onLang: () -> Unit) {
     /** A kept capture's row takes the room size survey prep was left at, in inches (v51). The bench's copy of
      *  an already-synced capture keeps the size it was synced with: nothing re-sends it. */
     fun keepRoomSize(deviceId: String, mm: DoubleArray) {
-        val inch = SurveyPrep.inches(mm)
-        runCatching { store.setRoomSize(deviceId, inch[0], inch[1], inch[2]) }
+        // (a single photo has no room size: nothing is written for it, and nothing invented; DESIGN-imagemeter §35)
+        if (mm.all { it.isFinite() }) {
+            val inch = SurveyPrep.inches(mm)
+            runCatching { store.setRoomSize(deviceId, inch[0], inch[1], inch[2]) }
+        }
         refreshQueue()
     }
+    // A SINGLE PHOTO IS MARKED LIKE A 360 FACE (Amit, 16 Dec 2026: "should be no different  than the face fotos from
+    // 360"; room size "should not be mandatory"; DESIGN-imagemeter §35): it comes here too, and is never asked a size.
     fun openSurveyFor(deviceId: String, export: Boolean = false) {
         val row = queue.firstOrNull { it.deviceId == deviceId } ?: return
-        if (row.kind != "360") return
         surveyExport = export
         if (!File(row.panoPath).exists()) { surveyMissing = deviceId; return }
         val size = SurveyPrep.reopenSize(SurveyPrepStore(context).loadSize(deviceId),
             row.roomLengthIn, row.roomWidthIn, row.roomHeightIn)
-        if (size == null) surveyAskDims = row else loadSurvey(row, size)
+        when {
+            row.kind == AsIsPath.KIND_PHOTO -> loadSurvey(row, doubleArrayOf(Double.NaN, Double.NaN, Double.NaN))
+            size == null -> surveyAskDims = row
+            else -> loadSurvey(row, size)
+        }
     }
     surveyKept?.let { k ->
         // ONE PICTURE REWRITE AT A TIME (port 63 slice I1b, P2): ✓ Save no longer closes survey prep, so two presses can
@@ -3081,7 +3090,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
             val keptRow = queue.firstOrNull { q -> q.deviceId == cap.deviceId }
             val keptFile = keptRow?.takeIf { it.kind == "360" }?.let { File(it.panoPath) }?.takeIf { it.exists() }
             val surveySaved = remember(cap.deviceId, surveyTick) { SurveyPrepStore(context).load(cap.deviceId) }
-            val openSurvey: (() -> Unit)? = if (cap.kind == "360") ({ openSurveyFor(cap.deviceId) }) else null
+            // (a single photo that is marked like a face opens the same screen; DESIGN-imagemeter §35)
+            val openSurvey: (() -> Unit)? =
+                if (cap.kind == "360" || photoMarks(cap)) ({ openSurveyFor(cap.deviceId) }) else null
             // Only once the bench has its own copy: before that the kept file is the upload.
             val removeLocal: (() -> Unit)? =
                 if (keptRow != null && keptFile != null && SurveyPrep.localCopyRemovable(keptRow.state)) ({
@@ -3195,6 +3206,14 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     },
                     onSurveyPrep = openSurvey,
                     surveyNote = when {
+                        // A single photo's own line: it has ONE surface, so nothing "of 6" (DESIGN-imagemeter §35).
+                        cap.kind != "360" -> when {
+                            surveyLoading -> tx.sp_loading
+                            surveySaved != null -> tx.app_photo_x_marks_x_read(
+                                marks = surveySaved.surfaces.values.sumOf { it.marks.size }.toString(),
+                                read = surveySaved.actual.size.toString())
+                            else -> tx.app_photo_not_done_yet_tap
+                        }
                         keptFile == null -> tx.app_360_no_longer_phone
                         surveyLoading -> tx.app_opening_360
                         surveySaved != null -> tx.app_x_6_surfaces_bounded(
@@ -3902,8 +3921,11 @@ private fun AppScreenBody(onLang: () -> Unit) {
                         onDetails = { navCapture = it; navFace = null },
                     ) { c ->
                         // A 360 opens straight into survey prep, the one screen for all six
-                        // surfaces (Amit, 2026-10-11); a flat photo opens as before.
-                        if (c.kind == "360") openSurveyFor(c.deviceId)
+                        // surfaces (Amit, 2026-10-11). So does a single photo, which is marked
+                        // like one of its faces (Amit, 16 Dec 2026; DESIGN-imagemeter §35); a
+                        // photo filed to a work, or one whose file has left the phone, opens
+                        // as before.
+                        if (c.kind == "360" || photoMarks(c)) openSurveyFor(c.deviceId)
                         else { navCapture = c; navFace = null }
                     }
                 }
@@ -4566,6 +4588,11 @@ private fun cacheSize(context: android.content.Context, tx: Tx): String {
         else -> String.format(java.util.Locale.ROOT, "%.1f MB", bytes / 1024.0 / 1024.0) // text:value a figure and its unit
     }
 }
+
+/** A SINGLE PHOTO THAT IS MARKED LIKE A 360'S FACE (Amit, 16 Dec 2026; DESIGN-imagemeter §35): one whose file this
+ *  phone holds and which is not filed to a work -- a work's photo is the album's, and keeps its viewer. */
+private fun photoMarks(c: CaptureCard): Boolean =
+    c.kind == AsIsPath.KIND_PHOTO && !Album.isWork(c.work) && File(c.panoPath).exists()
 
 /** A 360's survey prep in one line for its room tile. Never throws: an old
  *  capture with no 360 left on the phone says so instead. */

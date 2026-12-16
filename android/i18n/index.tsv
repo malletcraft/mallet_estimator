@@ -328,6 +328,8 @@ app.password	app_password	static	-
 app.phase	app_phase	static	-
 app.phases	app_phases	static	-
 app.phone_camera_simulated	-	skipped	prototype-only
+app.photo_not_done_yet_tap	app_photo_not_done_yet_tap	static	-
+app.photo_x_marks_x_read	app_photo_x_marks_x_read	template	marks: String · read: String
 app.photos	app_photos	static	-
 app.pick_360_gallery	app_pick_360_gallery	static	-
 app.pinch_zoom_double_tap	app_pinch_zoom_double_tap	static	-

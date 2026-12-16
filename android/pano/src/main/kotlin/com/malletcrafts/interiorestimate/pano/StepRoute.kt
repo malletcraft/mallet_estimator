@@ -87,8 +87,10 @@ object StepRoute {
     /** The separator in a step's label and after the strip's face. */
     private const val SEP = " · " // text:value the prototype's separator, the same in both languages
 
-    /** "Front wall ·": the face the strip belongs to (surface.*, through Masters). */
-    fun stripFace(tx: Tx, tab: String): String = (SurveyPrep.NAME[tab]?.let { Masters.surface(tx, it) } ?: "") + SEP.trimEnd()
+    /** "Front wall ·": the face the strip belongs to (surface.*, through Masters). A single photo's one surface is
+     *  handed its own [name], "Photo" (SurveyPrep.photoName; DESIGN-imagemeter §35). */
+    fun stripFace(tx: Tx, tab: String, name: String? = null): String =
+        (name ?: SurveyPrep.NAME[tab]?.let { Masters.surface(tx, it) } ?: "") + SEP.trimEnd()
 
     /** The strip is the open face's; the Plan tab has no steps (slice 13). */
     fun showStrip(tab: String): Boolean = isFace(tab)

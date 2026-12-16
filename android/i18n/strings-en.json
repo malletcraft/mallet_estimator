@@ -2622,6 +2622,30 @@
    "prototype-only"
   ]
  },
+ "app.photo_not_done_yet_tap": {
+  "en": "Not done yet · tap to set its four lines and mark it",
+  "where": [
+   "S2 APK phone text · MainActivity.kt surveyNote (a single photo marked like a 360's face, 16 Dec 2026; DESIGN-imagemeter §35) · Shell · a single photo's own screen · the line under its Survey prep row before anything is saved: a photo has ONE surface, so it does not say \"each surface\" as app.not_done_yet_tap does · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.photo_x_marks_x_read": {
+  "en": "{marks} marks · {read} read · tap to open",
+  "where": [
+   "S2 APK phone text · MainActivity.kt surveyNote (a single photo marked like a 360's face, 16 Dec 2026; DESIGN-imagemeter §35) · Shell · a single photo's own screen · the line under its Survey prep row once its survey prep is saved: a photo has ONE surface, so it has nothing \"of 6\" as app.x_6_surfaces_bounded has · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "marks": "the count of marks on the photo, as digits (text)",
+   "read": "the count of figures read on the photo, as digits (text)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
  "app.photos": {
   "en": "Photos",
   "where": "v53build/app.js:257 · rows",
