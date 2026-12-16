@@ -241,12 +241,38 @@ class QuadScreenTest {
         val shape = Quad.corners(w).map { toPx(it[0], it[1]) }
         // NOT PICKED, NOTHING READ: outlines and codes -- no plate, no dot, no tap box
         layout(p, Pick.NONE).second.let { out -> assertTrue(out.plates.isEmpty()); assertTrue(out.tags.isEmpty()) }
-        // PICKED, NOTHING READ: every dimension it asks as the quiet `?`, each a tap target; nothing says a number
+        // PICKED, NOTHING READ: every dimension it asks, each a tap target; nothing says a number. ITS FOUR SIDES ARE
+        // EMPTY BOXES TO TYPE INTO (Amit, 16 Dec 2026, his phone test of 0.3.387: its "edges does not show any inputable
+        // text box which will accept measurements"; DESIGN-imagemeter §34) -- nothing written in them, as wide as a
+        // figure is, a solid outline, and not one a dot -- and the rest the quiet `?`. §34 MOVED THIS PIN, which read the
+        // quiet `?` for a side too.
         layout(p, State(W1, false, null)).second.let { out ->
             assertEquals(ASKED, out.plates.map { it.code })
-            assertEquals(listOf("?", "?", "?", "?", "?", "?", "⊥ ?"), out.plates.map { it.fig.text })
+            assertEquals(listOf("", "", "", "", "?", "?", "⊥ ?"), out.plates.map { it.fig.text })
+            assertEquals(listOf(true, true, true, true, false, false, false), out.plates.map { it.fig.box })
             assertTrue(out.plates.all { it.fig.state == MarkDims.State.UNKNOWN && !it.fig.active })
             assertEquals(ASKED.toSet(), out.tags.map { it.code }.toSet())
+            val boxes = out.plates.filter { it.fig.box }
+            assertTrue(boxes.none { it.dot }, "a box to type into is never a dot")
+            assertEquals(1, boxes.map { it.fig.w }.toSet().size, "every box is one width, a figure's")
+            assertTrue(boxes.all { b -> b.fig.w > out.plates.first { it.code == "FW1.s" }.fig.w }, "wider than a `?`")
+            boxes.forEach { b -> MarkDims.plate(b.fig.state, b.fig.active, b.fig.wish, b.fig.box).let { st ->
+                assertEquals(0xffffff, st.outline); assertFalse(st.dashed); assertEquals(0x000000, st.fill)
+                assertTrue(st.fillAlpha > MarkDims.plate(MarkDims.State.UNKNOWN, false).fillAlpha, "darker than a `?`") } }
+        }
+        // THE DIAGONAL of a shape with no square corner is a box too: it is one of the figures its shape asks
+        SurveyPrep.fresh(L, A, B).let { q ->
+            val x = SurveyPrep.Mark("x1", "O", "FO1", 1000.0, 2600.0, 600.0, 2000.0).also { q.surface("front").marks.add(it) }
+            assertTrue(Quad.set(x, listOf(pt(1000.0, 800.0), pt(2400.0, 600.0), pt(2600.0, 1800.0), pt(1300.0, 2000.0))))
+            val figs = PhotoFigures.ofMark(en, q.actual, "front", x, A, B, true, null)
+            assertEquals(Quad.SIDES + Quad.DIAG, figs.filter { it.box }.map { it.dim.key })
+            // ... while the one being measured is gold, never a box, and a read one is its number
+            q.actual["FO1.right"] = 1400.0
+            PhotoFigures.ofMark(en, q.actual, "front", x, A, B, true, "FO1.bottom").let { g ->
+                assertEquals(listOf("top", "left", Quad.DIAG), g.filter { it.box }.map { it.dim.key })
+                assertEquals("▶?", g.first { it.dim.key == "bottom" }.text); assertEquals("1400", g.first { it.dim.key == "right" }.text) }
+            // and a mark that is NOT picked shows no box at all: an unread figure of it shows nothing
+            assertTrue(PhotoFigures.ofMark(en, q.actual, "front", x, A, B, false, null).none { it.box })
         }
         // THE ONE BEING MEASURED is gold: `▶?` on its own side, with a line for the gold line to follow
         layout(p, State(W1, false, "FW1.bottom")).second.let { out ->
@@ -291,14 +317,22 @@ class QuadScreenTest {
         }
         // after Survey nothing can be read: the picked mark shows its READ figures only, and no `?`
         assertEquals(listOf("FW1.top"), layout(q, State(W1, false, null), ask = false).second.plates.map { it.code })
-        // A WISHED FOUR-CORNER UNIT shows its OWN SIZE, its BOX's width, height and depth (§33 w20), never a side: its
-        // top, read while it was surveyed, is kept and not shown. Review wire-1 moved this pin, which read "no figure at
-        // all, picked or not" (§18 rule 6, which §33 supersedes for a Client wish)
-        mark(q, W1).extra = mark(q, W1).extra + mapOf(MarkLife.KEY_BORN to MarkLife.WISH, MarkLife.KEY_LIFE to MarkLife.WISH)
-        assertEquals(listOf("FW1.w" to "?", "FW1.h" to "?", "FW1.p" to "⊥ ?"), layout(q, State(W1, true, null)).second.plates.map { it.code to it.fig.text })
-        assertTrue(layout(q, Pick.NONE).second.plates.isEmpty(), "not picked, nothing given: no figure")
+        // A WISHED FOUR-CORNER UNIT shows its OWN SIZE, its FOUR SIDES and its depth, never its box's width or height: its
+        // top, read while it was surveyed, is the figure of that side still, and a side not given is an empty box.
+        // §34 MOVED THIS PIN, which read "its BOX's width, height and depth (§33 w20), never a side" (and before that,
+        // review wire-1: "no figure at all, picked or not", §18 rule 6)
+        val wish = mapOf(MarkLife.KEY_BORN to MarkLife.WISH, MarkLife.KEY_LIFE to MarkLife.WISH)
+        mark(q, W1).extra = mark(q, W1).extra + wish
+        assertEquals(listOf("FW1.bottom" to "", "FW1.right" to "", "FW1.top" to "2370", "FW1.left" to "", "FW1.p" to "⊥ ?"), layout(q, State(W1, true, null)).second.plates.map { it.code to it.fig.text })
+        assertEquals(listOf("FW1.top" to "2370"), layout(q, Pick.NONE).second.plates.map { it.code to it.fig.text }, "not picked: the sides given, and no other")
+        val none = wall().also { mark(it, W1).extra = mark(it, W1).extra + wish }
+        assertTrue(layout(none, Pick.NONE).second.plates.isEmpty(), "not picked, nothing given: no figure")
+        // a width its BOX was given while a four-corner wish was asked one (0.3.387) stays in the record and is shown nowhere
         q.actual["FW1.w"] = 2000.0
-        assertEquals(listOf("FW1.w" to "2000"), layout(q, Pick.NONE).second.plates.map { it.code to it.fig.text })
+        assertEquals(listOf("FW1.top" to "2370"), layout(q, Pick.NONE).second.plates.map { it.code to it.fig.text })
+        assertTrue(layout(q, State(W1, true, null)).second.plates.none { it.code == "FW1.w" || it.code == "FW1.h" }, "nor asked again")
+        q.actual["FW1.bottom"] = 2000.0
+        assertEquals(listOf("FW1.bottom" to "2000", "FW1.top" to "2370"), layout(q, Pick.NONE).second.plates.map { it.code to it.fig.text })
         assertTrue(layout(q, State(W1, true, null)).second.plates.all { it.fig.wish && it.line == null }, "teal, and no line")
     }
 
@@ -333,17 +367,34 @@ class QuadScreenTest {
         fm.first { it.id == D1 }.let { assertFalse(it.tabs); assertEquals(4, it.corners!!.size) }
         assertEquals(listOf("400", "2100"), listOf(fo.of("FD1.w")!!.fig.text, fo.of("FD1.h")!!.fig.text))
         layout(q, State(D1, true, null)).first.first { it.id == D1 }.let { assertTrue(it.tabs); assertNull(it.corners) }
-        // THE SHAPE WISHED, HELD (§33 w20): its box's size -- its width in from its sloping bottom, its height up inside
-        // its sloping right side, its depth between -- each plate WHOLLY INSIDE the shape and none on a corner handle
+        // THE SHAPE WISHED, HELD (DESIGN-imagemeter §34, which turns §33 w20 round): ITS FOUR SIDES in the place of its
+        // box's width and height -- each in from its own side, a side that stands up the canvas read up it -- and its
+        // depth between; each plate WHOLLY INSIDE the shape and none on a corner handle. §34 MOVED THIS PIN, which read
+        // its box's `w`, `h` and `p`.
         x.extra = x.extra + mapOf(MarkLife.KEY_BORN to MarkLife.WISH, MarkLife.KEY_LIFE to MarkLife.WISH)
+        val wished = Quad.sideCodes(x) + "FO1.p"
         val (wm, wo) = layout(p, State("x1", true, null))
-        assertEquals(listOf("FO1.w", "FO1.h", "FO1.p"), wo.plates.map { it.code })
+        assertEquals(wished, wo.plates.map { it.code })
         val wk = DimLayout.cornerBoxes(wm.single().corners!!, U, DP)
         for (pl in wo.plates) {
             for (pc in pl.rect.corners()) assertTrue(Pano360.inPoly(pc[0], pc[1], shape), "${pl.code} lies wholly inside the shape")
             for (kb in wk) assertFalse(pl.rect.hits(DimLayout.Turned.of(kb), 0.0), "${pl.code} lies on a corner handle")
         }
-        assertEquals(LabelAngle.UP, wo.of("FO1.h")!!.angle, "its height reads up its side")
+        assertEquals(listOf(LabelAngle.LEVEL, LabelAngle.UP, LabelAngle.LEVEL, LabelAngle.UP), Quad.sideCodes(x).map { wo.of(it)!!.angle },
+            "a side that stands up reads up it, one that lies across reads level")
+        // NOT GIVEN YET: each side of the picked wish is an EMPTY BOX in the wish's own outline, never a dot, still
+        // wholly inside the shape; its depth stays the quiet `?`; and the diagonal is no part of a wished size
+        for (k in wished) p.actual.remove(k)
+        val wb = layout(p, State("x1", false, null)).second
+        assertEquals(wished, wb.plates.map { it.code })
+        assertEquals(listOf(true, true, true, true, false), wb.plates.map { it.fig.box })
+        assertEquals(listOf("", "", "", "", "⊥ ?"), wb.plates.map { it.fig.text })
+        for (pl in wb.plates.filter { it.fig.box }) {
+            assertFalse(pl.dot, "${pl.code}: a box to type into is never a dot"); assertTrue(pl.fig.wish)
+            for (pc in pl.rect.corners()) assertTrue(Pano360.inPoly(pc[0], pc[1], shape), "${pl.code}: the box lies wholly inside the shape")
+            MarkDims.plate(pl.fig.state, pl.fig.active, pl.fig.wish, pl.fig.box).let { st ->
+                assertEquals(MarkDims.WISH_ASK_INK, st.outline); assertFalse(st.dashed) }
+        }
     }
 
     // ------------------------------------------------------------------ 5. the walk inside the mark

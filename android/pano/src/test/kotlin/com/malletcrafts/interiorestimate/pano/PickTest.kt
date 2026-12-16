@@ -211,6 +211,53 @@ class PickTest {
         assertEquals(Pad.SHUT_STORE, Pick.figure(sc(p), State(W1, false, "FW1.w"), "FW1.h").pad)
     }
 
+    /**
+     * DESIGN-imagemeter §34 (Amit, 16 Dec 2026, his phone test of 0.3.387: a four-corner window's "edges does not show
+     * any inputable text box which will accept measurements"): the unread side of the PICKED four-corner mark is an
+     * EMPTY BOX on the photo, and ONE tap on it makes it gold AND opens the keypad -- the keypad's Store of what was
+     * typed for the last gold figure is the screen's, before it opens. Every other figure keeps row 4's two taps.
+     */
+    @Test fun `row 5b - a tap on an empty box of the picked four-corner mark makes it gold and opens the keypad at once`() {
+        val p = wall(); val w = p.markById(W1)!!.second
+        assertTrue(Quad.set(w, listOf(pt(1500.0, 1100.0), pt(2400.0, 900.0), pt(2400.0, 2100.0), pt(1500.0, 2100.0))))
+        val sides = Quad.sideCodes(w); assertEquals(listOf("FW1.bottom", "FW1.right", "FW1.top", "FW1.left"), sides)
+        // picked, nothing gold; picked and held; picked with another of its figures gold: one tap, each time
+        for (st in listOf(State(W1, false, null), State(W1, true, null), State(W1, true, "FW1.bottom"), State(W1, false, "FW1.p"))) for (k in sides) {
+            if (k == st.gold) continue
+            val o = Pick.figure(sc(p), st, k)
+            assertEquals(State(W1, st.held, k), o.state, "$k from $st"); assertEquals(Pad.OPEN, o.pad, "$k from $st"); assertNull(o.refused)
+        }
+        // the gold side itself is row 5, as ever: nothing changes, the keypad opens
+        State(W1, true, "FW1.top").let { st -> Pick.figure(sc(p), st, "FW1.top").let { assertSame(st, it.state); assertEquals(Pad.OPEN, it.pad) } }
+        // NOT PICKED, it shows no box: the tap is row 4's -- it picks the mark and makes the side gold, and opens nothing
+        for (st in listOf(Pick.NONE, State(D1, true, "FD1.w"))) Pick.figure(sc(p), st, "FW1.right").let {
+            assertEquals(State(W1, false, "FW1.right"), it.state); assertEquals(Pad.SHUT_STORE, it.pad) }
+        // A SIDE ALREADY READ is its number, not a box: two taps, so the laser can read it again before anything is typed
+        read(p, "FW1.right")
+        Pick.figure(sc(p), State(W1, true, null), "FW1.right").let { assertEquals(State(W1, true, "FW1.right"), it.state); assertEquals(Pad.SHUT_STORE, it.pad) }
+        assertEquals(Pad.OPEN, Pick.figure(sc(p), State(W1, true, null), "FW1.left").pad, "the side beside it is still a box")
+        // ITS OTHER FIGURES -- its places, its depth -- are the quiet `?`, never a box: two taps
+        val rest = p.keysOf("front", w, W, H) - sides.toSet(); assertTrue(rest.isNotEmpty() && rest.none { p.actual[it] != null })
+        for (k in rest) Pick.figure(sc(p), State(W1, true, null), k).let { assertEquals(State(W1, true, k), it.state, k); assertEquals(Pad.SHUT_STORE, it.pad, k) }
+        // a RECTANGLE has no box at all: its unread width is two taps
+        assertEquals(Pad.SHUT_STORE, Pick.figure(sc(p), State(D1, true, null), "FD1.w").pad)
+        // WHERE NOTHING MAY BE GOLD -- the 360, a phase after Survey -- there is no box to tap and nothing opens
+        Pick.figure(sc(p, step = StepRoute.PANO), State(W1, false, null), "FW1.top").let { assertNull(it.state.gold); assertEquals(Pad.SHUT_STORE, it.pad) }
+        for (stage in AFTER) Pick.figure(sc(p, stage), State(W1, false, null), "FW1.top").let { assertNull(it.state.gold); assertEquals(Pad.SHUT_STORE, it.pad) }
+        // THE DIAGONAL OF A SHAPE WITH NO SQUARE CORNER is a box too, while it is unread
+        assertTrue(Quad.set(w, listOf(pt(1500.0, 1100.0), pt(2300.0, 900.0), pt(2400.0, 2000.0), pt(1650.0, 2100.0))))
+        val diag = "FW1." + Quad.DIAG; assertTrue(diag in p.keysOf("front", w, W, H))
+        Pick.figure(sc(p), State(W1, false, null), diag).let { assertEquals(State(W1, false, diag), it.state); assertEquals(Pad.OPEN, it.pad) }
+        read(p, diag); assertEquals(Pad.SHUT_STORE, Pick.figure(sc(p), State(W1, false, null), diag).pad)
+        // A FOUR-CORNER WISH is asked its four sides as its own size (§34): each an empty box of the picked wish
+        val d = p.markById(D2)!!.second
+        assertTrue(Quad.set(d, listOf(pt(50.0, 0.0), pt(250.0, 0.0), pt(250.0, 2100.0), pt(50.0, 1900.0))))
+        for (k in Quad.sideCodes(d)) Pick.figure(sc(p), State(D2, false, null), k).let {
+            assertEquals(State(D2, false, k), it.state, k); assertEquals(Pad.OPEN, it.pad, k); assertNull(it.refused) }
+        // ... and the width its box was asked under 0.3.387 is no figure of it any more: nobody's tap to make gold
+        assertNull(Pick.figure(sc(p), State(D2, false, null), "FD2.w").state.gold)
+    }
+
     @Test fun `row 6 - a tap on a figure after Survey, or of a mark not in the room, picks its mark, makes nothing gold and says why`() {
         val p = wall(); read(p, "FD1.w")
         for (st in AFTER) {

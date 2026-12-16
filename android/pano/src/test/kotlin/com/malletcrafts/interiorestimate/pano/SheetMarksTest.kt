@@ -543,12 +543,13 @@ class SheetMarksTest {
     }
 
     @Test fun `the prep a file of the wish round is made from -- always a new prep, with no reading but a wish's own size, no reference, no lock and no key of the room's own`() {
-        val room = roundRoom(); val before = shape(room)
+        val room = roundRoom(); room.actual["FCRP1.top"] = 1090.0; val before = shape(room)
         val front = room.surface("front"); val wishLine = front.meas[1]; val vendorLine = front.meas[2]; val wishChain = front.chains[1]
         for (a in ROUND) {
             val o = SheetMarks.prep(room, a)
             assertNotSame(room, o); assertEquals(room.surfaces.keys.toList(), o.surfaces.keys.toList(), "$a: every surface, in the prep's own order")
-            assertEquals(mapOf("FX1.w" to 2600.0, "FCRP1.w" to 1100.0), o.actual, "$a: a wish's own size travels, a four-corner wish's of its box too (§33 w20), and no other reading -- not the room's FD1.w, not a vendor mark's")
+            // DESIGN-imagemeter §34 MOVED THIS PIN (it read FCRP1.w, §33 w20): a four-corner wish's size is its SIDES
+            assertEquals(mapOf("FX1.w" to 2600.0, "FCRP1.top" to 1090.0), o.actual, "$a: a wish's own size travels, a four-corner wish's sides too (§34) and not the width its box was given before, and no other reading -- not the room's FD1.w, not a vendor mark's")
             assertTrue(o.extra.isEmpty() && o.extraSurfaces.isEmpty(), "$a")
             for (s in SurveyPrep.SURFACES) {
                 val x = room.surface(s); val y = o.surface(s)
@@ -649,14 +650,17 @@ class SheetMarksTest {
             "$a: a wish's own size travels -- the surveyed window's, the dropped door's and a vendor's mark's readings stay behind")
     }
 
-    @Test fun `a file of the wish round carries a wish's own size alone -- the keys its type asks, a four-corner wish's of its box, never a place, a side, a vendor's mark's or a wished Line's`() {
+    // DESIGN-imagemeter §34 MOVED THIS PIN and its name (they read "a four-corner wish's of its box, never ... a side",
+    // §33 w20): a four-corner wish is asked its FOUR SIDES, so its sides travel and its box's old width does not.
+    @Test fun `a file of the wish round carries a wish's own size alone -- the keys its type asks, a four-corner wish's sides and depth, never a place, its box's old width, a diagonal, a vendor's mark's or a wished Line's`() {
         val room = roundRoom(); val line = SurveyMeas.key(room.surface("front").meas[1])!!
         room.actual["FX1.h"] = 500.0; room.actual["FX1.l"] = 0.0; room.actual["FX1.t"] = 100.0; room.actual["FX1.p"] = 600.0
         room.actual["RX1.w"] = 1000.0; room.actual[line] = 777.0
-        room.actual["FCRP1.p"] = 560.0; room.actual["FCRP1.bottom"] = 1111.0
+        room.actual["FCRP1.p"] = 560.0; room.actual["FCRP1.bottom"] = 1111.0; room.actual["FCRP1.left"] = 640.0
+        room.actual["FCRP1." + Quad.DIAG] = 1234.0; room.actual["FCRP1.l"] = 300.0
         val before = shape(room)
-        for (a in ROUND) assertEquals(mapOf("FX1.w" to 2600.0, "FX1.h" to 500.0, "FCRP1.w" to 1100.0, "FCRP1.p" to 560.0, "RX1.w" to 1000.0), SheetMarks.prep(room, a).actual,
-            "$a: an Other is asked its width and height -- not its place, not a depth its type has not got; a four-corner wish its box's width and depth (§33 w20), never a side; not FD1's (surveyed), FE9's (a vendor's) or the wished Line's")
+        for (a in ROUND) assertEquals(mapOf("FX1.w" to 2600.0, "FX1.h" to 500.0, "FCRP1.bottom" to 1111.0, "FCRP1.left" to 640.0, "FCRP1.p" to 560.0, "RX1.w" to 1000.0), SheetMarks.prep(room, a).actual,
+            "$a: an Other is asked its width and height -- not its place, not a depth its type has not got; a four-corner wish its sides and its depth (§34), never its box's width (FCRP1.w, given under 0.3.387), a diagonal or a place; not FD1's (surveyed), FE9's (a vendor's) or the wished Line's")
         assertEquals(before, shape(room), "the room keeps every reading")
     }
 

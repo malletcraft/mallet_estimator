@@ -607,8 +607,10 @@ class MeasureScreenTest {
         assertEquals(1, count(figs, "PhotoFigures.layout(tx, o.prep, s, o.a, o.b, pk, toPx, du, dp, textW, o.live, o.ready, free = o.free, ask = o.ask, inch = o.inch)"))
         assertEquals(1, count(figs, "DimLayout.placeShown(laid, o.width.toDouble(), o.height.toDouble(), codes + o.keep, du, dp, times)"))
         assertEquals(0, count(c, "DimLayout.mark("), "the old builder printed estimates"); assertEquals(0, count(c, "OldPlace"))
-        // (the wish-size build moved this pin, DESIGN-imagemeter §33: a Client wish's own size is drawn teal, by the same call)
-        assertEquals(1, count(c, "MarkDims.plate(f.state, f.active, f.wish)"), "a plate's look is READ, ASK or GOLD -- teal for a wish")
+        // (the wish-size build moved this pin, DESIGN-imagemeter §33: a Client wish's own size is drawn teal, by the same call;
+        // and §34 moved it again: an empty box to type into -- a four-corner mark's unread side -- is that call's too)
+        assertEquals(1, count(c, "MarkDims.plate(f.state, f.active, f.wish, f.box)"),
+            "a plate's look is READ, ASK or GOLD -- teal for a wish, an empty box for a four-corner mark's unread side")
         // a Line's, area's, Tape's and chain's own tag is not drawn on the editing photo: their figures are placed with the rest
         // (the review of F3, finding 1, moved this pin: which painter is the screen's is SurveyMeas.onScreen -- every mode
         //  but a saved picture's -- where the painter said `o.mode == "main"`, which left the magnifier out; FeaturesTest holds why)

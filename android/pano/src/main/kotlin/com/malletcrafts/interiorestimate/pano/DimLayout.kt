@@ -245,13 +245,17 @@ object DimLayout {
      * [taps] (port 63 slice I1c): whether its plate is a tap target ([Out.tags]); false only for a figure that takes
      * no reading -- a Tape's, which IS the photo's -- placed so that nothing lies on it, and touched by nobody.
      * [wish]: a Client wish's own size ([PhotoFigures.Figure.wish]; DESIGN-imagemeter §33) -- no line, [at] INSIDE
-     * its outline ([markShown]), drawn teal ([MarkDims.plate]).
+     * its outline ([markShown]), drawn teal ([MarkDims.plate]). A four-corner wish's side carries the side as its
+     * [span]: one that stands up the canvas reads up it, as a wish's height does ([pointCands]).
+     * [box]: an EMPTY BOX to type into ([PhotoFigures.Figure.box]; DESIGN-imagemeter §34) -- as wide as a figure is
+     * ([MarkDims.BOX_ROOM]), painted as a box ([MarkDims.plate]) and NEVER A DOT ([placeShown]).
      */
     class Fig(val code: String, val role: MarkDims.Role, val line: Seg?, val at: DoubleArray?,
               val w: Double, val fs: Double, val rank: Rank, val measured: Boolean,
               val text: String = "", val state: MarkDims.State = if (measured) MarkDims.State.MEASURED else MarkDims.State.ESTIMATE,
               val check: Boolean = false, val active: Boolean = rank == Rank.ACTIVE, val typing: Boolean = false,
-              val span: Seg? = line, val out: DoubleArray? = null, val taps: Boolean = true, val wish: Boolean = false)
+              val span: Seg? = line, val out: DoubleArray? = null, val taps: Boolean = true, val wish: Boolean = false,
+              val box: Boolean = false)
 
     /**
      * ONE MARK'S FIGURES: its [id], its [box] as drawn on the canvas, whether it is the [picked] one, and whether it
@@ -320,9 +324,12 @@ object DimLayout {
      *    which supersedes §18 rule 6 for it) shows its OWN SIZE by the same rule, each plate teal ([Fig.wish]) and
      *    INSIDE its outline with no line -- its width above the bottom side, its height up the right one, turned as a
      *    height is, its depth in the middle -- each whole plate [GAP_U] inside its side, or while the mark shows its
-     *    tabs as far as its tags stand off them ([SurveyPrepTouch.clearance]). A FOUR-CORNER wish shows its box's size
-     *    the same way (§33 w20), placed by its corners as drawn: a side that slopes has its plate moved in along the
-     *    side's normal until the whole plate stands that far inside it.
+     *    tabs as far as its tags stand off them ([SurveyPrepTouch.clearance]). A FOUR-CORNER wish shows its FOUR
+     *    SIDES the same way (DESIGN-imagemeter §34, which turns §33 w20 round), each plate inside the side it is the
+     *    figure of: moved in along the side's normal until the whole plate stands that far inside it, level on a side
+     *    that lies across the canvas and reading up one that stands up it;
+     *  - AN EMPTY BOX ([PhotoFigures.Figure.box]: a picked four-corner mark's side or diagonal not read yet) is as
+     *    wide as a four-figure reading ([MarkDims.BOX_ROOM]) whatever its own text, which is none.
      * A small box's one compact plate so carries its read halves, and an unread half only while the mark is picked.
      *
      * [held]: the mark is picked BY HAND and may move ([Pick.State.held]) -- it then shows its eight tabs
@@ -364,16 +371,20 @@ object DimLayout {
         // phase keys readings; false after Survey, where the picked mark shows no `?`)
         val figs = PhotoFigures.ofMark(tx, actual, s, e, a, b, picked, gold, live, ready, ask, inch).map { f ->
             val d = f.dim
-            val w = plateW(textW(f.text + (if (f.check) MarkDims.CHECK_GLYPH else ""), fs, f.style.bold), dp)
+            val w = plateW(textW(if (f.box) MarkDims.BOX_ROOM else f.text + (if (f.check) MarkDims.CHECK_GLYPH else ""), fs, f.style.bold), dp)
             val rk = rank(f.gold, picked, false, f.measured)
-            // a wish's height reads up its side ([pointCands]): its plate is a plate height across, its width tall
+            // a wish's height reads up its side ([pointCands]): its plate is a plate height across, its width tall --
+            // and so does a four-corner wish's side that stands up the canvas, which its span tells ([Fig.span])
+            val side = if (f.wish && d.role == MarkDims.Role.SIDE) span(d, toPx) else null
             if (f.wish) Fig(d.code, d.role, null, when (d.role) {
                 MarkDims.Role.WIDTH -> inside(0, w / 2, plateH(fs, dp) / 2)
                 MarkDims.Role.HEIGHT -> inside(1, plateH(fs, dp) / 2, w / 2)
+                MarkDims.Role.SIDE -> Quad.SIDES.indexOf(d.key).let { i ->
+                    if (side?.vertical == true) inside(i, plateH(fs, dp) / 2, w / 2) else inside(i, w / 2, plateH(fs, dp) / 2) }
                 else -> mid
-            }, w, fs, rk, f.measured, f.text, f.state, f.check, f.gold, f.typing, wish = true)
+            }, w, fs, rk, f.measured, f.text, f.state, f.check, f.gold, f.typing, span = side, wish = true, box = f.box)
             else Fig(d.code, d.role, line(d, pt, toPx, LINE_FS_U * u, u), if (d.line) null else anchor(d, toPx), w, fs,
-                rk, f.measured, f.text, f.state, f.check, f.gold, f.typing, span(d, toPx), outward(d, toPx))
+                rk, f.measured, f.text, f.state, f.check, f.gold, f.typing, span(d, toPx), outward(d, toPx), box = f.box)
         }
         return Mark(e.id, box, figs, picked, hs == Quad.Handles.TABS, if (hs == Quad.Handles.CORNERS) c else null)
     }
@@ -706,12 +717,14 @@ object DimLayout {
     /** Where a figure with NO line may go on the one step: a mark's `p` as [chipCands] puts it; a Tape's, a Line's or
      *  a chain's figure that has none -- an area's perimeter, a chain's total -- and a Client wish's ([Fig.wish])
      *  centred on its point, then above it, below it, right of it and left of it, one plate height off. Level -- but a
-     *  wish's height reads up its edge as a height does, and its steps turn with it. */
+     *  wish's height reads up its edge as a height does, and its steps turn with it; so does a four-corner wish's
+     *  side that stands up the canvas ([Fig.span]). */
     private fun pointCands(f: Fig, hand: Boolean, width: Double, height: Double, u: Double, dp: Double): List<Cand> {
         if (f.role != MarkDims.Role.ITEM && !f.wish) return chipCands(f, hand, width, height, u, dp)
         val at = f.at ?: return emptyList()
         val ph = plateH(f.fs, dp); val pw = f.w
-        val deg = if (f.wish && f.role == MarkDims.Role.HEIGHT) LabelAngle.UP else LabelAngle.LEVEL
+        val up = f.wish && (f.role == MarkDims.Role.HEIGHT || f.role == MarkDims.Role.SIDE && f.span?.vertical == true)
+        val deg = if (up) LabelAngle.UP else LabelAngle.LEVEL
         val al = LabelAngle.along(deg); val ac = LabelAngle.across(deg)
         // (across, along): level, across is down the canvas and along is to the right
         return listOf(0.0 to 0.0, -ph to 0.0, ph to 0.0, 0.0 to (pw / 2 + ph / 2), 0.0 to -(pw / 2 + ph / 2)).map { (k, m) ->
@@ -896,9 +909,11 @@ object DimLayout {
             // measurements in its units always visible"): with no free spot on or beside its line it steps further off on
             // a longer leader ([farCands]), and with none there either it takes its first spot, free or not, as the gold
             // one does -- a reading he took is a number on the photo, never a 6 dp dot. An unread `?` may still be one.
+            // AN EMPTY BOX IS NEVER A DOT EITHER ([Fig.box]; Amit, 16 Dec 2026: a four-corner mark's "edges does not
+            // show any inputable text box"; DESIGN-imagemeter §34): a box to type into that shrank to a dot is no box
             val c = cands.firstOrNull { freeC(it) }
                 ?: if (j.rank == Rank.ACTIVE) cands.firstOrNull()
-                else if (slant && f.measured) farCands(f, width, height, u, dp).firstOrNull { freeC(it) } ?: cands.firstOrNull()
+                else if (slant && (f.measured || f.box)) farCands(f, width, height, u, dp).firstOrNull { freeC(it) } ?: cands.firstOrNull()
                 else null
             if (c == null) { dotOf(f, mk, tooShort); continue }
             put(c.box, c.rect)

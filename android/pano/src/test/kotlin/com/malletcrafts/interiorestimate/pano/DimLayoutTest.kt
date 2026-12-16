@@ -1071,6 +1071,12 @@ class DimLayoutTest {
         // ... while a READ one boxed in the same way is still placed as a plate
         val m = DimLayout.placeShown(one(fig("A.1", 20.0, 150.0, 320.0, 150.0, DimLayout.Rank.MEASURED, measured = true)), SIZE, SIZE, wallOff, U, DP, TIMES)
         assertFalse(m.of("A.1")!!.dot)
+        // AN EMPTY BOX IS NEVER A DOT EITHER (DESIGN-imagemeter §34): the unread side of a picked four-corner mark is a
+        // box to type into, and a dot cannot be typed into -- where the plain `?` beside it, in the same room, is one
+        val box = DimLayout.Fig("A.2", MarkDims.Role.SIDE, DimLayout.Seg(20.0, 150.0, 320.0, 150.0), null, 40.0, 10.0,
+            DimLayout.Rank.UNMEASURED, false, box = true)
+        val bx = DimLayout.placeShown(one(box), SIZE, SIZE, wallOff, U, DP, TIMES)
+        assertFalse(bx.of("A.2")!!.dot); assertTrue(bx.of("A.2")!!.fig.box)
     }
 
     private companion object {

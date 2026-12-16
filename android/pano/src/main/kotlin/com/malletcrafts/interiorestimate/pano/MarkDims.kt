@@ -67,8 +67,7 @@ object MarkDims {
 
     /**
      * THE DIMENSIONS OF THE MARK [e] ON SURFACE [s] of [a] x [b] mm: one [Dim] per [SurveyPrep.measures], in the same
-     * order -- but for a WISHED mark with four free corners: those less its own `p` where its size has one, and after
-     * them one per [SurveyPrep.wishMeasures], in its order (the last paragraph). By key:
+     * order. By key:
      *  - `w` along the top edge, corner to corner; `h` up the right edge;
      *  - `l` from the left corner (a plan: the left wall) to the mark's left edge, `r` from its right edge to the right
      *    corner, both at mid-height;
@@ -83,16 +82,11 @@ object MarkDims {
      * A MARK WITH FOUR FREE CORNERS ([Quad.of]; port 63 slice Q1, DESIGN-quad §2.3 and §3.5) is drawn by the same rule,
      * by key, from its real corners ([quad]): each SIDE from one corner to the next, with the normal its line stands
      * off by; the DIAGONAL from q0 to q2; and its position lines to the corner that touches that edge of its box.
-     * A WISHED one ([wished]) keeps those as drawn, and after them its own size, the BOX's `w` `h` `p`
-     * ([SurveyPrep.wishMeasures]) by the rectangle's rule, in place of its own `p` (DESIGN-imagemeter §33 w20).
+     * A WISHED one ([wished]) is drawn the same: its own size is of these -- its four sides and its depth
+     * ([SurveyPrep.wishMeasures]; DESIGN-imagemeter §34, which turns §33 w20 round).
      */
-    fun of(s: String, e: SurveyPrep.Mark, a: Double, b: Double): List<Dim> {
-        if (Quad.of(e) == null) return box(e, SurveyPrep.measures(s, e, a, b), a, b)
-        val q = quad(s, e, a, b)
-        if (!wished(e)) return q
-        val size = box(e, SurveyPrep.wishMeasures(s, e, a, b), a, b)
-        return q.filterNot { d -> size.any { it.key == d.key } } + size
-    }
+    fun of(s: String, e: SurveyPrep.Mark, a: Double, b: Double): List<Dim> =
+        if (Quad.of(e) == null) box(e, SurveyPrep.measures(s, e, a, b), a, b) else quad(s, e, a, b)
 
     /** The rectangle's rule, by key, over the measures [ms] of the mark [e] -- [of]'s list for a mark with no `quad`. */
     private fun box(e: SurveyPrep.Mark, ms: List<SurveyPrep.Measure>, a: Double, b: Double): List<Dim> {
@@ -419,9 +413,14 @@ object MarkDims {
      * it is never painted as one measured: given, white and bold on the Wish list's solid teal ([Layers.WISH_COLOUR])
      * inside a white edge; not given, the `?` in a light teal ([WISH_ASK_INK]) on half-black inside a dashed outline
      * of the same. Gold is gold.
+     *
+     * [box]: the figure is an EMPTY BOX to type into ([boxed]; DESIGN-imagemeter §34) -- nothing written in it, a
+     * SOLID outline, white (a wish's: its light teal), round a darker black than the `?` has: what a box to type into
+     * looks like, where the dashed `?` read as a note.
      */
-    fun plate(state: State, gold: Boolean, wish: Boolean = false): Style = when {
+    fun plate(state: State, gold: Boolean, wish: Boolean = false, box: Boolean = false): Style = when {
         gold -> Style(ACTIVE_INK, true, ACTIVE_COLOUR, 0xff, 0xffffff, false)
+        box -> Style(if (wish) WISH_ASK_INK else ASK_INK, false, 0x000000, 0xcc, if (wish) WISH_ASK_INK else 0xffffff, false)
         wish && state == State.MEASURED -> Style(0xffffff, true, Layers.WISH_COLOUR, 0xff, 0xffffff, false)
         wish -> Style(WISH_ASK_INK, false, 0x000000, 0x88, WISH_ASK_INK, true)
         state == State.MEASURED -> Style(0xffffff, true, 0x000000, 0xdd, null, false)
@@ -430,4 +429,15 @@ object MarkDims {
 
     /** A Client wish's size not given yet: the `?` and its dashed outline in this light teal ([plate]). */
     const val WISH_ASK_INK = 0x8fe0d6
+
+    /**
+     * THE FIGURES OF A PICKED MARK THAT ARE EMPTY BOXES WHILE NOT READ (Amit, 16 Dec 2026, his phone test of 0.3.387:
+     * "when windows four corners is not rectangle , edges does not show any inputable text box which will accept
+     * measurements"; DESIGN-imagemeter §34): a four-corner mark's four SIDES and its DIAGONAL -- the figures its shape
+     * asks. Such a box is never a dot ([DimLayout]) and ONE tap on it opens the keypad ([Pick.figure]).
+     */
+    fun boxed(role: Role): Boolean = role == Role.SIDE || role == Role.DIAG
+
+    /** The digits an empty box ([boxed]) is as wide as: a four-figure reading. Never drawn. */
+    const val BOX_ROOM = "0000" // text:value a width in digits, never shown
 }

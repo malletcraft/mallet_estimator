@@ -57,23 +57,26 @@ object PhotoFigures {
      * ONE FIGURE OF A MARK AS THE PHOTO DRAWS IT: the dimension [dim] it is, its [look], the [text] its plate prints
      * ([MarkDims.figureText]; the `!` is drawn after it when [check]), whether a reading is STORED under it
      * ([measured]) and whether its text is the keypad's uncommitted digits ([typing]). [wish]: it is a Client wish's
-     * own size ([MarkDims.wished]), painted in the Wish list's teal, never as a figure measured.
+     * own size ([MarkDims.wished]), painted in the Wish list's teal, never as a figure measured. [box]: it is an
+     * EMPTY BOX to type into ([MarkDims.boxed]) -- its [text] is empty and its plate is as wide as a figure is.
      */
     class Figure(val dim: MarkDims.Dim, val look: Look, val text: String, val check: Boolean, val measured: Boolean, val typing: Boolean,
-                 val wish: Boolean = false) {
+                 val wish: Boolean = false, val box: Boolean = false) {
         val code: String get() = dim.code
         val gold: Boolean get() = look == Look.GOLD
         /** What [MarkDims.plate] and [DimLayout.Fig] call it: a reading, or not read. Never an estimate. */
         val state: MarkDims.State get() = if (measured || typing) MarkDims.State.MEASURED else MarkDims.State.UNKNOWN
         /** How its plate is painted. */
-        val style: MarkDims.Style get() = MarkDims.plate(state, gold, wish)
+        val style: MarkDims.Style get() = MarkDims.plate(state, gold, wish, box)
     }
 
     /**
      * THE FIGURES THE MARK [e] ON [s] SHOWS (rule 2 as P3 amends it), in its checklist's order ([MarkDims.of]):
      *  - not [picked]: EVERY figure that has been READ -- its size and its position alike, `w` `h` `l` `r` `s` `t` `d`
      *    and the `⊥` depth, a four-corner mark's sides and diagonal -- and NOTHING for one that has not;
-     *  - [picked]: every dimension it asks -- [Look.READ] with its figure, [Look.ASK] with `?`;
+     *  - [picked]: every dimension it asks -- [Look.READ] with its figure, [Look.ASK] with `?`; but a FOUR-CORNER
+     *    mark's side or diagonal that is not read is an EMPTY BOX ([Figure.box], [MarkDims.boxed]; Amit, 16 Dec 2026:
+     *    its "edges does not show any inputable text box"; DESIGN-imagemeter §34) -- no `?`, nothing written in it;
      *  - the dimension whose reading key is [gold]: [Look.GOLD], `▶898` or `▶?` ([ready] false: `▷`); while digits
      *    are typed on the keypad ([live], [MeasurePad.live]; null or empty: none) it reads those digits, in the
      *    reading's own style and with no `!` -- nothing has been checked yet. A gold `⊥` chip carries its own name,
@@ -104,8 +107,9 @@ object PhotoFigures {
             if (!((picked && ask) || on || measured)) return@mapNotNull null
             val typing = on && !live.isNullOrEmpty()
             val v = if (typing) MarkDims.Value(live!!, MarkDims.State.MEASURED, false) else stored
-            Figure(d, if (on) Look.GOLD else if (measured) Look.READ else Look.ASK, MarkDims.figureText(v, d.role, on, ready, d.what(tx)),
-                v.check && !wish, measured, typing, wish)
+            val box = !on && !measured && MarkDims.boxed(d.role)
+            Figure(d, if (on) Look.GOLD else if (measured) Look.READ else Look.ASK,
+                if (box) "" else MarkDims.figureText(v, d.role, on, ready, d.what(tx)), v.check && !wish, measured, typing, wish, box)
         }
     }
 

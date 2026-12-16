@@ -452,7 +452,8 @@ internal fun SurveyPrepDialog(
     /** What is selected NOW, as the painters and the 360 take it: the picked item with the part last touched, else
      *  1 · Lines' own selection. Read from state on every call. */
     fun selNow(): SpSel? = pick.picked?.let { pid -> prep.itemById(pid)?.let { o -> SpSel(o.s, id = pid, part = part) } } ?: lineSel
-    // THE KEYPAD (DESIGN-imagemeter §5): open or hidden -- opened only by a tap on the gold figure (Pick.Pad.OPEN) -- and
+    // THE KEYPAD (DESIGN-imagemeter §5): open or hidden -- opened only by a tap on the gold figure, or on an empty box of
+    // the picked four-corner mark, which turns gold with it (Pick.Pad.OPEN; DESIGN-imagemeter §34) -- and
     // the digits typed on it. They belong to ONE reading, [padKey], the one that was gold when the first key was
     // pressed: whatever leaves that reading commits them to IT (commitPad), never to the one gold by then.
     var padOpen by remember { mutableStateOf(false) }
@@ -892,6 +893,10 @@ internal fun SurveyPrepDialog(
     fun took(o: Pick.Out, face: String = tab, body: Boolean = false) {
         if (o.stay) return
         val before = pick
+        // a tap on an EMPTY BOX turns it gold AND opens the keypad (Pick.figure; DESIGN-imagemeter §34): what was typed
+        // for the figure that WAS gold is stored first, as a tap on any other figure stores it. A tap on the gold plate
+        // itself changes no gold and stores nothing -- half a figure is never stored
+        if (o.pad == Pick.Pad.OPEN && o.state.gold != before.gold) commitPad()
         padDoes(o.pad)
         pick = o.state
         part = NudgePad.touched(part, before, o, body)

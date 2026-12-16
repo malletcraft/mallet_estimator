@@ -262,26 +262,39 @@ class MeasureWalkTest {
         assertTrue(Quad.set(x, listOf(pt(1000.0, 400.0), pt(1800.0, 300.0), pt(1900.0, 700.0), pt(1200.0, 800.0))))
         assertEquals(listOf("FX1.bottom", "FX1.right", "FX1.top", "FX1.left", "FX1.diag", "FX1.l", "FX1.s"), MeasureWalk.stopsOf(p, x.id) { SurveyPrep.size(it, l, a, b) })
         // a wished four-corner unit is in no walk and no count, as no Client wish is, and is asked its OWN SIZE: its
-        // BOX's width, height and depth, never a side or the diagonal -- a side is no size (DESIGN-imagemeter section 33
-        // w20). On the photo it shows those by the rule every figure keeps: not picked, the ones given; picked, the `?`
-        // of the rest. Review wire-1 moved this pin, which read "it shows no figure at all, picked or not" (section 18
-        // rule 6, which section 33 supersedes for a Client wish); port 63 slice Q2a had moved it from "it shows its side
-        // estimates" (DESIGN-quad section 3.5's line, written before Amit's "No foto estimation at all").
+        // FOUR SIDES in the place of its box's width and height, and its depth -- never the diagonal, which closes a
+        // SURVEYED shape and is no part of a wished size, and never a place (Amit, 16 Dec 2026, his phone test of
+        // 0.3.387: a four-corner mark's "edges does not show any inputable text box which will accept measurements";
+        // DESIGN-imagemeter section 34). On the photo it shows those by the rule every figure keeps: not picked, the
+        // ones given; picked, an EMPTY BOX on each side not given and the `?` of its depth.
+        // SECTION 34 MOVED THIS PIN, which read "its BOX's width, height and depth, never a side or the diagonal -- a
+        // side is no size" (section 33 w20, which section 34 turns round). Review wire-1 had moved it from "it shows no
+        // figure at all, picked or not" (section 18 rule 6, which section 33 supersedes for a Client wish); port 63
+        // slice Q2a from "it shows its side estimates" (DESIGN-quad section 3.5's line, written before Amit's "No foto
+        // estimation at all").
         val u = p.put("front", "CRP", 1, 2000.0, 3200.0, 0.0, 2100.0, mapOf(MarkLife.KEY_BORN to MarkLife.WISH, MarkLife.KEY_LIFE to MarkLife.WISH))
         assertTrue(Quad.set(u, listOf(pt(2000.0, 0.0), pt(3200.0, 0.0), pt(3200.0, 1800.0), pt(2000.0, 2100.0))))
         assertEquals(emptyList(), MeasureWalk.stopsOf(p, u.id) { SurveyPrep.size(it, l, a, b) })
         assertTrue(MeasureWalk.stops(p, "front", a, b).none { it.startsWith("FCRP1.") })
-        assertEquals(listOf("FCRP1.w", "FCRP1.h", "FCRP1.p"), p.keysOf("front", u, a, b), "its box's size, on the front wall")
-        for (k in Quad.SIDES + Quad.DIAG) assertFalse(MeasureFlow.takes(p, "FCRP1.$k", PhaseTools.SURVEY) { SurveyPrep.size(it, l, a, b) }, k)
+        val sides = Quad.SIDES.map { "FCRP1.$it" }
+        assertEquals(sides + "FCRP1.p", p.keysOf("front", u, a, b), "its four sides and its depth, on the front wall")
+        for (k in Quad.SIDES + "p") assertTrue(MeasureFlow.takes(p, "FCRP1.$k", PhaseTools.SURVEY) { SurveyPrep.size(it, l, a, b) }, k)
+        for (k in listOf(Quad.DIAG, "w", "h", "l", "s")) assertFalse(MeasureFlow.takes(p, "FCRP1.$k", PhaseTools.SURVEY) { SurveyPrep.size(it, l, a, b) }, k)
         fun figs(picked: Boolean) = PhotoFigures.ofMark(com.malletcrafts.interiorestimate.pano.i18n.Tx.EN, p.actual, "front", u, a, b, picked, null).map { it.code to it.text }
         assertEquals(emptyList(), figs(false), "not picked, nothing given: no figure")
-        assertEquals(listOf("FCRP1.w" to "?", "FCRP1.h" to "?", "FCRP1.p" to "⊥ ?"), figs(true), "picked: the `?` of its size, no side")
+        assertEquals(sides.map { it to "" } + ("FCRP1.p" to "⊥ ?"), figs(true), "picked: an empty box on each side, the `?` of its depth -- no width, no height, no diagonal")
+        assertEquals(listOf(true, true, true, true, false),
+            PhotoFigures.ofMark(com.malletcrafts.interiorestimate.pano.i18n.Tx.EN, p.actual, "front", u, a, b, true, null).map { it.box }, "a side is a box, a depth is not")
         // (the side AS DRAWN lives on in the model -- the gross guard's -- and in the level-plate form the placing rule's
         // own tests are written in, which no screen asks: MarkDims.value)
         assertEquals(listOf("≈1200", "≈1800", "≈1237", "≈2100"), MarkDims.of("front", u, a, b).take(4).map { MarkDims.value(p.actual, "front", u, it.code, it.est, a, b).text })
-        // a size given shows its figure, picked or not -- and a side read before it was wished shows none
+        // a side given shows its figure, picked or not -- and a width its BOX was given under 0.3.387 shows none while it
+        // has four corners: it stays in the record and is asked again when the wish is made a Rectangle (section 34)
         p.actual["FCRP1.w"] = 1150.0; p.actual["FCRP1.bottom"] = 1190.0
-        assertEquals(listOf("FCRP1.w" to "1150"), figs(false))
-        assertEquals(listOf("FCRP1.w" to "1150", "FCRP1.h" to "?", "FCRP1.p" to "⊥ ?"), figs(true))
+        assertEquals(listOf("FCRP1.bottom" to "1190"), figs(false))
+        assertEquals(listOf("FCRP1.bottom" to "1190") + sides.drop(1).map { it to "" } + ("FCRP1.p" to "⊥ ?"), figs(true))
+        assertTrue(Quad.clear(u)); assertEquals(1150.0, p.actual["FCRP1.w"], "kept in the record")
+        assertEquals(listOf("FCRP1.w", "FCRP1.h", "FCRP1.p"), p.keysOf("front", u, a, b), "a Rectangle again: its box's width, height and depth")
+        assertEquals(listOf("FCRP1.w" to "1150"), figs(false), "and the width it was given is on the photo again")
     }
 }

@@ -142,6 +142,10 @@ object Pick {
      *  - a figure that takes a reading (row 4): its owner is picked -- HELD ONLY IF IT ALREADY WAS -- and the figure
      *    turns gold; an open keypad stores and shuts;
      *  - THE GOLD FIGURE ITSELF (row 5): nothing changes, and the keypad opens;
+     *  - AN EMPTY BOX OF THE PICKED MARK ([box]; Amit, 16 Dec 2026, his phone test of 0.3.387: a four-corner mark's
+     *    "edges does not show any inputable text box which will accept measurements"; DESIGN-imagemeter §34): it turns
+     *    gold AND the keypad opens, in the ONE tap -- a box to type into is typed into. What was being typed for the
+     *    figure that was gold is the screen's to store first, as a tap on any other figure stores it;
      *  - after Survey, or a figure of a mark that is not in the room (row 6): its owner is picked, held only if it
      *    already was, NOTHING is gold, and the refusal is said ([Out.refused]);
      *  - a key its owner does not ask (a chain's total the laser gives): the owner is picked and what was gold on it stays.
@@ -154,7 +158,18 @@ object Pick {
         if (t.refused != null) return Out(State(o.id, held, null), pad = Pad.SHUT_STORE, refused = t.refused)
         if (!goldOk(sc)) return Out(State(o.id, held, null), pad = Pad.SHUT_STORE)
         if (t.pad && st.picked == o.id) return Out(st, pad = Pad.OPEN)
+        // t.active is [code] and the gold is not: the key takes a reading ([MeasureFlow.figure]) and is not gold yet
+        if (st.picked == o.id && t.active == code && st.gold != code && box(sc, o.id, code)) return Out(State(o.id, held, code), pad = Pad.OPEN)
         return Out(State(o.id, held, t.active), pad = Pad.SHUT_STORE)
+    }
+
+    /** [code] IS AN EMPTY BOX ON THE PHOTO ([PhotoFigures.Figure.box]; DESIGN-imagemeter §34): a side or the diagonal
+     *  ([MarkDims.boxed]) of the four-corner mark [id], with no reading yet. Only a PICKED mark shows one. */
+    private fun box(sc: Scene, id: String, code: String): Boolean {
+        val (s, e) = sc.prep.markById(id) ?: return false
+        if (Quad.of(e) == null || sc.prep.actual[code] != null) return false
+        val z = sc.ab(s)
+        return MarkDims.of(s, e, z[0], z[1]).any { it.code == code && MarkDims.boxed(it.role) }
     }
 
     /** ROW 7 -- A TAP ON THE PICKED ITEM'S CODE CHIP, OR `⋯`: nothing changes; its options open (slice I2). With
