@@ -2993,6 +2993,10 @@
   "mr": "Vendor's answer to {code}",
   "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "layer.vendor_answer": {
+  "mr": "Vendor's answer",
+  "note": "the seven fixes, 16 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "layer.chg.added_n": {
   "mr": "Added · {n}",
   "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
@@ -3400,6 +3404,10 @@
  "layer.tie_x_to": {
   "mr": "Tie {code} to",
   "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.tie_to": {
+  "mr": "Tie to",
+  "note": "the seven fixes, 16 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "layer.tied_x_to_y": {
   "mr": "{code} tied to {to}",

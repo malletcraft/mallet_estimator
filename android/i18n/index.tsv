@@ -915,6 +915,7 @@ layer.ans.cleared_x	layer_ans_cleared_x	template	codes: String
 layer.ans.none	layer_ans_none	static	-
 layer.ans.note	layer_ans_note	static	-
 layer.ans.title_x	layer_ans_title_x	template	code: String
+layer.vendor_answer	layer_vendor_answer	static	-
 layer.chg.added_n	layer_chg_added_n	template	n: String
 layer.chg.answer_x	layer_chg_answer_x	template	ans: String
 layer.chg.changed_n	layer_chg_changed_n	template	n: String
@@ -1017,6 +1018,7 @@ layer.tag.removed	layer_tag_removed	static	-
 layer.tie	layer_tie	static	-
 layer.tie_none	layer_tie_none	static	-
 layer.tie_x_to	layer_tie_x_to	template	code: String
+layer.tie_to	layer_tie_to	static	-
 layer.tied_x_to_y	layer_tied_x_to_y	template	code: String · to: String
 layer.to_x	layer_to_x	template	layer: String
 layer.untie_x	layer_untie_x	template	code: String

@@ -58,6 +58,8 @@
 # The room export (14 Dec 2026) added nine (DESIGN-imagemeter §32): the sheet's title, its Estimate row and the grey line of a room that is open now,
 # File, Pictures and Preview, the line while S5 has refused this photo's edit, the line after several pictures are saved (export.room.*), and the
 # PLAN tab's own export under its new name (plan.export_drawing). Every other word of the sheet and the preview is a key that stood already. 211 rows in all.
+# The seven fixes (16 Dec 2026) added two (DESIGN-imagemeter §34): the two NAMED cells a picked wish has in the layer row, in place of its
+# code cell -- Tie to, and Vendor's answer (layer.tie_to, layer.vendor_answer). 213 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -270,3 +272,5 @@ export.room.preview	Preview
 export.room.refused	No file is made of this photo until S5's frozen marks are taken back
 export.room.saved_pictures_x_x	Saved {n} pictures of {name} to Downloads
 plan.export_drawing	Export drawing
+layer.tie_to	Tie to
+layer.vendor_answer	Vendor's answer

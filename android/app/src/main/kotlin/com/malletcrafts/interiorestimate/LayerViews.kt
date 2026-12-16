@@ -87,15 +87,34 @@ private val LV_REMOVED = rgb(Layers.REMOVED_COLOUR)
 /** The dot beside a layer's name: its outline colour, or the gold of Survey (and of All). */
 private fun layerDot(layer: String): Color = Layers.colour(layer)?.let { rgb(it) } ?: LV_GOLD
 
+/** What an item's sheet opens on: all of it, a wish's tie (then its layer), or the vendor's answer to a wish alone. */
+internal enum class LvPart { ALL, TIE, ANSWER }
+
+/** One gold cell of the picked item in the layer row: a NAMED way in, read out as [said]. */
+@Composable
+private fun LvItemCell(text: String, said: String, onClick: () -> Unit) {
+    Box(Modifier.fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(Color.Black)
+        .border(1.5.dp, LV_GOLD, RoundedCornerShape(7.dp)).semantics { contentDescription = said }
+        .clickable { onClick() }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
+        Text(text, color = LV_GOLD, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+    }
+}
+
 /**
  * THE LAYER ROW (36 dp; DESIGN-layers §2): the switch's four segments, each "<name> <count on this photo>", the one
- * shown gold; when an item is picked, its "<code> ▸" cell; then, apart, the room's cell. In portrait it stands where
- * the phase band stood, over the bar; in landscape ([land]) over the foot of the photo, on black.
+ * shown gold; when an item is picked, its cell; then, apart, the room's cell. In portrait it stands where the phase
+ * band stood, over the bar; in landscape ([land]) over the foot of the photo, on black.
+ *
+ * THE PICKED ITEM'S CELL (Amit, 16 Dec 2026, his phone test of 0.3.387: "export - tied to is blank"; "I am not sure
+ * how vendor is answering to wish list ?"; DESIGN-imagemeter §34): a picked WISH has its two acts BY NAME -- `Tie to`
+ * (a wish mark only: nothing ties a wished Line, area or chain) and `Vendor's answer` -- each opening its own part of
+ * the item's sheet ([LvPart]); every other picked item keeps its "<code> ▸" cell, which opens the whole sheet. The
+ * cells open a sheet and fire nothing. Beside them the four segments scroll sideways, as they always could.
  */
 @Composable
 internal fun SpLayerRow(
-    prep: SurveyPrep.Prep, surface: String, view: String, picked: String?, freeze: RoomFreeze.Freeze, estimate: Int,
-    land: Boolean, onView: (String) -> Unit, onItem: () -> Unit, onRoom: () -> Unit, modifier: Modifier = Modifier,
+    prep: SurveyPrep.Prep, surface: String, view: String, picked: Layers.Entry?, freeze: RoomFreeze.Freeze, estimate: Int,
+    land: Boolean, onView: (String) -> Unit, onItem: (LvPart) -> Unit, onRoom: () -> Unit, modifier: Modifier = Modifier,
 ) {
     val tx = LocalTx.current
     val counts = Layers.counts(prep, surface)
@@ -119,11 +138,10 @@ internal fun SpLayerRow(
             }
         }
         if (picked != null) {
-            Box(Modifier.fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(Color.Black)
-                .border(1.5.dp, LV_GOLD, RoundedCornerShape(7.dp)).semantics { contentDescription = tx.layer_move_to }
-                .clickable { onItem() }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                Text("$picked ▸", color = LV_GOLD, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-            }
+            if (picked.layer == Layers.WISH && !picked.note) {
+                if (picked.list == Layers.ELS) LvItemCell(tx.layer_tie_to, tx.layer_tie_x_to(picked.code)) { onItem(LvPart.TIE) }
+                LvItemCell(tx.layer_vendor_answer, tx.layer_ans_title_x(picked.code)) { onItem(LvPart.ANSWER) }
+            } else LvItemCell(picked.code + " ▸", tx.layer_move_to) { onItem(LvPart.ALL) }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 4.dp).background(LV_LINE))
         Column(Modifier.fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(if (freeze.frozen) Color(0xFF1B2E3A) else LV_CHIP)
@@ -187,15 +205,31 @@ private fun LvField(value: String, hint: String, onValue: (String) -> Unit, sing
     }
 }
 
+/** The Move-to part of an item's sheet: the three layers, the item's own lit; grey while [can] is false. */
+@Composable
+private fun LvMove(e: Layers.Entry, can: Boolean, onMove: (String) -> Unit) {
+    val tx = LocalTx.current
+    LvHead(tx.layer_move_x_to(e.code))
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (l in Layers.LAYERS) LvChip(Layers.name(tx, l), e.layer == l, can, layerDot(l)) { onMove(l) }
+    }
+}
+
 /**
  * ONE ITEM'S LAYER, TIE AND ANSWER (DESIGN-layers §3), opened from the picked item's cell. [stage] is survey prep's
  * gate (Layers.gate): what it holds is said in amber at the top and its controls go grey -- a frozen room's wishes and
  * Vendor marks hold everything; the Vendor view holds a wish's layer and tie, never its answer. While the room is
  * frozen nothing moves between layers, Survey included: the move would change the locked Wish list.
+ *
+ * [part] is the cell it was opened from (16 Dec 2026; DESIGN-imagemeter §34): ALL is the whole sheet, as it always
+ * was; TIE is a wish mark's tie FIRST and its layer under it, with no answer; ANSWER is the vendor's answer ALONE --
+ * and there the amber line stands only for a frozen room, because the Vendor view never holds an answer.
+ * THE TIE lists the surface the wish is on FIRST, by its name ("Front wall"; Layers.TIE_SURFACE in the record), then
+ * each surveyed mark of that surface: "a cabinet to be tied to a wall or window tied to a opening" (Amit, 16 Dec 2026).
  */
 @Composable
 internal fun SpItemSheet(
-    prep: SurveyPrep.Prep, id: String, stage: Int?, modifier: Modifier,
+    prep: SurveyPrep.Prep, id: String, part: LvPart, stage: Int?, modifier: Modifier,
     onMove: (String) -> Unit, onTie: (String) -> Unit, onUntie: () -> Unit,
     onAnswer: (String, String) -> Unit, onClear: () -> Unit, onClose: () -> Unit,
 ) {
@@ -212,27 +246,30 @@ internal fun SpItemSheet(
             Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(layerDot(e.layer)))
             Text(Layers.name(tx, e.layer), color = LV_FG, fontSize = 12.sp)
         }
-        hold?.let { LvLine(Layers.refuse(tx, e.code, it), LV_AMB) }
+        // opened on the answer, only a frozen room is said: the Vendor view holds a wish's layer and tie, never its answer
+        hold?.takeIf { part != LvPart.ANSWER || it == Layers.Hold.FROZEN }?.let { LvLine(Layers.refuse(tx, e.code, it), LV_AMB) }
 
-        LvHead(tx.layer_move_x_to(e.code))
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (l in Layers.LAYERS) LvChip(Layers.name(tx, l), e.layer == l, hold == null && !frozen, layerDot(l)) { onMove(l) }
-        }
+        if (part == LvPart.ALL) LvMove(e, hold == null && !frozen, onMove)
 
-        if (e.layer == Layers.WISH && e.list == Layers.ELS && !e.note) {
-            val tied = Layers.tiedTo(prep, id)
-            LvHead(tx.layer_tie)
+        if (part != LvPart.ANSWER && e.layer == Layers.WISH && e.list == Layers.ELS && !e.note) {
+            val tied = Layers.tiedName(tx, prep, id)
+            val onSurface = Layers.tiedToSurface(prep, id)
+            val to = Layers.tiedTo(prep, id)
             val can = Layers.tieable(prep, id)
-            if (can.isEmpty()) LvLine(tx.layer_tie_none)
-            else Row(Modifier.horizontalScroll(rememberScrollState()).semantics { contentDescription = tx.layer_tie_x_to(e.code) },
+            LvHead(tx.layer_tie_x_to(e.code))
+            Row(Modifier.horizontalScroll(rememberScrollState()).semantics { contentDescription = tx.layer_tie_x_to(e.code) },
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                // the surveyed mark by its code AND its type, `LN1 · Niche` (wish-size choice 10; DESIGN-imagemeter §33)
-                for (m in can) LvChip(m.code + " · " + SurveyPrep.typeName(tx, e.surface, m.t), tied?.id == m.id, hold == null) { onTie(m.id) }
+                // the surface the wish is on FIRST, by its name (16 Dec 2026); then each surveyed mark by its code AND
+                // its type, `LN1 · Niche` (wish-size choice 10; DESIGN-imagemeter §33)
+                LvChip(Layers.surfaceName(tx, e.surface), onSurface, hold == null) { onTie(Layers.TIE_SURFACE) }
+                for (m in can) LvChip(m.code + " · " + SurveyPrep.typeName(tx, e.surface, m.t), to?.id == m.id, hold == null) { onTie(m.id) }
             }
-            if (tied != null) LvButton(tx.layer_untie_x(tied.code), Modifier, LV_LINE, enabled = hold == null) { onUntie() }
+            if (can.isEmpty()) LvLine(tx.layer_tie_none)
+            if (tied != null) LvButton(tx.layer_untie_x(tied), Modifier, LV_LINE, enabled = hold == null) { onUntie() }
         }
+        if (part == LvPart.TIE) LvMove(e, hold == null && !frozen, onMove)
 
-        if (e.layer == Layers.WISH && !e.note) {
+        if (part != LvPart.TIE && e.layer == Layers.WISH && !e.note) {
             val can = hold != Layers.Hold.FROZEN
             LvHead(tx.layer_ans_title_x(e.code))
             if (answer == null) LvLine(tx.layer_ans_none)

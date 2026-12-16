@@ -390,6 +390,7 @@ internal fun SurveyPrepDialog(
     var baseSnap by remember { mutableStateOf<RoomFreeze.Snapshot?>(null) }
     var revisionsRead by remember { mutableStateOf<RoomFreeze.Revisions?>(null) }
     var itemSheet by remember { mutableStateOf<String?>(null) }
+    var itemPart by remember { mutableStateOf(LvPart.ALL) }   // which cell of the layer row opened the item's sheet
     var roomSheet by remember { mutableStateOf(false) }
     var layerBusy by remember { mutableStateOf<String?>(null) }
     var revShown by remember { mutableStateOf<Int?>(null) }
@@ -867,6 +868,12 @@ internal fun SurveyPrepDialog(
         return false
     }
     LaunchedEffect(pick.gold) { commitPad() }
+    // THE VENDOR VIEW'S "No answer yet" LEADS TO THE ANSWER (16 Dec 2026, DESIGN-imagemeter §34): picking a wish there,
+    // where nothing else of it can be changed, opens the vendor's answer at once while it has none (Layers.answerWaits)
+    LaunchedEffect(pick.picked) {
+        val id = pick.picked
+        if (id != null && Layers.answerWaits(prep, id, quoteStage)) { itemPart = LvPart.ANSWER; itemSheet = id }
+    }
     /** What an event does to the keypad (Pick.Pad): opened, shut with what was typed stored, or shut and dropped. */
     fun padDoes(pad: Pick.Pad) {
         when (pad) {
@@ -1949,13 +1956,14 @@ internal fun SurveyPrepDialog(
     fun moveItem(iid: String, layer: String) = itemAct(iid, move = true, answer = false) { e ->
         if (Layers.moveTo(prep, iid, layer)) tx.layer_moved_x_to_y(code = e.code, layer = Layers.name(tx, layer)) else null
     }
+    // [to] is a surveyed mark's id, or Layers.TIE_SURFACE for the wall, floor or ceiling the wish is on (16 Dec 2026):
+    // either way it is said by the name a person reads -- the mark's code, the surface's name (Layers.tiedName)
     fun tieItem(iid: String, to: String) = itemAct(iid, move = false, answer = false) { e ->
-        val m = Layers.tieable(prep, iid).firstOrNull { it.id == to }
-        if (m != null && Layers.tie(prep, iid, to)) tx.layer_tied_x_to_y(code = e.code, to = m.code) else null
+        if (Layers.tie(prep, iid, to)) Layers.tiedName(tx, prep, iid)?.let { tx.layer_tied_x_to_y(code = e.code, to = it) } else null
     }
-    fun untieItem(iid: String) = itemAct(iid, move = false, answer = false) { e ->
-        val m = Layers.tiedTo(prep, iid)
-        if (m != null && Layers.untie(prep, iid)) tx.layer_untied_x(m.code) else null
+    fun untieItem(iid: String) = itemAct(iid, move = false, answer = false) { _ ->
+        val was = Layers.tiedName(tx, prep, iid)
+        if (was != null && Layers.untie(prep, iid)) tx.layer_untied_x(was) else null
     }
     fun answerItem(iid: String, ans: String, note: String) = itemAct(iid, move = false, answer = true) { e ->
         val sf = prep.surfaces[e.surface]
@@ -2263,12 +2271,14 @@ internal fun SurveyPrepDialog(
     // THE BAND IN LANDSCAPE lies over the foot of the left column -- the photo or the drawing -- so the
     // right-hand column loses no height (port 62 slice L4; phase54.css 1269-1270); the note and the snackbar are drawn
     // after it, over it, as the prototype stacks them. In portrait it is the screen's first line, over the bar.
-    // THE LAYER ROW (Layers on a photo) takes the phase band's place: the switch, the picked item's `code ▸` and the
-    // room's state; it reads rev, so every edit redraws its counts.
+    // THE LAYER ROW (Layers on a photo) takes the phase band's place: the switch, the picked item's cell -- a wish's
+    // NAMED `Tie to` and `Vendor's answer`, any other item's `code ▸` (16 Dec 2026) -- and the room's state; it reads
+    // rev, so every edit redraws its counts.
     val layerRow: @Composable (Modifier) -> Unit = { m ->
         rev // read on purpose: `prep` is edited in place, so this read is what recomposes the row after every edit
-        SpLayerRow(prep, tab, layerView, pick.picked?.let { Layers.entry(prep, it)?.code }, roomFreeze, projectE, land,
-            onView = { switchView(it) }, onItem = { pick.picked?.let { if (Layers.entry(prep, it) != null) { touched(); itemSheet = it } } },
+        SpLayerRow(prep, tab, layerView, pick.picked?.let { Layers.entry(prep, it) }, roomFreeze, projectE, land,
+            onView = { switchView(it) },
+            onItem = { part -> pick.picked?.let { if (Layers.entry(prep, it) != null) { touched(); itemPart = part; itemSheet = it } } },
             onRoom = { openRoom() }, modifier = m)
     }
     val bandOver: @Composable BoxScope.() -> Unit = {
@@ -3133,7 +3143,7 @@ internal fun SurveyPrepDialog(
                 val iid = itemSheet
                 if (iid != null) {
                     if (Layers.entry(prep, iid) == null) LaunchedEffect(iid) { itemSheet = null }   // its item is gone
-                    else SpItemSheet(prep, iid, quoteStage, at,
+                    else SpItemSheet(prep, iid, itemPart, quoteStage, at,
                         onMove = { moveItem(iid, it) }, onTie = { tieItem(iid, it) }, onUntie = { untieItem(iid) },
                         onAnswer = { ans, note -> answerItem(iid, ans, note) }, onClear = { clearItem(iid) },
                         onClose = { itemSheet = null })

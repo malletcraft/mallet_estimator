@@ -7689,6 +7689,16 @@
    "phone-text"
   ]
  },
+ "layer.vendor_answer": {
+  "en": "Vendor's answer",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (the seven fixes, 16 Dec 2026) · Survey prep · the layer row: the named cell of a picked wish: it opens the vendor's answer to it, which staff key in · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "layer.chg.added_n": {
   "en": "Added · {n}",
   "where": [
@@ -8859,6 +8869,16 @@
   "placeholders": {
    "code": "the picked item's code (data)"
   },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.tie_to": {
+  "en": "Tie to",
+  "where": [
+   "S2 APK phone text · LayerViews.kt (the seven fixes, 16 Dec 2026) · Survey prep · the layer row: the named cell of a picked wish mark: it opens what the wish is tied to, the wall first · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
   "flags": [
    "phone-text"
   ]

@@ -184,6 +184,27 @@ class LayersTest {
         assertFalse(Layers.moveTo(p, "nobody", Layers.WISH))
     }
 
+    @Test fun `picking a wish with no answer in the Vendor view of an open room leads to the vendor's answer`() {
+        val p = room()
+        assertTrue(Layers.answerWaits(p, "w1", VENDOR))
+        assertTrue(Layers.answerWaits(p, "l1", VENDOR), "a wished Line is answered as a wish mark is")
+        assertTrue(Layers.answerWaits(p, "w2", VENDOR), "on every surface")
+        assertFalse(Layers.answerWaits(p, "s1", VENDOR), "a surveyed mark is never answered")
+        assertFalse(Layers.answerWaits(p, "v1", VENDOR), "nor the vendor's own mark")
+        assertFalse(Layers.answerWaits(p, "nobody", VENDOR))
+        // only the Vendor view leads there: in every other view a picked wish is changed, and its named cell answers it
+        for (g in listOf(ALL, SURVEY, WISHES)) assertFalse(Layers.answerWaits(p, "w1", g))
+        // a frozen room holds the answer itself, in every view
+        for (v in Layers.VIEWS) assertFalse(Layers.answerWaits(p, "w1", Layers.gate(v, true)), v)
+        assertFalse(Layers.answerWaits(p, "w1", null), "no gate, no layers")
+        // once it is answered the wish is picked as ever
+        assertTrue(Layers.setAnswer(p.surface("front"), "w1", "agree", "", "a1"))
+        assertFalse(Layers.answerWaits(p, "w1", VENDOR))
+        assertTrue(Layers.answerWaits(p, "l1", VENDOR), "the answer to one wish is not the answer to another")
+        assertTrue(Layers.clearAnswer(p.surface("front"), "w1"))
+        assertTrue(Layers.answerWaits(p, "w1", VENDOR), "cleared, it waits again")
+    }
+
     @Test fun `a wish is tied to a surveyed mark of its own surface and the tie leaves when that mark does`() {
         val p = room()
         assertEquals(listOf("s1"), Layers.tieable(p, "w1").map { it.id })

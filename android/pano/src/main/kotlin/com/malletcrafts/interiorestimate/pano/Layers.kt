@@ -283,11 +283,11 @@ object Layers {
      * surface.* through Masters) when it is tied to its surface, the surveyed mark's code when it is tied to one, null
      * when it is tied to nothing that is there.
      */
-    fun tiedName(tx: Tx, p: SurveyPrep.Prep, wishId: String): String? {
-        if (!tiedToSurface(p, wishId)) return tiedTo(p, wishId)?.code
-        val s = p.markById(wishId)!!.first
-        return SurveyPrep.NAME[s]?.let { Masters.surface(tx, it) } ?: s
-    }
+    fun tiedName(tx: Tx, p: SurveyPrep.Prep, wishId: String): String? =
+        if (tiedToSurface(p, wishId)) surfaceName(tx, p.markById(wishId)!!.first) else tiedTo(p, wishId)?.code
+
+    /** The surface [s] by the name a person reads, in the language: what the Tie sheet offers first, and the tag says. */
+    fun surfaceName(tx: Tx, s: String): String = SurveyPrep.NAME[s]?.let { Masters.surface(tx, it) } ?: s
 
     /**
      * TIE the wish [wishId] to the surveyed mark [toId] of the same surface (`tied` = that mark's id), or, with
@@ -504,6 +504,18 @@ object Layers {
 
     /** [hold] for the item of [p] with the id [id]; null for an id that is no item. */
     fun hold(p: SurveyPrep.Prep, id: String, stage: Int?): Hold? = entry(p, id)?.let { hold(it.extra, stage) }
+
+    /**
+     * THE VENDOR VIEW'S "No answer yet" LEADS TO THE ANSWER (Amit, 16 Dec 2026: "I am not sure how vendor is answering
+     * to wish list ?" -- staff key it in on the phone; DESIGN-imagemeter §34): whether PICKING the item [id] at the
+     * gate [stage] opens the vendor's answer to it at once. True for a wish seen in the Vendor view of an OPEN room --
+     * the one place where nothing else of a wish can be changed -- that has no answer yet. An answered wish is picked
+     * as ever (its named cell changes the answer), and a frozen room holds the answer itself.
+     */
+    fun answerWaits(p: SurveyPrep.Prep, id: String, stage: Int?): Boolean {
+        val e = entry(p, id) ?: return false
+        return !e.note && hold(e.extra, stage) == Hold.VENDOR_VIEW && p.surfaces[e.surface]?.let { answerOn(it, id) } == null
+    }
 
     /**
      * [hold] for a READING: the key `<code>.<measure>` is held when the item that owns the code is. A figure of a
