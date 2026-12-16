@@ -116,7 +116,8 @@ class RoomExportTest {
     private fun under(pg: RoomExport.Page): String? = pg.runs.firstOrNull { it.y == 70.0 && it.size == 12.0 }?.s
     private fun lead(pg: RoomExport.Page): String? = pg.runs.firstOrNull { it.y == 48.0 }?.s
     private fun state(pg: RoomExport.Page): String = pg.runs.first { it.y == 70.0 && it.size == 10.0 }.s
-    private fun foot(pg: RoomExport.Page): String = pg.runs.first { it.y == 806.0 }.s
+    /** A page's foot, its lines joined by a space: everything below 784, where no other word stands. */
+    private fun foot(pg: RoomExport.Page): String = pg.runs.filter { it.y > 784.0 }.sortedBy { it.y }.joinToString(" ") { it.s }
 
     /** The first cell of every row, and every heading, down the pages. */
     private fun firsts(pages: List<RoomExport.Page>): List<String> =
@@ -631,9 +632,11 @@ class RoomExportTest {
         val p = home()
         for (i in 10..49) put(p, "front", "X", "FX$i", 0.0, 100.0, 0.0, 100.0, "born" to "wish", "note" to "a longer note of this wish, to be wrapped under its name")
         for (d in RoomExport.DOCS) for (pg in file(d, p).pages) {
+            // a foot on two lines has its first at 794, and the page's words stand 12 pt higher, at or above 772 (§33, r2)
+            val two = pg.runs.any { it.y == 794.0 && it.size == 9.0 }
             for (r in pg.runs) {
                 assertTrue(r.x >= 36.0 && r.x + textW(r.s, r.size, r.bold) <= 559.0 + 1e-6, "$d ${pg.tag}: ${r.s}")
-                assertTrue(r.y == 806.0 || r.y <= 784.0, "$d ${pg.tag}: ${r.s} at ${r.y}")
+                assertTrue(r.y == 806.0 || two && r.y == 794.0 && r.size == 9.0 || r.y <= (if (two) 772.0 else 784.0), "$d ${pg.tag}: ${r.s} at ${r.y}")
                 assertTrue(r.s.isNotBlank(), "$d ${pg.tag}: an empty run")
             }
             pg.photo?.let { slot ->
@@ -646,15 +649,25 @@ class RoomExportTest {
         assertEquals(595.0, RoomExport.PAGE_W); assertEquals(842.0, RoomExport.PAGE_H)
     }
 
-    @Test fun `a foot too long for its one line is set smaller, to the quarter point, and kept whole`() {
+    @Test fun `a foot too long for its one line wraps onto a second at 9 pt and is kept whole`() {
         val p = home()
         for (d in RoomExport.DOCS) for (pg in file(d, p).pages) {
-            val f = pg.runs.single { it.y == 806.0 }
-            assertFalse(f.s.endsWith("…"), "$d ${pg.tag}: never cut")
-            assertTrue(textW(f.s, f.size, f.bold) <= 523.0 + 1e-6 && f.size <= 9.0 && (f.size * 4) % 1.0 == 0.0, "$d ${pg.tag}: ${f.size}")
+            // the Mark file's foot fits its one line; the client's, the vendor's and the scope's take two, 12 pt apart (b1–b3)
+            val lines = pg.runs.filter { it.y > 784.0 }.sortedBy { it.y }
+            assertEquals(if (d == RoomExport.MARK) listOf(806.0) else listOf(794.0, 806.0), lines.map { it.y }, "$d ${pg.tag}: the foot's lines")
+            for (f in lines) {
+                assertTrue(f.size == 9.0 && !f.bold && f.x == 36.0, "$d ${pg.tag}: ${f.s} at ${f.size}, never set smaller")
+                assertTrue(textW(f.s, f.size, f.bold) <= 523.0 + 1e-6 && !f.s.endsWith("…"), "$d ${pg.tag}: ${f.s}, never cut")
+            }
+            assertEquals(if (d == RoomExport.MARK) 792.0 else 780.0, pg.rules.maxOf { it.y1 }, "$d ${pg.tag}: the hairline over the foot")
         }
-        assertEquals(9.0, file(RoomExport.MARK, p).pages[0].runs.single { it.y == 806.0 }.size, "a foot that fits keeps its size")
-        assertTrue(file(RoomExport.CLIENT, p).pages[0].runs.single { it.y == 806.0 }.size < 9.0, "the client's three sentences are set smaller")
+        val m = file(RoomExport.ESTIMATE, p)
+        for ((pg, whole) in listOf(
+            file(RoomExport.CLIENT, p).pages[0] to "Each wish is shown where it was marked on the photo. A wished size is the size asked for on site, in mm: it was not measured. Blank: no size given.",
+            file(RoomExport.VENDOR, p).pages[0] to "Wall size in mm, as measured. Wished size: given on site for the wish, not measured; blank: not given. A size under Tied to is the surveyed thing's own.",
+            pages(m, "front")[0] to "Wall size in mm, as measured. Wished size: given on site for the wish, not measured; blank: not given. A size under Tied to is the surveyed thing's own.",
+            pages(m, RoomExport.SCOPE)[0] to "Wall sizes are on the photo pages. Wished size: given on site, not measured; blank: not given; –: does not apply (a mark the vendor added).",
+        )) assertEquals(whole, foot(pg), "${pg.tag}: kept whole, word for word, on two lines")
     }
 
     @Test fun `words are wrapped at their spaces, a word wider than its line is cut and nothing is lost`() {

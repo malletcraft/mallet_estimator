@@ -2,7 +2,6 @@ package com.malletcrafts.interiorestimate.pano
 
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import java.time.LocalDate
-import kotlin.math.floor
 
 /**
  * THE ROOM EXPORT (14 Dec 2026; DESIGN-imagemeter §32): one room, one file, in one of four documents -- [MARK] the
@@ -163,6 +162,7 @@ object RoomExport {
     private const val SMALL = 10.0
     private const val HEAD = 9.5
     private const val FOOT = 9.0
+    private const val FOOT_LEAD = 12.0
     private const val GUTTER = 10.0
     private const val HAIR = 0xc9cdc4
 
@@ -214,8 +214,12 @@ object RoomExport {
         private var heads: List<String>? = null
         private var cols = DoubleArray(0)
         private var y = TOP
+        private var bottom = BOTTOM
 
         private val page: Open get() = pages.last()
+
+        /** The foot of a page under [head], line by line at its one size. */
+        private fun feet(head: Head) = wrap(head.foot, INNER, FOOT, false, textW)
 
         fun open(tag: String, head: Head, photo: String?) {
             base = tag
@@ -223,10 +227,11 @@ object RoomExport {
             heads = null
             pages.add(Open(tag, head, photo?.let { Slot(it, EDGE, TOP, INNER, PHOTO_H) }))
             y = if (photo != null) TOP + PHOTO_H + 20.0 else TOP
+            bottom = BOTTOM - FOOT_LEAD * (feet(head).size - 1)
         }
 
         private fun room(h: Double) {
-            if (y + h <= BOTTOM) return
+            if (y + h <= bottom) return
             part += 1
             pages.add(Open(base + PART + part, page.head, null))
             y = TOP
@@ -277,7 +282,7 @@ object RoomExport {
             }
             val n = lines.maxOfOrNull { it.size } ?: 0
             if (n == 0) return
-            if (n * LEAD <= BOTTOM - TOP - LEAD - 4.0) room(n * LEAD)
+            if (n * LEAD <= bottom - TOP - LEAD - 4.0) room(n * LEAD)
             for (k in 0 until n) {
                 room(LEAD)
                 for (i in lines.indices) {
@@ -350,12 +355,13 @@ object RoomExport {
             if (h.lead.isNotEmpty()) p.runs.add(Run(right - wLead, EDGE + 12.0, h.lead, SMALL, false, SurveyExport.MUTED))
             p.runs.add(Run(right - wState, EDGE + 34.0, state, SMALL, false, SurveyPlan.INK))
             p.rules.add(Rule(EDGE, EDGE + 44.0, right, EDGE + 44.0, SurveyPlan.INK))
-            p.rules.add(Rule(EDGE, PAGE_H - EDGE - 14.0, right, PAGE_H - EDGE - 14.0, HAIR))
-            // A foot too long for its one line is set smaller, to the quarter point, never cut and never on a second
-            // line: the wish round's three feet are kept word for word (DESIGN-imagemeter §33).
-            val wFoot = textW(h.foot, FOOT, false)
-            val foot = if (wFoot <= INNER) FOOT else floor(FOOT * INNER / wFoot * 4) / 4
-            p.runs.add(Run(EDGE, PAGE_H - EDGE, clip(h.foot, INNER, foot, false, textW), foot, false, SurveyExport.MUTED))
+            // A foot too long for its one line wraps onto a second, 12 pt above the last and at the same 9 pt, never set
+            // smaller and never cut: the hairline and the page's bottom stand that much higher ([open]; the b1–b3
+            // pictures, DESIGN-imagemeter §33).
+            val lines = feet(h)
+            val up = FOOT_LEAD * (lines.size - 1)
+            p.rules.add(Rule(EDGE, PAGE_H - EDGE - 14.0 - up, right, PAGE_H - EDGE - 14.0 - up, HAIR))
+            lines.forEachIndexed { i, s -> p.runs.add(Run(EDGE, PAGE_H - EDGE - up + FOOT_LEAD * i, s, FOOT, false, SurveyExport.MUTED)) }
         }
     }
 

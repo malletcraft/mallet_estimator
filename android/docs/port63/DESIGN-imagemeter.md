@@ -4073,8 +4073,21 @@ r1. **`VENDOR_KEPT` does not gain `tied`** (wish-size note §7.4) — the record
     (`Layers.tiedTo`), as the client's file already did; a vendor's copy holds no more than before. Of the two ways,
     this is the least new code that prints exactly what `t3` and `t4` show, and it keeps the export note's §3.4
     "read from the office's record". (Also g2.)
-r2. **FLAG — a foot too long for its line is set smaller, never cut** (`stamp`, a quarter point at a time): the
-    client's foot comes out at about 7 pt as `:pano` measures text; the phone's own type was not measured.
+r2. **A foot too long for its one line wraps onto a second at the same 9 pt, never set smaller and never cut**, as
+    the approved `b1`–`b3` set it (9 px type on 12 px lines): its lines stand 12 pt apart, the last at 806 as before,
+    so the client's, the vendor's and the scope's feet stand at 794 and 806, the hairline over them at 780 and the
+    page's words at or above 772 (`Flow.open` lowers the file's bottom by the foot's extra lines; `stamp`). A foot
+    that fits its line — the `Mark` file's — stands at 806 under the hairline at 792, as before. The lines are
+    broken by the phone's own measure of its type, as every cell's are. Fixed by the review (16 Dec 2026), in place
+    of the foot set smaller a quarter point at a time, which put the client's at about 7 pt; pins moved, lines as at
+    `ac8d0e7`: `RoomExportTest` 618 (`245521e`) — every word at 806 or at or above 784 → the same, and where the foot
+    takes two lines its first at 794 at 9 pt and every other word at or above 772; 631–639 (`e8e21b3`), one test
+    replaced — the foot one line at 806, set smaller to the quarter point, the `Mark` file's at 9 pt and the
+    client's under it → every foot line at 9 pt, at the left edge, inside its 523 pt and never cut, the `Mark`
+    file's at 806 alone and every other at 794 and 806, the hairline at 792 or 780, and the client's, the vendor's
+    (in its own file and on the estimate's photo pages) and the scope's foot word for word. Kept: 625 and 626
+    (`245521e`: every rule at or above 792; one foot line at 806). The helper at 119 (`245521e`) reads a foot's lines
+    joined by a space, so the four pins of a whole foot read it word for word as before.
 r3. **A mark the vendor added has no wished size: "–" in the scope alone**, whose foot says what it means; blank in
     a vendor's review, as the approved `b2` has it (wish-size note §3 and choice 18), and on the estimate's photo
     pages, which carry the vendor's foot (`RoomExport.wished`; `scopePage` alone sets `vendorRow`'s `scope`). Fixed
@@ -4174,8 +4187,8 @@ Narrows §32.1's "No reading travels at all" and §32.5's findings 1 and 2 (g1).
 wish)`) and `LayerViews.kt` (the tie chip's words).
 
 Not tried on a phone: all of it. The feel of the pinch and the drag; the readable size, worked out, not seen; the
-1,000 px photo at 6×; the memory a zoom takes while a file is made (z8); the pill and the chip turned; the tables on
-an A4 page in the phone's own type, and the client's foot at about 7 pt; the teal plates beside a niche's green
+1,000 px photo at 6×; the memory a zoom takes while a file is made (z8); the pill and the chip turned; the tables and
+the feet's two lines on an A4 page in the phone's own type; the teal plates beside a niche's green
 (#20c997, wish-size note §8); a wish's figures by the meter's button, AIM and FIRE; the tie chip on a small screen.
 
 Read, and assumed: a gesture on the page's canvas leaves the taps of what is drawn over it to them; a 1,000 px face
@@ -4203,7 +4216,7 @@ Tested in `:pano`: 1,948 tests, 13 of them new — two for the `Mark` tables, tw
   `PhotoFiguresTest` 108, `RectanglePinTest` and `DimLayoutTest` did not move.
 - `e6cc618`: `SheetMarksTest` 545 and 633, 551, 645 and 599 (the wish-size note's §7.5 moves 599 on purpose), with one
   new pin on `wished`; `RoomExportTest` 39, 317, 383, 597 and 620, and a comment at 437.
-- The review's fixes (16 Dec 2026), each listed where its choice is: r3 — one test added.
+- The review's fixes (16 Dec 2026), each listed where its choice is: r2 — one test replaced; r3 — one test added.
 
 **Build note for Amit:** eight places to test. (1) The export's preview: pinch, drag and double-tap; the pill while
 the page is whole, the `fit · 250%` chip when zoomed; ◀ ▶ keeps the zoom; Save and Share at any zoom write the whole
