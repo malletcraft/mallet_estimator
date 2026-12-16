@@ -127,7 +127,10 @@ change); Survey stays editable. Under the Wish list or Vendor view while frozen,
 4. The undo stacks are cleared when the room's freeze state changes, so no undo reaches across a Freeze.
 5. Lines, areas and chains are filtered by the switch but not drawn in their layer's colour; the 360 filters but
    has no layer colours; a tie draws no arrow.
-6. The item's acts are behind the `code ▸` cell only (a visible handle), not in the toolbar.
+6. The item's acts are behind the `code ▸` cell only (a visible handle), not in the toolbar. **Turned round for a
+   picked wish on 16 Dec 2026** (Amit: "export - tied to is blank"; "I am not sure how vendor is answering to wish
+   list ?"): a picked wish has the named cells `Tie to` and `Vendor's answer` in that cell's place, and a wish may be
+   tied to the wall, floor or ceiling it is on — `DESIGN-imagemeter.md` §34. Every other picked item keeps `code ▸`.
 7. The room cell reads `Freeze R<n>` / `Frozen R<n>`; the sheet states `Open · R<n>` / `Frozen · R<n>`.
 8. The layer row takes the phase band's place and is 16 dp taller than it was.
 9. A reading of a wish changed from elsewhere (a remote reading) counts as a change of that wish and loses its

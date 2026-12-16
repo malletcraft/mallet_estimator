@@ -4260,3 +4260,165 @@ still picked. (6) Move a measured mark into the Wish list and back: its figures 
 only what it had then. (7) Freeze the room: a wish's figure is refused, as in the Vendor view; unfrozen, a size
 changed after a vendor's answer clears that answer. (8) The `mm` / `in` pill: a wish's plates read inches too; the
 files stay in mm.
+
+## 34. The seven points of 0.3.387: the tie, the four-corner box, Delete's reason, All, the keypad's line, the vendor's answer (16 Dec 2026)
+
+Written 16 Dec 2026 (IST) with the build it describes. **Phone side only; `:app` not yet compiled** (CI compiles
+it). Six commits on `batch-next` after `e25c53f` — `d1062ea`, `790db99`, `520bf2a`, `3cb8fa1`, `75e4771`, `c0a62c5`
+— for the one Play build after 0.3.387 (`ac8d0e7`). No pictures were drawn first: his answer was "1: Build directly".
+
+Amit's words of 16 Dec 2026 — his phone test of 0.3.387, seven points: (1) "export - tied to is blank"; (2) "when
+windows four corners is not rectangle , edges does not show any inputable text box which will accept measurements";
+(3) "its confusing when i can delete and when can not"; (4) "why all layers are not exportable in one go?"; (5) the
+tie "should work like a cabinet to be tied to a wall or window tied to a opening or door tied to a wall or opening
+tied to a wall"; (6) "when i am keying in measurements using keyboard, it was not showing real time numbers";
+(7) "I am not sure how vendor is answering to wish list ?". His answers the same day: the fixes, "1: Build directly";
+all layers, "1: One tap, separate files"; the vendor's answer, "1: Staff on phone, clear button"; the order, "2: All
+in one build". Everything beyond those words is Claude's choice, numbered below.
+
+**What the phone SENDS differently** — the reviewer's first look. Two things, and no new route:
+
+- **`tied: "@surface"`** in a wish mark's own record, where `tied` has held a surveyed mark's id since 0.3.374
+  (`Layers.TIE_SURFACE`). It says the wish is tied to the wall, floor or ceiling it is drawn on; the surface is the
+  mark's own, so nothing else names it.
+- **A four-corner wish's four sides, as readings** `<code>.bottom`, `<code>.right`, `<code>.top`, `<code>.left` — mm,
+  the keys a surveyed four-corner mark's sides already use (`Quad.SIDES`), by the path every reading takes
+  (`ReadingsSync`) — with `<code>.p` where its type has a depth. `<code>.w` and `<code>.h` are no longer asked of a
+  wish while it has four corners; what 0.3.387 already sent of them stays on S5.
+
+Points 3, 4, 6 and 7 send nothing new: the vendor's answer goes as 0.3.374 sends it, and an export is written on the
+phone.
+
+**What S5 QUOTE does with them today** (read on 16 Dec 2026 in `mcft-interior-estimate`, nothing changed there):
+`functions/_lib/asis.js` stores `tied` as sent, neither checking nor rewriting it, so `@surface` is kept; its
+`SEEN_MARK` names neither `tied` nor `born`, so the tie stays office-only. The four side keys pass its `KEY_RE` and
+are stored. **Owed by S5 QUOTE, or `/projects` shows less than the phone holds:** its page (`app/src/asis_view.js`)
+lists a wish's figures by `measuresBox` and its `wishSize` matches `w`, `h` and `p` only, so it will NOT SHOW a
+four-corner wish's sides — and for a wish made four-corner after 0.3.387 it still shows the old `w` and `h` — until
+it lists the sides (its own `QUAD_SIDES`) for a wish that has `quad`; and where it shows the tie it must print the
+surface's name for `@surface`, which is no mark's id.
+
+**Claude's choices — every numbered item below is Claude's choice, and Amit's to turn round.**
+
+*The four-corner box (point 2; `d1062ea`)*
+
+1. Every unread SIDE of a PICKED four-corner mark is an empty box, and its unread DIAGONAL too — one more than his
+   word "edges". A mark that is not picked shows no box: an unread figure stays blank there (16 Nov).
+2. The box is a plate with NOTHING written in it, as wide as a four-digit figure, with a SOLID outline — white, a
+   wish's the light teal `#8fe0d6` — on black at alpha `0xcc`. It never shrinks to a dot, however small the mark is
+   drawn. The figure being measured stays the gold `▶?` plate.
+3. ONE TAP on an empty box turns it gold and opens the keypad at once; what was being typed for the gold figure
+   before it is stored first. A side already read, and every other figure, keeps its two taps.
+4. A four-corner WISH is asked its FOUR SIDES in place of its box's width and height, and its depth where its type
+   has one — never the diagonal, never a place. A Curtain-track wish with four corners is asked its four sides too.
+5. A wish's side boxes and figures stand INSIDE its outline with no dimension line, as §33 has a wish's plates.
+6. A width or height given under 0.3.387 stays in the record and is asked, shown and printed nowhere while the wish
+   has four corners; it is back when the wish is made a Rectangle.
+7. A wished side is a figure somebody gave while the mark was a wish: a mark moved into or out of the Wish list
+   still drops every figure in that step (§33). A record written before 0.3.387, where the move kept them, shows
+   what it holds.
+8. In a file a four-corner wish's size reads by each side's own words ("bottom side 1133"), a side not given left
+   out; in the client's narrower column the cell wraps.
+
+*The tie to the surface, and "Not tied" (points 5 and 1; `790db99`)*
+
+9. The surface is offered for every wish MARK and is the FIRST row of the Tie sheet; the surveyed marks of that
+   surface follow as before. A wished Line, area or chain has no tie, as before.
+10. ONE tie: tying to the surface replaces a tie to a mark, and the other way round.
+11. The tie to a surface is kept by `prune` (a surface cannot be deleted); it goes when the wish leaves the Wish
+    list, as every tie does. Tying is no change of the wish: a vendor's answer stays.
+12. On the phone the tie is said by the surface's name in the phone's language — the mark's tag reads `→Front wall`.
+13. In a file the tie reads the surface's name in English, as the file is ("Front wall"), with NO SIZE in any file —
+    also in a vendor's review and the scope of an estimate, which give a tied MARK's measured size.
+14. A wish mark with no tie reads **"Not tied"** in every file (sentence case), also when its tie points at a mark
+    that is no longer a surveyed mark. The cell stays BLANK for a vendor-added mark and for a wished Line, area or
+    chain, which can have no tie.
+
+*The named cells (points 1 and 7; `520bf2a`)*
+
+15. A picked wish mark has two named cells in the layer row, `Tie to` and `Vendor's answer`, in place of its
+    `code ▸` cell; the four view segments scroll in the width that is left. Both open a sheet and fire nothing, so
+    they may stand in a row pressed often.
+16. `Tie to` opens the tie first, with the layer (Move to) under it and no answer; its head reads "Tie FW2 to".
+    `Vendor's answer` opens the answer alone — Agree / Change / Cannot and the note, unchanged.
+17. A wished Line, area or chain gets `Vendor's answer` only. Every other picked item keeps `code ▸` and the whole
+    sheet.
+18. In the Vendor view the tie is held, as every edit of a wish is, and the answer is not; a frozen room holds both.
+19. "No answer yet" LEADS to the answer: picking a wish that has no answer, in the Vendor view of an open room,
+    opens `Vendor's answer` at once (`Layers.answerWaits`) — also when the pick arrives by `Next ▸`. Closing the
+    sheet does not open it again; switching to the Vendor view with a wish already picked does not open it; an
+    answered wish is picked as ever.
+20. Staff key the answer on the phone (his answer): no vendor's login is added to the phone.
+
+*Delete's reason in view (point 3; `3cb8fa1`)*
+
+21. ONE standing line, "Delete is off: " and the guard's own reason — the existing reason texts, quoted unchanged
+    (`ToolBar.deleteLine`) — whenever the bar is up and the picked item cannot be deleted.
+22. It is the lowest line over the foot of the photo, just above the bar and not in it, so no cell moves; in
+    landscape it is raised 30 dp, clear of the layer row.
+23. The grey Delete's tap still says its reason. There is no line with nothing picked, while Delete is ready, or
+    where the bar is not up (Lines, the Plan, the keypad up).
+24. AIM / FIRE and the Fine-move pad are drawn over that foot and may cover the line.
+
+*The keypad's display line (point 6; `75e4771`)*
+
+25. ONE line inside the keypad, over its keys. On its left the figure's NAME ("FW1 width", "FD2 bottom side"; a
+    Line, a Tape or an area by its own label, a chain by its; the code alone where a key has no drawing; nothing
+    where nothing owns the key), white, 13 sp, cut with an ellipsis.
+26. On its right a gold-bordered box, 132 dp wide, with what is being typed — the STORED reading in grey until the
+    first key replaces it, then the digits as they are keyed, white bold monospace, 17 sp (15 sp in landscape) — and
+    the unit `mm` in gold. Always mm, whatever the `mm` / `in` pill says; never an estimate.
+27. The line is 30 dp tall in portrait and 26 dp in landscape, so the keypad is 212 dp and 176 dp (was 182 and 150)
+    and the photo is 358 dp tall with the keypad up on his phone (was 388). The gold plate on the photo stays.
+28. This turns round §5's "the keypad has NO DISPLAY LINE" on his own word, and stands beside the rule that a figure
+    is on its annotation and nowhere else: the line shows only the figure being typed, while it is typed.
+
+*`All` in the export sheet (point 4; `c0a62c5`)*
+
+29. `All` is a FIFTH ROW after the four and NOT a fifth document (`RoomExport.ALL` is outside `DOCS`; `name`, `file`,
+    `counts` and `audience` refuse it).
+30. It writes every document that can be made AND has something in it, in the documents' order, each on the
+    surfaces its own choice starts with and of EVERY trade (`RoomExport.allOf`). Under `All` the sheet offers no
+    surface chip and no trade: it lists each file as "name · surfaces".
+31. Left out, and NAMED under the row without a press ("Left out: Client wish list, Estimate"), are both a document
+    that cannot be made — the scope of an estimate for an open room, or with no estimate number — and a document
+    with nothing in it: a room with no wish has no Client wish list and no Vendor review. The row is grey when
+    nothing at all can be made.
+32. ONE preview for the set: it turns through the pages of all the files in order, its bar names the FILE THE PAGE
+    SHOWN BELONGS TO, the page counter counts the whole set, and ◀ ▶ keep the zoom across files.
+33. ONE Save to Downloads or ONE Share writes one file a document, each exactly what its single choice writes. PDF or
+    pictures applies to all of them alike; with pictures, every page of every document is its own picture.
+34. THE PRESS IS SAVED WHOLE OR NOT AT ALL: when a later file will not be made or written, every file that press has
+    already put in Downloads is taken out again (§32 choice 44, widened from one set of pictures to the whole
+    press). Share writes private copies only, and shares them in one go.
+35. The set goes by the ROOM'S NAME, as the sheet's head has it: "Making Bedroom…", the share title, the
+    could-not-share line and "Saved 4 files of Bedroom to Downloads" (the number is of files written). When only
+    ONE document can be made, `All` is exactly that document's own choice — its file name, its own Saved line.
+36. §32 choice 30 holds: while S5 has refused this photo's locked edit, `All` waits as every document does.
+
+**Superseded by this note.** §5's "the keypad has NO DISPLAY LINE" (choices 25–28). §33's `Wall as tie`, "1: No",
+by his own words of 16 Dec (choices 9–13). §33's blank `Tied to` cell for a wish mark with no tie (choice 14). §32
+choice 44's reach (choice 34). `DESIGN-layers.md` §7 choice 6, for a picked wish (choices 15–17) — noted there.
+
+**Tests and pins.** 1,949 tests before the slice, 1,956 after, 0 failed (`:pano:cleanTest :pano:test`, 132 suites).
+Seven new tests: `PickTest` (the one tap on an empty box), `LayersTest` (the tie to the surface; `answerWaits`),
+`RoomExportTest` ("Not tied" and the surface's name; `All`), `ToolBarTest` (`deleteLine`) and `MeasurePadTest`
+(the figure's name); and assertions added to tests that stand in `QuadScreenTest` and `DimLayoutTest`. Pins MOVED
+WITH THE RULE HE TURNED ROUND, none loosened: the keypad's height and the photo's in `MeasureScreenTest`,
+`OneStepTest` and `StepRouteTest`; the four-corner wish's figures in `MeasureWalkTest`, `QuadScreenTest` and
+`SheetMarksTest`; the blank `Tied to` cells in `RoomExportTest`; a comment in `PhotoFiguresTest`. `DeleteGuardTest`'s
+count of `ToolBar.delete(` call sites was followed, not changed.
+
+**Not tried on a phone, and not compiled here.** Every `:app` change of the six commits — the empty boxes' drawing
+and their one tap, the two named cells and their sheets, the line over the bar (and what AIM / FIRE or the Fine-move
+pad cover of it), the keypad's line and the lower photo, the `All` row, its preview and its files. `Which revision`
+and `Changes since R n` are still not built (§32): `All` writes each document as it stands now.
+
+**Build note for Amit:** eight places to test. (1) Pick a four-corner window: every side and the diagonal is an
+empty box; one tap on a box opens the keypad. (2) Make a wish four-corner: it asks its four sides, typed or by the
+laser. (3) Pick a wish: `Tie to` in the row; the wall is the first choice; the tag reads `→Front wall`. (4) Export
+the Client wish list: `Tied to` reads the wall's name, or "Not tied". (5) Pick the reference rectangle, a mark in a
+frozen room, or a wish in the Vendor view: "Delete is off: …" stands over the bar. (6) Type a figure: its name and
+the digits stand over the keys, in mm. (7) In the Vendor view tap a wish with "No answer yet": the answer opens;
+`Vendor's answer` opens it from any view. (8) Export → `All` → Preview → Save: one file a document in Downloads, the
+ones left out named under the row.
