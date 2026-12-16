@@ -131,7 +131,7 @@ class WorkRefileWorker(context: Context, params: WorkerParameters) :
         val work = Album.workOfCapture(c.work, c.stage)
         val body = JSONObject(AsIsPath.workBody(work) as Map<*, *>).toString().toByteArray(Charsets.UTF_8)
         fun url(capture: String): String =
-            BuildConfig.WEB_URL.trimEnd('/') + AsIsPath.path(AsIsPath.work(c.project, c.room, capture)) { AsIsUpload.seg(it) }
+            BuildConfig.WEB_URL.trimEnd('/') + AsIsPath.path(AsIsPath.work(c.project, c.webRoom, capture)) { AsIsUpload.seg(it) }
         // Each name the capture has had: the device id, then ERP's name when it has one and it differs.
         val names = listOfNotNull(c.deviceId, c.serverName?.takeIf { it.isNotBlank() && it != c.deviceId })
         return try {

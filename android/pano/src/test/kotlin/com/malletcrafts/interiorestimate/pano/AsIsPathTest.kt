@@ -228,9 +228,15 @@ class AsIsPathTest {
 
     @Test fun `the upload job sends the record first, then the photos, then the readings, all under the device id (AsIsUpload kt)`() {
         val src = app("AsIsUpload.kt")
-        val record = once(src, "url(AsIsPath.record(c.project, c.room, c.deviceId))", "the record PUT")
-        val image = once(src, "url(AsIsPath.image(c.project, c.room, c.deviceId, s))", "a surface photo's PUT")
-        val push = once(src, "ReadingsSync.push(ctx, id, auth, c.project, c.room, c.deviceId,", "the readings push")
+        // THE ROOM IS THE ONE S5 KNOWS THE CAPTURE BY (16 Dec 2026; DESIGN-imagemeter §35): these three pins named `c.room`
+        // until a single photo became a room of its own on S5 (AsIsPath.roomOf). `c.webRoom` is the room's own name for a
+        // 360 -- the same address as before -- and the photo's own for a single photo; the row derives it in ONE place.
+        once(app("CaptureStore.kt"), "val webRoom: String get() = AsIsPath.roomOf(kind, room, deviceId)", "the row's room as S5 knows it")
+        assertFalse(src.contains("c.project, c.room"), "no S5 address of the upload is built from the phone's room name any more")
+        val record = once(src, "url(AsIsPath.record(c.project, c.webRoom, c.deviceId))", "the record PUT")
+        val image = once(src, "url(AsIsPath.image(c.project, c.webRoom, c.deviceId, s))", "a surface photo's PUT")
+        val push = once(src, "ReadingsSync.push(ctx, id, auth, c.project, c.webRoom, c.deviceId,", "the readings push")
+        once(src, "room = c.webRoom,", "the record's own `room` is its address's: S5 refuses a record that names another")
         assertTrue(record < image && image < push, "record at $record, photo at $image, readings at $push: the order is record, photos, readings")
         // the body is AsIsPath's, the capture its device id, captured_at the pinned expression on the phone's own zone
         once(src, "capture = c.deviceId, erpCapture = c.serverName,", "the record body")
@@ -285,6 +291,7 @@ class AsIsPathTest {
         once(rs, "fun forget(context: Context, id: String)", "forget")
         assertTrue(Regex("""fun forget\(context: Context, id: String\) \{\s*update\(context, id\) \{ st -> st\.seen\.clear\(\); st\.conflicts\.clear\(\) \}""").containsMatchIn(rs), "forget clears the seen baseline and the waiting conflicts")
         val sp = app("SurveyPrepScreen.kt")
-        once(sp, "ReadingsSync.fetch(auth, row.project, row.room, row.deviceId, row.serverName)", "survey prep's pull")
+        // the room as S5 knows it (16 Dec 2026): `row.room` until a single photo became a room of its own on S5
+        once(sp, "ReadingsSync.fetch(auth, row.project, row.webRoom, row.deviceId, row.serverName)", "survey prep's pull")
     }
 }

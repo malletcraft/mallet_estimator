@@ -427,9 +427,14 @@ object RoomExport {
     fun isSet(prep: SurveyPrep.Prep, s: String, l: Double, w: Double, h: Double): Boolean =
         prep.surfaces[s]?.done() == true && SurveyPrep.frameOf(s, prep, l, w, h) != null
 
+    /** The surfaces a room HAS, in the one order: the six -- or a single photo's one ([SurveyPrep.isPhoto];
+     *  DESIGN-imagemeter §35), whose five others were never taken and are neither offered nor called left out. */
+    fun surfacesOf(prep: SurveyPrep.Prep): List<String> =
+        if (SurveyPrep.isPhoto(prep)) listOf(SurveyPrep.PHOTO_SURFACE) else SurfaceOrder.DISPLAY
+
     /** The surfaces no file of this room can show, in the one order: their four lines are not set. */
     fun leftOut(prep: SurveyPrep.Prep, l: Double, w: Double, h: Double): List<String> =
-        SurfaceOrder.DISPLAY.filter { !isSet(prep, it, l, w, h) }
+        surfacesOf(prep).filter { !isSet(prep, it, l, w, h) }
 
     /**
      * How many rows each surface has in a document, for the six surfaces: the surveyed marks with every surveyed Line
@@ -592,20 +597,22 @@ object RoomExport {
     private fun revision(f: RoomFreeze.Freeze): String =
         if (f.frozen) listOf(T_R + f.revision, frozenDay(f)).filter { it.isNotEmpty() }.joinToString(SEP) else RoomFreeze.state(Tx.EN, f)
 
-    private fun surfaceName(s: String): String = SurveyPrep.NAME[s] ?: s
+    /** A surface as a file names it: "Front wall" -- and a single photo's one surface "Photo" ([SurveyPrep.photoName]). */
+    private fun surfaceName(prep: SurveyPrep.Prep, s: String): String = SurveyPrep.photoName(Tx.EN, prep, s) ?: SurveyPrep.NAME[s] ?: s
 
     /**
      * A surface's size as it was MEASURED, "3319 × 2677 mm" -- null where the surface is squared from a reference of
-     * known size: that size is worked out through the photo, and no file prints a figure nobody read.
+     * known size: that size is worked out through the photo, and no file prints a figure nobody read. Null as well for
+     * a single photo squared without a measure ([SurveyPrep.photoNominal]): its a x b are no size at all.
      */
     private fun sizeOf(prep: SurveyPrep.Prep, s: String, room: Room): String? {
         val f = SurveyPrep.frameOf(s, prep, room.l, room.w, room.h) ?: return null
-        if (f.ref != null) return null
+        if (f.ref != null || SurveyPrep.photoNominal(prep, s)) return null
         return Math.round(f.a).toString() + TIMES + Math.round(f.b) + T_MM
     }
 
     private fun under(prep: SurveyPrep.Prep, s: String, room: Room): String =
-        surfaceName(s) + (sizeOf(prep, s, room)?.let { SEP + it } ?: "")
+        surfaceName(prep, s) + (sizeOf(prep, s, room)?.let { SEP + it } ?: "")
 
     private fun read(p: SurveyPrep.Prep, key: String): String {
         val v = p.actual[key]
@@ -748,7 +755,7 @@ object RoomExport {
      */
     private fun tied(prep: SurveyPrep.Prep, s: String, ab: DoubleArray, r: Item, sizes: Boolean): List<Part> {
         val e = r.mark?.takeIf { !r.vadd } ?: return emptyList()
-        if (Layers.tiedToSurface(prep, e.id)) return listOf(Part(surfaceName(s)))
+        if (Layers.tiedToSurface(prep, e.id)) return listOf(Part(surfaceName(prep, s)))
         val t = Layers.tiedTo(prep, e.id) ?: return listOf(Part(T_NOT_TIED))
         return listOf(Part(MarkTypes.displayName(Tx.EN, s, t))) + if (sizes) figures(prep, s, ab, t) { column(it) <= 3 } else emptyList()
     }
@@ -805,13 +812,13 @@ object RoomExport {
         return if (e != null && type != null && MarkTypes.subOf(s, e) != null && !r.name.startsWith(type)) type + SEP + r.name else r.name
     }
 
-    private fun elsewhere(a: Int, b: Int, s: String, page: Int?): String {
+    private fun elsewhere(prep: SurveyPrep.Prep, a: Int, b: Int, s: String, page: Int?): String {
         val which = when {
             a == b -> T_WISH + a + T_IS_ON
             b == a + 1 -> T_WISHES + a + T_AND + b + T_ARE_ON
             else -> T_WISHES + a + T_TO + b + T_ARE_ON
         }
-        return which + surfaceName(s) + (page?.let { T_PAGE_REF + it } ?: "") + STOP
+        return which + surfaceName(prep, s) + (page?.let { T_PAGE_REF + it } ?: "") + STOP
     }
 
     /**
@@ -836,7 +843,7 @@ object RoomExport {
             n += c
         }
         for (s in on) {
-            flow.open(s, Head(T_WISH_LIST + SEP + roomName, surfaceName(s), who(room, T_FOR_CLIENT), state, T_FOOT_CLIENT), s)
+            flow.open(s, Head(T_WISH_LIST + SEP + roomName, surfaceName(prep, s), who(room, T_FOR_CLIENT), state, T_FOOT_CLIENT), s)
             val rows = items(p, s)
             if (rows.isEmpty()) flow.para(T_NONE_WISH, MAIN, false, SurveyExport.MUTED)
             else {
@@ -860,13 +867,13 @@ object RoomExport {
                 val c = count.getValue(o)
                 if (o == s || c == 0) continue
                 val a = first.getValue(o)
-                flow.later { at -> elsewhere(a, a + c - 1, o, at[o]) }
+                flow.later { at -> elsewhere(prep, a, a + c - 1, o, at[o]) }
             }
         }
     }
 
     /**
-     * THE SCOPE OF AN ESTIMATE (`t4`), page 1: all six surfaces named in the one order, each with its wishes and its
+     * THE SCOPE OF AN ESTIMATE (`t4`), page 1: all six surfaces ([surfacesOf]) named in the one order, each with its wishes and its
      * vendor marks in the vendor's columns ([vendorRow]) -- or that nothing of it is in this scope, or that its four
      * lines are not set (what it holds is listed all the same: it is in the scope, only its photo cannot be squared);
      * the tally; and, boxed, that there are NO AMOUNTS in the file. The photo pages follow it.
@@ -879,10 +886,10 @@ object RoomExport {
         var wishes = 0
         var answered = 0
         var vmarks = 0
-        for (s in SurfaceOrder.DISPLAY) {
+        for (s in surfacesOf(prep)) {
             val rows = items(p, s)
             val set = isSet(prep, s, room.l, room.w, room.h)
-            flow.heading(surfaceName(s).uppercase() + if (!set) T_NOT_SET else if (rows.isEmpty()) T_NOTHING else "")
+            flow.heading(surfaceName(prep, s).uppercase() + if (!set) T_NOT_SET else if (rows.isEmpty()) T_NOTHING else "")
             val sf = p.surfaces[s] ?: continue
             val ab = SurveyPrep.sizeOf(s, prep, room.l, room.w, room.h)
             for (r in rows) {

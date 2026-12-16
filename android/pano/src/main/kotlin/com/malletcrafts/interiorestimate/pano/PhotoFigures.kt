@@ -95,13 +95,14 @@ object PhotoFigures {
      *    the eighth, `47 3/8"`. Digits being typed on the keypad stay as typed -- the keypad takes mm -- and `?` is `?`.
      */
     fun ofMark(tx: Tx, actual: Map<String, Double>, s: String, e: SurveyPrep.Mark, a: Double, b: Double, picked: Boolean, gold: String?,
-               live: String? = null, ready: Boolean = true, ask: Boolean = true, inch: Boolean = false): List<Figure> {
+               live: String? = null, ready: Boolean = true, ask: Boolean = true, inch: Boolean = false,
+               scaled: Boolean = true): List<Figure> {
         val wish = ask && MarkDims.wished(e)
         if (!MarkDims.asked(e) && !wish) return emptyList()
         val size = if (wish) SurveyPrep.wishMeasures(s, e, a, b).map { it.key } else null
         return MarkDims.of(s, e, a, b).mapNotNull { d ->
             if (size != null && d.key !in size) return@mapNotNull null
-            val stored = MarkDims.read(actual, s, e, d, a, b, inch)
+            val stored = MarkDims.read(actual, s, e, d, a, b, inch, scaled)
             val on = d.code == gold
             val measured = stored.state == MarkDims.State.MEASURED
             if (!((picked && ask) || on || measured)) return@mapNotNull null
@@ -119,9 +120,10 @@ object PhotoFigures {
      * names, on whichever face that is.
      */
     fun onFace(tx: Tx, prep: SurveyPrep.Prep, s: String, a: Double, b: Double, pick: Pick.State, live: String? = null,
-               ready: Boolean = true, ask: Boolean = true, inch: Boolean = false): List<Pair<SurveyPrep.Mark, List<Figure>>> =
+               ready: Boolean = true, ask: Boolean = true, inch: Boolean = false,
+               scaled: Boolean = !SurveyPrep.photoNominal(prep, s)): List<Pair<SurveyPrep.Mark, List<Figure>>> =
         (prep.surfaces[s]?.marks ?: emptyList<SurveyPrep.Mark>()).filter { !MarkLife.isNote(it) }
-            .map { e -> e to ofMark(tx, prep.actual, s, e, a, b, pick.picked == e.id, pick.gold, live, ready, ask, inch) }
+            .map { e -> e to ofMark(tx, prep.actual, s, e, a, b, pick.picked == e.id, pick.gold, live, ready, ask, inch, scaled) }
 
     /**
      * THE FACE AS [DimLayout.placeShown] TAKES IT: every mark of [onFace] with ONLY the figures rule 2 shows, so an
@@ -146,14 +148,18 @@ object PhotoFigures {
      * [named]: a file of the wish round ([saved] for the vendor and the client; the review of the room export, 15 Dec
      * 2026), handed on to [items] -- on, a Line, an area and a chain are NAMED, by their code alone, and carry no
      * figure. Off, its default, everywhere else: the editing photo, the office, the room as surveyed.
+     *
+     * [scaled]: the frame's [a] x [b] are mm -- false on a single photo no measured reference has squared
+     * ([SurveyPrep.photoNominal]; DESIGN-imagemeter §35), where no reading is held against what a mark is drawn as.
      */
     fun layout(tx: Tx, prep: SurveyPrep.Prep, s: String, a: Double, b: Double, pick: Pick.State, toPx: (Double, Double) -> DoubleArray,
                u: Double, dp: Double, textW: (text: String, fs: Double, bold: Boolean) -> Double, live: String? = null,
                ready: Boolean = true, free: (SurveyPrep.Mark) -> Boolean = { false }, ask: Boolean = true,
-               tapes: Boolean = Features.TAPES, inch: Boolean = false, named: Boolean = false): List<DimLayout.Mark> =
+               tapes: Boolean = Features.TAPES, inch: Boolean = false, named: Boolean = false,
+               scaled: Boolean = !SurveyPrep.photoNominal(prep, s)): List<DimLayout.Mark> =
         (prep.surfaces[s]?.marks ?: emptyList<SurveyPrep.Mark>()).filter { !MarkLife.isNote(it) }.map { e ->
             val on = pick.picked == e.id
-            DimLayout.markShown(tx, prep.actual, s, e, a, b, on, on && pick.held, pick.gold, toPx, u, dp, textW, live, free(e), ready, ask, inch)
+            DimLayout.markShown(tx, prep.actual, s, e, a, b, on, on && pick.held, pick.gold, toPx, u, dp, textW, live, free(e), ready, ask, inch, scaled)
         } + items(prep, s, a, b, pick, toPx, dp, textW, ready, ask, tapes, inch, named)
 
     /** What a SAVED PICTURE has picked, held and gold: nothing ([saved]). */
@@ -205,6 +211,9 @@ object PhotoFigures {
     fun saved(tx: Tx, prep: SurveyPrep.Prep, s: String, a: Double, b: Double, toPx: (Double, Double) -> DoubleArray,
               u: Double, dp: Double, textW: (text: String, fs: Double, bold: Boolean) -> Double,
               audience: SheetMarks.Audience = SheetMarks.Audience.OTHERS): List<DimLayout.Mark> =
+        // (a single photo, DESIGN-imagemeter §35: [layout] asks the prep it is handed whether the frame is a measure. The
+        //  office's and the others' prep keep the photo's marker and its reference; the wish round's prep sheds both and
+        //  carries no read figure of a mark to hold against the drawing, so nothing is lost there)
         layout(tx, SheetMarks.prep(prep, audience), s, a, b, SAVED_PICK, toPx, u, dp, textW, ask = false, tapes = false, named = audience == SheetMarks.Audience.VENDOR || audience == SheetMarks.Audience.CLIENT)
 
     /**

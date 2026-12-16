@@ -231,6 +231,24 @@ object SurveyPrep {
         return if (across >= up) doubleArrayOf(PHOTO_LONG, short) else doubleArrayOf(short, PHOTO_LONG)
     }
 
+    /**
+     * Is [s] a single photo's surface squared in the frame WITHOUT A MEASURE ([photoSize])? Then nothing may print its
+     * a x b, nor a scale read off it -- no caption, no heading, no scale bar (the owner, 16 Nov 2026: "No foto
+     * estimation at all"). A reference rectangle somebody measured squares it in true mm ([frameOf]), and it is nominal
+     * no more.
+     */
+    fun photoNominal(prep: Prep, s: String): Boolean {
+        if (s != PHOTO_SURFACE || !isPhoto(prep)) return false
+        val sf = prep.surfaces[s] ?: return true
+        return SurveyRef.frameFromReference(sf.lines, SurveyRef.of(sf)) == null
+    }
+
+    /**
+     * WHAT A SINGLE PHOTO'S ONE SURFACE IS CALLED where a face says "Front wall" or "Front": "Photo", in [tx]. Null for
+     * every other surface and every other prep -- the caller then says the face's own name, as it always did.
+     */
+    fun photoName(tx: Tx, prep: Prep, s: String): String? = if (s == PHOTO_SURFACE && isPhoto(prep)) tx.common_photo_2 else null
+
     // ------------------------------------- THE EXTENDED CUT (sp.js 60-97, v41 / v43)
 
     /*

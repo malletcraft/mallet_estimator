@@ -1072,7 +1072,7 @@ internal fun SurveyPrepDialog(
         // (port 61c slice AS1, ReadingsSync.fetch): never the room's, which could be another 360's
         val fetched: Result<Map<String, com.malletcrafts.interiorestimate.pano.Readings.Remote>>? =
             if (row == null || row.project.isBlank() || auth == null) null
-            else withContext(Dispatchers.IO) { runCatching { ReadingsSync.fetch(auth, row.project, row.room, row.deviceId, row.serverName) } }
+            else withContext(Dispatchers.IO) { runCatching { ReadingsSync.fetch(auth, row.project, row.webRoom, row.deviceId, row.serverName) } }
         val remote = fetched?.getOrNull()
         // a conflict on a reading whose mark was deleted or cleared here is not put back as an orphan: the delete
         // stands and is sent again (Readings.orphans), so the upload is queued for it (v52 slice 8 review)

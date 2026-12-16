@@ -343,7 +343,7 @@ object DimLayout {
     fun markShown(tx: Tx, actual: Map<String, Double>, s: String, e: SurveyPrep.Mark, a: Double, b: Double, picked: Boolean, held: Boolean,
                   gold: String?, toPx: (Double, Double) -> DoubleArray, u: Double, dp: Double,
                   textW: (text: String, fs: Double, bold: Boolean) -> Double, live: String? = null, free: Boolean = false,
-                  ready: Boolean = true, ask: Boolean = true, inch: Boolean = false): Mark {
+                  ready: Boolean = true, ask: Boolean = true, inch: Boolean = false, scaled: Boolean = true): Mark {
         val pt = SurveyPrep.isPoint(e.t) || Quad.of(e) != null; val fs = textSize(picked, dp)
         val p = toPx(e.x0, e.y1); val q = toPx(e.x1, e.y0)
         val box = Box(min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1]))
@@ -369,7 +369,7 @@ object DimLayout {
         }
         // WHICH figures, their texts and their looks are PhotoFigures' -- the one place rule 2 is written ([ask]: the
         // phase keys readings; false after Survey, where the picked mark shows no `?`)
-        val figs = PhotoFigures.ofMark(tx, actual, s, e, a, b, picked, gold, live, ready, ask, inch).map { f ->
+        val figs = PhotoFigures.ofMark(tx, actual, s, e, a, b, picked, gold, live, ready, ask, inch, scaled).map { f ->
             val d = f.dim
             val w = plateW(textW(if (f.box) MarkDims.BOX_ROOM else f.text + (if (f.check) MarkDims.CHECK_GLYPH else ""), fs, f.style.bold), dp)
             val rk = rank(f.gold, picked, false, f.measured)

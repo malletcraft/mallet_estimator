@@ -362,7 +362,8 @@ object FaceWriter {
                 ?: run { deleteByName(context, elevationFilename(deviceId, face)); deleteByName(context, surveyFilename(deviceId, face)); null }
                 ?: continue
             val size = doubleArrayOf(f.a, f.b)
-            val label = Handover.FACE_LABELS[face] ?: face
+            // A SINGLE PHOTO's one surface (DESIGN-imagemeter §35) is no front wall: its two pictures say so
+            val label = if (SurveyPrep.isPhoto(prep)) "Photo" else Handover.FACE_LABELS[face] ?: face // text:value the caption's face token (decision 4)
             val sq = SurveyPrep.Square.elevation(size[0], size[1], facePx, ELEV_MARGIN)
             val flat = toBitmap(SurveyPrep.render(full, s, f, sq))
             try {
@@ -370,7 +371,9 @@ object FaceWriter {
                 // back wall at the top -- which is how Face Prep reads it.
                 val bmp = if (s == "ceil") toBitmap(SurveyPrep.render(full, s, f, sq, flipY = true))
                           else flat.copy(Bitmap.Config.ARGB_8888, true)
-                drawScaleBar(bmp, scaleBarFor(s, size))
+                // NO FIGURE NOBODY MEASURED: a single photo's frame is a place and no measure until a measured reference
+                // squares it (SurveyPrep.photoNominal), so until then its picture carries no scale bar
+                if (!SurveyPrep.photoNominal(prep, s)) drawScaleBar(bmp, scaleBarFor(s, size))
                 val captioned = captionedBitmap(bmp, Handover.captionText(
                     deviceId, room, "$label elevation", captureDate, stage)) // text:value the caption's face token (decision 4)
                 try {
@@ -424,7 +427,7 @@ object FaceWriter {
         context: Context, panoFile: File, deviceId: String, room: String, captureDate: String, stage: String,
         relativePath: String, prep: SurveyPrep.Prep, dims: DoubleArray,
     ): Int = writeSurvey(context, deviceId, room, captureDate, stage, relativePath,
-        decodePano(panoFile, MAX_DECODE_WIDTH), prep, dims, Panorama.DEFAULT_FACE_PX)
+        decodePano(panoFile, MAX_DECODE_WIDTH, SurveyPrep.isPhoto(prep)), prep, dims, Panorama.DEFAULT_FACE_PX)
 
     /** This app's own gallery entry of that name, if any, removed. A file it
      *  can no longer delete (another install wrote it) is left alone. */
@@ -438,7 +441,7 @@ object FaceWriter {
 
     /** A kept capture's 360 at full working size: what the as-is upload
      *  squares each surface from, as sharp as [rewriteSurvey]'s elevations. */
-    fun fullPano(file: File): Panorama.Image = decodePano(file, MAX_DECODE_WIDTH)
+    fun fullPano(file: File, flat: Boolean = false): Panorama.Image = decodePano(file, MAX_DECODE_WIDTH, flat)
 
     /** A picture as JPEG bytes, for the as-is upload. */
     fun jpegOf(img: Panorama.Image, quality: Int): ByteArray {
@@ -453,10 +456,11 @@ object FaceWriter {
     }
 
     /** A kept capture's 360 at the preview size the survey prep works on. */
-    fun previewPano(file: File): Panorama.Image = decodePano(file, PREVIEW_PANO_WIDTH)
+    fun previewPano(file: File, flat: Boolean = false): Panorama.Image = decodePano(file, PREVIEW_PANO_WIDTH, flat)
 
-    /** Decode the pano down to at most `maxWidth`, as packed 0xRRGGBB. */
-    private fun decodePano(file: File, maxWidth: Int): Panorama.Image {
+    /** Decode the pano down to at most `maxWidth`, as packed 0xRRGGBB. [flat]: the file is a single photo, read as
+     *  the flat picture it is and never as a sphere (Panorama.Image.flat; DESIGN-imagemeter §35). */
+    private fun decodePano(file: File, maxWidth: Int, flat: Boolean = false): Panorama.Image {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
         var sample = 1
@@ -469,7 +473,7 @@ object FaceWriter {
             val px = IntArray(bitmap.width * bitmap.height)
             bitmap.getPixels(px, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
             for (i in px.indices) px[i] = px[i] and 0xFFFFFF
-            Panorama.Image(bitmap.width, bitmap.height, px)
+            Panorama.Image(bitmap.width, bitmap.height, px, flat)
         } finally {
             bitmap.recycle()
         }

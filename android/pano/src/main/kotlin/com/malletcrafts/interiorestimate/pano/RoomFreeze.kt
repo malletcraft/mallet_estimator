@@ -253,7 +253,7 @@ object RoomFreeze {
         val out = LinkedHashMap<String, Map<String, List<Map<String, Any?>>>>()
         for (x in list(body?.get("surfaces"))) {
             val m = obj(x) ?: continue
-            val s = str(m["surface"])
+            val s = AsIsPath.ownSurface(str(m["surface"]))
             if (s.isEmpty()) continue
             out[s] = (LISTS + ANSWERS).associateWith { items(m[it]) }
         }
@@ -317,7 +317,7 @@ object RoomFreeze {
 
     /** `GET …/revisions/<n>/changes`, read. */
     fun changes(body: Map<String, Any?>?): Changes {
-        fun head(tag: String, m: Map<*, *>, from: Side?, to: Side?) = Change(tag, str(m["surface"]), str(m["list"]), str(m["layer"]),
+        fun head(tag: String, m: Map<*, *>, from: Side?, to: Side?) = Change(tag, AsIsPath.ownSurface(str(m["surface"])), str(m["list"]), str(m["layer"]),
             str(m["id"]), str(m["code"]), (m["layer_from"] as? String), list(m["what"]).filterIsInstance<String>(), from, to)
         fun each(k: String) = list(body?.get(k)).mapNotNull { obj(it) }
         return Changes(
@@ -522,7 +522,7 @@ object RoomFreeze {
     fun stored(body: Map<String, Any?>?): Stored? {
         val prep = obj(body?.get("prep")) ?: return null
         @Suppress("UNCHECKED_CAST")
-        val w = obj(prep["w"]) as? Map<String, Any?> ?: return null
+        val w = (obj(prep["w"]) as? Map<String, Any?> ?: return null).mapKeys { AsIsPath.ownSurface(it.key) }
         val readings = LinkedHashMap<String, Double>()
         for ((k, x) in obj(body?.get("readings")) ?: emptyMap<String, Any?>()) {
             val v = (x as? Number) ?: (obj(x)?.get("v") as? Number) ?: continue

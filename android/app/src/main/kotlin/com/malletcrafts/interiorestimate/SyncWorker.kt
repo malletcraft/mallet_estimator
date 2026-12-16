@@ -181,8 +181,8 @@ class SyncWorker(context: Context, params: WorkerParameters) :
         // Capture 360 sheet after Client approved, which goes to S5's ALBUM as a staff photo of its work
         // (Amit's answer 3 of 28 Oct 2026) through the album outbox, whose commit marks the row SYNCED when
         // its JPEG lands. Such a photo is passed over while its album op is queued under any login
-        // (AlbumOutbox.holdsPhoto): it is waiting, not only on this phone. Any other flat photo, or a 360
-        // whose survey prep is not saved, has no way to the web: it stays counted as unsent -- it IS only
+        // (AlbumOutbox.holdsPhoto): it is waiting, not only on this phone. Any other capture -- a 360 or, since
+        // 16 Dec 2026, a single photo -- whose survey prep is not saved has no way to the web: it stays counted as unsent -- it IS only
         // on this phone -- but says why instead of looking like it is waiting. The ERP leg still sends it
         // the day a pair is stored (ERROR is pending to it). A KNOWN UNTRUTH, recorded (§20, the K5 critic,
         // finding 13): an approved project's photo that was not queued (its S5 sign-in had lapsed at the

@@ -1,5 +1,6 @@
 package com.malletcrafts.interiorestimate.pano
 
+import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -147,5 +148,101 @@ class SinglePhotoTest {
         near(doubleArrayOf(3000.0, 2600.0, 2700.0), SurveyPrepFile.sizeOf(sized)!!)
         // and a room's file is byte for byte what it was: all three, in their old place
         assertEquals(listOf("v", "L", "W", "H"), SurveyPrepFile.encode(SurveyPrep.fresh(3000.0, 2600.0, 2700.0), 3000.0, 2600.0, 2700.0).keys.take(4))
+    }
+
+    // ------------------------------------------------ a place and no measure: what follows from the nominal frame
+
+    /** The reference rectangle on the photo's one surface, placed and given its two measured sides, 1200 x 900. */
+    private fun squared(photo: SurveyPrep.Prep) {
+        val sf = photo.surface(SurveyPrep.PHOTO_SURFACE)
+        assertTrue(SurveyRef.setMode(photo, SurveyPrep.PHOTO_SURFACE, true, nan, nan, nan))
+        assertTrue(SurveyRef.setDim(sf, "w", 1200.0)); assertTrue(SurveyRef.setDim(sf, "h", 900.0))
+    }
+
+    /** A door drawn 900 x 2100 on [p]'s front, its height (2100) shot into its width. */
+    private fun doorReadWrong(p: SurveyPrep.Prep): SurveyPrep.Mark {
+        val door = SurveyPrep.Mark("d1", "D", "FD1", 300.0, 1200.0, 0.0, 2100.0, emptyMap())
+        p.surface("front").marks.add(door)
+        p.actual["FD1.w"] = 2100.0
+        return door
+    }
+
+    @Test fun `a photo's frame is nominal until a measured reference squares it`() {
+        val photo = edged(8, 6)
+        assertTrue(SurveyPrep.photoNominal(photo, "front"))
+        assertFalse(SurveyPrep.photoNominal(photo, "right"), "only the photo's one surface")
+        assertFalse(SurveyPrep.photoNominal(SurveyPrep.fresh(3000.0, 2600.0, 2700.0), "front"), "a room's face is the laser's")
+        // placed and not yet measured, the reference squares nothing: still a place and no measure
+        assertTrue(SurveyRef.setMode(photo, "front", true, nan, nan, nan))
+        assertTrue(SurveyPrep.photoNominal(photo, "front"))
+        val sf = photo.surface("front")
+        assertTrue(SurveyRef.setDim(sf, "w", 1200.0)); assertTrue(SurveyRef.setDim(sf, "h", 900.0))
+        assertFalse(SurveyPrep.photoNominal(photo, "front"))
+        // the default rectangle is 900 x 900 of the nominal 3000 x 2250, so 1200 x 900 measured makes it 4000 x 2250 mm
+        val f = assertNotNull(SurveyPrep.frameOf("front", photo, nan, nan, nan))
+        assertNotNull(f.ref, "squared from its reference")
+        assertEquals(4000.0, f.a, 1e-6); assertEquals(2250.0, f.b, 1e-6)
+    }
+
+    @Test fun `a photo's one surface is called Photo, and nothing else is renamed`() {
+        val photo = edged(8, 6)
+        assertEquals("Photo", SurveyPrep.photoName(Tx.EN, photo, "front"))
+        assertNull(SurveyPrep.photoName(Tx.EN, photo, "right"))
+        assertNull(SurveyPrep.photoName(Tx.EN, SurveyPrep.fresh(3000.0, 2600.0, 2700.0), "front"))
+    }
+
+    @Test fun `the measured line under a photo's reference boxes has no laser half and never throws`() {
+        val photo = edged(8, 6)
+        // no reference yet: the hint, as on a face
+        assertEquals(SurveyRef.placeHint(Tx.EN) to false, SurveyRef.refText(Tx.EN, "front", photo, nan, nan, nan))
+        squared(photo)
+        // a room size nobody gave is NaN, and a NaN rounded throws: the line is the measured half alone, never amber
+        val (text, amber) = SurveyRef.refText(Tx.EN, "front", photo, nan, nan, nan)
+        assertEquals("Measured W 4000 × H 2250", text); assertFalse(amber)
+        // a room's face still says both halves
+        val room = SurveyPrep.fresh(3000.0, 2600.0, 2700.0)
+        assertTrue(SurveyRef.setMode(room, "front", true, 3000.0, 2600.0, 2700.0))
+        val rs = room.surface("front"); SurveyRef.setDim(rs, "w", 780.0); SurveyRef.setDim(rs, "h", 1080.0)
+        assertTrue(SurveyRef.refText(Tx.EN, "front", room, 3000.0, 2600.0, 2700.0).first.endsWith("✓"))
+    }
+
+    @Test fun `no reading is held against a photo's drawn side until the photo has a measure`() {
+        // on a room's face the door's height shot into its width is the wrong thing, and says so
+        val room = SurveyPrep.fresh(3319.0, 2678.0, 2677.0); doorReadWrong(room)
+        assertTrue(MeasureFlow.flagged(room, "FD1.w") { SurveyPrep.size(it, 3319.0, 2678.0, 2677.0) })
+        // on a photo's nominal frame the drawn side is a place, not mm: the same reading is nobody's mistake
+        val photo = edged(8, 6); val door = doorReadWrong(photo)
+        val f = assertNotNull(SurveyPrep.frameOf("front", photo, nan, nan, nan))
+        assertFalse(MeasureFlow.flagged(photo, "FD1.w") { doubleArrayOf(f.a, f.b) })
+        val w = MarkDims.of("front", door, f.a, f.b).first { it.key == "w" }
+        assertTrue(MarkDims.read(photo.actual, "front", door, w, f.a, f.b).check, "the guard itself is unchanged where a x b are mm")
+        assertFalse(MarkDims.read(photo.actual, "front", door, w, f.a, f.b, scaled = false).check)
+        assertEquals("2100", MarkDims.read(photo.actual, "front", door, w, f.a, f.b, scaled = false).text, "the reading is shown all the same")
+        // a measured reference gives the photo its measure, and the guard comes back with it
+        squared(photo)
+        val g = assertNotNull(SurveyPrep.frameOf("front", photo, nan, nan, nan))
+        assertTrue(MeasureFlow.flagged(photo, "FD1.w") { doubleArrayOf(g.a, g.b) })
+    }
+
+    @Test fun `a photo's files name its one surface - the five never taken are neither offered nor called left out`() {
+        val photo = edged(8, 6)
+        assertEquals(listOf("front"), RoomExport.surfacesOf(photo))
+        assertEquals(emptyList<String>(), RoomExport.leftOut(photo, nan, nan, nan))
+        assertEquals(listOf("front"), RoomExport.leftOut(SurveyPrep.freshPhoto(8, 6), nan, nan, nan), "its four lines are not set yet")
+        val room = SurveyPrep.fresh(3000.0, 2600.0, 2700.0)
+        assertEquals(SurfaceOrder.DISPLAY, RoomExport.surfacesOf(room))
+        assertEquals(SurfaceOrder.DISPLAY, RoomExport.leftOut(room, 3000.0, 2600.0, 2700.0))
+    }
+
+    @Test fun `what S5 files under photo is read back under the phone's own surface`() {
+        assertEquals("front", AsIsPath.ownSurface("photo"))
+        for (s in SurveyPrep.SURFACES) assertEquals(s, AsIsPath.ownSurface(s))
+        // a revision, its changes and the stored capture each name the surface: all three come back as the phone's
+        val snap = RoomFreeze.snapshot(mapOf("surfaces" to listOf(mapOf("surface" to "photo")), "readings" to emptyMap<String, Any?>()))
+        assertEquals(listOf("front"), snap.surfaces.keys.toList())
+        val ch = RoomFreeze.changes(mapOf("added" to listOf(mapOf("surface" to "photo", "id" to "w1", "code" to "FCRP1"))))
+        assertEquals(listOf("front"), ch.added.map { it.surface })
+        val stored = assertNotNull(RoomFreeze.stored(mapOf("prep" to mapOf("w" to mapOf("photo" to mapOf("els" to emptyList<Any?>()))))))
+        assertEquals(listOf("front"), stored.w.keys.toList())
     }
 }

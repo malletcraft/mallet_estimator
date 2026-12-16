@@ -151,7 +151,7 @@ object MeasureFlow {
         if (MarkDims.wished(e)) return false
         val z = ab(s)
         val d = MarkDims.of(s, e, z[0], z[1]).firstOrNull { it.code == code } ?: return false
-        return MarkDims.read(prep.actual, s, e, d, z[0], z[1]).check
+        return MarkDims.read(prep.actual, s, e, d, z[0], z[1], scaled = !SurveyPrep.photoNominal(prep, s)).check
     }
 
     /**
@@ -187,7 +187,7 @@ object MeasureFlow {
      *  closing check's share of the `!`; never a Client wish's ([flagged]). */
     private fun gross(prep: SurveyPrep.Prep, code: String, ab: (String) -> DoubleArray): Boolean {
         val (s, e) = prep.markOf(code) ?: return false
-        if (MarkDims.wished(e)) return false
+        if (MarkDims.wished(e) || SurveyPrep.photoNominal(prep, s)) return false
         val z = ab(s)
         val d = MarkDims.of(s, e, z[0], z[1]).firstOrNull { it.code == code } ?: return false
         return MarkDims.guard(prep.actual, s, e, d, z[0], z[1])

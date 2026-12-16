@@ -450,7 +450,11 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
 
         return try {
             val pano = File(c.panoPath)
-            val keptPano = c.kind == "360" && pano.exists()
+            // A SINGLE PHOTO IS ONE SURFACE (16 Dec 2026; DESIGN-imagemeter §35): its prep says so (SurveyPrep.isPhoto),
+            // and it goes to S5 as the one surface `photo` (AsIsPath.PHOTO) under a room name of its own (c.webRoom) --
+            // the phone's own surface for it (SurveyPrep.PHOTO_SURFACE) and its five unused ones never leave the phone.
+            val photo = SurveyPrep.isPhoto(prep)
+            val keptPano = (c.kind == "360" || photo) && pano.exists()
             // ONE FRAME AND ONE SIZE (v52 slice 12): every surface's a x b, exactly as the phone squared the face --
             // through its reference rectangle when that is on -- so the web draws every mark (in mm) where the phone
             // placed it; and the frame of each surface that carries a photo (the kept 360 through a done surface).
@@ -459,13 +463,24 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // coming never stays on the web -- and a photo S5 REFUSES, which ends the job, re-sends the record with
             // only the surfaces that landed (the photo loop below), so the flag never stays claiming a photo R2 does
             // not hold (the AS1 review, 3 Nov 2026).
+            // `frames` and `surfaces` are keyed by the name S5 knows a surface by: the phone's own for a room, `photo`
+            // for a single photo -- whose a x b is its frame's own, in no unit S5 prints (SurveyPrep.photoSize).
             val frames = LinkedHashMap<String, SurveyPrep.Frame>()
-            val surfaces = JSONObject()
-            for (s in SurveyPrep.SURFACES) {
+            val surfaces: JSONObject
+            if (photo) {
+                val s = SurveyPrep.PHOTO_SURFACE
                 val ab = SurveyPrep.sizeOf(s, prep, l, w, h)
                 val f = if (keptPano && prep.surface(s).done()) SurveyPrep.frameOf(s, prep, l, w, h) else null
-                if (f != null) frames[s] = f
-                surfaces.put(s, JSONObject().put("a", ab[0]).put("b", ab[1]).put("image", f != null))
+                if (f != null) frames[AsIsPath.PHOTO] = f
+                surfaces = JSONObject(AsIsPath.photoSurfaces(ab[0], ab[1], f != null) as Map<*, *>)
+            } else {
+                surfaces = JSONObject()
+                for (s in SurveyPrep.SURFACES) {
+                    val ab = SurveyPrep.sizeOf(s, prep, l, w, h)
+                    val f = if (keptPano && prep.surface(s).done()) SurveyPrep.frameOf(s, prep, l, w, h) else null
+                    if (f != null) frames[s] = f
+                    surfaces.put(s, JSONObject().put("a", ab[0]).put("b", ab[1]).put("image", f != null))
+                }
             }
 
             val customer = runCatching {
@@ -492,17 +507,21 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             val body = AsIsPath.body(
                 project = c.project, projectTitle = c.projectTitle, customer = customer,
                 site = Catalogue(ctx).siteFor(CaptureStore(ctx).masters(), c.project, c.customerName, c.projectTitle),
-                room = c.room,
+                // the room as S5 knows it: the record's `room` is its address's (S5 refuses a record that names another)
+                room = c.webRoom,
                 capture = c.deviceId, erpCapture = c.serverName,
                 capturedAt = AsIsPath.capturedAt(c.createdAt, ZoneId.systemDefault()),
-                appVersion = appVersion, l = l, w = w, h = h, prep = prepJson, surfaces = surfaces,
+                // a single photo's prep goes with its one surface under `photo`, and nothing of the five it does not have
+                appVersion = appVersion, l = l, w = w, h = h,
+                prep = if (photo) SurveyPrepStore.toJson(AsIsPath.photoPrep(SurveyPrepStore.toMap(prepJson))) else prepJson,
+                surfaces = surfaces,
                 work = c.work, stage = c.stage,
                 // `client_name` (port 63 slice 5): the client's name as this phone holds it for the capture's project. S5
                 // takes it ONLY WHILE IT HOLDS NONE -- an upload never renames (that is PUT …/client) -- and never as
                 // `customer`, the ERP Customer id above (ClientNames.recordName leaves the key out where there is no name).
                 clientName = c.customerName,
             )
-            val recordUrl = url(AsIsPath.record(c.project, c.room, c.deviceId))
+            val recordUrl = url(AsIsPath.record(c.project, c.webRoom, c.deviceId))
             // PUT the record as `body` stands NOW: first of all, and once more after a refused photo, with the surfaces
             // that did not land marked false (`surfaces` is the body's own object).
             // `created`: S5 had no row of this id before and it is no rename (C3) -- the capture is new on the web, or
@@ -544,18 +563,20 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // what it froze. They are not sent (RoomFreeze.sendsPhotos, on the freeze as last read), and a refusal of
             // one under a freeze read stale is HELD, not the job's end (RoomFreeze.photoHeld): no surface is marked
             // missing, the record is not sent again, and the job goes on to the Survey figures, which S5 still takes.
-            var held = !RoomFreeze.sendsPhotos(LayerSync.cached(ctx, c.project, c.room), prep)
+            var held = !RoomFreeze.sendsPhotos(LayerSync.cached(ctx, c.project, c.webRoom), prep)
             val landed = LinkedHashSet<String>()
             if (frames.isNotEmpty() && !held) {
-                val full = FaceWriter.fullPano(pano)
+                val full = FaceWriter.fullPano(pano, photo)
                 for ((s, f) in frames) {
-                    val jpeg = FaceWriter.jpegOf(SurveyPrep.renderAsIs(full, s, f), AsIsUpload.JPEG_QUALITY)
+                    // `s` is S5's name for the surface; the picture is squared on the phone's own (a photo's: its one)
+                    val own = if (photo) SurveyPrep.PHOTO_SURFACE else s
+                    val jpeg = FaceWriter.jpegOf(SurveyPrep.renderAsIs(full, own, f), AsIsUpload.JPEG_QUALITY)
                     try {
-                        AsIsUpload.put(url(AsIsPath.image(c.project, c.room, c.deviceId, s)), auth, jpeg, "image/jpeg")
+                        AsIsUpload.put(url(AsIsPath.image(c.project, c.webRoom, c.deviceId, s)), auth, jpeg, "image/jpeg")
                     } catch (e: AsIsUpload.HttpError) {
                         if (e.code == 404) throw AsIsUpload.RecordMissing(e)
                         if (RoomFreeze.photoHeld(e.code, LayerSync.bodyMap(e.body))) {
-                            LayerSync.keepRefused(ctx, c.project, c.room, e.body)
+                            LayerSync.keepRefused(ctx, c.project, c.webRoom, e.body)
                             held = true
                             break
                         }
@@ -583,7 +604,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // are this capture's own and already on the web in `prep.actual`.
             val actual: Map<String, Double> = SurveyPrepStore(ctx).load(id)?.actual?.toMap() ?: prep.actual.toMap()
             val readingsNote: String? = try {
-                ReadingsSync.push(ctx, id, auth, c.project, c.room, c.deviceId, actual)
+                ReadingsSync.push(ctx, id, auth, c.project, c.webRoom, c.deviceId, actual)
             } catch (e: AsIsUpload.HttpError) {
                 // A 404 is the photo's 404 (S5: "This capture is not on the web: deleted, or never uploaded"): the
                 // capture this job put on the web is gone again, and the job runs again from the record -- never
@@ -592,7 +613,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 // explicit routes landed on S5 together, so a web that took the record above has this one, and that
                 // reading of a 404 is now the pull's alone (survey prep, through ReadingsSync's notAvailable).
                 if (e.code == 404) throw AsIsUpload.RecordMissing(e)
-                if (e.code == 409) LayerSync.keepRefused(ctx, c.project, c.room, e.body) // a frozen room's figures
+                if (e.code == 409) LayerSync.keepRefused(ctx, c.project, c.webRoom, e.body) // a frozen room's figures
                 if (e.refused) UploadNote.READINGS_NOT_SENT_PREFIX + e.message else throw e
             }
             // DONE, and S5 was told the filing the record carried (the sweep's done-mark, FW2): the body's own
@@ -606,7 +627,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // stands; it is kept, so survey prep shows the room Frozen at once and says why the upload stopped.
             // Its kind is kept with a refusal, so the upload is queued again once the room is open (requeueFrozenRefused)
             // and a refused edit of this capture's own locked layers offers S5's marks back (frozenRefusal).
-            val frozen = if (e.code == 409) LayerSync.keepRefused(ctx, c.project, c.room, e.body)?.what?.name else null
+            val frozen = if (e.code == 409) LayerSync.keepRefused(ctx, c.project, c.webRoom, e.body)?.what?.name else null
             // An EXPIRED S5 SESSION is not a refusal of this room: sign in again with the
             // stored email and password and let WorkManager run the job again. Only a 401
             // while signed in to S5 -- a 401 on the legacy ERP key stays a refusal, as before.

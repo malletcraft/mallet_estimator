@@ -109,6 +109,11 @@ object AsIsPath {
             o[PHOTO] = LinkedHashMap<String, Any?>().also { it["a"] = a; it["b"] = b; it["image"] = image }
         }
 
+    /** THE WAY BACK: the phone's own name of a surface S5 names [s] -- a single photo's `photo` is the phone's
+     *  [SurveyPrep.PHOTO_SURFACE]; a room's six are the same on both. What S5 answers by surface (a capture as stored,
+     *  a revision's marks, its changes) is read through it, so the phone finds a photo's marks where it keeps them. */
+    fun ownSurface(s: String): String = if (s == PHOTO) SurveyPrep.PHOTO_SURFACE else s
+
     /** The capture's readings: GET to pull, PATCH to push. */
     fun readings(project: String, room: String, capture: String): List<String> = listOf(project, room, "c", capture, "readings")
 

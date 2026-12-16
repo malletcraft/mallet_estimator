@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.malletcrafts.interiorestimate.pano.AsIsPath
 import com.malletcrafts.interiorestimate.pano.CaptureSchema
 import org.json.JSONObject
 import java.io.File
@@ -123,7 +124,13 @@ class CaptureStore(context: Context) :
          *  stage": every row from before schema 6, and every capture until
          *  the phone files by work -- nothing writes this yet. */
         val work: Int? = null,
-    )
+    ) {
+        /** THE ROOM NAME S5 KNOWS THIS CAPTURE BY (16 Dec 2026; DESIGN-imagemeter §35): a 360's is its room's; a single
+         *  photo's is a name of its own, for S5 keeps one kind of capture under one room name (AsIsPath.roomOf). Every
+         *  S5 address of a capture, and its record's `room`, is built from this; the phone, its folders and the bench
+         *  keep [room]. */
+        val webRoom: String get() = AsIsPath.roomOf(kind, room, deviceId)
+    }
 
     fun insert(c: Capture) {
         writableDatabase.insertOrThrow("captures", null, ContentValues().apply {

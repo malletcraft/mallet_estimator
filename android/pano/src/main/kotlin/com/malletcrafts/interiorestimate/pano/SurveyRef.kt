@@ -348,6 +348,10 @@ object SurveyRef {
     fun refText(tx: Tx, s: String, f: SurveyPrep.Frame?, laser: DoubleArray): Pair<String, Boolean> {
         if (f == null || f.ref == null) return placeHint(tx) to false
         val t = SurveyPrep.sizeTag(s)
+        // no laser size to hold it against (a single photo has no room size, DESIGN-imagemeter §35): the measured half
+        // alone, no tick and no amber -- and no roundToInt() on a NaN, which throws
+        if (!laser[0].isFinite() || !laser[1].isFinite())
+            return (tx.common_measured + " " + t.first + " " + f.a.roundToInt() + " × " + t.second + " " + f.b.roundToInt()) to false
         val dA = f.a - laser[0]; val dB = f.b - laser[1]
         val off = abs(dA) > OFF_MM || abs(dB) > OFF_MM
         fun sgn(d: Double): String { val r = d.roundToInt(); return (if (r > 0) "+" else if (r < 0) "−" else "±") + abs(r) } // text:value sign glyphs on a figure

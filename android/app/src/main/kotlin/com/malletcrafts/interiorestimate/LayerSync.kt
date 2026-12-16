@@ -38,7 +38,8 @@ object LayerSync {
     fun prefs(context: Context): android.content.SharedPreferences =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Where a capture's room is on S5: its project and its room name. */
+    /** Where a capture's room is on S5: its project and its room name AS S5 KNOWS IT (CaptureStore.Capture.webRoom --
+     *  a single photo is a room of its own there, 16 Dec 2026). */
     class Where(val project: String, val room: String)
 
     /**
@@ -48,7 +49,7 @@ object LayerSync {
     fun where(context: Context, deviceId: String): Where? = try {
         CaptureStore(context).all().firstOrNull { it.deviceId == deviceId }
             ?.takeIf { it.project.isNotBlank() && it.room.isNotBlank() && !TourDemo.isDemoKey(it.project) }
-            ?.let { Where(it.project, it.room) }
+            ?.let { Where(it.project, it.webRoom) }
     } catch (e: Exception) {
         null
     }
@@ -105,14 +106,14 @@ object LayerSync {
      */
     fun requeueFrozenRefused(context: Context, w: Where) {
         runCatching {
-            val ids = CaptureStore(context).all().filter { it.project == w.project && it.room == w.room }.map { it.deviceId }
+            val ids = CaptureStore(context).all().filter { it.project == w.project && it.webRoom == w.room }.map { it.deviceId }
             AsIsUpload.requeueFrozenRefused(context, ids)
         }
     }
 
     /** The device ids of every other capture of [w] on this phone than [deviceId]. Never throws. */
     fun others(context: Context, w: Where, deviceId: String): List<String> = runCatching {
-        CaptureStore(context).all().filter { it.project == w.project && it.room == w.room && it.deviceId != deviceId }
+        CaptureStore(context).all().filter { it.project == w.project && it.webRoom == w.room && it.deviceId != deviceId }
             .map { it.deviceId }
     }.getOrDefault(emptyList())
 

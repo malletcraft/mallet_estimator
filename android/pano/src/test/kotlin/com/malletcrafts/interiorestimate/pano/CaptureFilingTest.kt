@@ -395,7 +395,8 @@ class CaptureFilingTest {
         assertTrue(job.contains("ExistingWorkPolicy.REPLACE"), "a later pick replaces it")
         assertTrue(job.contains("val names = listOfNotNull(c.deviceId, c.serverName?.takeIf { it.isNotBlank() && it != c.deviceId })"), "each name the capture has had: the device id, then ERP's")
         assertTrue(job.contains("a.code == 404 -> i += 1"), "the next name on a 404")
-        assertTrue(job.contains("AsIsPath.path(AsIsPath.work(c.project, c.room, capture))"), "S5-R's address")
+        // the room as S5 knows it (16 Dec 2026; DESIGN-imagemeter §35): `c.room` until a single photo became a room of its own there
+        assertTrue(job.contains("AsIsPath.path(AsIsPath.work(c.project, c.webRoom, capture))"), "S5-R's address")
         assertTrue(job.contains("JSONObject(AsIsPath.workBody(work) as Map<*, *>)"), "S5-R's body, serialised whole so a null work is JSON null")
         assertTrue(job.contains("Album.needsRefile(onWeb(context, c.deviceId), Album.workOfCapture(c.work, c.stage), told?.work, told != null)"), "the sweep's rule is Album's")
     }
