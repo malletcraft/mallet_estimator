@@ -4051,7 +4051,7 @@ The heads and shares are the wish-size note's §3:
 | `Vendor review`, `Estimate` | Code · What · Layer · Trade · Wished size · Tied to · Vendor's answer | .10 .15 .11 .14 .15 .14 .21 |
 
 Wished size: one line per figure given, its name first ("width 1500"), in mm; blank where none was given; "–" for a
-mark the vendor added. Tied to: the surveyed mark's name in plain words ("Window", export choice 31) — and in a
+mark the vendor added in the scope alone, blank in a vendor's review (r3). Tied to: the surveyed mark's name in plain words ("Window", export choice 31) — and in a
 vendor's review and the scope its READ width and height under it, each named, an unread one left out (export choice
 32); never a wall (his "1: No"). Layer: Wish list or Vendor review, in the place of ` V+` and "added by the vendor"
 (export choice 34). Each head is one line (export choice 37).
@@ -4075,8 +4075,14 @@ r1. **`VENDOR_KEPT` does not gain `tied`** (wish-size note §7.4) — the record
     "read from the office's record". (Also g2.)
 r2. **FLAG — a foot too long for its line is set smaller, never cut** (`stamp`, a quarter point at a time): the
     client's foot comes out at about 7 pt as `:pano` measures text; the phone's own type was not measured.
-r3. **FLAG — a mark the vendor added shows "–" under Wished size in a vendor's review too**, not only in the scope
-    (wish-size choice 18 names the scope); the vendor's foot does not say what "–" means.
+r3. **A mark the vendor added has no wished size: "–" in the scope alone**, whose foot says what it means; blank in
+    a vendor's review, as the approved `b2` has it (wish-size note §3 and choice 18), and on the estimate's photo
+    pages, which carry the vendor's foot (`RoomExport.wished`; `scopePage` alone sets `vendorRow`'s `scope`). Fixed
+    by the review (16 Dec 2026); pins moved, lines as before the fix: `RoomExportTest` 355, 356 and 359 (`e8e21b3`) —
+    FE9's, FE8's and the vendor-added Line's Wished size "–" → blank; 563 (`245521e`) — the vendor's row equal to the
+    scope's for FX1, FCRP1, FE9 and FW7 → the same for three, and FE9's two rows equal in every cell but Wished
+    size, blank in the vendor's and "–" in the scope's, both asserted; and one new test, that the scope alone shows
+    "–" for each mark the vendor added.
 r4. **The tie's size is the read figures the `Mark` file puts under Width and Height** (Width and Depth on the floor
     and the ceiling; a four-corner tie's sides too). Only a mark is a tie; a wished Line or area leaves Wished size
     blank (w2).
@@ -4197,6 +4203,7 @@ Tested in `:pano`: 1,948 tests, 13 of them new — two for the `Mark` tables, tw
   `PhotoFiguresTest` 108, `RectanglePinTest` and `DimLayoutTest` did not move.
 - `e6cc618`: `SheetMarksTest` 545 and 633, 551, 645 and 599 (the wish-size note's §7.5 moves 599 on purpose), with one
   new pin on `wished`; `RoomExportTest` 39, 317, 383, 597 and 620, and a comment at 437.
+- The review's fixes (16 Dec 2026), each listed where its choice is: r3 — one test added.
 
 **Build note for Amit:** eight places to test. (1) The export's preview: pinch, drag and double-tap; the pill while
 the page is whole, the `fit · 250%` chip when zoomed; ◀ ▶ keeps the zoom; Save and Share at any zoom write the whole

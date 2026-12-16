@@ -705,10 +705,11 @@ object RoomExport {
 
     /**
      * A wish's own size, as it was given on site -- the figures its round ([SheetMarks.wishRound]) carries, blank where
-     * none was given; "–" for a mark the vendor added, which has none (wish-size §3). Never a reading of the room.
+     * none was given. A mark the vendor added has none: "–" in the [scope] alone, whose foot says what it means, blank
+     * in the vendor's review (wish-size §3, the b2 and b3 pictures). Never a reading of the room.
      */
-    private fun wished(p: SurveyPrep.Prep, s: String, ab: DoubleArray, r: Item): List<Part> =
-        if (r.vadd) listOf(Part(DASH)) else r.mark?.let { e -> figures(p, s, ab, e) { true } }.orEmpty()
+    private fun wished(p: SurveyPrep.Prep, s: String, ab: DoubleArray, r: Item, scope: Boolean = false): List<Part> =
+        if (r.vadd) (if (scope) listOf(Part(DASH)) else emptyList()) else r.mark?.let { e -> figures(p, s, ab, e) { true } }.orEmpty()
 
     /**
      * The surveyed thing a wish is tied to, by its NAME -- never by a code; for the vendor and the office ([sizes]) its
@@ -730,15 +731,16 @@ object RoomExport {
     }
 
     /**
-     * A row of the vendor's table and of the scope's: the code; what it is; its layer, Wish list or Vendor review; its
-     * trade; its wished size ([wished]); what it is tied to ([tied]); the answer. A wish's own note is not the vendor's.
+     * A row of the vendor's table and of the scope's ([scope]): the code; what it is; its layer, Wish list or Vendor
+     * review; its trade; its wished size ([wished]); what it is tied to ([tied]); the answer. A wish's own note is not
+     * the vendor's.
      */
-    private fun vendorRow(prep: SurveyPrep.Prep, p: SurveyPrep.Prep, s: String, ab: DoubleArray, r: Item): List<List<Part>> = listOf(
+    private fun vendorRow(prep: SurveyPrep.Prep, p: SurveyPrep.Prep, s: String, ab: DoubleArray, r: Item, scope: Boolean = false): List<List<Part>> = listOf(
         listOf(Part(r.code, bold = true)),
         listOf(Part(r.name)),
         listOf(Part(if (r.vadd) T_VENDOR_REVIEW else T_WISH_LIST)),
         r.trade?.let { listOf(Part(Trades.name(Tx.EN, it), small = true)) }.orEmpty(),
-        wished(p, s, ab, r),
+        wished(p, s, ab, r, scope),
         tied(prep, s, ab, r, true),
         answer(p.surface(s), r),
     )
@@ -852,7 +854,7 @@ object RoomExport {
             val sf = p.surfaces[s] ?: continue
             val ab = SurveyPrep.sizeOf(s, prep, room.l, room.w, room.h)
             for (r in rows) {
-                flow.row(vendorRow(prep, p, s, ab, r))
+                flow.row(vendorRow(prep, p, s, ab, r, scope = true))
                 if (r.vadd) vmarks += 1 else {
                     wishes += 1
                     if (Layers.answerOn(sf, r.id) != null) answered += 1

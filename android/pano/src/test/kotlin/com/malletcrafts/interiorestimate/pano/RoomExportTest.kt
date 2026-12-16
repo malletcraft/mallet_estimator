@@ -352,11 +352,11 @@ class RoomExportTest {
         assertEquals(row("front", "FX1", wish, "width $WISHED", "", agree), rowOf(front, "FX1"), "its own size by its name, its height unread left out -- a wish's own note is not the vendor's")
         assertEquals(row("front", "FCRP1", wish, "", named(p, "front", "FD1") + " width 898", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(front, "FCRP1"),
             "the tie by its name, never its code, with the width it was read at; its height, unread, left out")
-        assertEquals(row("front", "FE9", added, "–", "", "“$VADD_NOTE”"), rowOf(front, "FE9"))
-        assertEquals(row("front", "FE8", added, "–", "", ""), rowOf(front, "FE8"))
+        assertEquals(row("front", "FE9", added, "", "", "“$VADD_NOTE”"), rowOf(front, "FE9"), "a mark the vendor added: no wished size, blank as the b2 picture has it")
+        assertEquals(row("front", "FE8", added, "", "", ""), rowOf(front, "FE8"))
         assertEquals(row("front", "FW7", wish, "", "", "No answer yet"), rowOf(front, "FW7"))
         assertEquals(listOf(wishLine.code, SurveyMeas.typeName(Tx.EN, wishLine), wish, trade(Trades.of("front", wishLine)).trim(), "", "", agree), rowOf(front, wishLine.code))
-        assertEquals(listOf(vendorLine.code, SurveyMeas.typeName(Tx.EN, vendorLine), added, trade(Trades.of("front", vendorLine)).trim(), "–", "", ""), rowOf(front, vendorLine.code))
+        assertEquals(listOf(vendorLine.code, SurveyMeas.typeName(Tx.EN, vendorLine), added, trade(Trades.of("front", vendorLine)).trim(), "", "", ""), rowOf(front, vendorLine.code))
         assertEquals(listOf(wishChain.code, SurveyChain.listName(Tx.EN, "front", wishChain, false), wish, "", "", "", "No answer yet"), rowOf(front, wishChain.code))
         assertEquals(row("right", "RX1", wish, "", "", "No answer yet"), rowOf(pages(m, "right"), "RX1"))
         assertTrue(read(pages(m, "floor")[0]).contains("Nothing for the vendor on this surface."))
@@ -560,8 +560,13 @@ class RoomExportTest {
         assertTrue(text(m).contains("No amounts in this file. It is the frozen scope the priced estimate is made from, in S5 QUOTE."))
         val vendor = file(RoomExport.VENDOR, p)
         for (c in listOf("FX1", "FCRP1", "FE9", "FW7")) {
-            assertEquals(rowOf(pages(vendor, "front"), c), rowOf(scope, c), c)
-            assertEquals(rowOf(pages(vendor, "front"), c), rowOf(pages(m, "front"), c), c)
+            val v = rowOf(pages(vendor, "front"), c)
+            if (c == "FE9") {
+                // a mark the vendor added: every cell the vendor's, but Wished size -- blank in the review (b2), "–" in the scope (b3)
+                assertEquals("" to "–", v[4] to rowOf(scope, c)[4], c)
+                assertEquals(v.filterIndexed { i, _ -> i != 4 }, rowOf(scope, c).filterIndexed { i, _ -> i != 4 }, c)
+            } else assertEquals(v, rowOf(scope, c), c)
+            assertEquals(v, rowOf(pages(m, "front"), c), c)
         }
         assertEquals("width $WISHED", rowOf(scope, "FX1")[4], "the frozen wish's own size, under Wished size")
         val front = pages(m, "front")[0]
@@ -571,6 +576,19 @@ class RoomExportTest {
         assertTrue(state(front).startsWith("R2 · $day · page "), state(front))
         assertEquals("CA_BED_f4b_estimate-scope_E3", file(RoomExport.ESTIMATE, p, trade = "carpentry").name, "a trade is the vendor review's alone")
         assertEquals(text(m), text(file(RoomExport.ESTIMATE, p, trade = "carpentry")))
+    }
+
+    @Test fun `a mark the vendor added has no wished size -- blank in a vendor's review, a dash in the scope alone`() {
+        val p = home()
+        val sf = p.surface("front")
+        val vendor = pages(file(RoomExport.VENDOR, p), "front")
+        val m = file(RoomExport.ESTIMATE, p)
+        for (c in listOf("FE9", "FE8", sf.meas[2].code)) {
+            assertEquals("", rowOf(vendor, c)[4], "$c: blank in a vendor's review, as the b2 picture has it")
+            assertEquals("", rowOf(pages(m, "front"), c)[4], "$c: blank on the estimate's photo page, which has the vendor's foot")
+            assertEquals("–", rowOf(pages(m, RoomExport.SCOPE), c)[4], "$c: “–” in the scope, whose foot says what it means (b3)")
+        }
+        for (c in listOf("FW7", sf.meas[1].code)) assertEquals("", rowOf(pages(m, RoomExport.SCOPE), c)[4], "$c: a wish given no size is blank in the scope too")
     }
 
     // ------------------------------------------------------------------ the page
