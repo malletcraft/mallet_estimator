@@ -2484,7 +2484,7 @@ internal fun SurveyPrepDialog(
     fun expBack() { if (expBusy == null) { expView = null; expPhoto = null } }
     /** Show page [i] of the preview: its words at once, its photo when it has been squared off the main thread -- one
      *  photo at a time, and only the page still shown gets its photo, at the side still asked for. [keep] leaves the
-     *  photo shown until the new one lands: the same page, made again sharper. */
+     *  photo shown until the new one lands: the same page, made again sharper -- and shown still if that one fails. */
     fun expShow(pv: SpExpView, i: Int, keep: Boolean = false) {
         expAt = i
         if (!keep) expPhoto = null
@@ -2496,7 +2496,7 @@ internal fun SurveyPrepDialog(
                     RoomExportWriter.photo(previewPano, pv.doc, pv.prep, pv.shown, pv.room, slot.surface, side)
                 }.getOrNull()
             }
-            if (expView === pv && expAt == i && expSide == side) expPhoto = b
+            if (expView === pv && expAt == i && expSide == side && (b != null || !keep)) expPhoto = b
         }
     }
     /** The page was zoomed (the export's zoom, 15 Dec 2026; DESIGN-imagemeter §33): its photo is made again at the
