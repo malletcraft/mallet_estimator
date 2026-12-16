@@ -159,7 +159,7 @@ class MeasureScreenTest {
 
     // ---- nothing under the photo shows a measurement, deletes, or fires the laser -----------------------------
 
-    @Test fun `nothing stands under the photo but the keypad - the toolbar is the screen's foot - no figure text in any state, and the picked item's row is gone`() {
+    @Test fun `nothing stands under the photo but the keypad - the toolbar is the screen's foot - no figure text but the keypad's own display line, and the picked item's row is gone`() {
         val c = code(sps)
         val panel = body(c, "val markPanel: @Composable () -> Unit =")
         // what stands there is StepRoute's answer, and WHAT IS PICKED OR HELD IS NOT ASKED: the keypad while it is open,
@@ -173,14 +173,27 @@ class MeasureScreenTest {
         // the toolbar is drawn ONCE, by the one lambda, which each layout calls where barUp says it stands
         assertEquals(1, count(c, "SpToolBar(tab, tool, land,")); assertEquals(2, count(c, "if (barUp) toolBar()"), "portrait's foot and landscape's far right")
         assertEquals(1, count(c, "StepRoute.underMark(keypad = padOpen && pick.gold != null) == StepRoute.Under.TOOLS"), "barUp: not while the keypad is up")
-        // none of it reads a reading, a figure, an estimate or the keypad's digits
+        // none of it reads a reading, a figure or an estimate
         for (figure in listOf("prep.actual", "rowValue", "MarkDims", "MeasurePad.live", "SurveyChain.vals", "SurveyMeas.plen", "MeasureText",
-            "PhotoFigures.ofMark", "padNow()"))
+            "PhotoFigures.ofMark"))
             assertEquals(0, count(panel, figure), "the panel under the photo reads $figure")
+        // THE KEYPAD'S DIGITS ARE READ THERE ONCE, AND ONLY TO BE HANDED TO THE KEYPAD FOR ITS OWN DISPLAY LINE (Amit,
+        // 16 Dec 2026, his phone test of 0.3.387: "when i am keying in measurements using keyboard, it was not showing
+        // real time numbers"; DESIGN-imagemeter §34 -- until then this pinned that the panel never read them)
+        assertEquals(1, count(panel, "padNow()")); assertEquals(1, count(panel, "padName()"))
+        assertEquals(1, count(panel, "SpMeasurePad(land, padName(), padNow(), onKey = { k -> padPress(k) },"))
+        assertEquals(1, count(c, "fun padName(): String = pick.gold?.let { g -> MeasurePad.name(tx, prep, g) { s -> ab(s) } }.orEmpty()"))
         for (gone in listOf("fun nudgeMark(", "heldRowDp", "Under.HELD", "Under.ROW", "row.nudges", "row.padlock", "row.sheet")) assertEquals(0, count(c, gone), "SurveyPrepScreen.kt still has $gone")
-        // the keypad has NO DISPLAY LINE -- its digits are on the gold plate -- and the tool row's `▸` carries no number
+        // THE KEYPAD HAS ONE DISPLAY LINE, over its keys and as tall as StepRoute says: the figure's NAME, the pad's OWN
+        // TEXT -- the stored reading until a key is pressed, then the digits typed: MeasurePad.State, never an estimate --
+        // and the unit, mm. It reads nothing of the room itself. The tool row's `▸` carries no number
         val k = code(pad)
-        assertEquals(0, count(k, "Text(live"), "a display line on the keypad"); assertEquals(0, count(k, "MeasurePad.live"))
+        assertEquals(1, count(k, "Text(name,"), "the figure's name"); assertEquals(1, count(k, "Text(now.text,"), "the digits being typed")
+        assertEquals(1, count(k, "name: String,")); assertEquals(1, count(k, "now: MeasurePad.State,"))
+        assertEquals(1, count(k, ".height(StepRoute.padLineDp(land).dp)"), "its height is the one the photo's arithmetic counts")
+        assertTrue(k.indexOf("Text(now.text,") in 0 until k.indexOf("MbKey("), "the line stands OVER the keys")
+        assertEquals(1, count(text(pad), "Text(\"mm\", Modifier.padding(start = 6.dp), color = MB_GOLD, fontSize = 12.sp) // text:value unit"), "always mm")
+        for (never in listOf("MeasurePad.live", "prep.", ".est", "PhotoUnit", "inch")) assertEquals(0, count(k, never), "the keypad reads $never")
         val t = code(tools)
         assertEquals(1, count(t, "Text(SurveyPrepPalette.NEXT_GLYPH,"), "`▸` is the glyph alone")
         assertEquals(1, count(t, "ToolBar.NEXT -> next.label ?: word"), "its count is in its description only")

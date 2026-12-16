@@ -108,12 +108,18 @@ object StepRoute {
 
     /*
      * THE KEYPAD STANDS IN THE COLUMN, in the tool row's place, and only while he types (DESIGN-imagemeter §5). The
-     * measure bar that stood over it until slice I1b is gone: nothing under the photo shows a measurement. Its heights
+     * measure bar that stood over it until slice I1b is gone: nothing under the photo shows a measurement BUT THE
+     * KEYPAD'S OWN ONE DISPLAY LINE, over its keys, of the figure being typed (Amit, 16 Dec 2026: "when i am keying in
+     * measurements using keyboard, it was not showing real time numbers"; DESIGN-imagemeter §34). Its heights
      * are here so the arithmetic of what still fits is tested in this module (app/SurveyMeasure.kt draws it).
      */
 
     /** One row of the keypad, dp: 44 in portrait, 36 in landscape. */
     fun padRowDp(land: Boolean): Int = if (land) 36 else 44
+
+    /** The keypad's one display line, dp -- the figure's name, the digits and `mm`: 30 in portrait, 26 in landscape.
+     *  The keys keep their height; the photo gives the line its room ([markPhotoDp], [landFits]). */
+    fun padLineDp(land: Boolean): Int = if (land) 26 else 30
 
     /** The pad's rows: 1 2 3 ⌫ / 4 5 6 Clear / 7 8 9 Next / ⌄ 0 (Next, two rows tall). */
     const val PAD_ROWS = 4
@@ -168,9 +174,10 @@ object StepRoute {
      *  photo's width) and takes nothing of the middle column: 0. */
     fun toolRowDp(land: Boolean): Int = if (land) 0 else ToolBar.heightDp()
 
-    /** The keypad, dp: 6 over its four rows -- 182 in portrait (6 + 4 x 44), 150 in landscape (6 + 4 x 36). It stands
-     *  IN THE COLUMN in place of the tool row (DESIGN-imagemeter §2.3 E, §5), with no display line. */
-    fun keypadDp(land: Boolean): Int = SurveyPrepPalette.TOP_DP + PAD_ROWS * padRowDp(land)
+    /** The keypad, dp: 6 over its one display line and its four rows -- 212 in portrait (6 + 30 + 4 x 44), 176 in
+     *  landscape (6 + 26 + 4 x 36). It stands IN THE COLUMN in place of the tool row (DESIGN-imagemeter §2.3 E, §5),
+     *  with ONE display line since 16 Dec 2026 (§34; until then it had none: 182 and 150). */
+    fun keypadDp(land: Boolean): Int = SurveyPrepPalette.TOP_DP + padLineDp(land) + PAD_ROWS * padRowDp(land)
 
     /** Portrait's window under the status bar on the Mi A3 (360 x 780 dp), and what stands above the photo in it --
      *  the column's padding 12, the phase band 20, the top bar 40, the tabs and the strip 92, the caption 22 -- so
@@ -201,12 +208,13 @@ object StepRoute {
      * are the toolbar's, so a phase without it would have no way to them). WHAT IS
      * PICKED OR HELD DOES NOT ENTER IT: the picked item's row stood here for the one build I1 and is gone (slice I2b) --
      * its code is a chip on the photo, and its padlock, its nudges and its Delete are the toolbar's ([ToolBar]). NOTHING HERE
-     * SHOWS A MEASUREMENT: no bar, no figure box, no number.
+     * SHOWS A MEASUREMENT: no bar, no figure box, no number -- but the keypad's own display line, of the digits being
+     * typed and the reading they replace ([padLineDp]; DESIGN-imagemeter §34).
      */
     fun underMark(keypad: Boolean): Under = if (keypad) Under.KEYPAD else Under.TOOLS
 
     /** The photo's height in 2 · Mark in PORTRAIT on the Mi A3, dp, with [under] under it: 518 with the toolbar --
-     *  picked, held or not -- 388 with the keypad up (DESIGN-imagemeter §2.4, "After I2"). In
+     *  picked, held or not -- 358 with the keypad up (388 until its display line, §34; DESIGN-imagemeter §2.4, "After I2"). In
      *  landscape the keypad lives in the middle column and the toolbar in its own, so the photo keeps its height:
      *  [landFits] and [landBarFits] are the questions there. */
     fun markPhotoDp(under: Under): Int = PORTRAIT_WINDOW_DP - PORTRAIT_CHROME_DP - underDp(under, false)

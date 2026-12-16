@@ -842,6 +842,8 @@ internal fun SurveyPrepDialog(
      *  (MeasurePad.start: the STORED reading or empty, never a figure nobody measured). */
     fun padNow(): MeasurePad.State =
         if (padKey != null && padKey == pick.gold) padText else MeasurePad.start(pick.gold?.let { g -> prep.actual[g] })
+    /** What the keypad's display line calls the gold figure -- "FW1 width" (MeasurePad.name; DESIGN-imagemeter §34). */
+    fun padName(): String = pick.gold?.let { g -> MeasurePad.name(tx, prep, g) { s -> ab(s) } }.orEmpty()
     /** A key of the keypad pressed: the digits are the gold figure's from here on. */
     fun padPress(key: MeasurePad.Key) {
         val code = pick.gold ?: return
@@ -2724,17 +2726,20 @@ internal fun SurveyPrepDialog(
     }
 
     // ---- under the photo in 2 · Mark and 3 · 360 (port 63 slices I1 and I2b; DESIGN-imagemeter §2.1, §2.3, §14). NOTHING
-    // HERE SHOWS A MEASUREMENT -- no bar, no figure box, no number, no word about a dimension -- and nothing here fires
+    // HERE SHOWS A MEASUREMENT -- no bar, no figure box, no number, no word about a dimension -- BUT THE KEYPAD'S OWN
+    // DISPLAY LINE, while he types (§34) -- and nothing here fires
     // the laser. What stands here is StepRoute.underMark's answer: the KEYPAD while it is open, and otherwise nothing --
     // the one toolbar is the screen's own foot (toolBar, below), in every phase. The picked item's name is its code chip on the photo; its Delete is the toolbar's cell after the
     // divider, and its padlock, its copy, its nudges and its shape are the toolbar's second row.
     val markPanel: @Composable () -> Unit = {
         rev    // read: the gold follows every change
         when (StepRoute.underMark(keypad = padOpen && pick.gold != null)) {
-            // THE KEYPAD (DESIGN-imagemeter §5): no display line -- the digits are on the gold plate. Next ▸ stores and
+            // THE KEYPAD (DESIGN-imagemeter §5), WITH ITS ONE DISPLAY LINE (Amit, 16 Dec 2026: "it was not showing real
+            // time numbers"; §34): the gold figure's name and the keypad's own text -- the digits as they are typed, on
+            // the gold plate too. It is the ONE thing under the photo that shows a figure. Next ▸ stores and
             // moves the gold on as a reading does; ⌄ stores and hides it.
             StepRoute.Under.KEYPAD ->
-                SpMeasurePad(land, onKey = { k -> padPress(k) }, onNext = { nextFigure() }, onHide = { commitPad(); padOpen = false; rev++ })
+                SpMeasurePad(land, padName(), padNow(), onKey = { k -> padPress(k) }, onNext = { nextFigure() }, onHide = { commitPad(); padOpen = false; rev++ })
             // THE ONE TOOLBAR'S PLACE (Amit, 1 Dec 2026: "Yes, this layout"): nothing is drawn HERE -- the toolbar is the
             // screen's own foot (toolBar, below; the far-right column in landscape), so the photo keeps this panel's
             // room. At Estimated and at Client approved nothing new is marked (port 62 slice L4): the band over the

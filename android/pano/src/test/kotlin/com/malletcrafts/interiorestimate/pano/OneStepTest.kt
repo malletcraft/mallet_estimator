@@ -86,20 +86,25 @@ class OneStepTest {
         assertEquals(1, StepRoute::class.java.declaredMethods.single { it.name == "underMark" }.parameterCount)
     }
 
-    @Test fun `the photo's height in portrait - 518 with the toolbar whatever is picked, 388 with the keypad`() {
+    @Test fun `the photo's height in portrait - 518 with the toolbar whatever is picked, 358 with the keypad and its display line`() {
         assertEquals(52, StepRoute.toolRowDp(false)); assertEquals(0, StepRoute.toolRowDp(true))             // the toolbar: one row of 52, no handle strip (3 Dec 2026); a column in landscape
-        assertEquals(182, StepRoute.keypadDp(false)); assertEquals(150, StepRoute.keypadDp(true))   // 6 + 4 x 44, 6 + 4 x 36
+        // THE KEYPAD HAS ONE DISPLAY LINE since 16 Dec 2026 (Amit: "it was not showing real time numbers"; DESIGN-imagemeter
+        // §34): 30 dp over its keys in portrait, 26 in landscape -- it was 182 and 150 with no line
+        assertEquals(30, StepRoute.padLineDp(false)); assertEquals(26, StepRoute.padLineDp(true))
+        assertEquals(212, StepRoute.keypadDp(false)); assertEquals(176, StepRoute.keypadDp(true))   // 6 + 30 + 4 x 44, 6 + 26 + 4 x 36
         // DESIGN-imagemeter §2.4, "After I2": picking a mark changes nothing under the photo -- 518 dp in every state but
         // the keypad's (it was 466 while an item was picked, for the one build I1, and 502 while the bar carried a handle
         // strip: the Tools cell gave the photo those 16 dp)
         assertEquals(518, StepRoute.markPhotoDp(Under.TOOLS))
-        assertEquals(388, StepRoute.markPhotoDp(Under.KEYPAD))
+        assertEquals(358, StepRoute.markPhotoDp(Under.KEYPAD))       // 388 until the display line took its 30 dp
+        assertEquals(176, StepRoute.underDp(Under.KEYPAD, true)); assertTrue(StepRoute.underDp(Under.KEYPAD, true) <= StepRoute.landUnderDp(), "landscape's column still holds it")
         // the chrome above the photo: the padding 12, the band 20, the top bar 40, tabs and strip 92, the caption 22
         assertEquals(186, StepRoute.PORTRAIT_CHROME_DP); assertEquals(12 + 20 + 40 + StepRoute.budgetDp(false, "front") + 22, StepRoute.PORTRAIT_CHROME_DP)
         // AGAINST 0.3.345 (the four-step screen): the keypad stood under a 56 dp measure bar with 4 + 6 dp between, so the
-        // photo is 60 dp taller while he types (328 -> 388), and a mark being measured by the walk costs no height at all
+        // photo is 30 dp taller while he types (328 -> 358; 60 dp until the keypad got its own display line of 30), and a
+        // mark being measured by the walk costs no height at all
         val was = StepRoute.PORTRAIT_WINDOW_DP - StepRoute.PORTRAIT_CHROME_DP - 56 - StepRoute.PAD_ROWS * StepRoute.padRowDp(false) - 4 - 6
-        assertEquals(328, was); assertEquals(60, StepRoute.markPhotoDp(Under.KEYPAD) - was)
+        assertEquals(328, was); assertEquals(30, StepRoute.markPhotoDp(Under.KEYPAD) - was)
         // THE DETAILS SHEET AT ITS HALF REST covers the toolbar and the photo's lower part: 756 / 2 = 378 dp of sheet over
         // the 52 dp toolbar and 326 of the photo's 518 -- 192 dp of photo above it (§2.4, §6), lifted so the item shows
         assertEquals(378.0, MarkSheet.halfRestDp(StepRoute.PORTRAIT_WINDOW_DP.toDouble()))
@@ -109,8 +114,9 @@ class OneStepTest {
     @Test fun `in landscape everything 2 Mark can stand under the photo fits the column, and the photo keeps its height`() {
         assertEquals(212, StepRoute.landUnderDp())
         for (u in Under.values()) assertTrue(StepRoute.landFits(u), "$u: ${StepRoute.underDp(u, true)} dp")
-        assertEquals(listOf(0, 150), Under.values().map { StepRoute.underDp(it, true) })
-        assertEquals(listOf(52, 182), Under.values().map { StepRoute.underDp(it, false) })
+        // the keypad with its one display line (§34): 176 in landscape, 212 in portrait -- 150 and 182 until 16 Dec 2026
+        assertEquals(listOf(0, 176), Under.values().map { StepRoute.underDp(it, true) })
+        assertEquals(listOf(52, 212), Under.values().map { StepRoute.underDp(it, false) })
         // the toolbar is a column of its own at the far right, so the keypad has the middle column's 212 dp to itself;
         // the bar's six cells and its divider (305 dp), and the seven cells of its second column (322), fit the height
         assertTrue(StepRoute.landBarFits())

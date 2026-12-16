@@ -208,7 +208,7 @@ class PhotoFiguresTest {
         // ... in the language, by the checklist's own key; not gold it is the quiet chip again, and no other figure is ever named
         assertEquals("▶⊥ रिव्हील डेप्थ ?", PhotoFigures.ofMark(Tx.MR, p.actual, "front", mark(p, W1), W, H, true, "FW1.p").last().text)
         assertEquals("⊥ ?", figs(p, W1, true, "FW1.h").last().text); assertEquals("▶?", figs(p, W1, true, "FW1.s").first { it.code == "FW1.s" }.text)
-        // the digits are on the gold plate as they are typed: no display line under the photo
+        // the digits are on the gold plate as they are typed (and, since §34, on the keypad's own display line too)
         gold(live = "110").let { assertEquals("▶110", it.text); assertTrue(it.typing); assertFalse(it.check); assertEquals(MarkDims.State.MEASURED, it.state); assertFalse(it.measured) }
         // an untouched keypad (null) and an emptied one ("") leave the plate what it was
         assertEquals("▶?", gold(live = null).text); assertEquals("▶?", gold(live = "").text)

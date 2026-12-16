@@ -1,5 +1,6 @@
 package com.malletcrafts.interiorestimate.pano
 
+import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -112,5 +113,39 @@ class MeasurePadTest {
     @Test fun `the pad is four rows of four`() {
         assertEquals(4, MeasurePad.ROWS); assertEquals(4, MeasurePad.COLUMNS)
         assertTrue(MeasurePad.ROWS == StepRoute.PAD_ROWS)
+    }
+
+    // ------------------------------------------------------------ the display line's name (DESIGN-imagemeter §34)
+
+    @Test fun `the display line names the figure the digits go to -- the code of a mark and the own words of the figure, a Line and a chain by their label, and nothing for a key nobody owns`() {
+        val l = 3319.0; val w = 2678.0; val h = 2677.0
+        val p = SurveyPrep.fresh(l, w, h)
+        val ab = { s: String -> SurveyPrep.sizeOf(s, p, l, w, h) }
+        val win = SurveyPrep.Mark("id-w", "W", "FW1", 1500.0, 2400.0, 900.0, 2100.0, emptyMap()).also { p.surface("front").marks.add(it) }
+        val door = SurveyPrep.Mark("id-d", "D", "FD2", 200.0, 1100.0, 0.0, 2100.0,
+            linkedMapOf(Quad.KEY to listOf(listOf(0.0, 0.3), listOf(1.0, 0.0), listOf(0.8, 1.0), listOf(0.1, 0.9))))
+            .also { p.surface("front").marks.add(it) }
+        assertEquals("FW1 width", MeasurePad.name(Tx.EN, p, "FW1.w", ab))
+        assertEquals("FW1 height", MeasurePad.name(Tx.EN, p, "FW1.h", ab))
+        assertEquals("FD2 bottom side", MeasurePad.name(Tx.EN, p, "FD2.bottom", ab))
+        // EVERY figure a mark is asked -- a rectangle's and a four-corner mark's: its code, then the checklist's own words,
+        // in the language the phone is in
+        val z = ab("front")
+        for (m in listOf(win, door)) {
+            val dims = MarkDims.of("front", m, z[0], z[1])
+            assertTrue(dims.isNotEmpty())
+            for (d in dims) for (tx in listOf(Tx.EN, Tx.MR)) assertEquals(m.code + " " + d.what(tx), MeasurePad.name(tx, p, d.code, ab), d.code)
+        }
+        // a key of the mark that nothing draws: its code alone, never a made-up word
+        assertEquals("FW1", MeasurePad.name(Tx.EN, p, "FW1.zz", ab))
+        // a Line and a chain: the label their delete and their menu already say
+        val line = p.addMeas("front", SurveyMeas.LINE, listOf(doubleArrayOf(500.0, 1600.0), doubleArrayOf(1300.0, 2200.0)), "m1")
+        assertEquals(SurveyMeas.label(Tx.EN, line), MeasurePad.name(Tx.EN, p, line.code + ".len", ab))
+        val chain = p.addChain("front", "x", listOf(doubleArrayOf(300.0, 2400.0), doubleArrayOf(1200.0, 2400.0), doubleArrayOf(2400.0, 2400.0)),
+            listOf(null, null, null), "k1")
+        for (k in listOf(".1", ".2", ".t")) assertEquals(SurveyChain.label(Tx.EN, chain), MeasurePad.name(Tx.EN, p, chain.code + k, ab), k)
+        // nothing owns the key: no name at all (the line then shows the digits and the unit alone)
+        assertEquals("", MeasurePad.name(Tx.EN, p, "ZZ9.w", ab))
+        assertEquals("", MeasurePad.name(Tx.EN, p, "FW1", ab))
     }
 }

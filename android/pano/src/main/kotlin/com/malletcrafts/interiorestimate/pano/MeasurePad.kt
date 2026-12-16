@@ -1,5 +1,7 @@
 package com.malletcrafts.interiorestimate.pano
 
+import com.malletcrafts.interiorestimate.pano.i18n.Tx
+
 /**
  * THE MEASURE PAD'S TEXT (port 63 slice M1, 16 Nov 2026; DESIGN-port63 §1.4, and the plan critic's finding 2). The pad
  * is the app's own four rows of keys under the measure bar -- not the system keyboard, which covers far more of the
@@ -72,4 +74,23 @@ object MeasurePad {
      * discards them and is the reading: the caller then simply does not call this.
      */
     fun commit(stored: Double?, state: State): MmBox.Commit? = MmBox.commit(stored, state.text)
+
+    /**
+     * THE NAME OF THE FIGURE THE PAD'S TEXT GOES TO, for the one display line over its keys (Amit, 16 Dec 2026, his
+     * phone test of 0.3.387: "when i am keying in measurements using keyboard, it was not showing real time numbers";
+     * DESIGN-imagemeter §34): the item's CODE and the figure's own words -- `FW1 width`, `FD2 bottom side` for a mark
+     * (the checklist's own [MarkDims.Dim.what]; the code alone for a key this build has no drawing for), `F-M1 marked
+     * length` for a Line, a Tape or an area ([SurveyMeas.label]), `FK1 chain` for a chain ([SurveyChain.label]). ""
+     * when nothing owns the reading [key]: the line then shows the digits and the unit and names nothing, rather than
+     * guess. [ab]: a surface's width and height, mm, as [MarkDims.of] takes them.
+     */
+    fun name(tx: Tx, prep: SurveyPrep.Prep, key: String, ab: (String) -> DoubleArray): String {
+        prep.markOf(key)?.let { (s, e) ->
+            val z = ab(s)
+            return MarkDims.of(s, e, z[0], z[1]).firstOrNull { it.code == key }?.let { e.code + " " + it.what(tx) } ?: e.code
+        }
+        prep.measOf(key)?.let { (_, m) -> return SurveyMeas.label(tx, m) }
+        prep.chainOf(key)?.let { (_, c) -> return SurveyChain.label(tx, c) }
+        return ""
+    }
 }

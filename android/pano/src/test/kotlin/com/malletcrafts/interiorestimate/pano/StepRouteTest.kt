@@ -179,10 +179,13 @@ class StepRouteTest {
     // ------------------------------------------------------------------ the keypad (port 63 slices M1, I1b)
 
     @Test
-    fun `a keypad row is 44 dp, 36 in landscape, four rows -- in the column in the tool row's place, under no bar`() {
+    fun `a keypad row is 44 dp, 36 in landscape, four rows under its one display line -- in the column in the tool row's place, under no bar`() {
         assertEquals(44, StepRoute.padRowDp(false)); assertEquals(36, StepRoute.padRowDp(true))
         assertEquals(4, StepRoute.PAD_ROWS)
-        assertEquals(StepRoute.keypadDp(false), SurveyPrepPalette.TOP_DP + StepRoute.PAD_ROWS * StepRoute.padRowDp(false))
+        // its ONE DISPLAY LINE (DESIGN-imagemeter §34) is counted in its height in both layouts; the keys keep theirs
+        assertEquals(30, StepRoute.padLineDp(false)); assertEquals(26, StepRoute.padLineDp(true))
+        for (land in listOf(false, true))
+            assertEquals(StepRoute.keypadDp(land), SurveyPrepPalette.TOP_DP + StepRoute.padLineDp(land) + StepRoute.PAD_ROWS * StepRoute.padRowDp(land))
         assertEquals(32, StepRoute.LAND_TOPBAR_DP); assertEquals(324, StepRoute.LAND_COLUMN_DP)
         assertTrue(StepRoute.landFits(StepRoute.Under.KEYPAD))
     }
