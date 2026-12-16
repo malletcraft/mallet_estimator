@@ -2483,8 +2483,10 @@ internal fun SurveyPrepDialog(
     /** Leave the preview for the sheet, whose choices stand. Never while a file is in the making. */
     fun expBack() { if (expBusy == null) { expView = null; expPhoto = null } }
     /** Show page [i] of the preview: its words at once, its photo when it has been squared off the main thread -- one
-     *  photo at a time, and only the page still shown gets its photo, at the side still asked for. [keep] leaves the
-     *  photo shown until the new one lands: the same page, made again sharper -- and shown still if that one fails. */
+     *  photo at a time, and only the page still shown gets its photo, at the side still asked for. Where that side
+     *  cannot be made the photo is made at the preview's own lighter one, so its place is empty only while it is being
+     *  made or where it can be made at neither (DESIGN-imagemeter §33 z3). [keep] leaves the photo shown until the new
+     *  one lands: the same page, made again sharper -- and shown still if none can be made. */
     fun expShow(pv: SpExpView, i: Int, keep: Boolean = false) {
         expAt = i
         if (!keep) expPhoto = null
@@ -2492,9 +2494,10 @@ internal fun SurveyPrepDialog(
         val side = expSide
         scope.launch {
             val b = withContext(Dispatchers.Default) {
-                runCatching {
-                    RoomExportWriter.photo(previewPano, pv.doc, pv.prep, pv.shown, pv.room, slot.surface, side)
+                fun at(px: Int): Bitmap? = runCatching {
+                    RoomExportWriter.photo(previewPano, pv.doc, pv.prep, pv.shown, pv.room, slot.surface, px)
                 }.getOrNull()
+                at(side) ?: if (side != RoomExportWriter.PREVIEW_SIDE) at(RoomExportWriter.PREVIEW_SIDE) else null
             }
             if (expView === pv && expAt == i && expSide == side && (b != null || !keep)) expPhoto = b
         }

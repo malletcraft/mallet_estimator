@@ -3996,7 +3996,9 @@ z2. **A zoomed page's photo is made from the lighter 360** survey prep already h
     file). The marks and figures are drawn sharp at any zoom; the photo's grain is softer than the file's. About
     4 MB more is held at most. This narrows export choice 15.
 z3. **The 640 px photo stays on the page until the 1,000 px one is made**, so a zoom never shows an empty photo
-    place.
+    place. Where the 1,000 px one cannot be made, the 640 px one is made in its place — also on a page turned to
+    after a zoom (z4), and after a zoom that came before the page's first photo had landed — so the place is empty
+    only while a photo is being made, or where it can be made at neither size (review `zoom-1`, 16 Dec 2026).
 z4. **Once a preview has been zoomed, every later page of it is made at 1,000 px**, zoomed or not, until the next
     preview opens at 640 px.
 z5. **The pill is 13 sp on the chips' dark ink**, at the bottom centre — at the bottom right when the page leaves
