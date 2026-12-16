@@ -54,6 +54,61 @@ object AsIsPath {
     fun image(project: String, room: String, capture: String, surface: String): List<String> =
         listOf(project, room, "c", capture, "img", surface)
 
+    // ------------------------------------- A SINGLE PHOTO (16 Dec 2026; DESIGN-imagemeter §35)
+    // S5's contract: mcft-interior-estimate docs/layers-revisions.md, "A single photo, marked like one face". The record
+    // goes to the SAME address as a room's, names ONE surface, `photo`, under `surfaces` and under `prep.w` and none of
+    // a room's six; its picture goes to `…/img/photo` AFTER the record. ONE ROOM NAME, ONE KIND: S5 refuses (409) a
+    // single photo under a room name whose current capture is a 360, and the other way round -- so the phone files a
+    // single photo on S5 under a room name of ITS OWN ([roomOf]).
+
+    /** S5's name for a single photo's one surface; the phone keeps it under [SurveyPrep.PHOTO_SURFACE]. */
+    const val PHOTO = "photo" // text:value S5's surface name, a wire value
+    /** The capture row's kind for a single photo (CaptureStore: `360` or `Photo`). */
+    const val KIND_PHOTO = "Photo" // text:value the store's kind, a wire value
+    /** S5 cuts a path segment at 140 UTF-16 units (asis.js `seg`): a longer room name would be filed under its cut. */
+    const val ROOM_MAX = 140
+    /** How much of the END of the capture's id names a single photo's room on S5. */
+    const val PHOTO_TAIL = 6
+
+    /**
+     * THE ROOM NAME A CAPTURE IS FILED UNDER ON S5. A 360: the room's own name, as always. A single photo: a name of
+     * its own, `<room> · photo <the last six characters of its capture id>` -- the SAME text every time the photo is
+     * saved (it reads nothing but the row's room and id, so a re-save, a deleted neighbour or another phone cannot move
+     * it), and never over [ROOM_MAX]: the ROOM's part is cut, the tail never, and no surrogate pair is cut in half.
+     * Every S5 address of the capture and the record's own `room` use it; ERP and the phone's tree keep the room's name.
+     */
+    fun roomOf(kind: String, room: String, capture: String): String {
+        if (kind != KIND_PHOTO) return room
+        val tail = " · photo " + capture.takeLast(PHOTO_TAIL) // text:value S5's room name of a single photo, a wire value
+        var head = room.take(maxOf(0, ROOM_MAX - tail.length))
+        if (head.isNotEmpty() && Character.isHighSurrogate(head.last())) head = head.dropLast(1)
+        return head + tail
+    }
+
+    /**
+     * A single photo's `prep` AS SENT, from its prep FILE (the map SurveyPrepFile.encode writes): every key as it is,
+     * but `w` names `photo` alone -- the phone's one surface, kept under [SurveyPrep.PHOTO_SURFACE] -- and the phone's
+     * own marker ([SurveyPrep.KEY_PHOTO]) stays on the phone. The five surfaces a photo never has are not sent.
+     */
+    fun photoPrep(file: Map<String, Any?>): LinkedHashMap<String, Any?> {
+        val o = LinkedHashMap<String, Any?>()
+        for ((k, v) in file) {
+            if (k == SurveyPrep.KEY_PHOTO) continue
+            o[k] = if (k == "w") LinkedHashMap<String, Any?>().also { it[PHOTO] = (v as? Map<*, *>)?.get(SurveyPrep.PHOTO_SURFACE) } else v
+        }
+        return o
+    }
+
+    /**
+     * A single photo's `surfaces` AS SENT: `photo` alone, with the frame its lines and marks are placed in -- [a] across
+     * and [b] up, each above 0 (S5 refuses a photo without them) -- and `image`, as a face's. [a] and [b] are the
+     * frame's own units and NO measure ([SurveyPrep.photoSize]) unless a reference rectangle squared the photo in mm.
+     */
+    fun photoSurfaces(a: Double, b: Double, image: Boolean): LinkedHashMap<String, Any?> =
+        LinkedHashMap<String, Any?>().also { o ->
+            o[PHOTO] = LinkedHashMap<String, Any?>().also { it["a"] = a; it["b"] = b; it["image"] = image }
+        }
+
     /** The capture's readings: GET to pull, PATCH to push. */
     fun readings(project: String, room: String, capture: String): List<String> = listOf(project, room, "c", capture, "readings")
 
@@ -125,9 +180,11 @@ object AsIsPath {
         if (erpCapture != null) b["erp_capture"] = erpCapture
         b["captured_at"] = capturedAt
         b["app_version"] = appVersion
-        b["L"] = l
-        b["W"] = w
-        b["H"] = h
+        // a single photo's room size is optional (S5: "each left out, or `null`, or a number of mm"): a size nobody gave
+        // goes as JSON null -- a NaN cannot be written as JSON at all, and no figure is invented in its place
+        b["L"] = l.takeIf { it.isFinite() }
+        b["W"] = w.takeIf { it.isFinite() }
+        b["H"] = h.takeIf { it.isFinite() }
         b["prep"] = prep
         b["surfaces"] = surfaces
         b["work"] = Album.workOfCapture(work, stage)

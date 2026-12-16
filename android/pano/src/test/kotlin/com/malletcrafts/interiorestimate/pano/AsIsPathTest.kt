@@ -134,6 +134,72 @@ class AsIsPathTest {
             assertEquals(Instant.ofEpochMilli(ms).atZone(ist).toOffsetDateTime().toString(), AsIsPath.capturedAt(ms, ist))
     }
 
+    // ---- a single photo (16 Dec 2026; DESIGN-imagemeter §35) -----------------------------------------------------
+
+    @Test fun `a single photo's room on S5 - a name of its own from the room and its capture id, the same every time, never over 140`() {
+        val id = "MCAP-0123456789ab"
+        // a 360 is filed under the room's own name, whatever its id
+        assertEquals("Living Room", AsIsPath.roomOf("360", "Living Room", id))
+        // a single photo: the room, then the last six characters of its capture id -- S5 refuses the two kinds under one name
+        assertEquals("Living Room · photo 6789ab", AsIsPath.roomOf(AsIsPath.KIND_PHOTO, "Living Room", id))
+        assertEquals("Photo", AsIsPath.KIND_PHOTO, "the store's kind for a single photo")
+        // it reads the row's room and id alone: the same name on every save, and two photos of one room get two names
+        assertEquals(AsIsPath.roomOf("Photo", "Living Room", id), AsIsPath.roomOf("Photo", "Living Room", id))
+        assertTrue(AsIsPath.roomOf("Photo", "Living Room", id) != AsIsPath.roomOf("Photo", "Living Room", "MCAP-0123456789ac"))
+        // S5 cuts a path segment at 140 UTF-16 units: the ROOM's part is cut, the tail never
+        val long = AsIsPath.roomOf("Photo", "R".repeat(200), id)
+        assertEquals(AsIsPath.ROOM_MAX, long.length)
+        assertEquals("R".repeat(125) + " · photo 6789ab", long)
+        // ... and no surrogate pair is cut in half: the house (two units) that would straddle the cut is left out whole
+        val house = "R".repeat(124) + "🏠" + "tail"
+        assertEquals("R".repeat(124) + " · photo 6789ab", AsIsPath.roomOf("Photo", house, id))
+        assertEquals("R".repeat(123) + "🏠" + " · photo 6789ab", AsIsPath.roomOf("Photo", "R".repeat(123) + "🏠" + "tail", id))
+        // a 360's long name is the room's own, untouched (S5 cuts it, as it always has)
+        assertEquals("R".repeat(200), AsIsPath.roomOf("360", "R".repeat(200), id))
+        // a short id is used whole
+        assertEquals("Hall · photo ab", AsIsPath.roomOf("Photo", "Hall", "ab"))
+        // the address and the record's own room are that name
+        assertEquals(listOf("P", "Hall · photo 6789ab", "c", id, "img", "photo"),
+            AsIsPath.image("P", AsIsPath.roomOf("Photo", "Hall", id), id, AsIsPath.PHOTO))
+    }
+
+    @Test fun `a single photo's prep and surfaces as sent - photo alone, none of a room's six, the phone's marker kept on the phone`() {
+        val file = SurveyPrepFile.encode(SurveyPrep.freshPhoto(4000, 3000), Double.NaN, Double.NaN, Double.NaN)
+        assertEquals(true, file[SurveyPrep.KEY_PHOTO], "the prep FILE says it is a photo's")
+        assertEquals(SurveyPrep.SURFACES.toSet(), (file["w"] as Map<*, *>).keys, "the file keeps all six")
+        val sent = AsIsPath.photoPrep(file)
+        assertEquals(file.keys.filter { it != SurveyPrep.KEY_PHOTO }, sent.keys.toList(), "every other key, in its place")
+        assertFalse(sent.containsKey(SurveyPrep.KEY_PHOTO), "the marker is the phone's own")
+        val w = sent["w"] as Map<*, *>
+        assertEquals(setOf("photo"), w.keys, "S5: `prep.w` names `photo` and none of a room's six")
+        assertSame((file["w"] as Map<*, *>)[SurveyPrep.PHOTO_SURFACE], w["photo"], "the one surface, key for key")
+        for (k in sent.keys) if (k != "w") assertSame(file[k], sent[k], k)
+        for (k in listOf("L", "W", "H")) assertFalse(sent.containsKey(k), "no room size was given, so the prep has none")
+        // the file itself is not changed by being sent
+        assertEquals(true, file[SurveyPrep.KEY_PHOTO]); assertEquals(6, (file["w"] as Map<*, *>).size)
+
+        val s = AsIsPath.photoSurfaces(3000.0, 2250.0, true)
+        assertEquals<Map<String, Any?>>(mapOf("photo" to mapOf("a" to 3000.0, "b" to 2250.0, "image" to true)), s)
+        assertEquals(listOf("a", "b", "image"), (s["photo"] as Map<*, *>).keys.toList())
+        assertEquals(false, (AsIsPath.photoSurfaces(3000.0, 2250.0, false)["photo"] as Map<*, *>)["image"])
+    }
+
+    @Test fun `a room size nobody gave is sent as null - a single photo's L, W and H - and a given one as its number`() {
+        val b = AsIsPath.body(
+            project = "PROJ-DEMO", projectTitle = "Demo flat", customer = "CUST-DEMO", site = null, room = "Hall · photo 6789ab", capture = CAP,
+            erpCapture = null, capturedAt = "2023-11-15T03:43:20+05:30", appVersion = "0.3.390", l = Double.NaN, w = Double.NaN, h = Double.NaN,
+            prep = mapOf("v" to 3), surfaces = AsIsPath.photoSurfaces(3000.0, 2250.0, true), work = null, stage = "",
+        )
+        // the keys keep their place (S5: "each left out, or null, or a number of mm"); a NaN could not be written as JSON
+        assertEquals(listOf("v", "project", "project_title", "customer", "room", "capture", "captured_at", "app_version",
+            "L", "W", "H", "prep", "surfaces", "work"), b.keys.toList())
+        for (k in listOf("L", "W", "H")) { assertTrue(b.containsKey(k)); assertNull(b[k], k) }
+        assertEquals("Hall · photo 6789ab", b["room"], "the record's room is the address's: S5 refuses any other")
+        // a room's size goes as it always did
+        val r = body()
+        assertEquals(3319.0, r["L"]); assertEquals(2678.0, r["W"]); assertEquals(2677.0, r["H"])
+    }
+
     // ---- :app, read as source (CaptureStoreRevertTest's way: only CI compiles :app) -----------------------------
 
     private fun app(name: String): String {

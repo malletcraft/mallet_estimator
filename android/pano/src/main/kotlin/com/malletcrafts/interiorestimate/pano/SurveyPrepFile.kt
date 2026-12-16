@@ -231,7 +231,12 @@ object SurveyPrepFile {
      */
     fun encode(p: SurveyPrep.Prep, l: Double, w: Double, h: Double): LinkedHashMap<String, Any?> {
         val o = LinkedHashMap<String, Any?>()
-        o["v"] = VERSION; o["L"] = l; o["W"] = w; o["H"] = h
+        o["v"] = VERSION
+        // a single photo has no room size unless somebody gave one (DESIGN-imagemeter §35): a size that is no number is
+        // LEFT OUT of the file -- never written as a figure nobody measured -- and reads back as no size ([sizeOf])
+        if (l.isFinite()) o["L"] = l
+        if (w.isFinite()) o["W"] = w
+        if (h.isFinite()) o["H"] = h
         val wo = LinkedHashMap<String, Any?>()
         for (s in SurveyPrep.SURFACES) {
             val sf = p.surfaces[s] ?: continue

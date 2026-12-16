@@ -132,10 +132,103 @@ object SurveyPrep {
     fun cutView(pano: Panorama.Image, s: String): Panorama.Image {
         val (w, h) = dimOf(s).let { it[0] to it[1] }
         val out = IntArray(w * h)
+        val flat = if (pano.flat) Flat(pano) else null
         for (y in 0 until h) for (x in 0 until w) {
-            out[y * w + x] = WallCorners.sample(pano, ray(s, x + 0.5, y + 0.5))
+            out[y * w + x] = if (flat != null) flat.at(x + 0.5, y + 0.5) else WallCorners.sample(pano, ray(s, x + 0.5, y + 0.5))
         }
         return Panorama.Image(w, h, out)
+    }
+
+    // ------------------------------------- A SINGLE PHOTO (16 Dec 2026; DESIGN-imagemeter §35)
+    // Amit, 16 Dec 2026: "single picture markable should be no different than the face fotos from 360". A single captured
+    // photo is ONE surface, kept under the token `front` (so every mark code, its letter F and a wall's keys work as
+    // they are) and sent to S5 as `photo` (AsIsPath.photoPrep). It is a FLAT picture: where a 360 is read by direction,
+    // the photo is laid WHOLE into the wall view, centred, one scale both ways, and whatever is beside it is black.
+
+    /** Where a flat photo of [w] x [h] pixels lies in the wall view, in view px: left, top, right, bottom. */
+    fun photoRect(w: Int, h: Int): DoubleArray {
+        val k = fitScale(VW.toDouble(), VH.toDouble(), w.toDouble(), h.toDouble())
+        val x0 = (VW - w * k) / 2
+        val y0 = (VH - h * k) / 2
+        return doubleArrayOf(x0, y0, x0 + w * k, y0 + h * k)
+    }
+
+    /** A flat photo read at a point of the wall view: bilinear, the edge pixel held at the edge, black beside it. */
+    private class Flat(val p: Panorama.Image) {
+        private val r = photoRect(p.width, p.height)
+        private val k = (r[2] - r[0]) / p.width
+        fun at(px: Double, py: Double): Int {
+            if (px < r[0] || py < r[1] || px >= r[2] || py >= r[3]) return 0
+            val x = ((px - r[0]) / k - 0.5).coerceIn(0.0, p.width - 1.0)
+            val y = ((py - r[1]) / k - 0.5).coerceIn(0.0, p.height - 1.0)
+            val xa = Math.floor(x).toInt()
+            val ya = Math.floor(y).toInt()
+            val xb = minOf(xa + 1, p.width - 1)
+            val yb = minOf(ya + 1, p.height - 1)
+            val fx = x - xa
+            val fy = y - ya
+            val p00 = p.pixels[ya * p.width + xa]
+            val p10 = p.pixels[ya * p.width + xb]
+            val p01 = p.pixels[yb * p.width + xa]
+            val p11 = p.pixels[yb * p.width + xb]
+            var packed = 0
+            for (shift in intArrayOf(16, 8, 0)) {
+                val v = (p00 ushr shift and 0xFF) * (1 - fx) * (1 - fy) + (p10 ushr shift and 0xFF) * fx * (1 - fy) +
+                    (p01 ushr shift and 0xFF) * (1 - fx) * fy + (p11 ushr shift and 0xFF) * fx * fy
+                packed = packed or ((v + 0.5).toInt().coerceIn(0, 255) shl shift)
+            }
+            return packed
+        }
+    }
+
+    /** The key, in a prep's own top level, that says the prep is a single photo's: one surface, [PHOTO_SURFACE]. */
+    const val KEY_PHOTO = "photo" // text:value a key of the prep file, never shown
+    /** The token a single photo's one surface is kept under on the phone; S5 is sent `photo` (AsIsPath.PHOTO). */
+    const val PHOTO_SURFACE = "front" // text:value identity, a surface token
+    /** The longer side of a single photo's frame, in the frame's own units -- NOT a measure of anything ([photoSize]). */
+    const val PHOTO_LONG = 3000.0
+
+    /** Is this prep a single photo's? (the marker rides in [Prep.extra], so it survives a copy, a save and a reopen) */
+    fun isPhoto(prep: Prep): Boolean = prep.extra[KEY_PHOTO] == true
+
+    /**
+     * A single photo's first prep: the six surfaces of [fresh] -- five of them never shown, never set, never sent -- with
+     * the ONE surface's four lines lying 10 % inside the photo as it lies in the view, none of them set, and the marker.
+     */
+    fun freshPhoto(w: Int, h: Int): Prep {
+        val base = fresh(Double.NaN, Double.NaN, Double.NaN)
+        val r = photoRect(w, h)
+        val dx = (r[2] - r[0]) * 0.1
+        val dy = (r[3] - r[1]) * 0.1
+        val x0 = r[0] + dx; val x1 = r[2] - dx; val y0 = r[1] + dy; val y1 = r[3] - dy
+        fun at(ax: Double, ay: Double, bx: Double, by: Double, t: Double) = doubleArrayOf(ax + (bx - ax) * t, ay + (by - ay) * t)
+        val lines = base.surface(PHOTO_SURFACE).lines
+        lines["bottom"] = arrayOf(at(x0, y1, x1, y1, .25), at(x0, y1, x1, y1, .75))
+        lines["top"] = arrayOf(at(x0, y0, x1, y0, .25), at(x0, y0, x1, y0, .75))
+        lines["left"] = arrayOf(at(x0, y1, x0, y0, .3), at(x0, y1, x0, y0, .7))
+        lines["right"] = arrayOf(at(x1, y1, x1, y0, .3), at(x1, y1, x1, y0, .7))
+        return Prep(base.surfaces, base.actual, mapOf(KEY_PHOTO to true))
+    }
+
+    /**
+     * THE FRAME OF A SINGLE PHOTO HAS NO MEASURE: nobody typed a room size for it and none is invented. Its a x b is read
+     * from the four lines ALONE -- the longer side of what they enclose is [PHOTO_LONG], the other in proportion, never
+     * under [SIZE_MIN], whole numbers -- so that a mark has a place on it. It is a place and never a figure: nothing
+     * prints it (S5: "`a` and `b` need NOT be mm ... for S5 prints no figure worked out from them").
+     */
+    fun photoSize(lines: Map<String, Array<DoubleArray>>): DoubleArray {
+        val b = lines["bottom"]; val t = lines["top"]; val l = lines["left"]; val r = lines["right"]
+        val bl = if (b != null && l != null) cross(b, l) else null
+        val br = if (b != null && r != null) cross(b, r) else null
+        val tr = if (t != null && r != null) cross(t, r) else null
+        val tl = if (t != null && l != null) cross(t, l) else null
+        if (bl == null || br == null || tr == null || tl == null) return doubleArrayOf(PHOTO_LONG, PHOTO_LONG)
+        fun len(p: DoubleArray, q: DoubleArray) = Math.hypot(q[0] - p[0], q[1] - p[1])
+        val across = (len(bl, br) + len(tl, tr)) / 2
+        val up = (len(bl, tl) + len(br, tr)) / 2
+        if (!(across > 0) || !(up > 0)) return doubleArrayOf(PHOTO_LONG, PHOTO_LONG)
+        val short = maxOf(SIZE_MIN, Math.rint(PHOTO_LONG * minOf(across, up) / maxOf(across, up)))
+        return if (across >= up) doubleArrayOf(PHOTO_LONG, short) else doubleArrayOf(short, PHOTO_LONG)
     }
 
     // ------------------------------------- THE EXTENDED CUT (sp.js 60-97, v41 / v43)
@@ -226,9 +319,11 @@ object SurveyPrep {
         val w = ext[2] - ext[0]; val h = ext[3] - ext[1]
         require(w > 0 && h > 0) { "empty cut ${ext.joinToString()}" }
         val out = IntArray(w * h)
+        val flat = if (pano.flat) Flat(pano) else null
         for (y in 0 until h) {
             onRow()
-            for (x in 0 until w) out[y * w + x] = WallCorners.sample(pano, ray(s, ext[0] + x + 0.5, ext[1] + y + 0.5))
+            for (x in 0 until w) out[y * w + x] =
+                if (flat != null) flat.at(ext[0] + x + 0.5, ext[1] + y + 0.5) else WallCorners.sample(pano, ray(s, ext[0] + x + 0.5, ext[1] + y + 0.5))
         }
         return Cut(Panorama.Image(w, h, out), ext.copyOf())
     }
@@ -477,6 +572,8 @@ object SurveyPrep {
     fun sizeOf(s: String, prep: Prep, l: Double, w: Double, h: Double): DoubleArray {
         val sf = prep.surfaces[s]
         if (sf != null) SurveyRef.frameFromReference(sf.lines, SurveyRef.of(sf))?.let { return doubleArrayOf(it.a, it.b) }
+        // a single photo has no room size to read: its one surface's size is its lines' own ([photoSize])
+        if (sf != null && s == PHOTO_SURFACE && isPhoto(prep)) return photoSize(sf.lines)
         return size(s, l, w, h)
     }
 
@@ -485,7 +582,7 @@ object SurveyPrep {
      *  INTERNAL to :pano (slice 12 review), so the app cannot square a face by it: the app has SurveyRef.setMode(prep, …). */
     internal fun laserFrame(s: String, prep: Prep, l: Double, w: Double, h: Double): Frame? {
         val sf = prep.surfaces[s] ?: return null
-        val ab = size(s, l, w, h)
+        val ab = if (s == PHOTO_SURFACE && isPhoto(prep)) photoSize(sf.lines) else size(s, l, w, h)
         return frame(sf.lines, ab[0], ab[1])
     }
 
@@ -541,12 +638,14 @@ object SurveyPrep {
                clip: DoubleArray = lim(s)): Panorama.Image {
         val out = IntArray(sq.width * sq.height)
         val pt = DoubleArray(2)
+        val flat = if (pano.flat) Flat(pano) else null
         for (row in 0 until sq.height) {
             val my = sq.mmY((if (flipY) sq.height - 1 - row else row) + 0.5)
             for (col in 0 until sq.width) {
                 pt[0] = sq.mmX(col + 0.5); pt[1] = my
                 val p = apply(f.m2p, pt)
-                if (p[0] >= clip[0] && p[1] >= clip[1] && p[0] < clip[2] && p[1] < clip[3]) out[row * sq.width + col] = WallCorners.sample(pano, ray(s, p[0], p[1]))
+                if (p[0] >= clip[0] && p[1] >= clip[1] && p[0] < clip[2] && p[1] < clip[3]) out[row * sq.width + col] =
+                    if (flat != null) flat.at(p[0], p[1]) else WallCorners.sample(pano, ray(s, p[0], p[1]))
             }
         }
         return Panorama.Image(sq.width, sq.height, out)

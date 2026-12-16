@@ -202,10 +202,14 @@ class SyncWorker(context: Context, params: WorkerParameters) :
             }
             if (preps.loadText(c.deviceId) != null) {
                 // Its survey prep has been saved since: the upload job carries it now.
-                if (c.state == "ERROR" && c.error == noPrep) store.setState(c.deviceId, "LOCAL")
+                // (a single photo's row may still carry the note of a build that had no way to the web for it)
+                if (c.state == "ERROR" && (c.error == noPrep || c.error == notPhoto)) store.setState(c.deviceId, "LOCAL")
                 continue
             }
-            val why = if (c.kind == "360") noPrep else notPhoto
+            // A SINGLE PHOTO IS MARKED LIKE A 360'S FACE (16 Dec 2026; DESIGN-imagemeter §35): its survey prep goes to
+            // the web as a 360's does, so both kinds are told the same thing -- save it. UploadNote.PHONE_ONLY_NOT_PHOTO
+            // is no longer written; it stays for the rows an earlier build stamped, and is taken off above.
+            val why = noPrep
             if (c.state != "ERROR" || c.error != why) store.setState(c.deviceId, "ERROR", error = why)
         }
 
@@ -326,9 +330,9 @@ class SyncWorker(context: Context, params: WorkerParameters) :
                 // "Keep a local copy"): survey prep reopens on a kept capture,
                 // and the site readings are taken days after the shutter. It
                 // goes when the capture is deleted, or by "Remove local copy"
-                // on its screen. A flat photo has no survey prep: the server
-                // owns it now, as before.
-                if (c.kind != "360") pano.delete()
+                // on its screen. A SINGLE PHOTO IS KEPT TOO (16 Dec 2026;
+                // DESIGN-imagemeter §35): it is marked like a 360's face, so
+                // its survey prep reopens on the kept file as a 360's does.
             } catch (e: Exception) {
                 failures += 1
                 store.setState(c.deviceId, "ERROR",

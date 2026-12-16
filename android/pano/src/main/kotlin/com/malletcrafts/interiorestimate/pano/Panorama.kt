@@ -45,8 +45,13 @@ object Panorama {
         Triple("down", 0.0, -90.0),
     )
 
-    /** An equirectangular source: packed 0xRRGGBB, row-major, width*height. */
-    class Image(val width: Int, val height: Int, val pixels: IntArray) {
+    /**
+     * An equirectangular source: packed 0xRRGGBB, row-major, width*height.
+     *
+     * [flat] marks the ONE other source survey prep reads (DESIGN-imagemeter §35): a single captured photo, a FLAT
+     * picture and no sphere -- it is laid whole into the wall view (SurveyPrep.photoRect) and never read by direction.
+     */
+    class Image(val width: Int, val height: Int, val pixels: IntArray, val flat: Boolean = false) {
         init {
             require(pixels.size == width * height) {
                 "expected ${width * height} pixels, got ${pixels.size}"
