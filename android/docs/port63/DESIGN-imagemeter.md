@@ -4051,10 +4051,10 @@ The heads and shares are the wish-size note's §3:
 | `Vendor review`, `Estimate` | Code · What · Layer · Trade · Wished size · Tied to · Vendor's answer | .10 .15 .11 .14 .15 .14 .21 |
 
 Wished size: one line per figure given, its name first ("width 1500"), in mm; blank where none was given; "–" for a
-mark the vendor added in the scope alone, blank in a vendor's review (r3). Tied to: the surveyed mark's name in plain words ("Window", export choice 31) — and in a
-vendor's review and the scope its READ width and height under it, each named, an unread one left out (export choice
-32); never a wall (his "1: No"). Layer: Wish list or Vendor review, in the place of ` V+` and "added by the vendor"
-(export choice 34). Each head is one line (export choice 37).
+mark the vendor added in the scope alone, blank in a vendor's review (r3). Tied to: the surveyed mark's name in plain
+words ("Window", export choice 31) — and in a vendor's review and the scope its READ width and height under it, each
+named, an unread one left out (export choice 32); never a wall (his "1: No"). Layer: Wish list or Vendor review, in
+the place of ` V+` and "added by the vendor" (export choice 34). Each head is one line (export choice 37).
 
 The four feet, before → now:
 
@@ -4122,8 +4122,8 @@ chips read `LN1 · Niche` and carry no figure (wish-size choices 10 and 17). A c
 (wish-size choice 2); a move into or out of the Wish list drops the mark's figures in one undo step (wish-size
 choice 3). A mark the vendor added stays as it was: not in the room, and no figure.
 
-w1. **A wish's keys are `SurveyPrep.wishMeasures`**: of its type's measures, width, height and depth — a curtain
-    track width alone, no depth on a ceiling, none for a four-corner wish (w20).
+w1. **A wish's keys are `SurveyPrep.wishMeasures`**: of its type's measures as a rectangle, width, height and depth —
+    a curtain track width alone, no depth on a ceiling; a four-corner wish the same three of its box (w20).
 w2. **Only a mark born exactly a Client wish is asked** (`MarkDims.wished`), never a Note; a wished Line, area or
     chain goes as drawn and is asked nothing. The survey's own question (`MarkDims.asked`) is unchanged.
 w3. **No figure of a wish is checked**: no `!`, whatever it reads.
@@ -4157,7 +4157,33 @@ w18. **FLAG — the move and Undo / Redo ask the layer (`Layers.of`); the asking
 w19. **A reading a wish already holds is read as its size**, as S5 reads it. The wish-size note's §8 risk — a mark
      moved from Survey to the Wish list before this build keeps its measured readings — was read on S5 stage on
      15 Dec: three Client-wish marks, none with a reading. Rooms on a phone not yet synced were not read.
-w20. **FLAG — a four-corner wish is asked no size**; it goes as drawn.
+w20. **A four-corner wish is asked its box's size — width, height and depth — never a side or the diagonal**: the
+     three a rectangle of its type is asked (w1), of the box its corners stand in, which the record keeps as the
+     bounding box; a side is no size. It is in no walk and no count (w5). Its plates stand by its corners as drawn:
+     the width level, from the middle of its bottom side, and the height turned up its right side, each moved in
+     along that side's normal until the whole plate stands as far inside the side as a rectangle's does (`GAP_U`, or
+     the tabs' clearance while it shows tabs); the depth at the middle of the shape (`DimLayout.markShown`). For a
+     rectangle that is the place its plates had. A side read while it was surveyed is kept, not shown, and travels in
+     no round (g1). Why: S5 stage `13d62bd` lists a wish's figures from its box for any wish (`asis_view.js` 918,
+     `measuresBox`); §18 rule 6 is superseded for a Client wish (below); Amit's "a wish should have its own size" has
+     no four-corner exception. Claude's choice, Amit's to turn round. Fixed by the review (16 Dec 2026), in place of
+     the FLAG "a four-corner wish is asked no size; it goes as drawn"; pins moved, lines as at `ba8663f`:
+     `MeasureWalkTest` 273 (`198c9a2`) — the wished unit FCRP1 shows no figure, picked or not → it is asked FCRP1.w,
+     .h and .p on the front wall and takes no side and no diagonal; not picked with nothing given, no figure; picked,
+     `?` on its width and height and `⊥ ?` on its depth; a width given shows its figure, picked or not, and a side
+     read before it was wished shows none (the comment at 264–268, `81c6b37`, rewritten); `QuadScreenTest` 297
+     (`198c9a2`) — FW1 wished, picked and held, has no plate → the three `?` plates; not picked, none; its width
+     given, that plate alone; each teal with no line (the comment at 294–295, `81c6b37`, rewritten); `RoomExportTest`
+     354 (`e8e21b3`) — FCRP1's Wished size in a vendor's review blank → "width 1133"; 440 (`e8e21b3`) — the same in
+     the client's file; 706 (`e6cc618`) — 1133 in no file → in no `Mark` file, with a new pin that it is in each
+     other file; 736 (`e6cc618`) — the readings the vendor's and the scope's photo pages are laid out from are FX1's
+     width alone → FX1's and FCRP1's, still on no photo (718); `SheetMarksTest` 551 (`e6cc618`) — the round carries
+     FX1's width alone → FX1's and FCRP1's; 657–658 (`e6cc618`) — a file of the round carries FX1's and RX1's →
+     FCRP1's width and depth too, never its side (the test's name at 652 says so). One pin added: in
+     `QuadScreenTest`'s test of the diagonal and the held corners, the shape wished and held has its three plates
+     wholly inside it, none on a corner handle, its height read up its side. Kept: `MeasureWalkTest` 263 (`f451363`:
+     a four-corner mark not wished walks its four sides, then its diagonal), 271–272 (`f451363`: a wished one is in
+     no walk) and 276 (`f451363`: its sides as drawn, `≈`, in the model no screen asks).
 w21. **With Layers on, a wish's size, as every reading, is taken whatever the project's stored stage**
      (`Features.LAYERS`): the screen hands every rule a gate in place of the stage (`Layers.gate`), a number no
      phase has, so `PhaseTools.phaseOf` answers null, `PhaseTools.can` is true and `MeasureFlow.canRead` never
@@ -4166,9 +4192,10 @@ w21. **With Layers on, a wish's size, as every reading, is taken whatever the pr
 No code was needed for wish-size choices 1, 2, 7, 12, 16 and 17.
 
 Supersedes, for a Client wish only — a mark the vendor added keeps each: §18 rule 6, §10's bullet on a mark not in
-the room, §19.3 item 10, the pick table's rows 1, 6, 18 and 21 and §3's Tap row; and §32's lines that say a wish has
-no size. Corrects the message of commit `81c6b37`: a wish's far place has a leader as any figure's does, and only a
-dot has none (w8); w9, w13, w15, w16, w17 and w21 are not in it.
+the room, §19.3 item 10, the pick table's rows 1, 6, 18 and 21 and §3's Tap row; §32's lines that say a wish has no
+size; and DESIGN-quad §3.5's line on a wished four-corner unit (w20). Corrects the message of commit `81c6b37`: a
+wish's far place has a leader as any figure's does, and only a dot has none (w8); w9, w13, w15, w16, w17 and w21 are
+not in it.
 
 ### 33.5 What the rounds carry
 
@@ -4196,10 +4223,10 @@ is about 4 MB; S5's `13d62bd` keeps a wish's readings as it keeps every reading,
 `:app` code was read against the signatures it calls, not compiled.
 
 Not in this build: `Which revision` and `Changes since R n` (a slice of their own); wish types (his answer of 14 Dec;
-pictures first, after a pass of the export); a four-corner wish's size (w20); picking the tie by tapping the
-surveyed mark on the photo (not drawn in the wish-size note); Face prep's two
-exports, as they were; keeping the preview across a turn of the phone (z9); whether a vendor's or a client's S5 login
-sees a wish's size — S5 keeps it office-only today (`seenReadings`, `SEEN_MARK`; wish-size note §6), his decision.
+pictures first, after a pass of the export); picking the tie by tapping the surveyed mark on the photo (not drawn
+in the wish-size note); Face prep's two exports, as they were; keeping the preview across a turn of the phone (z9);
+whether a vendor's or a client's S5 login sees a wish's size — S5 keeps it office-only today (`seenReadings`,
+`SEEN_MARK`; wish-size note §6), his decision.
 
 Tested in `:pano`: 1,948 tests, 13 of them new — two for the `Mark` tables, two for the round's tables, eight in
 `WishSizeTest`, one for the rounds — and 0 failed; 1,935 at the start. No i18n key, `literal-counts.tsv` or
@@ -4216,7 +4243,8 @@ Tested in `:pano`: 1,948 tests, 13 of them new — two for the `Mark` tables, tw
   `PhotoFiguresTest` 108, `RectanglePinTest` and `DimLayoutTest` did not move.
 - `e6cc618`: `SheetMarksTest` 545 and 633, 551, 645 and 599 (the wish-size note's §7.5 moves 599 on purpose), with one
   new pin on `wished`; `RoomExportTest` 39, 317, 383, 597 and 620, and a comment at 437.
-- The review's fixes (16 Dec 2026), each listed where its choice is: r2 — one test replaced; r3 — one test added.
+- The review's fixes (16 Dec 2026), each listed where its choice is: r2 — one test replaced; r3 — one test added;
+  w20 — pins moved in four test files, one added in a test that stands. With them, 1,949 tests and 0 failed.
 
 **Build note for Amit:** eight places to test. (1) The export's preview: pinch, drag and double-tap; the pill while
 the page is whole, the `fit · 250%` chip when zoomed; ◀ ▶ keeps the zoom; Save and Share at any zoom write the whole

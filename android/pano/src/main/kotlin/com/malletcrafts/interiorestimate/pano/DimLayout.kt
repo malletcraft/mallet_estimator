@@ -318,9 +318,11 @@ object DimLayout {
      *    are still its own;
      *  - A CLIENT WISH ([MarkDims.wished]; Amit, 15 Dec 2026: "A wish should have its own size"; DESIGN-imagemeter §33,
      *    which supersedes §18 rule 6 for it) shows its OWN SIZE by the same rule, each plate teal ([Fig.wish]) and
-     *    INSIDE its outline with no line -- its width above the bottom edge, its height up the right one, turned as a
-     *    height is, its depth in the middle -- each plate [GAP_U] inside its edge, or while the mark shows its tabs as
-     *    far as its tags stand off them ([SurveyPrepTouch.clearance]).
+     *    INSIDE its outline with no line -- its width above the bottom side, its height up the right one, turned as a
+     *    height is, its depth in the middle -- each whole plate [GAP_U] inside its side, or while the mark shows its
+     *    tabs as far as its tags stand off them ([SurveyPrepTouch.clearance]). A FOUR-CORNER wish shows its box's size
+     *    the same way (§33 w20), placed by its corners as drawn: a side that slopes has its plate moved in along the
+     *    side's normal until the whole plate stands that far inside it.
      * A small box's one compact plate so carries its read halves, and an unread half only while the mark is picked.
      *
      * [held]: the mark is picked BY HAND and may move ([Pick.State.held]) -- it then shows its eight tabs
@@ -341,24 +343,39 @@ object DimLayout {
         // WHICH HANDLES IT SHOWS is the one rule the painter and the code chip ask too (Quad.handles, port 63 slice Q2a):
         // its eight tabs, or -- its corners free -- its four corners, which are kept clear in the tabs' place
         val hs = Quad.handles(e, picked && held, free)
-        // a Client wish's plate: its middle this far inside the edge it sits on (this function's header)
-        val ins = (if (hs == Quad.Handles.TABS) SurveyPrepTouch.clearance(u, dp) else GAP_U * u) + plateH(fs, dp) / 2
+        // A CLIENT WISH'S PLATES (this function's header) go by its corners as drawn -- a box's own four when it has no
+        // `quad` ([Quad.corners]): its depth in the middle of the shape; its width on its bottom side and its height on
+        // its right one, each from the middle of that side along the side's normal, in, so far that the whole plate --
+        // [hw] x [hh] px each way from its middle -- stands [gap] inside the side. On a box: the edge's middle, [gap]
+        // and half a plate height in, as before.
+        val gap = if (hs == Quad.Handles.TABS) SurveyPrepTouch.clearance(u, dp) else GAP_U * u
+        val c = Quad.corners(e).map { toPx(it[0], it[1]) }
+        val mid = doubleArrayOf(((c[0][0] + c[1][0]) / 2 + (c[2][0] + c[3][0]) / 2) / 2, ((c[0][1] + c[1][1]) / 2 + (c[2][1] + c[3][1]) / 2) / 2)
+        fun inside(i: Int, hw: Double, hh: Double): DoubleArray {
+            val c0 = c[i]; val c1 = c[(i + 1) % 4]; val len = hypot(c1[0] - c0[0], c1[1] - c0[1]).takeIf { it > 0 } ?: 1.0
+            val ox = (c0[0] + c1[0]) / 2; val oy = (c0[1] + c1[1]) / 2
+            // the side's unit normal, turned to the middle of the shape
+            val k = if ((c0[1] - c1[1]) * (mid[0] - ox) + (c1[0] - c0[0]) * (mid[1] - oy) < 0) -1.0 else 1.0
+            val nx = k * (c0[1] - c1[1]) / len; val ny = k * (c1[0] - c0[0]) / len
+            val go = gap + abs(nx) * hw + abs(ny) * hh
+            return doubleArrayOf(ox + nx * go, oy + ny * go)
+        }
         // WHICH figures, their texts and their looks are PhotoFigures' -- the one place rule 2 is written ([ask]: the
         // phase keys readings; false after Survey, where the picked mark shows no `?`)
         val figs = PhotoFigures.ofMark(tx, actual, s, e, a, b, picked, gold, live, ready, ask, inch).map { f ->
             val d = f.dim
             val w = plateW(textW(f.text + (if (f.check) MarkDims.CHECK_GLYPH else ""), fs, f.style.bold), dp)
             val rk = rank(f.gold, picked, false, f.measured)
+            // a wish's height reads up its side ([pointCands]): its plate is a plate height across, its width tall
             if (f.wish) Fig(d.code, d.role, null, when (d.role) {
-                MarkDims.Role.WIDTH -> doubleArrayOf((box.l + box.r) / 2, box.b - ins)
-                MarkDims.Role.HEIGHT -> doubleArrayOf(box.r - ins, (box.t + box.b) / 2)
-                else -> doubleArrayOf((box.l + box.r) / 2, (box.t + box.b) / 2)
+                MarkDims.Role.WIDTH -> inside(0, w / 2, plateH(fs, dp) / 2)
+                MarkDims.Role.HEIGHT -> inside(1, plateH(fs, dp) / 2, w / 2)
+                else -> mid
             }, w, fs, rk, f.measured, f.text, f.state, f.check, f.gold, f.typing, wish = true)
             else Fig(d.code, d.role, line(d, pt, toPx, LINE_FS_U * u, u), if (d.line) null else anchor(d, toPx), w, fs,
                 rk, f.measured, f.text, f.state, f.check, f.gold, f.typing, span(d, toPx), outward(d, toPx))
         }
-        return Mark(e.id, box, figs, picked, hs == Quad.Handles.TABS,
-            if (hs == Quad.Handles.CORNERS) Quad.corners(e).map { toPx(it[0], it[1]) } else null)
+        return Mark(e.id, box, figs, picked, hs == Quad.Handles.TABS, if (hs == Quad.Handles.CORNERS) c else null)
     }
 
     /**

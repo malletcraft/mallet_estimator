@@ -548,7 +548,7 @@ class SheetMarksTest {
         for (a in ROUND) {
             val o = SheetMarks.prep(room, a)
             assertNotSame(room, o); assertEquals(room.surfaces.keys.toList(), o.surfaces.keys.toList(), "$a: every surface, in the prep's own order")
-            assertEquals(mapOf("FX1.w" to 2600.0), o.actual, "$a: a wish's own size travels and no other reading -- not the room's FD1.w, not a four-corner wish's, not a vendor mark's")
+            assertEquals(mapOf("FX1.w" to 2600.0, "FCRP1.w" to 1100.0), o.actual, "$a: a wish's own size travels, a four-corner wish's of its box too (§33 w20), and no other reading -- not the room's FD1.w, not a vendor mark's")
             assertTrue(o.extra.isEmpty() && o.extraSurfaces.isEmpty(), "$a")
             for (s in SurveyPrep.SURFACES) {
                 val x = room.surface(s); val y = o.surface(s)
@@ -649,13 +649,14 @@ class SheetMarksTest {
             "$a: a wish's own size travels -- the surveyed window's, the dropped door's and a vendor's mark's readings stay behind")
     }
 
-    @Test fun `a file of the wish round carries a wish's own size alone -- the keys its type asks, never a place, a four-corner wish's, a vendor's mark's or a wished Line's`() {
+    @Test fun `a file of the wish round carries a wish's own size alone -- the keys its type asks, a four-corner wish's of its box, never a place, a side, a vendor's mark's or a wished Line's`() {
         val room = roundRoom(); val line = SurveyMeas.key(room.surface("front").meas[1])!!
         room.actual["FX1.h"] = 500.0; room.actual["FX1.l"] = 0.0; room.actual["FX1.t"] = 100.0; room.actual["FX1.p"] = 600.0
         room.actual["RX1.w"] = 1000.0; room.actual[line] = 777.0
+        room.actual["FCRP1.p"] = 560.0; room.actual["FCRP1.bottom"] = 1111.0
         val before = shape(room)
-        for (a in ROUND) assertEquals(mapOf("FX1.w" to 2600.0, "FX1.h" to 500.0, "RX1.w" to 1000.0), SheetMarks.prep(room, a).actual,
-            "$a: an Other is asked its width and height -- not its place, not a depth its type has not got, not FD1's (surveyed), FCRP1's (four corners), FE9's (a vendor's) or the wished Line's")
+        for (a in ROUND) assertEquals(mapOf("FX1.w" to 2600.0, "FX1.h" to 500.0, "FCRP1.w" to 1100.0, "FCRP1.p" to 560.0, "RX1.w" to 1000.0), SheetMarks.prep(room, a).actual,
+            "$a: an Other is asked its width and height -- not its place, not a depth its type has not got; a four-corner wish its box's width and depth (§33 w20), never a side; not FD1's (surveyed), FE9's (a vendor's) or the wished Line's")
         assertEquals(before, shape(room), "the room keeps every reading")
     }
 

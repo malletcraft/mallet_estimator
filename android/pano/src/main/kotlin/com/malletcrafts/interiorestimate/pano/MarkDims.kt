@@ -82,12 +82,22 @@ object MarkDims {
      * A MARK WITH FOUR FREE CORNERS ([Quad.of]; port 63 slice Q1, DESIGN-quad §2.3 and §3.5) is drawn by the same rule,
      * by key, from its real corners ([quad]): each SIDE from one corner to the next, with the normal its line stands
      * off by; the DIAGONAL from q0 to q2; and its position lines to the corner that touches that edge of its box.
+     * A WISHED one ([wished]) keeps those as drawn, and after them its own size, the BOX's `w` `h` `p`
+     * ([SurveyPrep.wishMeasures]) by the rectangle's rule, in place of its own `p` (DESIGN-imagemeter §33 w20).
      */
     fun of(s: String, e: SurveyPrep.Mark, a: Double, b: Double): List<Dim> {
-        if (Quad.of(e) != null) return quad(s, e, a, b)
+        if (Quad.of(e) == null) return box(e, SurveyPrep.measures(s, e, a, b), a, b)
+        val q = quad(s, e, a, b)
+        if (!wished(e)) return q
+        val size = box(e, SurveyPrep.wishMeasures(s, e, a, b), a, b)
+        return q.filterNot { d -> size.any { it.key == d.key } } + size
+    }
+
+    /** The rectangle's rule, by key, over the measures [ms] of the mark [e] -- [of]'s list for a mark with no `quad`. */
+    private fun box(e: SurveyPrep.Mark, ms: List<SurveyPrep.Measure>, a: Double, b: Double): List<Dim> {
         val pt = SurveyPrep.isPoint(e.t)
         val xm = (e.x0 + e.x1) / 2; val ym = (e.y0 + e.y1) / 2
-        return SurveyPrep.measures(s, e, a, b).map { m ->
+        return ms.map { m ->
             val code = e.code + "." + m.key
             val k = if (pt && m.key.length == 2 && m.key[0] == 'c') m.key.substring(1) else m.key
             when (k) {

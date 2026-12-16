@@ -261,18 +261,27 @@ class MeasureWalkTest {
         val x = p.put("front", "X", 1, 1000.0, 1900.0, 300.0, 800.0)
         assertTrue(Quad.set(x, listOf(pt(1000.0, 400.0), pt(1800.0, 300.0), pt(1900.0, 700.0), pt(1200.0, 800.0))))
         assertEquals(listOf("FX1.bottom", "FX1.right", "FX1.top", "FX1.left", "FX1.diag", "FX1.l", "FX1.s"), MeasureWalk.stopsOf(p, x.id) { SurveyPrep.size(it, l, a, b) })
-        // a wished four-corner unit takes no reading, and ON THE PHOTO IT SHOWS NO FIGURE AT ALL, picked or not
-        // (DESIGN-imagemeter section 18 rule 6; port 63 slice Q2a moved this pin, which read "it shows its side
-        // estimates" -- DESIGN-quad section 3.5's line, written before Amit's "No foto estimation at all"). Since a
-        // Client wish is asked its own size (DESIGN-imagemeter section 33) the reason is that a four-corner wish is
-        // asked none in that build: its corners ask sides, and a side is no size.
+        // a wished four-corner unit is in no walk and no count, as no Client wish is, and is asked its OWN SIZE: its
+        // BOX's width, height and depth, never a side or the diagonal -- a side is no size (DESIGN-imagemeter section 33
+        // w20). On the photo it shows those by the rule every figure keeps: not picked, the ones given; picked, the `?`
+        // of the rest. Review wire-1 moved this pin, which read "it shows no figure at all, picked or not" (section 18
+        // rule 6, which section 33 supersedes for a Client wish); port 63 slice Q2a had moved it from "it shows its side
+        // estimates" (DESIGN-quad section 3.5's line, written before Amit's "No foto estimation at all").
         val u = p.put("front", "CRP", 1, 2000.0, 3200.0, 0.0, 2100.0, mapOf(MarkLife.KEY_BORN to MarkLife.WISH, MarkLife.KEY_LIFE to MarkLife.WISH))
         assertTrue(Quad.set(u, listOf(pt(2000.0, 0.0), pt(3200.0, 0.0), pt(3200.0, 1800.0), pt(2000.0, 2100.0))))
         assertEquals(emptyList(), MeasureWalk.stopsOf(p, u.id) { SurveyPrep.size(it, l, a, b) })
         assertTrue(MeasureWalk.stops(p, "front", a, b).none { it.startsWith("FCRP1.") })
-        for (picked in listOf(false, true)) assertTrue(PhotoFigures.ofMark(com.malletcrafts.interiorestimate.pano.i18n.Tx.EN, p.actual, "front", u, a, b, picked, null).isEmpty(), "picked $picked")
+        assertEquals(listOf("FCRP1.w", "FCRP1.h", "FCRP1.p"), p.keysOf("front", u, a, b), "its box's size, on the front wall")
+        for (k in Quad.SIDES + Quad.DIAG) assertFalse(MeasureFlow.takes(p, "FCRP1.$k", PhaseTools.SURVEY) { SurveyPrep.size(it, l, a, b) }, k)
+        fun figs(picked: Boolean) = PhotoFigures.ofMark(com.malletcrafts.interiorestimate.pano.i18n.Tx.EN, p.actual, "front", u, a, b, picked, null).map { it.code to it.text }
+        assertEquals(emptyList(), figs(false), "not picked, nothing given: no figure")
+        assertEquals(listOf("FCRP1.w" to "?", "FCRP1.h" to "?", "FCRP1.p" to "⊥ ?"), figs(true), "picked: the `?` of its size, no side")
         // (the side AS DRAWN lives on in the model -- the gross guard's -- and in the level-plate form the placing rule's
         // own tests are written in, which no screen asks: MarkDims.value)
         assertEquals(listOf("≈1200", "≈1800", "≈1237", "≈2100"), MarkDims.of("front", u, a, b).take(4).map { MarkDims.value(p.actual, "front", u, it.code, it.est, a, b).text })
+        // a size given shows its figure, picked or not -- and a side read before it was wished shows none
+        p.actual["FCRP1.w"] = 1150.0; p.actual["FCRP1.bottom"] = 1190.0
+        assertEquals(listOf("FCRP1.w" to "1150"), figs(false))
+        assertEquals(listOf("FCRP1.w" to "1150", "FCRP1.h" to "?", "FCRP1.p" to "⊥ ?"), figs(true))
     }
 }

@@ -928,13 +928,15 @@ object SurveyPrep {
 
     /**
      * WHAT A CLIENT WISH IS ASKED ([MarkDims.wished]; Amit, 15 Dec 2026, "1: Its size only"; DESIGN-imagemeter §33):
-     * of its type's checklist, the width, the height and the depth -- the keys S5 shows as a wish's size
+     * of its type's BOX checklist ([rect0]), the width, the height and the depth -- the keys S5 shows as a wish's size
      * (`asis_view.js` `wishSize`: `w` `h` `p`, never a drop, so not a ceiling's `p`) -- and a Curtain track's width
-     * alone. Never a place figure. A FOUR-CORNER wish is asked nothing in this build: its corners ask sides, and a side
-     * is no size -- it goes as drawn, as before (DESIGN-imagemeter §33).
+     * alone. Never a place figure. A FOUR-CORNER wish is asked the same three of its box, never a side or a diagonal:
+     * a side is no size, and S5 lists a wish's figures from its box for any wish (`asis_view.js` `measuresBox`;
+     * DESIGN-imagemeter §33 w20, Claude's choice, Amit's to turn round). For every other mark [rect0] is what
+     * [measures] filters, and none of the three is a place it drops.
      */
     fun wishMeasures(s: String, e: Mark, a: Double, b: Double): List<Measure> =
-        if (Quad.of(e) != null) emptyList() else measures(s, e, a, b).filter { m ->
+        rect0(s, e, a, b).filter { m ->
             m.key == "w" || e.t != "CTR" && (m.key == "h" || m.key == "p" && MarkTypes.kindOf(s) != MarkTypes.CEIL)
         }
 

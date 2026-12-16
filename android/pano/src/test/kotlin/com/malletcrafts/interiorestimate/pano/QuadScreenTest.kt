@@ -291,10 +291,15 @@ class QuadScreenTest {
         }
         // after Survey nothing can be read: the picked mark shows its READ figures only, and no `?`
         assertEquals(listOf("FW1.top"), layout(q, State(W1, false, null), ask = false).second.plates.map { it.code })
-        // A WISHED FOUR-CORNER UNIT: no figure at all, picked or not (§18 rule 6; since §33 a wish is asked its own size,
-        // and a four-corner one none: its corners ask sides, and a side is no size)
+        // A WISHED FOUR-CORNER UNIT shows its OWN SIZE, its BOX's width, height and depth (§33 w20), never a side: its
+        // top, read while it was surveyed, is kept and not shown. Review wire-1 moved this pin, which read "no figure at
+        // all, picked or not" (§18 rule 6, which §33 supersedes for a Client wish)
         mark(q, W1).extra = mark(q, W1).extra + mapOf(MarkLife.KEY_BORN to MarkLife.WISH, MarkLife.KEY_LIFE to MarkLife.WISH)
-        assertTrue(layout(q, State(W1, true, null)).second.plates.isEmpty())
+        assertEquals(listOf("FW1.w" to "?", "FW1.h" to "?", "FW1.p" to "⊥ ?"), layout(q, State(W1, true, null)).second.plates.map { it.code to it.fig.text })
+        assertTrue(layout(q, Pick.NONE).second.plates.isEmpty(), "not picked, nothing given: no figure")
+        q.actual["FW1.w"] = 2000.0
+        assertEquals(listOf("FW1.w" to "2000"), layout(q, Pick.NONE).second.plates.map { it.code to it.fig.text })
+        assertTrue(layout(q, State(W1, true, null)).second.plates.all { it.fig.wish && it.line == null }, "teal, and no line")
     }
 
     @Test fun `the diagonal lies inside the shape, and the held mark's four corners are kept clear by every plate`() {
@@ -328,6 +333,17 @@ class QuadScreenTest {
         fm.first { it.id == D1 }.let { assertFalse(it.tabs); assertEquals(4, it.corners!!.size) }
         assertEquals(listOf("400", "2100"), listOf(fo.of("FD1.w")!!.fig.text, fo.of("FD1.h")!!.fig.text))
         layout(q, State(D1, true, null)).first.first { it.id == D1 }.let { assertTrue(it.tabs); assertNull(it.corners) }
+        // THE SHAPE WISHED, HELD (§33 w20): its box's size -- its width in from its sloping bottom, its height up inside
+        // its sloping right side, its depth between -- each plate WHOLLY INSIDE the shape and none on a corner handle
+        x.extra = x.extra + mapOf(MarkLife.KEY_BORN to MarkLife.WISH, MarkLife.KEY_LIFE to MarkLife.WISH)
+        val (wm, wo) = layout(p, State("x1", true, null))
+        assertEquals(listOf("FO1.w", "FO1.h", "FO1.p"), wo.plates.map { it.code })
+        val wk = DimLayout.cornerBoxes(wm.single().corners!!, U, DP)
+        for (pl in wo.plates) {
+            for (pc in pl.rect.corners()) assertTrue(Pano360.inPoly(pc[0], pc[1], shape), "${pl.code} lies wholly inside the shape")
+            for (kb in wk) assertFalse(pl.rect.hits(DimLayout.Turned.of(kb), 0.0), "${pl.code} lies on a corner handle")
+        }
+        assertEquals(LabelAngle.UP, wo.of("FO1.h")!!.angle, "its height reads up its side")
     }
 
     // ------------------------------------------------------------------ 5. the walk inside the mark
