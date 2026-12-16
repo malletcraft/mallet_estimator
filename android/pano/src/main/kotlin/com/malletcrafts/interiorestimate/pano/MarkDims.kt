@@ -67,7 +67,8 @@ object MarkDims {
 
     /**
      * THE DIMENSIONS OF THE MARK [e] ON SURFACE [s] of [a] x [b] mm: one [Dim] per [SurveyPrep.measures], in the same
-     * order. By key:
+     * order -- but for a WISHED mark with four free corners: those less its own `p` where its size has one, and after
+     * them one per [SurveyPrep.wishMeasures], in its order (the last paragraph). By key:
      *  - `w` along the top edge, corner to corner; `h` up the right edge;
      *  - `l` from the left corner (a plan: the left wall) to the mark's left edge, `r` from its right edge to the right
      *    corner, both at mid-height;
