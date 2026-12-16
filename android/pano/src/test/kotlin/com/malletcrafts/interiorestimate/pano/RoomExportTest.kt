@@ -53,6 +53,8 @@ class RoomExportTest {
         const val QUAD_BOX = "1166"
         /** How a file names the four-corner wish's size: the side's own words, then the figure somebody gave. */
         const val QUAD_SIZE = "bottom side $QUAD_WISHED"
+        /** What a file writes under Tied to for a wish MARK with no tie (§34): the words, never a blank. */
+        const val NOT_TIED = "Not tied"
 
         val QUAD = listOf(listOf(0.0, 0.5), listOf(1.0, 0.0), listOf(1.0, 1.0), listOf(0.0, 1.0))
         val SET = listOf("front", "right", "floor")
@@ -357,16 +359,18 @@ class RoomExportTest {
         val wish = "Wish list"; val added = "Vendor review"
         fun row(s: String, code: String, layer: String, wished: String, tie: String, ans: String) =
             listOf(code, named(p, s, code), layer, trade(Trades.of(s, mk(p, s, code))).trim(), wished, tie, ans)
-        assertEquals(row("front", "FX1", wish, "width $WISHED", "", agree), rowOf(front, "FX1"), "its own size by its name, its height unread left out -- a wish's own note is not the vendor's")
+        assertEquals(row("front", "FX1", wish, "width $WISHED", NOT_TIED, agree), rowOf(front, "FX1"),
+            "its own size by its name, its height unread left out -- a wish's own note is not the vendor's; a wish with no tie says so, never a blank (§34)")
         assertEquals(row("front", "FCRP1", wish, QUAD_SIZE, named(p, "front", "FD1") + " width 898", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(front, "FCRP1"),
             "a four-corner wish's own size is its SIDES (§34), each by its name, a side not given left out and its box's old width never said; the tie by its name, never its code, with the width it was read at; its height, unread, left out")
         assertEquals(row("front", "FE9", added, "", "", "“$VADD_NOTE”"), rowOf(front, "FE9"), "a mark the vendor added: no wished size, blank as the b2 picture has it")
         assertEquals(row("front", "FE8", added, "", "", ""), rowOf(front, "FE8"))
-        assertEquals(row("front", "FW7", wish, "", "", "No answer yet"), rowOf(front, "FW7"))
+        assertEquals(row("front", "FW7", wish, "", NOT_TIED, "No answer yet"), rowOf(front, "FW7"))
+        // a wished Line and a wished chain cannot be tied on the phone at all: their cell stays blank, as a vendor's mark's does
         assertEquals(listOf(wishLine.code, SurveyMeas.typeName(Tx.EN, wishLine), wish, trade(Trades.of("front", wishLine)).trim(), "", "", agree), rowOf(front, wishLine.code))
         assertEquals(listOf(vendorLine.code, SurveyMeas.typeName(Tx.EN, vendorLine), added, trade(Trades.of("front", vendorLine)).trim(), "", "", ""), rowOf(front, vendorLine.code))
         assertEquals(listOf(wishChain.code, SurveyChain.listName(Tx.EN, "front", wishChain, false), wish, "", "", "", "No answer yet"), rowOf(front, wishChain.code))
-        assertEquals(row("right", "RX1", wish, "", "", "No answer yet"), rowOf(pages(m, "right"), "RX1"))
+        assertEquals(row("right", "RX1", wish, "", NOT_TIED, "No answer yet"), rowOf(pages(m, "right"), "RX1"))
         assertTrue(read(pages(m, "floor")[0]).contains("Nothing for the vendor on this surface."))
         assertFalse("FD1" in words(m) || text(m).contains("V+") || text(m).contains("added by the vendor"))
         for (pg in m.pages) assertEquals(listOf("Code", "What", "Layer", "Trade", "Wished size", "Tied to", "Vendor's answer").takeIf { firsts(listOf(pg)).isNotEmpty() }.orEmpty(), pg.runs.filter { it.size == 9.5 }.sortedBy { it.x }.map { it.s }, pg.tag)
@@ -387,7 +391,23 @@ class RoomExportTest {
         assertEquals(tie, rowOf(listOf(c.pages[0]), "2")[4], "the client's: the name alone, read or not")
         assertFalse("FD1" in words(c) || text(c).contains("898") || text(c).contains("≈"))
         p.surface("front").marks.first { it.code == "FCRP1" }.extra = mapOf("born" to "wish", "tied" to "id-FW7")
-        assertEquals("", rowOf(pages(file(RoomExport.VENDOR, p), "front"), "FCRP1")[5], "a tie onto a wish is none")
+        assertEquals(NOT_TIED, rowOf(pages(file(RoomExport.VENDOR, p), "front"), "FCRP1")[5], "a tie onto a wish is none, and the file says so (§34)")
+    }
+
+    @Test fun `a wish tied to its wall names the wall in every file, with no size, and a wish with no tie says Not tied`() {
+        val p = home()
+        assertTrue(Layers.tie(p, "id-FCRP1", Layers.TIE_SURFACE) && Layers.tie(p, "id-RX1", Layers.TIE_SURFACE))
+        for (d in listOf(RoomExport.VENDOR, RoomExport.ESTIMATE)) {
+            val m = file(d, p)
+            assertEquals("Front wall", rowOf(pages(m, "front"), "FCRP1")[5], "$d: the wall by its name, and no size -- the page's head has the wall's")
+            assertEquals("Right wall", rowOf(pages(m, "right"), "RX1")[5], d)
+            assertEquals(NOT_TIED, rowOf(pages(m, "front"), "FX1")[5], "$d: a wish MARK with no tie says so")
+            assertFalse(Layers.TIE_SURFACE in text(m) || "FD1" in words(m), "$d: the record's own word is never printed")
+        }
+        val c = file(RoomExport.CLIENT, p)
+        assertEquals("Front wall", rowOf(listOf(c.pages[0]), "2")[4], "the client's: the wall by its name")
+        assertEquals(NOT_TIED, rowOf(listOf(c.pages[0]), "1")[4])
+        assertFalse(Layers.TIE_SURFACE in text(c) || text(c).contains("≈"))
     }
 
     @Test fun `the vendor review of one trade holds that trade alone, in the list and on the photo`() {
@@ -443,13 +463,13 @@ class RoomExportTest {
         assertEquals(listOf("1", "2", "3", "4", "5"), firsts(listOf(front)))
         assertEquals(listOf("6"), firsts(listOf(right)))
         val agree = Layers.answerWord(Tx.EN, "agree")
-        assertEquals(listOf("1", named(p, "front", "FX1"), "width $WISHED", "“$OWN_NOTE”", "", "FX1", agree), rowOf(listOf(front), "1"), "her wish's own size, by its name")
+        assertEquals(listOf("1", named(p, "front", "FX1"), "width $WISHED", "“$OWN_NOTE”", NOT_TIED, "FX1", agree), rowOf(listOf(front), "1"), "her wish's own size, by its name; no tie is said, never a blank (§34)")
         assertEquals(listOf("2", "Carpentry unit · Kitchen base", QUAD_SIZE, "", named(p, "front", "FD1"), "FCRP1", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(listOf(front), "2"),
             "a four-corner wish's own size is its sides (§34), never its box's")
-        assertEquals(listOf("3", named(p, "front", "FW7"), "", "", "", "FW7", "No answer yet"), rowOf(listOf(front), "3"))
+        assertEquals(listOf("3", named(p, "front", "FW7"), "", "", NOT_TIED, "FW7", "No answer yet"), rowOf(listOf(front), "3"))
         assertEquals(listOf("4", SurveyMeas.typeName(Tx.EN, wishLine), "", "", "", wishLine.code, agree), rowOf(listOf(front), "4"))
         assertEquals(listOf("5", SurveyChain.listName(Tx.EN, "front", wishChain, false), "", "", "", wishChain.code, "No answer yet"), rowOf(listOf(front), "5"))
-        assertEquals(listOf("6", named(p, "right", "RX1"), "", "", "", "RX1", "No answer yet"), rowOf(listOf(right), "6"))
+        assertEquals(listOf("6", named(p, "right", "RX1"), "", "", NOT_TIED, "RX1", "No answer yet"), rowOf(listOf(right), "6"))
         assertTrue(read(front).contains("Wish 6 is on the Right wall, page 2."), read(front))
         assertTrue(read(right).contains("Wishes 1 to 5 are on the Front wall, page 1."), read(right))
         assertTrue(read(floor).contains("No wish on this surface."))

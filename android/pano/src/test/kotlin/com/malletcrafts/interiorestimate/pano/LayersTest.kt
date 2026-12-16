@@ -201,6 +201,38 @@ class LayersTest {
         assertFalse(Layers.untie(p, "w1"))
     }
 
+    @Test fun `a wish is tied to the wall it is on by the record's own word, and a person reads the wall's name`() {
+        val p = room()
+        assertEquals("@surface", Layers.TIE_SURFACE)
+        assertFalse(Layers.tie(p, "s1", Layers.TIE_SURFACE), "only a wish is tied")
+        assertFalse(Layers.tie(p, "v1", Layers.TIE_SURFACE), "never a vendor mark")
+        assertFalse(Layers.tie(p, "l1", Layers.TIE_SURFACE), "a wished Line has no tie")
+        assertNull(Layers.tiedName(tx, p, "w1"))
+        assertTrue(Layers.tie(p, "w2", Layers.TIE_SURFACE), "a wall with no surveyed mark on it is still a tie")
+        assertEquals("Right wall", Layers.tiedName(tx, p, "w2"))
+        assertTrue(Layers.tie(p, "w1", "s1"))
+        assertEquals("FW1", Layers.tiedName(tx, p, "w1"), "a surveyed mark is named by its code on the phone")
+        Layers.setAnswer(p.surface("front"), "w1", "agree", "", "a1")
+        val before = Layers.signature(p, "w1")
+        assertTrue(Layers.tie(p, "w1", Layers.TIE_SURFACE), "ONE tie: the wall takes the place of the mark")
+        val w1 = p.markById("w1")!!.second
+        assertEquals(Layers.TIE_SURFACE, w1.extra["tied"], "sent to S5 as it is")
+        assertTrue(Layers.tiedToSurface(p, "w1"))
+        assertNull(Layers.tiedTo(p, "w1"), "the wall is no mark")
+        assertEquals("Front wall", Layers.tiedName(tx, p, "w1"))
+        assertEquals(before, Layers.signature(p, "w1"), "the tie is no change of the wish: the vendor's answer stays")
+        assertEquals("→Front wall", Layers.tag(tx, p, "front", w1, false, Layers.Look(Layers.ALL, false))?.act)
+        assertEquals(listOf("s1"), Layers.tieable(p, "w1").map { it.id }, "the wall is offered before the marks, not among them")
+        p.surface("front").marks.removeAll { it.id == "s1" }
+        Layers.prune(p)
+        assertEquals(Layers.TIE_SURFACE, w1.extra["tied"], "the wall cannot leave: its tie is kept")
+        assertTrue(Layers.moveTo(p, "w1", Layers.VENDOR))
+        assertFalse(p.markById("w1")!!.second.extra.containsKey("tied"), "out of the Wish list, the tie goes with it")
+        assertFalse(Layers.tiedToSurface(p, "w1"))
+        assertTrue(Layers.untie(p, "w2"))
+        assertNull(Layers.tiedName(tx, p, "w2"))
+    }
+
     @Test fun `a note in the Survey layer is never offered as what a wish is tied to`() {
         val p = room()
         p.surface("front").marks.add(mark("n1", "FN1", t = MarkLife.NOTE_TYPE))

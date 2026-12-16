@@ -1,5 +1,6 @@
 package com.malletcrafts.interiorestimate.pano
 
+import com.malletcrafts.interiorestimate.pano.i18n.Masters
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 
 /**
@@ -39,6 +40,13 @@ object Layers {
 
     const val KEY_BORN = MarkLife.KEY_BORN
     const val KEY_TIED = "tied"
+    /**
+     * `tied` of a wish that is tied to THE SURFACE IT IS ON -- its wall, the floor or the ceiling -- in place of a
+     * surveyed mark's id (Amit, 16 Dec 2026: "a cabinet to be tied to a wall … door tied to a wall or opening tied to
+     * a wall"; DESIGN-imagemeter §34). A reserved word of the record, sent to S5 as it is; a person is shown the
+     * surface's name ([tiedName]).
+     */
+    const val TIE_SURFACE = "@surface" // text:value a reserved word of the record, never shown
     const val KEY_ANSWERS = "answers"
 
     const val AGREE = "agree"
@@ -247,9 +255,12 @@ object Layers {
         return true
     }
 
-    // ------------------------------------------------------------------ a wish tied to a surveyed mark
+    // ------------------------------------------------------------------ a wish tied to its surface or a surveyed mark
 
-    /** The surveyed marks of the wish's own surface it may be tied to: marks of the Survey layer, never a Note. */
+    /**
+     * The surveyed marks of the wish's own surface it may be tied to: marks of the Survey layer, never a Note. The
+     * SURFACE ITSELF is offered before them ([TIE_SURFACE]): it is there for every wish mark, so it is not in this list.
+     */
     fun tieable(p: SurveyPrep.Prep, wishId: String): List<SurveyPrep.Mark> {
         val (s, e) = p.markById(wishId) ?: return emptyList()
         if (of(e.extra) != WISH) return emptyList()
@@ -263,10 +274,29 @@ object Layers {
         return p.surfaces[s]?.marks?.firstOrNull { it.id == to && of(it.extra) == SURVEY }
     }
 
-    /** TIE the wish [wishId] to the surveyed mark [toId] of the same surface (`tied` = that mark's id). False when it may not be. */
+    /** True when the wish [wishId] is tied to the surface it is on ([TIE_SURFACE]). */
+    fun tiedToSurface(p: SurveyPrep.Prep, wishId: String): Boolean =
+        p.markById(wishId)?.second?.let { of(it.extra) == WISH && it.extra[KEY_TIED] == TIE_SURFACE } == true
+
+    /**
+     * WHAT THE WISH [wishId] IS TIED TO, AS A PERSON READS IT: the surface's name in the language ("Front wall",
+     * surface.* through Masters) when it is tied to its surface, the surveyed mark's code when it is tied to one, null
+     * when it is tied to nothing that is there.
+     */
+    fun tiedName(tx: Tx, p: SurveyPrep.Prep, wishId: String): String? {
+        if (!tiedToSurface(p, wishId)) return tiedTo(p, wishId)?.code
+        val s = p.markById(wishId)!!.first
+        return SurveyPrep.NAME[s]?.let { Masters.surface(tx, it) } ?: s
+    }
+
+    /**
+     * TIE the wish [wishId] to the surveyed mark [toId] of the same surface (`tied` = that mark's id), or, with
+     * [TIE_SURFACE], to the surface it is on (`tied` = that word). ONE tie: the new one takes the old one's place.
+     * False when it may not be.
+     */
     fun tie(p: SurveyPrep.Prep, wishId: String, toId: String): Boolean {
-        if (tieable(p, wishId).none { it.id == toId }) return false
-        val e = p.markById(wishId)!!.second
+        val e = p.markById(wishId)?.second ?: return false
+        if (if (toId == TIE_SURFACE) of(e.extra) != WISH else tieable(p, wishId).none { it.id == toId }) return false
         e.extra = SurveyPrep.withKey(e.extra, KEY_TIED, toId)
         return true
     }
@@ -281,14 +311,15 @@ object Layers {
 
     /**
      * What an edit can leave behind, taken away: a `tied` that names no surveyed mark of its surface (the mark was
-     * deleted or moved to another layer), and an answer `on` an id that is no wish of its surface any more.
+     * deleted or moved to another layer), and an answer `on` an id that is no wish of its surface any more. A tie to
+     * the surface ([TIE_SURFACE]) has nothing that can go, and stays.
      */
     fun prune(p: SurveyPrep.Prep) {
         for ((_, sf) in p.surfaces) {
             val surveyed = sf.marks.filter { of(it.extra) == SURVEY }.map { it.id }.toSet()
             for (e in sf.marks) {
                 val to = e.extra[KEY_TIED] ?: continue
-                if (of(e.extra) != WISH || to !in surveyed) e.extra = LinkedHashMap(e.extra).apply { remove(KEY_TIED) }
+                if (of(e.extra) != WISH || to != TIE_SURFACE && to !in surveyed) e.extra = LinkedHashMap(e.extra).apply { remove(KEY_TIED) }
             }
             val list = sf.extra[KEY_ANSWERS] as? List<*> ?: continue
             val wishes = (sf.marks.filter { of(it.extra) == WISH }.map { it.id } + sf.meas.filter { of(it.extra) == WISH }.map { it.id } +
@@ -594,7 +625,8 @@ object Layers {
     /**
      * THE TAG AFTER A LAYERED MARK'S CODE, with [look]: null -- nothing beyond what [MarkLife.tag] draws -- for a
      * Survey mark, a Note, and a mark with an old `life` past Existing. Else: in the glyph slot the snowflake of a
-     * frozen room and the tie ("→FD1"); the ✎ of a note; the Vendor badge; and ONE pill, the first that applies --
+     * frozen room and the tie ("→FD1"; "→Front wall" for a wish tied to its surface); the ✎ of a note; the Vendor
+     * badge; and ONE pill, the first that applies --
      * the revision tag (+ new, ~ changed), the vendor's answer, "Vendor answer cleared", and, in the Vendor view
      * only, "No answer yet". In All an unanswered wish carries no pill. [crowded] keeps a pill's first word.
      */
@@ -603,7 +635,7 @@ object Layers {
         val l = of(e.extra)
         if (l == SURVEY) return null
         val sf = p.surfaces[s]
-        val tied = if (l == WISH) tiedTo(p, e.id)?.code else null
+        val tied = if (l == WISH) tiedName(tx, p, e.id) else null
         val act = listOfNotNull(if (look.frozen) FROZEN_GLYPH else null, tied?.let { TIE_GLYPH + it }).joinToString(" ").ifEmpty { null }
         val note = MarkLife.noteOf(e.extra).trim().isNotEmpty()
         val answer = if (l == WISH && sf != null) answerOn(sf, e.id) else null

@@ -101,6 +101,7 @@ object RoomExport {
     private const val T_WISH_HEAD = "Wish" // text:value the file IS the document: English for good (decision 4)
     private const val T_WISHED = "Wished size" // text:value the file IS the document: English for good (decision 4)
     private const val T_TIED = "Tied to" // text:value the file IS the document: English for good (decision 4)
+    private const val T_NOT_TIED = "Not tied" // text:value the file IS the document: English for good (decision 4)
     private const val T_ANSWER = "Vendor's answer" // text:value the file IS the document: English for good (decision 4)
     private const val T_NO = "No." // text:value the file IS the document: English for good (decision 4)
     private const val T_NO_ANSWER = "No answer yet" // text:value the file IS the document: English for good (decision 4)
@@ -718,12 +719,17 @@ object RoomExport {
         if (r.vadd) (if (scope) listOf(Part(DASH)) else emptyList()) else r.mark?.let { e -> figures(p, s, ab, e) { true } }.orEmpty()
 
     /**
-     * The surveyed thing a wish is tied to, by its NAME -- never by a code; for the vendor and the office ([sizes]) its
-     * width and its height small under the name, a four-corner mark's sides, as they were READ: from the office's
-     * record ([prep]), as the vendor's page head has the wall's size, an unread one left out (wish-size §4 choice 20).
+     * What a wish is tied to, by its NAME -- never by a code: THE SURFACE IT IS ON ("Front wall"; [Layers.TIE_SURFACE]),
+     * with no size, for the page's own head has the wall's; or a surveyed thing, and for the vendor and the office
+     * ([sizes]) its width and its height small under the name, a four-corner mark's sides, as they were READ: from the
+     * office's record ([prep]), an unread one left out (wish-size §4 choice 20). A WISH TIED TO NOTHING SAYS SO, "Not
+     * tied" (Amit, 16 Dec 2026: "export - tied to is blank"; DESIGN-imagemeter §34) -- the cell is blank only where
+     * nothing can be tied: a mark the vendor added, and a wished Line, area or chain.
      */
     private fun tied(prep: SurveyPrep.Prep, s: String, ab: DoubleArray, r: Item, sizes: Boolean): List<Part> {
-        val t = r.mark?.let { Layers.tiedTo(prep, it.id) } ?: return emptyList()
+        val e = r.mark?.takeIf { !r.vadd } ?: return emptyList()
+        if (Layers.tiedToSurface(prep, e.id)) return listOf(Part(surfaceName(s)))
+        val t = Layers.tiedTo(prep, e.id) ?: return listOf(Part(T_NOT_TIED))
         return listOf(Part(MarkTypes.displayName(Tx.EN, s, t))) + if (sizes) figures(prep, s, ab, t) { column(it) <= 3 } else emptyList()
     }
 
