@@ -60,6 +60,8 @@
 # PLAN tab's own export under its new name (plan.export_drawing). Every other word of the sheet and the preview is a key that stood already. 211 rows in all.
 # The seven fixes (16 Dec 2026) added two (DESIGN-imagemeter §34): the two NAMED cells a picked wish has in the layer row, in place of its
 # code cell -- Tie to, and Vendor's answer (layer.tie_to, layer.vendor_answer). 213 rows in all.
+# The seven fixes (16 Dec 2026) added one more (DESIGN-imagemeter §34): the line that STANDS over the foot of the photo while the picked
+# item cannot be deleted -- Delete is off, and the guard's own reason (sp.bar.delete_off_x). 214 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -274,3 +276,4 @@ export.room.saved_pictures_x_x	Saved {n} pictures of {name} to Downloads
 plan.export_drawing	Export drawing
 layer.tie_to	Tie to
 layer.vendor_answer	Vendor's answer
+sp.bar.delete_off_x	Delete is off: {why}

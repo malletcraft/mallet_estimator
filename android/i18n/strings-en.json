@@ -14031,6 +14031,19 @@
    "phone-text"
   ]
  },
+ "sp.bar.delete_off_x": {
+  "en": "Delete is off: {why}",
+  "where": [
+   "S2 APK phone text · ToolBar.kt deleteLine (the seven fixes, 16 Dec 2026) · Survey prep · 2 · Mark and 3 · 360, over the foot of the photo: the line that stands, without a tap, while the picked item cannot be deleted: it names Delete and quotes the guard's own reason (the reference rectangle, a frozen room, a wish in the Vendor view, a locked item, a mark past Existing) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "why": "the guard's own reason, one of this app's texts, already in the language (text)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
  "sp.bar.tools": {
   "en": "Tools",
   "where": [

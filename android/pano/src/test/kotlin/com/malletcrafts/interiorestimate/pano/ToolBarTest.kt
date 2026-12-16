@@ -238,6 +238,36 @@ class ToolBarTest {
         assertTrue(seen > 0, "some phase refuses a delete")
     }
 
+    @Test fun `THE REASON DELETE IS OFF STANDS IN VIEW - one line naming Delete with the guard's own reason, and no line while Delete is ready or nothing is picked`() {
+        val p = wall()
+        lock(p, "m1")
+        val open = Layers.gate(Layers.ALL, false)
+        val vendorView = Layers.gate(Layers.VENDOR, false)
+        val frozen = Layers.gate(Layers.ALL, true)
+        var guarded = 0; var ready = 0
+        for (id in ids + SurveyRef.id("front")) for (st in stages + listOf(open, vendorView, frozen)) {
+            val d = ToolBar.delete(en, p, id, st)
+            val line = ToolBar.deleteLine(en, p, id, st)
+            if (d.state == ToolBar.DeleteState.GUARDED) {
+                assertNotNull(d.reason, "a guarded Delete always has its reason: $id at $st")
+                assertEquals("Delete is off: " + d.reason, line, "$id at $st"); guarded++
+            } else { assertNull(line, "$id at $st"); ready++ }
+        }
+        assertTrue(guarded > 0 && ready > 0, "the fixture meets both: $guarded guarded, $ready not")
+        // the five situations of the owner's point, each by the words he reads
+        fun line(id: String?, st: Int?) = ToolBar.deleteLine(en, p, id, st)
+        assertEquals("Delete is off: " + SurveyRef.noDelete(en), line(SurveyRef.id("front"), open), "the reference rectangle")
+        assertEquals("Delete is off: FD2 is frozen — the Project Manager unfreezes the room first", line(D2, frozen), "a frozen room")
+        assertEquals("Delete is off: FD2 is a wish — show Wish list or All to change it", line(D2, vendorView), "a wish in the Vendor view")
+        assertEquals("Delete is off: " + SurveyPrepEdit.refusal(en, p.itemById("m1")!!.code), line("m1", open), "a locked item")
+        val past = ids.flatMap { id -> stages.map { st -> id to st } }.first { (id, st) ->
+            p.markById(id)?.second?.let { MarkLife.deleteWord(it) != MarkLife.DeleteWord.DELETE } == true && PhaseTools.delOk(p, id, st)
+        }
+        assertEquals("Delete is off: Past Existing: change its state under Details", line(past.first, past.second), "a mark past Existing")
+        // ready, and nothing picked: no line stands
+        assertNull(line(W1, open)); assertNull(line(null, open)); assertNull(line("no-such-id", open))
+    }
+
     @Test fun `the reference rectangle stays - grey, with its own line`() {
         val p = wall()
         val ref = SurveyRef.id("front")

@@ -2292,6 +2292,14 @@ internal fun SurveyPrepDialog(
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             note?.let { SpNote(it, Modifier) }
             snackText?.let { t -> SpSnack(t, snackUndo, Modifier.fillMaxWidth()) { if (snackText != null && snackUndo && hist.size == snackHist) { hideSnack(); undo() } else hideSnack() } }
+            // THE REASON DELETE IS OFF STANDS IN VIEW (Amit, 16 Dec 2026: "its confusing when i can delete and when can
+            // not"; ToolBar.deleteLine): while the bar is up and the picked item cannot be deleted, one line says why
+            // without a tap -- the lowest line over the photo, next to the bar; in landscape it stands clear of the
+            // layer row, which lies over the photo's foot there (36 dp, less this column's 8 dp, and 2 dp of air)
+            rev    // read: a lock, a move between layers and a change of state each change the reason
+            if (barUp) ToolBar.deleteLine(tx, prep, pick.picked, quoteStage)?.let {
+                SpNote(it, Modifier.padding(bottom = if (land && Features.LAYERS) 30.dp else 0.dp))
+            }
         }
     }
 
@@ -2738,7 +2746,8 @@ internal fun SurveyPrepDialog(
     // THE ONE TOOLBAR (ToolBar; Amit, 1 Dec 2026): Add | the type used last · Undo · Redo · `▸` while a figure waits ·
     // ▲ Tools · the divider · Delete (the order of 3 Dec 2026: Delete last and alone). Delete takes ONE tap: the picked
     // item goes in one undo step and the line that says what went carries Undo (deleteMark); a Delete the model does not
-    // allow is grey, and its tap says why (ToolBar.delete) -- the guard is not one rule weaker for being on the bar.
+    // allow is grey, and its tap says why (ToolBar.delete) -- the guard is not one rule weaker for being on the bar; the
+    // reason also STANDS over the foot of the photo while such an item is picked (16 Dec 2026; notesOver, ToolBar.deleteLine).
     // Tools opens and shuts the second row with one tap; the row comes up alone, never beside the + strip or the menu.
     val toolBar: @Composable () -> Unit = {
         rev    // read: the cells follow every change

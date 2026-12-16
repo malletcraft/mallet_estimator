@@ -210,6 +210,19 @@ object ToolBar {
         return Delete(DeleteState.READY, null)
     }
 
+    /**
+     * THE REASON DELETE IS OFF STANDS IN VIEW (Amit, 16 Dec 2026, his phone test of 0.3.387: "its confusing when i can
+     * delete and when can not"; DESIGN-imagemeter §34): while the picked item cannot be deleted, ONE line over the foot
+     * of the photo says so WITHOUT a tap -- it names Delete and quotes the guard's own reason, the text the grey cell's
+     * tap has always said (the reference rectangle, the phase or the layer view, a lock, a mark past Existing). Null
+     * with nothing picked and while Delete is ready: a line that always stood would say nothing. It is [delete]'s own
+     * answer, so the line can never disagree with the cell.
+     */
+    fun deleteLine(tx: Tx, p: SurveyPrep.Prep, id: String?, stage: Int?): String? {
+        val d = delete(tx, p, id, stage)
+        return if (d.state == DeleteState.GUARDED) d.reason?.let { tx.sp_bar_delete_off_x(it) } else null
+    }
+
     /** Whether the bar's cell [item] is lit: Add and the type used last only where the phase places anything
      *  ([canAdd]: the bar stands in every phase, and at Estimation and Client approved, where nothing new is marked,
      *  its first two cells are grey and take no tap), Undo and Redo by their stacks, Delete only when [READY]; Next

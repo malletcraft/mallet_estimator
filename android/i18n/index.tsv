@@ -1589,6 +1589,7 @@ sp.bar.colour_back	sp_bar_colour_back	static	-
 sp.bar.colour_every_x	sp_bar_colour_every_x	template	T: String
 sp.bar.colour_of_x	sp_bar_colour_of_x	template	T: String
 sp.bar.delete_past	sp_bar_delete_past	static	-
+sp.bar.delete_off_x	sp_bar_delete_off_x	template	why: String
 sp.bar.tools	sp_bar_tools	static	-
 sp.laser.aim	sp_laser_aim	static	-
 sp.laser.fire	sp_laser_fire	static	-
