@@ -5402,6 +5402,14 @@
   "mr": "Photo: shown, dim or hidden",
   "note": "the photo chip, read out (13 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "sp.plus.survey_types": {
+  "mr": "Survey types",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.plus.wish_types": {
+  "mr": "Wish types",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "sp.point": {
   "mr": " पॉइंट",
   "note": "fragment"
@@ -6988,6 +6996,158 @@
  },
  "wish.x_x_wanted": {
   "mr": "{length} पैकी {n} हवे"
+ },
+ "wishtype.air_conditioner": {
+  "mr": "Air conditioner",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.balcony_cover": {
+  "mr": "Balcony cover",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.bed": {
+  "mr": "Bed",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.ceiling_drop": {
+  "mr": "Ceiling drop",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.curtains": {
+  "mr": "Curtains",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.door": {
+  "mr": "Door",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.dressing_table": {
+  "mr": "Dressing table",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.indian_swing": {
+  "mr": "Indian swing",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.kitchen_cabinets": {
+  "mr": "Kitchen cabinets",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.kitchen_platform": {
+  "mr": "Kitchen platform",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.kitchen_trolleys": {
+  "mr": "Kitchen trolleys",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.loft": {
+  "mr": "Loft",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.mirror": {
+  "mr": "Mirror",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.new_window": {
+  "mr": "New window",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.other_wish": {
+  "mr": "Other wish",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.photo_frame": {
+  "mr": "Photo frame",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.shoe_rack": {
+  "mr": "Shoe rack",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.air_conditioner": {
+  "mr": "AC",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.balcony_cover": {
+  "mr": "Balcony",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.ceiling_drop": {
+  "mr": "Drop",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.dressing_table": {
+  "mr": "Dressing",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.indian_swing": {
+  "mr": "Swing",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.kitchen_cabinets": {
+  "mr": "Cabinets",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.kitchen_platform": {
+  "mr": "Platform",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.kitchen_trolleys": {
+  "mr": "Trolleys",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.new_window": {
+  "mr": "Window",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.photo_frame": {
+  "mr": "Frame",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.staircase_railing": {
+  "mr": "Railing",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.study_table": {
+  "mr": "Study",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.upvc_window": {
+  "mr": "UPVC",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.short.window_grill": {
+  "mr": "Grill",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.staircase_railing": {
+  "mr": "Staircase railing",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.study_table": {
+  "mr": "Study table",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.tv_unit": {
+  "mr": "TV unit",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.upvc_window": {
+  "mr": "UPVC window",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.vanity": {
+  "mr": "Vanity",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.wardrobe": {
+  "mr": "Wardrobe",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "wishtype.window_grill": {
+  "mr": "Window grill",
+  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "work.civil_masonry": {
   "mr": "सिव्हिल व बांधकाम"

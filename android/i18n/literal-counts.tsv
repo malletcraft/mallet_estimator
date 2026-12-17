@@ -168,4 +168,5 @@ pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/UploadNote.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/Viewport.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/WallCorners.kt	2
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/WishList.kt	0
+pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/WishTypes.kt	0
 pano/src/main/kotlin/com/malletcrafts/interiorestimate/pano/i18n/Msg.kt	0

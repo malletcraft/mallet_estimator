@@ -262,13 +262,21 @@ object SurveyPrepPalette {
      *
      * [sub] (slice L6): the kind the tool remembers for [tool] on [s]'s kind of surface ([subFor]); a type with
      * sub-kinds there names that kind, as a button ([Chip.kindFrom]); absent or unknown, its first.
+     *
+     * [wish] (DESIGN-imagemeter §35): the wish type armed from the + strip's Wish types ([WishTypes]) -- the chip names
+     * it ("Placing Wardrobe") with no kind button, its name being its kind.
      */
-    fun chip(tx: Tx, s: String, tool: String, stage: Int?, picked: String?, where: String = "photo", sub: String? = null): Chip? {
+    fun chip(tx: Tx, s: String, tool: String, stage: Int?, picked: String?, where: String = "photo", sub: String? = null,
+             wish: String? = null): Chip? {
         if (!isType(tool)) return null
-        val named = if (MarkTypes.subsOf(tool, s).isEmpty()) null else MarkTypes.displayName(tx, tool, s, sub)
+        val named = if (wish != null || MarkTypes.subsOf(tool, s).isEmpty()) null else MarkTypes.displayName(tx, tool, s, sub)
         // "photo" or "360" is an English word chosen in code, so each is its own whole key (the card's group 2)
         fun placing(v: String) = if (where == "360") tx.sp_placing_x_tap_360(tool = v) else tx.sp_placing_x_tap_photo(tool = v)
-        val main = if (named == null) chipText(tx, s, tool, where) ?: return null else placing(named + KIND_MORE)
+        val main = when {
+            wish != null -> placing(WishTypes.label(tx, wish))
+            named == null -> chipText(tx, s, tool, where) ?: return null
+            else -> placing(named + KIND_MORE)
+        }
         // where the kind button sits: found with a marker no text holds, so a kind whose name is also a word of the
         // sentence is never mistaken for it, in either language's word order
         val from = if (named == null) -1 else placing(KIND_AT).indexOf(KIND_AT)

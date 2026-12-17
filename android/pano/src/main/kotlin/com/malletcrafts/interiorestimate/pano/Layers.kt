@@ -90,14 +90,14 @@ object Layers {
 
     /**
      * [extra] with the layer changed to [layer], as a NEW map: Survey removes `born`; the Wish list writes `wish`;
-     * Vendor review writes `vadd`. `tied` is a wish's key and leaves with the Wish list. Nothing else is touched --
-     * a layered item carries NO `life`, `lifeAt` or `lifeAs` (those are the old stage's keys, and stay on a record
-     * that has them).
+     * Vendor review writes `vadd`. `tied` and a wish type's name ([WishTypes.KEY]) are a wish's keys and leave with
+     * the Wish list -- S5 refuses the name on any other mark. Nothing else is touched -- a layered item carries NO
+     * `life`, `lifeAt` or `lifeAs` (those are the old stage's keys, and stay on a record that has them).
      */
     fun stamp(extra: Map<String, Any?>, layer: String): Map<String, Any?> {
         val x = LinkedHashMap(extra)
         if (layer == SURVEY) x.remove(KEY_BORN) else x[KEY_BORN] = bornFor(layer)
-        if (layer != WISH) x.remove(KEY_TIED)
+        if (layer != WISH) { x.remove(KEY_TIED); x.remove(WishTypes.KEY) }
         return x
     }
 
@@ -155,10 +155,17 @@ object Layers {
 
     /**
      * [extra] in the layer of [from] -- a copy stays in its source's layer ("the box alone" copies only the shape's
-     * keys). Unchanged when [from] is Survey, so a copy of an old record's mark is exactly as it always was.
+     * keys). Unchanged when [from] is Survey, so a copy of an old record's mark is exactly as it always was. A copy
+     * of a NAMED wish is the same wish type: it keeps the name ([WishTypes.KEY]) and the kind (`sub`) it was placed
+     * with (DESIGN-imagemeter §35).
      */
-    fun stampLike(extra: Map<String, Any?>, from: Map<String, Any?>): Map<String, Any?> =
-        of(from).let { if (it == SURVEY) extra else stamp(extra, it) }
+    fun stampLike(extra: Map<String, Any?>, from: Map<String, Any?>): Map<String, Any?> {
+        val layer = of(from)
+        if (layer == SURVEY) return extra
+        val x = stamp(extra, layer)
+        val name = WishTypes.nameOf(from) ?: return x
+        return LinkedHashMap(x).apply { put(WishTypes.KEY, name); Trades.subOf(from)?.let { put(Trades.KEY_SUB, it) } }
+    }
 
     /**
      * A NEW Line, area or chain [id] of [p] JOINS [layer] (as [joinsAt] answers): Survey writes nothing, so on an old

@@ -14208,6 +14208,26 @@
    "phone-text"
   ]
  },
+ "sp.plus.survey_types": {
+  "en": "Survey types",
+  "where": [
+   "S2 APK phone text · SurveyPrepTools.kt SpPlusStrip · Survey prep · 2 · Mark, the + strip in the Wish list layer (Amit, 16 Dec 2026: \"Wish types, with switch\"; DESIGN-imagemeter §35): the switch's lower cell, which turns the strip to today's mark types and lines · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.plus.wish_types": {
+  "en": "Wish types",
+  "where": [
+   "S2 APK phone text · SurveyPrepTools.kt SpPlusStrip · Survey prep · 2 · Mark, the + strip in the Wish list layer (Amit, 16 Dec 2026: \"Wish types, with switch\"; DESIGN-imagemeter §35): the switch's upper cell, lit while the strip shows the 24 wish types · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "sp.point": {
   "en": " point",
   "where": "v53build/sp.js:1454 · kn",
@@ -17781,6 +17801,386 @@
    "n": "n",
    "length": "SERVICES.length"
   }
+ },
+ "wishtype.air_conditioner": {
+  "en": "Air conditioner",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.balcony_cover": {
+  "en": "Balcony cover",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.bed": {
+  "en": "Bed",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.ceiling_drop": {
+  "en": "Ceiling drop",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.curtains": {
+  "en": "Curtains",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.door": {
+  "en": "Door",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.dressing_table": {
+  "en": "Dressing table",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.indian_swing": {
+  "en": "Indian swing",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.kitchen_cabinets": {
+  "en": "Kitchen cabinets",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.kitchen_platform": {
+  "en": "Kitchen platform",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.kitchen_trolleys": {
+  "en": "Kitchen trolleys",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.loft": {
+  "en": "Loft",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.mirror": {
+  "en": "Mirror",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.new_window": {
+  "en": "New window",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.other_wish": {
+  "en": "Other wish",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.photo_frame": {
+  "en": "Photo frame",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.shoe_rack": {
+  "en": "Shoe rack",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.air_conditioner": {
+  "en": "AC",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Air conditioner, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.balcony_cover": {
+  "en": "Balcony",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Balcony cover, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.ceiling_drop": {
+  "en": "Drop",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Ceiling drop, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.dressing_table": {
+  "en": "Dressing",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Dressing table, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.indian_swing": {
+  "en": "Swing",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Indian swing, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.kitchen_cabinets": {
+  "en": "Cabinets",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Kitchen cabinets, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.kitchen_platform": {
+  "en": "Platform",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Kitchen platform, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.kitchen_trolleys": {
+  "en": "Trolleys",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Kitchen trolleys, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.new_window": {
+  "en": "Window",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type New window, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.photo_frame": {
+  "en": "Frame",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Photo frame, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.staircase_railing": {
+  "en": "Railing",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Staircase railing, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.study_table": {
+  "en": "Study",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Study table, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.upvc_window": {
+  "en": "UPVC",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type UPVC window, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.short.window_grill": {
+  "en": "Grill",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (the short name under the tile of the wish type Window grill, whose whole name does not fit a tile; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the + strip in the Wish list layer · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.staircase_railing": {
+  "en": "Staircase railing",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.study_table": {
+  "en": "Study table",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.tv_unit": {
+  "en": "TV unit",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.upvc_window": {
+  "en": "UPVC window",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.vanity": {
+  "en": "Vanity",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.wardrobe": {
+  "en": "Wardrobe",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "wishtype.window_grill": {
+  "en": "Window grill",
+  "where": [
+   "S2 APK phone text · WishTypes.ALL (a wish type's name, one of the 24 that S5 QUOTE keeps as a wish's `wishName`; Amit, 16 Dec 2026: \"Eighteen plus six\", \"Today's code + name\"; DESIGN-imagemeter §35) · Survey prep · 2 · Mark, the Wish list layer: what a screen reader is told for the wish's tile in the + strip, and the picked wish's name beside its code (FCRP1 · Wardrobe) · the English is the stored value byte for byte (masters.tsv, map wish) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
  },
  "work.civil_masonry": {
   "en": "Civil & masonry",

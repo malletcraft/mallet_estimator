@@ -1605,6 +1605,8 @@ sp.photo.photo	sp_photo_photo	static	-
 sp.photo.dim	sp_photo_dim	static	-
 sp.photo.hidden	sp_photo_hidden	static	-
 sp.photo.aria	sp_photo_aria	static	-
+sp.plus.survey_types	sp_plus_survey_types	static	-
+sp.plus.wish_types	sp_plus_wish_types	static	-
 sp.point	sp_point	static	-
 sp.readings_web	sp_readings_web	static	-
 sp.readings_web_x	sp_readings_web_x	template	why: String
@@ -2100,6 +2102,44 @@ wish.x_x	wish_x_x	template	plN: Int · pl2N: Int
 wish.x_x_not_any	-	refused	{v} is the English 'is' / 'are', chosen in code; split into two whole keys in the table
 wish.x_x_not_any_svc	-	refused	{v} is the English 'is' / 'are', chosen in code; split into two whole keys in the table
 wish.x_x_wanted	wish_x_x_wanted	template	n: String · length: Int
+wishtype.air_conditioner	wishtype_air_conditioner	static	-
+wishtype.balcony_cover	wishtype_balcony_cover	static	-
+wishtype.bed	wishtype_bed	static	-
+wishtype.ceiling_drop	wishtype_ceiling_drop	static	-
+wishtype.curtains	wishtype_curtains	static	-
+wishtype.door	wishtype_door	static	-
+wishtype.dressing_table	wishtype_dressing_table	static	-
+wishtype.indian_swing	wishtype_indian_swing	static	-
+wishtype.kitchen_cabinets	wishtype_kitchen_cabinets	static	-
+wishtype.kitchen_platform	wishtype_kitchen_platform	static	-
+wishtype.kitchen_trolleys	wishtype_kitchen_trolleys	static	-
+wishtype.loft	wishtype_loft	static	-
+wishtype.mirror	wishtype_mirror	static	-
+wishtype.new_window	wishtype_new_window	static	-
+wishtype.other_wish	wishtype_other_wish	static	-
+wishtype.photo_frame	wishtype_photo_frame	static	-
+wishtype.shoe_rack	wishtype_shoe_rack	static	-
+wishtype.short.air_conditioner	wishtype_short_air_conditioner	static	-
+wishtype.short.balcony_cover	wishtype_short_balcony_cover	static	-
+wishtype.short.ceiling_drop	wishtype_short_ceiling_drop	static	-
+wishtype.short.dressing_table	wishtype_short_dressing_table	static	-
+wishtype.short.indian_swing	wishtype_short_indian_swing	static	-
+wishtype.short.kitchen_cabinets	wishtype_short_kitchen_cabinets	static	-
+wishtype.short.kitchen_platform	wishtype_short_kitchen_platform	static	-
+wishtype.short.kitchen_trolleys	wishtype_short_kitchen_trolleys	static	-
+wishtype.short.new_window	wishtype_short_new_window	static	-
+wishtype.short.photo_frame	wishtype_short_photo_frame	static	-
+wishtype.short.staircase_railing	wishtype_short_staircase_railing	static	-
+wishtype.short.study_table	wishtype_short_study_table	static	-
+wishtype.short.upvc_window	wishtype_short_upvc_window	static	-
+wishtype.short.window_grill	wishtype_short_window_grill	static	-
+wishtype.staircase_railing	wishtype_staircase_railing	static	-
+wishtype.study_table	wishtype_study_table	static	-
+wishtype.tv_unit	wishtype_tv_unit	static	-
+wishtype.upvc_window	wishtype_upvc_window	static	-
+wishtype.vanity	wishtype_vanity	static	-
+wishtype.wardrobe	wishtype_wardrobe	static	-
+wishtype.window_grill	wishtype_window_grill	static	-
 work.civil_masonry	work_civil_masonry	static	-
 work.cleaning_handover	work_cleaning_handover	static	-
 work.countertops	work_countertops	static	-

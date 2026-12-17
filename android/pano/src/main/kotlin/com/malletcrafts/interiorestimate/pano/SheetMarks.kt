@@ -124,8 +124,9 @@ object SheetMarks {
      * says it is asked its own size instead (MarkDims.wished -- the only readings [wishRound] carries), and what makes
      * the rule hold when it is applied to its own answer, as the painter and PhotoFigures.saved both do.
      */
-    val VENDOR_KEPT: Set<String> = setOf(MarkLife.KEY_BORN, Trades.KEY_SUB, Trades.KEY_CAT, Quad.KEY)
-    val CLIENT_KEPT: Set<String> = setOf(MarkLife.KEY_BORN, Trades.KEY_SUB, Quad.KEY, Layers.KEY_TIED)
+    // a wish type's name (WishTypes.KEY, DESIGN-imagemeter §35) travels in both: S5 gives it to a vendor and a client too
+    val VENDOR_KEPT: Set<String> = setOf(MarkLife.KEY_BORN, Trades.KEY_SUB, Trades.KEY_CAT, Quad.KEY, WishTypes.KEY)
+    val CLIENT_KEPT: Set<String> = setOf(MarkLife.KEY_BORN, Trades.KEY_SUB, Quad.KEY, Layers.KEY_TIED, WishTypes.KEY)
 
     /** The keys of one vendor's answer both files keep, each only as text: which answer, on which wish, and its note. */
     val ANSWER_KEPT: Set<String> = setOf("id", "on", "ans", "note")

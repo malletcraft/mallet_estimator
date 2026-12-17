@@ -502,9 +502,9 @@ class SheetMarksTest {
         assertEquals(before, shape(room), "the prep the files were made from is not changed")
     }
 
-    @Test fun `what a wish keeps in each file is an allow-list -- its kind and shape, for the vendor its trade, for the client what it is tied to and her own note for everyone`() {
-        assertEquals(setOf("born", "sub", "cat", "quad"), SheetMarks.VENDOR_KEPT)
-        assertEquals(setOf("born", "sub", "quad", "tied"), SheetMarks.CLIENT_KEPT)
+    @Test fun `what a wish keeps in each file is an allow-list -- its kind and shape, for the vendor its trade, for the client what it is tied to and her own note for everyone, and its wish type for both`() {
+        assertEquals(setOf("born", "sub", "cat", "quad", "wishName"), SheetMarks.VENDOR_KEPT)
+        assertEquals(setOf("born", "sub", "quad", "tied", "wishName"), SheetMarks.CLIENT_KEPT)
         assertEquals(setOf("id", "on", "ans", "note"), SheetMarks.ANSWER_KEPT)
         val marks = roundRoom().surface("front").marks; val src = marks.associateBy { it.code }
         val c = SheetMarks.marks(marks, Audience.CLIENT); val v = SheetMarks.marks(marks, Audience.VENDOR)

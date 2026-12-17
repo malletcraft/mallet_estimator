@@ -247,8 +247,10 @@ object MarkTypes {
         return if (t == "PLB") tx.t53_plumbing_point_x(label) else label
     }
 
-    /** [displayName] of the mark [e] on [s]. */
-    fun displayName(tx: Tx, s: String, e: SurveyPrep.Mark): String = displayName(tx, e.t, s, Trades.subOf(e.extra))
+    /** [displayName] of the mark [e] on [s] -- a Client wish with a wish type's name shows that name ("Wardrobe";
+     *  [WishTypes], DESIGN-imagemeter §35). */
+    fun displayName(tx: Tx, s: String, e: SurveyPrep.Mark): String =
+        WishTypes.nameOf(e.extra)?.let { WishTypes.label(tx, it) } ?: displayName(tx, e.t, s, Trades.subOf(e.extra))
 
     // ------------------------------------------------------------------ the code grammar
 

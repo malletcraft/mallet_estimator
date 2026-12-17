@@ -342,9 +342,11 @@ object MarkSheet {
         return Trades.tradeOf(e.t, it.s, st.sub ?: Trades.subOf(e.extra), st.cat)
     }
 
-    /** KIND for the item, or null: a Line, an area, and a mark whose type has no sub-kinds on that surface. */
+    /** KIND for the item, or null: a Line, an area, a mark whose type has no sub-kinds on that surface, and a Client
+     *  wish with a wish type's name -- its name is its kind (WishTypes, DESIGN-imagemeter §35). */
     private fun kindBlock(tx: Tx, it: Item, st: State): KindBlock? {
         val e = it.mark ?: return null
+        if (WishTypes.nameOf(e.extra) != null) return null
         val subs = MarkTypes.subsOf(e.t, it.s)
         if (subs.isEmpty()) return null
         return KindBlock(tx.life_kind, subs.map { x -> KindChip(x.id, MarkTypes.subLabel(tx, x), x.id == st.sub) }, !it.locked)
@@ -359,8 +361,14 @@ object MarkSheet {
     fun view(tx: Tx, prep: SurveyPrep.Prep, st: State, stage: Int?): View? {
         val it = itemOf(prep, st.id) ?: return null
         val m = it.meas; val e = stated(it)
-        // a mark is named by its KIND where its type has kinds -- the chip picked, so the head follows it (subName)
-        val name = if (m != null) SurveyMeas.typeName(tx, m) else MarkTypes.displayName(tx, it.mark?.t.orEmpty(), it.s, st.sub)
+        // a mark is named by its KIND where its type has kinds -- the chip picked, so the head follows it (subName);
+        // a Client wish with a wish type's name by that name (WishTypes, DESIGN-imagemeter §35)
+        val wish = it.mark?.let { x -> WishTypes.nameOf(x.extra) }
+        val name = when {
+            m != null -> SurveyMeas.typeName(tx, m)
+            wish != null -> WishTypes.label(tx, wish)
+            else -> MarkTypes.displayName(tx, it.mark?.t.orEmpty(), it.s, st.sub)
+        }
         val tradeBlock = if (!takesCat(it)) null else TradeBlock(tx.life_trade, dot(tx, st.cat, OPENS), !it.locked, tx.life_trade_x(it.code),
             if (st.picker) Trades.ALL.map { t -> TradeChip(t.id, t.dot, Trades.short(tx, t.id), st.cat == t.id) } else null)
         val state = if (e != null) stateBlock(tx, it, e, st, stage) else null

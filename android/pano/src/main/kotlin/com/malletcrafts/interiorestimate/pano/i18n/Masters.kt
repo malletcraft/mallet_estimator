@@ -396,6 +396,49 @@ object Masters {
         else -> value
     }
 
+    /** 38 values. */
+    fun wish(tx: Tx, value: String): String = when (value) {
+        "Air conditioner" -> tx.wishtype_air_conditioner
+        "Balcony cover" -> tx.wishtype_balcony_cover
+        "Bed" -> tx.wishtype_bed
+        "Ceiling drop" -> tx.wishtype_ceiling_drop
+        "Curtains" -> tx.wishtype_curtains
+        "Door" -> tx.wishtype_door
+        "Dressing table" -> tx.wishtype_dressing_table
+        "Indian swing" -> tx.wishtype_indian_swing
+        "Kitchen cabinets" -> tx.wishtype_kitchen_cabinets
+        "Kitchen platform" -> tx.wishtype_kitchen_platform
+        "Kitchen trolleys" -> tx.wishtype_kitchen_trolleys
+        "Loft" -> tx.wishtype_loft
+        "Mirror" -> tx.wishtype_mirror
+        "New window" -> tx.wishtype_new_window
+        "Other wish" -> tx.wishtype_other_wish
+        "Photo frame" -> tx.wishtype_photo_frame
+        "Shoe rack" -> tx.wishtype_shoe_rack
+        "AC" -> tx.wishtype_short_air_conditioner
+        "Balcony" -> tx.wishtype_short_balcony_cover
+        "Drop" -> tx.wishtype_short_ceiling_drop
+        "Dressing" -> tx.wishtype_short_dressing_table
+        "Swing" -> tx.wishtype_short_indian_swing
+        "Cabinets" -> tx.wishtype_short_kitchen_cabinets
+        "Platform" -> tx.wishtype_short_kitchen_platform
+        "Trolleys" -> tx.wishtype_short_kitchen_trolleys
+        "Window" -> tx.wishtype_short_new_window
+        "Frame" -> tx.wishtype_short_photo_frame
+        "Railing" -> tx.wishtype_short_staircase_railing
+        "Study" -> tx.wishtype_short_study_table
+        "UPVC" -> tx.wishtype_short_upvc_window
+        "Grill" -> tx.wishtype_short_window_grill
+        "Staircase railing" -> tx.wishtype_staircase_railing
+        "Study table" -> tx.wishtype_study_table
+        "TV unit" -> tx.wishtype_tv_unit
+        "UPVC window" -> tx.wishtype_upvc_window
+        "Vanity" -> tx.wishtype_vanity
+        "Wardrobe" -> tx.wishtype_wardrobe
+        "Window grill" -> tx.wishtype_window_grill
+        else -> value
+    }
+
     /** The map names, in order: for the tests that walk every identity list. */
-    val MAPS: List<String> = listOf("article", "articlekind", "job", "room", "site", "stage", "work", "workphase", "quote", "state", "site_name", "client_name", "service", "service_note", "type", "type_short", "type_sub", "surface", "surface_tab", "view_title")
+    val MAPS: List<String> = listOf("article", "articlekind", "job", "room", "site", "stage", "work", "workphase", "quote", "state", "site_name", "client_name", "service", "service_note", "type", "type_short", "type_sub", "surface", "surface_tab", "view_title", "wish")
 }

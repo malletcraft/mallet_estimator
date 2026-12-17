@@ -66,6 +66,8 @@
 # the documents left out (export.room.all_left_out_x) and the line after one Save wrote several files (export.room.saved_files_x_x). 216 rows in all.
 # A single photo marked like a 360's face (16 Dec 2026) added two (DESIGN-imagemeter §35): the line under a photo's own Survey prep row,
 # before anything is saved and after (app.photo_not_done_yet_tap, app.photo_x_marks_x_read). 218 rows in all.
+# The 24 wish types (16 Dec 2026) added forty (DESIGN-imagemeter §35): each wish type's name (wishtype.*, twenty-four), the short name under
+# fourteen of their tiles (wishtype.short.*), and the two cells of the + strip's switch (sp.plus.wish_types, sp.plus.survey_types). 258 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -285,3 +287,43 @@ export.room.all_left_out_x	Left out: {docs}
 export.room.saved_files_x_x	Saved {n} files of {name} to Downloads
 app.photo_not_done_yet_tap	Not done yet · tap to set its four lines and mark it
 app.photo_x_marks_x_read	{marks} marks · {read} read · tap to open
+sp.plus.survey_types	Survey types
+sp.plus.wish_types	Wish types
+wishtype.air_conditioner	Air conditioner
+wishtype.balcony_cover	Balcony cover
+wishtype.bed	Bed
+wishtype.ceiling_drop	Ceiling drop
+wishtype.curtains	Curtains
+wishtype.door	Door
+wishtype.dressing_table	Dressing table
+wishtype.indian_swing	Indian swing
+wishtype.kitchen_cabinets	Kitchen cabinets
+wishtype.kitchen_platform	Kitchen platform
+wishtype.kitchen_trolleys	Kitchen trolleys
+wishtype.loft	Loft
+wishtype.mirror	Mirror
+wishtype.new_window	New window
+wishtype.other_wish	Other wish
+wishtype.photo_frame	Photo frame
+wishtype.shoe_rack	Shoe rack
+wishtype.short.air_conditioner	AC
+wishtype.short.balcony_cover	Balcony
+wishtype.short.ceiling_drop	Drop
+wishtype.short.dressing_table	Dressing
+wishtype.short.indian_swing	Swing
+wishtype.short.kitchen_cabinets	Cabinets
+wishtype.short.kitchen_platform	Platform
+wishtype.short.kitchen_trolleys	Trolleys
+wishtype.short.new_window	Window
+wishtype.short.photo_frame	Frame
+wishtype.short.staircase_railing	Railing
+wishtype.short.study_table	Study
+wishtype.short.upvc_window	UPVC
+wishtype.short.window_grill	Grill
+wishtype.staircase_railing	Staircase railing
+wishtype.study_table	Study table
+wishtype.tv_unit	TV unit
+wishtype.upvc_window	UPVC window
+wishtype.vanity	Vanity
+wishtype.wardrobe	Wardrobe
+wishtype.window_grill	Window grill
