@@ -4422,3 +4422,149 @@ frozen room, or a wish in the Vendor view: "Delete is off: …" stands over the 
 the digits stand over the keys, in mm. (7) In the Vendor view tap a wish with "No answer yet": the answer opens;
 `Vendor's answer` opens it from any view. (8) Export → `All` → Preview → Save: one file a document in Downloads, the
 ones left out named under the row.
+
+## 35. A single photo marked like one face; the 24 wish types (16–17 Dec 2026)
+
+Written 17 Dec 2026 (IST) with the build it describes. **Phone side only; `:app` not yet compiled** (CI compiles
+it). Five commits on `batch-next` after `72b3119` — `9a53269`, `45a7482`, `55b89ec` (the single photo) and
+`051e27c`, `2bd9c45` (the wish types) — for the same one Play build after 0.3.387 as §34's seven fixes ("2: All in
+one build"), on the S5 QUOTE slice `ae20360`, on stage since 22:10 IST, 16 Dec 2026.
+
+Amit's words of 16 Dec 2026 — a single captured photo "should be no different  than the face fotos from 360. no
+need of static pictures"; its room size: "it should not be mandatory"; built "along with 2", read by Claude as
+together with the wish types. His four answers on the wish-type pictures (`mcft-workspace`
+`docs/s2-proposals/2026-12-16-wish-types/`): "2: Eighteen plus six"; "1: Wish types, with switch (Recommended)";
+"2: Today's code + name"; "1: Wall or floor (Recommended)". Everything beyond those words is Claude's choice,
+numbered below.
+
+**What the phone SENDS differently** — the reviewer's first look. Two things, and no new route:
+
+- **A single photo, as an as-is record under a room name of its own**: `<room> · photo <the last six characters of
+  its capture id>`, at most 140 units — the room's part is cut, the tail never (`AsIsPath.roomOf`) — at EVERY S5
+  address of the capture (the record, its picture, its readings, the layer reads, a work re-file) and as the
+  record's own `room` (`CaptureStore.Capture.webRoom`). Its `prep.w` and its `surfaces` name ONE surface, `photo`,
+  with the frame `a` × `b` its lines and marks are placed in; `L`, `W` and `H` go null when no room size was given;
+  its picture goes to `…/img/photo` after the record. The phone's marker (`SurveyPrep.KEY_PHOTO`) and the five
+  surfaces a photo never has stay on the phone. No build before this one sent a single photo to S5 as an as-is
+  record.
+- **`wishName`** in the keys of a mark born a Client wish and placed from a wish tile: one of the 24 names, in
+  English, letter for letter. Only `SurveyPrepFile.encode` writes it, and only when `WishTypes.nameOf` reads a born
+  wish with one of the 24, so S5's 400 is not met. A wish without a name — every wish placed before this build, and
+  one placed from `Survey types` — carries NO key.
+
+**What S5 QUOTE does with them today** (read on 17 Dec 2026 in `mcft-interior-estimate` `docs/layers-revisions.md`,
+the slice `ae20360`; nothing changed there): one room name holds one kind — a record of the other kind than the
+room's current capture is refused, 409, "This room's current capture is of its six surfaces: a single photo is saved
+under a room name of its own; nothing saved", which the photo's own room name never meets; the room's summary
+carries `photo: true` with `L`, `W`, `H` null; a single photo's figures are keyed as a wall's. On `/projects` its one
+card is named `Photo`, the room's card says `Single photo` and counts `n/1 photo`, a tie to `@surface` reads "Tied
+to the surface in the photo.", and its Tapes and chains are not shown — the phone makes none now (`Features.TAPES`,
+`Features.CHAINS` off). A `wishName` that is not one of the 24, or on a mark not born a wish, makes the whole record
+400 with nothing written; a good one is shown as `FCRP1 · Wardrobe` to staff, a vendor and a client.
+
+**Claude's choices — every numbered item below is Claude's choice, and Amit's to turn round.**
+
+*The single photo (`9a53269`, `45a7482`, `55b89ec`)*
+
+1. A single photo is ONE FACE, A WALL: the phone keeps it as `front` (`SurveyPrep.PHOTO_SURFACE`) and S5 names it
+   `photo` (`AsIsPath.ownSurface` turns S5's name back); it offers a wall's mark types, and its figures are a wall's.
+2. ITS FRAME IS NO MEASURE until a reference squares it. Its four lines start 10 % inside the picture, none set
+   (`SurveyPrep.freshPhoto`); the frame is a place, its longer side 3000 (`photoSize`). While it is only that
+   (`photoNominal`) no reading is held against the frame, the export prints no frame size and a saved picture has
+   no scale bar. A measured reference squares it — in `SinglePhotoTest` a 1200 × 900 reference makes the frame
+   4000 × 2250 — and the check of a reading against the frame is back.
+3. NO ROOM SIZE IS ASKED: no `3 · 360`, no Plan, no room-size row. The phone keeps three NaN, the prep file leaves
+   them out and the record sends them null. Its reference line reads "Measured W 4000 × H 2250": no tick, no amber,
+   no laser half.
+4. EACH SINGLE PHOTO IS A ROOM OF ITS OWN ON S5: two photos of one bedroom are two rooms there, each `Bedroom ·
+   photo` and the end of its own capture id. ERP and the phone's tree keep the room's name.
+5. WHAT OPENS IT: a photo not filed to a work, whose file is on the phone — from its room tile, and from its own
+   screen's picture and `Survey prep` row. A photo whose file an older build deleted after its upload cannot be
+   marked.
+6. ITS SCREEN: one tab, `Photo`, with no "of 6" and only its own view cut; Start over keeps the locked lines
+   (`SurveyPrepEdit.startOverPhoto`). Its row reads "Not done yet · tap to set its four lines and mark it", then
+   "{marks} marks · {read} read · tap to open".
+7. IT IS NAMED "Photo" wherever a surface is named — the Tie sheet and the tie's tag (`→Photo`), the export sheet's
+   one surface — and its files never list five surfaces as left out.
+8. ITS FILE STAYS ON THE PHONE after its upload (before this build it was deleted once ERP had it), so it can be
+   marked again; `Remove local copy` stays a 360's. A photo with no survey prep gets the `noPrep` note a 360 gets;
+   the old `notPhoto` note is cleared.
+9. Its two row texts are English first (`mr-pending.tsv`).
+10. Freeze, revisions, the vendor's answer, a wish's own size and its tie work on it as on a face.
+
+*The 24 wish types (`051e27c`, `2bd9c45`)*
+
+11. THE MAP (`WishTypes`): each wish is placed as one of today's types, so its code is today's. Wardrobe, Bed,
+    Study table, TV unit, Kitchen cabinets, Kitchen trolleys, Shoe rack, Vanity → `CRP` of the kind wardrobe, bed,
+    study, tv, kwall, kbase, shoe, vanity; Dressing table, Mirror, Indian swing → `CRP` › other; Kitchen platform →
+    `CRP` › platform, else kbase; Window grill, Balcony cover, Staircase railing → `GRL` › window, balcony, railing;
+    New window and UPVC window → `W`; Door → `D`; Loft → `L`; Curtains → `CTR`; Air conditioner → `AC`; Ceiling
+    drop → `CDP`; Photo frame and Other wish → `X`.
+12. WHERE THE SURFACE HAS NO SUCH TYPE the wish is placed as Other, `X` — a Ceiling drop on a wall, a Window on the
+    floor, a Bed or an Indian swing on the ceiling; where the type has none of the wish's kinds there, as its
+    `other`, else the kind the tool remembers (`WishTypes.subOn`). No wish tile is refused anywhere: "Wall or floor"
+    is read as where a bed or a swing goes, not as a refusal elsewhere.
+13. A WISH'S SIZE IS ASKED AS ITS PLACED TYPE'S BOX asks (`SurveyPrep.wishMeasures`): width always, height but for
+    Curtains, depth where the box has one and not on the ceiling — so Curtains are asked their width alone, a Mirror
+    or an Indian swing its depth too; on the floor in a plan's words ("width left–right", "depth front–back").
+14. THE TILES are the Wish list layer's teal, `#8FE0D6` on `#1E4E46`, each with the icon of the type the wish is
+    placed as on this surface and its short name — 14 of the 24 have a shorter one: Study, Dressing, Cabinets,
+    Trolleys, Frame, AC, Window, UPVC, Grill, Balcony, Railing, Swing, Platform, Drop.
+15. THE STRIP OPENS ON THE WISH TYPES only while a new mark would be born a Client wish (`WishTypes.shown`); in the
+    Survey and the Vendor review layers it is as before.
+16. THE SWITCH, `Wish types` / `Survey types` (picture w1a): two tabs, 48 × 54 dp, at the strip's left, a rule after
+    them; `Survey types` brings back today's tiles, which place a wish with no name, as before this build.
+17. EACH OPENING STARTS ON THE WISH TYPES again, and either set of tiles starts at its first page.
+18. TWO ROWS OF 12 (`WishTypes.rows`): Wardrobe, Bed, Study table, Dressing table, TV unit, Kitchen cabinets,
+    Kitchen trolleys, Mirror, Photo frame, Door, Loft, Shoe rack; then Curtains, Air conditioner, New window, UPVC
+    window, Window grill, Balcony cover, Staircase railing, Indian swing, Vanity, Kitchen platform, Ceiling drop,
+    Other wish. Every tile is 52 dp wide; a name too long is cut with an ellipsis.
+19. A TAP ARMS THE WISH and closes the strip; a tap on the armed tile is Select; the armed tile is the one outlined.
+20. A WISH IS NOT THE TOOLBAR'S LAST TYPE (`PlusBar.remember` is not told), and any other tool, or Select, disarms
+    it.
+21. THE CHIP of an armed wish reads "Placing Wardrobe · tap the photo …", with no kind button.
+22. ONE WISH PER ARM: once it is placed the tool goes off, as every type's does.
+23. IN THE 360 it lands as its type for the face tapped.
+24. A NAME IS NEVER CHANGED ON THE PHONE: another type is a delete and a new wish. A record without a name loads as
+    it was.
+25. THE NAME on the wire is English, and on screen it goes through `Masters.wish`; the 40 new texts (24 names, 14
+    short names, the switch's two words) are English first.
+26. LEAVING THE WISH LIST drops the name with the tie (`Layers.stamp`); a copy of a named wish keeps its name and its
+    kind, not its tie (`Layers.stampLike`); the vendor's and the client's sheets keep the key (`SheetMarks`).
+27. OTHER WISH ASKS FOR NO NAME: S5 takes only the 24, and no free text.
+28. THE CODE WITH THE NAME, "FCRP1 · Wardrobe" (`WishTypes.codeOf`), stands on the mark's box, on the picked chip,
+    on the 360's labels (✓ once all is read), and on every exported picture a wish is drawn on, in English. The
+    client's file draws the number alone and names the wish in its table; a saved survey picture carries no wish,
+    as before.
+29. THE MARK SHEET'S HEAD and the export tables give the wish's name (`MarkTypes.displayName`); a named wish's sheet
+    has no KIND block.
+30. THE LAYER SHEETS keep the code alone in their headings and lines.
+31. THE 360's LABEL is still kept in by a code's width: a long name can run past the photo's right edge.
+32. NO TIE IS MADE FOR A WISH: it reads "Not tied" until `Tie to`.
+33. ITS CODE IS IN ITS TYPE'S COLOUR, its outline the layer's teal; `Colour` recolours the whole type.
+34. A WISH PLACED BEFORE THIS BUILD stays as it is, unnamed: nothing converts it.
+
+**Superseded by this note.** A single photo had no survey prep, was never an as-is record on S5, and its file left
+the phone after its upload (choices 1–10). Of the wish-type pictures' `NOTES.md` §4: 3 (Other wish's 62 dp tile:
+every tile is 52 dp, choice 18), 5 (a wish's code in the layer's teal: choice 33), 9 (Other wish asked its name:
+choice 27), 10 and 11 (§2's sizes and the floor's "length": choice 13), 12 (a tie made as drawn: choice 32) and 22
+(icons of their own: choice 14) are not built as drawn; 16 (codes of their own) was set aside by his "2: Today's
+code + name", and 19's change of type cannot happen (choice 24).
+
+**Tests and pins.** 1,956 tests before the slice, 1,988 after, 0 failed (`:pano:cleanTest :pano:test`, 132 suites
+then, 134 now). New: `SinglePhotoTest` (14) and `WishTypesTest` (15); three more in `AsIsPathTest`; `SheetMarksTest`
+pins the kept keys. Pins MOVED WITH THE RULE, none loosened: `CaptureFilingTest` (every S5 address is
+`c.webRoom`), `PhaseToolsTest` and `PaletteTest` (a place's kind is a wish's first; the chip is told the wish),
+`FeaturesTest` (`toolSet = ` in 11 places now, `pickWish` the new one).
+
+**Not tried on a phone, and not compiled here.** Every `:app` change of the five commits — the photo's ways in and
+its screen, the kept file, the strip's switch and its 24 tiles, a wish placed in Mark and in the 360, the names on
+the photo, the chip and the 360's labels. `:app:compileDebugKotlin` cannot run here (no Android SDK); CI's
+`android-app.yml` builds it.
+
+**Build note for Amit:** seven places to test. (1) Open a single photo not filed to a work: set its four lines and
+mark it — no room size is asked. (2) Save it: on S5 stage's `/projects` it is a room of its own, "<room> · photo …",
+its card `Single photo`. (3) In the Wish list layer, **+** opens the 24 wish types, `Wish types` / `Survey types` at
+its left. (4) Place a Wardrobe on the front wall: it reads `FCRP1 · Wardrobe`. (5) Place a Ceiling drop on a wall:
+it lands as an Other mark, with its name. (6) Export the Vendor review: its table names each wish. (7) Export the
+Client wish list: numbers on the photo, the names in its table.
