@@ -21,7 +21,7 @@ class RoomExportTest {
         const val W = 2678.0
         const val H = 2677.0
 
-        const val OWN_NOTE = "Full height please, ownwish"       // a wish's own note, no `vis`: the client's file only
+        const val OWN_NOTE = "Full height please, ownwish"       // a wish's own note, no `vis`: the client's file, and the vendor's and the scope's as the client's note (§36)
         const val OFFICE_NOTE = "undecided, officeonly"          // `vis` office: no file
         const val WHY = "swollen, whyreplace"                    // the reason of a change: no file
         const val NOTE_MARK = "ring twice, notemark"             // a Note: no file
@@ -43,18 +43,28 @@ class RoomExportTest {
          * The figures the fixture holds for a wish, a four-corner wish, a vendor-added mark and a wish Line: none is in the
          * Mark file or on any photo, and of the four only the wishes' own sizes, [WISHED] and [QUAD_WISHED] (a four-corner
          * wish's: ONE OF ITS FOUR SIDES, DESIGN-imagemeter §34, which turned §33 w20 round and MOVED the pins here that
-         * read its box's width), are in a file -- the client's, the vendor's and the scope's, under Wished size
-         * (DESIGN-imagemeter §33). [QUAD_BOX] is the width its box was given under 0.3.387: kept in the record, and in
-         * NO file while the wish has four corners.
+         * read its box's width), are in a file -- the client's, the vendor's and the scope's, under Width, Height and
+         * Depth (DESIGN-imagemeter §36; under Wished size until then, §33). [QUAD_BOX] is the width its box was given
+         * under 0.3.387: kept in the record, and in NO file while the wish has four corners.
          */
         val SIZES = listOf("2611", "1133", "477", "7777", QUAD_BOX)
         const val WISHED = "2611"
         const val QUAD_WISHED = "1133"
         const val QUAD_BOX = "1166"
-        /** How a file names the four-corner wish's size: the side's own words, then the figure somebody gave. */
-        const val QUAD_SIZE = "bottom side $QUAD_WISHED"
-        /** What a file writes under Tied to for a wish MARK with no tie (§34): the words, never a blank. */
-        const val NOT_TIED = "Not tied"
+        /** How a file's Width cell holds the four-corner wish's size: the figure somebody gave, then small under it the side's own words. */
+        const val QUAD_SIZE = "$QUAD_WISHED bottom side"
+
+        /** The feet of the wish round's files (DESIGN-imagemeter §36): what a size in them is. */
+        const val CLIENT_FOOT = "Each wish is shown where it was marked on the photo. A wished size is the size asked for on site, in mm: it was not measured. Blank: no size given."
+        const val VENDOR_FOOT = "Sizes in mm. A surveyed thing's size, or a wall's, is as measured on site. A wish's size was given on site, not measured; blank: not given."
+        const val SCOPE_FOOT = "Sizes in mm. A surveyed thing's size, or a wall's, is as measured on site. A wish's size was given on site, not measured; blank: not given; –: does not apply (a mark the vendor added)."
+
+        /** The heads of the vendor's table and the scope's, and of the client's (DESIGN-imagemeter §36). */
+        val VENDOR_HEADS = listOf("Id", "Wish", "Width", "Height", "Depth", "Client's note", "Vendor's answer")
+        val CLIENT_HEADS = listOf("No.", "Id", "Wish", "Width", "Height", "Depth", "Note", "Vendor review")
+
+        /** The room code the fixture's room is given, and so the start of every id its files print. */
+        const val CODE = "B"
 
         val QUAD = listOf(listOf(0.0, 0.5), listOf(1.0, 0.0), listOf(1.0, 1.0), listOf(0.0, 1.0))
         val SET = listOf("front", "right", "floor")
@@ -65,7 +75,7 @@ class RoomExportTest {
     private val day = SurveyExport.drawn(LocalDate.of(2026, 12, 6))
 
     private fun room(freeze: RoomFreeze.Freeze = frozen, estimate: Int = 3) =
-        RoomExport.Room("CA", "f4b", "BED · Bedroom", "2026-12-02", L, W, H, freeze, estimate)
+        RoomExport.Room("CA", "f4b", "BED · Bedroom", "2026-12-02", L, W, H, freeze, estimate, "B", 0)
 
     private fun put(p: SurveyPrep.Prep, s: String, t: String, code: String, x0: Double, x1: Double, y0: Double, y1: Double, vararg extra: Pair<String, Any?>) {
         p.surface(s).marks.add(SurveyPrep.Mark("id-$code", t, code, x0, x1, y0, y1, linkedMapOf(*extra)))
@@ -128,24 +138,47 @@ class RoomExportTest {
     /** A page's foot, its lines joined by a space: everything below 784, where no other word stands. */
     private fun foot(pg: RoomExport.Page): String = pg.runs.filter { it.y > 784.0 }.sortedBy { it.y }.joinToString(" ") { it.s }
 
-    /** The first cell of every row, and every heading, down the pages. */
-    private fun firsts(pages: List<RoomExport.Page>): List<String> =
-        pages.flatMap { pg -> pg.runs.filter { it.x == 36.0 && it.bold && it.size == 12.0 }.sortedBy { it.y }.map { it.s } }
+    /** A cell's lines joined back: by a space, but whole where a word -- an id -- was cut just after its hyphen (§36). */
+    private fun joined(lines: List<String>): String = lines.fold("") { s, l -> if (s.isEmpty()) l else if (s.endsWith("-")) s + l else "$s $l" }
+
+    /**
+     * The bold cells of a page that start a line -- a row's id (10 pt) or a Line's code, a heading, a heading row's id or
+     * name, a client's number (12 pt) -- at [x], or anywhere when null; each with its text, an id cut onto the next lines
+     * after its hyphens joined back whole.
+     */
+    private fun cells(pg: RoomExport.Page, x: Double? = 36.0): List<Pair<RoomExport.Run, String>> {
+        val bold = pg.runs.filter { (x == null || it.x == x) && it.bold && (it.size == 12.0 || it.size == 10.0) }
+        fun below(r: RoomExport.Run) = bold.firstOrNull { it.x == r.x && it.size == r.size && it.y == r.y + 16.0 }
+        val tails = bold.filter { c -> bold.any { it.x == c.x && it.size == c.size && it.y == c.y - 16.0 && it.s.endsWith("-") } }
+        return bold.filter { c -> tails.none { it === c } }.sortedWith(compareBy<RoomExport.Run>({ it.y }, { it.x })).map { r ->
+            r to joined(generateSequence(r) { c -> if (c.s.endsWith("-")) below(c) else null }.map { it.s }.toList())
+        }
+    }
+
+    /** The first cell of every row, and every heading, down the pages: the ids, codes, numbers and headings at the left edge. */
+    private fun firsts(pages: List<RoomExport.Page>): List<String> = pages.flatMap { pg -> cells(pg).map { it.second } }
 
     /** A page's column heads, table by table, left to right. */
     private fun heads(pg: RoomExport.Page): List<String> = pg.runs.filter { it.size == 9.5 }.sortedWith(compareBy<RoomExport.Run>({ it.y }, { it.x })).map { it.s }
 
-    /** The row whose first cell is [first], cell by cell under its table's column heads; a cell's lines joined by a space. */
+    /**
+     * The row whose bold cell -- its first, or a client's heading row's id -- is [first], cell by cell under its table's
+     * column heads; a cell's lines joined by a space, an id's joined back whole.
+     */
     private fun rowOf(pages: List<RoomExport.Page>, first: String): List<String> {
         for (pg in pages) {
-            val lead = pg.runs.firstOrNull { it.x == 36.0 && it.bold && it.size == 12.0 && it.s == first } ?: continue
+            val lead = cells(pg, null).firstOrNull { it.second == first }?.first ?: continue
             val end = pg.rules.filter { it.y0 == it.y1 && it.y0 > lead.y }.minOf { it.y0 }
             val headY = pg.runs.filter { it.size == 9.5 && it.y < lead.y }.maxOf { it.y }
             val xs = pg.runs.filter { it.size == 9.5 && it.y == headY }.map { it.x }.sorted()
-            return xs.map { x -> pg.runs.filter { it.x == x && it.y >= lead.y && it.y < end }.sortedBy { it.y }.joinToString(" ") { it.s } }
+            return xs.map { x -> joined(pg.runs.filter { it.x == x && it.y >= lead.y && it.y < end }.sortedBy { it.y }.map { it.s }) }
         }
         throw AssertionError("no row $first")
     }
+
+    /** The ids the fixture's room [p] prints (DESIGN-imagemeter §36), by a mark's code on [s]. */
+    private fun id(p: SurveyPrep.Prep, s: String, code: String): String = MarkIds.of(p, CODE).getValue(mk(p, s, code).id)
+    private fun idOf(p: SurveyPrep.Prep, recordId: String): String = MarkIds.of(p, CODE).getValue(recordId)
 
     private fun mk(p: SurveyPrep.Prep, s: String, code: String) = p.surface(s).marks.first { it.code == code }
     private fun named(p: SurveyPrep.Prep, s: String, code: String) = MarkTypes.displayName(Tx.EN, s, mk(p, s, code))
@@ -251,7 +284,7 @@ class RoomExportTest {
     }
 
     @Test fun `a name leaves out what is blank and never holds a path`() {
-        fun r(initials: String?, project: String?, title: String) = RoomExport.Room(initials, project, title, "2026-12-02", L, W, H, frozen, 3)
+        fun r(initials: String?, project: String?, title: String) = RoomExport.Room(initials, project, title, "2026-12-02", L, W, H, frozen, 3, "B", 0)
         assertEquals("BED_mark", RoomExport.name(RoomExport.MARK, r(null, null, "BED · Bedroom"), null))
         assertEquals("BED_f4b_mark", RoomExport.name(RoomExport.MARK, r(" ", "f4b", "BED · Bedroom"), null))
         assertEquals("CA_room_f4b_mark", RoomExport.name(RoomExport.MARK, r("CA", "f4b", " · Bedroom"), null))
@@ -300,7 +333,7 @@ class RoomExportTest {
 
     // ------------------------------------------------------------------ Mark: the room as surveyed
 
-    @Test fun `the Mark file lists the surveyed marks with the figures read, a blank where none was read and a dash where none is asked`() {
+    @Test fun `the Mark file lists the surveyed marks by their ids, each size in its own column, a blank where none was read and a dash where none is asked`() {
         val p = home()
         val m = file(RoomExport.MARK, p)
         assertEquals("CA_BED_f4b_mark", m.name)
@@ -310,26 +343,34 @@ class RoomExportTest {
         assertEquals("front", slot.surface)
         assertEquals(listOf(36.0, 92.0, 523.0, 340.0), listOf(slot.x, slot.y, slot.w, slot.h))
         assertEquals("Mark · Bedroom", head(front))
-        assertEquals("Front wall · 2678 × 2677 mm", under(front))
+        assertEquals("B-FR-1 · Front wall · 2678 × 2677 mm", under(front), "the face by its id, its name and its size as measured (§36)")
         assertEquals("CA · f4b", lead(front))
         assertEquals("Captured " + SurveyExport.drawn(LocalDate.of(2026, 12, 2)) + " · page 1 of 3", state(front))
         assertEquals("Sizes in mm, as measured on site. Blank = not measured. – = does not apply.", foot(front))
-        assertEquals(listOf("Code", "What", "Width", "Height", "From corner", "From floor / ceiling", "Depth", "Code", "What", "Measurement", "Reading", "Trade", "Note"), heads(front))
-        assertEquals(listOf("FD1", what(p, "front", "FD1") + " “opens inward, doornote”", "898", "", "from left corner", "–", "reveal depth"), rowOf(listOf(front), "FD1"),
+        assertEquals(listOf("Id", "What", "Width", "Height", "Depth", "From corner", "From floor / ceiling", "Code", "What", "Measurement", "Reading", "Trade", "Note"), heads(front))
+        val door = id(p, "front", "FD1")
+        assertEquals("DOOR-1-B-FR-1", door, "its type's word, its count on the face, the face's id")
+        assertEquals(listOf(door, what(p, "front", "FD1") + " “opens inward, doornote”", "898", "", "reveal depth", "from left corner", "–"), rowOf(listOf(front), door),
             "the type, its trade and its own note; the width read; the height blank, its name the head's; a figure asked and unread blank with its name under it; a dash where nothing is asked")
         val line = p.surface("front").meas[0]
-        assertEquals(listOf(line.code, SurveyMeas.typeName(Tx.EN, line), "length", "802", Trades.name(Tx.EN, Trades.of("front", line)), "“skirting to be replaced, surveyline”"), rowOf(listOf(front), line.code))
-        assertEquals(listOf("FD1", line.code), firsts(listOf(front)), "no wish, no vendor's mark, no Note, no chain")
+        assertEquals(listOf(line.code, SurveyMeas.typeName(Tx.EN, line), "length", "802", Trades.name(Tx.EN, Trades.of("front", line)), "“skirting to be replaced, surveyline”"), rowOf(listOf(front), line.code),
+            "a surveyed Line keeps its code: the ids are the marks' and the wish round's")
+        assertEquals(listOf(door, line.code), firsts(listOf(front)), "no wish, no vendor's mark, no Note, no chain")
+        assertEquals("B-RT-2 · Right wall · 3319 × 2677 mm", under(m.pages[1]))
         assertTrue(read(m.pages[1]).contains("No surveyed mark on this surface."))
         val floor = m.pages[2]
-        assertEquals(listOf("GS1"), firsts(listOf(floor)))
-        assertEquals(listOf("Code", "What", "Width", "Depth", "From side wall", "From front / back", "Height / drop"), heads(floor), "a floor has the plan's heads")
-        assertEquals(listOf("GS1", what(p, "floor", "GS1"), "width, left– right", "depth, front– back", "from left wall", "from back wall", "height"), rowOf(listOf(floor), "GS1"),
+        assertEquals("B-FL-5 · Floor · 2678 × 3319 mm", under(floor), "the faces counted in the one order, front to ceiling")
+        val step = id(p, "floor", "GS1")
+        assertEquals("STEP-1-B-FL-5", step)
+        assertEquals(listOf(step), firsts(listOf(floor)))
+        assertEquals(listOf("Id", "What", "Width", "Depth", "Height / drop", "From side wall", "From front / back"), heads(floor), "a floor has the plan's heads")
+        assertEquals(listOf(step, what(p, "floor", "GS1"), "width, left– right", "depth, front– back", "height", "from left wall", "from back wall"), rowOf(listOf(floor), step),
             "nothing read: every figure blank with its name under it; an Office only note is not printed")
-        val gs = floor.runs.first { it.x == 36.0 && it.s == "GS1" }
+        val gs = floor.runs.first { it.x == 36.0 && it.s == step }
         val width = floor.runs.first { it.size == 9.5 && it.s == "Width" }.x
         assertEquals(listOf("width," to gs.y + 16.0, "left–" to gs.y + 32.0, "right" to gs.y + 48.0), floor.runs.filter { it.x == width && it.y >= gs.y }.map { it.s to it.y },
             "the blank keeps its line and its name stands under it, cut after its dash")
+        assertFalse("FD1" in words(m) || "GS1" in words(m), "a mark's record code is not printed: its id is")
         assertEquals(text(m), text(file(RoomExport.MARK, p, room(RoomFreeze.NONE, 0))), "the room as surveyed is the same file, frozen or open")
         for (d in RoomExport.DOCS) for (n in listOf("doornote", "surveyline")) assertEquals(d == RoomExport.MARK, text(file(d, p)).contains(n), "$d: $n")
     }
@@ -339,8 +380,10 @@ class RoomExportTest {
         put(p, "front", "W", "FW2", 300.0, 900.0, 900.0, 2000.0, "quad" to listOf(listOf(0.0, 0.0), listOf(1.0, 0.2), listOf(0.8, 1.0), listOf(0.2, 1.0)))
         p.actual["FW2.bottom"] = 612.0
         val m = file(RoomExport.MARK, p)
-        assertEquals(listOf("FW2", what(p, "front", "FW2"), "612 bottom side top side", "right side left side", "from left corner, to its nearest corner",
-            "sill, from floor, to its nearest corner", "diagonal, bottom-left to top-right reveal depth"), rowOf(pages(m, "front"), "FW2"))
+        val fw2 = id(p, "front", "FW2")
+        assertEquals("WINDOW-1-B-FR-1", fw2, "the face's first surveyed window: the wish round's windows are counted after the room as surveyed")
+        assertEquals(listOf(fw2, what(p, "front", "FW2"), "612 bottom side top side", "right side left side", "diagonal, bottom-left to top-right reveal depth",
+            "from left corner, to its nearest corner", "sill, from floor, to its nearest corner"), rowOf(pages(m, "front"), fw2))
         assertFalse(text(m).contains("≈"))
     }
 
@@ -363,8 +406,8 @@ class RoomExportTest {
         p.surface("front").extra = SurveyPrep.withKey(p.surface("front").extra, SurveyRef.KEY,
             linkedMapOf<String, Any?>("on" to true, "q" to q.map { listOf(it[0], it[1]) }, "w" to 900.0, "h" to 1080.0))
         assertNotNull(assertNotNull(SurveyPrep.frameOf("front", p, L, W, H)).ref, "the face is squared by its reference")
-        for (d in listOf(RoomExport.MARK, RoomExport.VENDOR)) assertEquals("Front wall", under(file(d, p).pages[0]), d)
-        fun r(captured: String) = RoomExport.Room("CA", "f4b", "BED · Bedroom", captured, L, W, H, frozen, 3)
+        for (d in listOf(RoomExport.MARK, RoomExport.VENDOR)) assertEquals("B-FR-1 · Front wall", under(file(d, p).pages[0]), d)
+        fun r(captured: String) = RoomExport.Room("CA", "f4b", "BED · Bedroom", captured, L, W, H, frozen, 3, "B", 0)
         val stamped = file(RoomExport.MARK, r = r("2026-12-02T09:15:00+05:30"), on = listOf("floor"))
         assertEquals("Captured " + SurveyExport.drawn(LocalDate.of(2026, 12, 2)) + " · page 1 of 1", state(stamped.pages[0]))
         assertEquals("Captured soon · page 1 of 1", state(file(RoomExport.MARK, r = r("soon"), on = listOf("floor")).pages[0]))
@@ -372,7 +415,7 @@ class RoomExportTest {
 
     // ------------------------------------------------------------------ Vendor review
 
-    @Test fun `the vendor review lists each wish and each vendor mark with its code, its layer, its trade, its tie and the answer`() {
+    @Test fun `the vendor review lists the wishes by their ids under what each is tied to, with the client's note and the answer, and the vendor's marks last`() {
         val p = home()
         val sf = p.surface("front")
         val wishLine = sf.meas[1]; val vendorLine = sf.meas[2]; val wishChain = sf.chains[1]
@@ -381,63 +424,79 @@ class RoomExportTest {
         assertEquals(listOf("front", "right", "floor"), m.pages.map { it.tag.substringBefore("-") }.distinct())
         val front = pages(m, "front")
         assertEquals("Vendor review · Bedroom", head(front[0]))
-        assertEquals("Front wall · 2678 × 2677 mm", under(front[0]))
+        assertEquals("B-FR-1 · Front wall · 2678 × 2677 mm", under(front[0]))
         assertEquals("All trades · CA · f4b", lead(front[0]))
         assertEquals("R2 · $day · page 1 of ${m.pages.size}", state(front[0]))
-        assertEquals("Wall size in mm, as measured. Wished size: given on site for the wish, not measured; blank: not given. A size under Tied to is the surveyed thing's own.", foot(front[0]))
-        assertEquals(listOf("FX1", "FCRP1", "FE9", "FE8", "FW7", wishLine.code, vendorLine.code, wishChain.code), firsts(front))
+        assertEquals(VENDOR_FOOT, foot(front[0]))
+        val fx1 = id(p, "front", "FX1"); val fw7 = id(p, "front", "FW7"); val fcrp1 = id(p, "front", "FCRP1"); val door = id(p, "front", "FD1")
+        val fe9 = id(p, "front", "FE9"); val fe8 = id(p, "front", "FE8"); val rx1 = id(p, "right", "RX1")
+        val line = idOf(p, wishLine.id); val vline = idOf(p, vendorLine.id); val chain = idOf(p, wishChain.id)
+        assertEquals(listOf("OTHER-1-B-FR-1", "WINDOW-2-B-FR-1", "CARPENTRY-UNIT-1-B-FR-1", "DOOR-1-B-FR-1", "ELECTRIC-POINT-1-B-FR-1", "ELECTRIC-POINT-2-B-FR-1",
+            "LINE-1-B-FR-1", "LINE-2-B-FR-1", "CHAIN-1-B-FR-1", "OTHER-1-B-RT-2"), listOf(fx1, fw7, fcrp1, door, fe9, fe8, line, vline, chain, rx1),
+            "its type's word, its count on its face, the face's id: the later build's window is WINDOW-1, in no file")
+        val added = "Added by the vendor"
+        assertEquals(listOf("B-FR-1", fx1, fw7, line, chain, door, fcrp1, added, fe9, fe8, vline), firsts(front),
+            "the wishes on the wall itself first, then each surveyed thing with a wish tied to it, the vendor's own marks last")
+        assertEquals(listOf(door, fcrp1, added, fe9, fe8, vline), firsts(listOf(front[1])), "a heading runs on with the row under it")
         val agree = Layers.answerWord(Tx.EN, "agree")
-        val wish = "Wish list"; val added = "Vendor review"
-        fun row(s: String, code: String, layer: String, wished: String, tie: String, ans: String) =
-            listOf(code, named(p, s, code), layer, trade(Trades.of(s, mk(p, s, code))).trim(), wished, tie, ans)
-        assertEquals(row("front", "FX1", wish, "width $WISHED", NOT_TIED, agree), rowOf(front, "FX1"),
-            "its own size by its name, its height unread left out -- a wish's own note is not the vendor's; a wish with no tie says so, never a blank (§34)")
-        assertEquals(row("front", "FCRP1", wish, QUAD_SIZE, named(p, "front", "FD1") + " width 898", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(front, "FCRP1"),
-            "a four-corner wish's own size is its SIDES (§34), each by its name, a side not given left out and its box's old width never said; the tie by its name, never its code, with the width it was read at; its height, unread, left out")
-        assertEquals(row("front", "FE9", added, "", "", "“$VADD_NOTE”"), rowOf(front, "FE9"), "a mark the vendor added: no wished size, blank as the b2 picture has it")
-        assertEquals(row("front", "FE8", added, "", "", ""), rowOf(front, "FE8"))
-        assertEquals(row("front", "FW7", wish, "", NOT_TIED, "No answer yet"), rowOf(front, "FW7"))
-        // a wished Line and a wished chain cannot be tied on the phone at all: their cell stays blank, as a vendor's mark's does
-        assertEquals(listOf(wishLine.code, SurveyMeas.typeName(Tx.EN, wishLine), wish, trade(Trades.of("front", wishLine)).trim(), "", "", agree), rowOf(front, wishLine.code))
-        assertEquals(listOf(vendorLine.code, SurveyMeas.typeName(Tx.EN, vendorLine), added, trade(Trades.of("front", vendorLine)).trim(), "", "", ""), rowOf(front, vendorLine.code))
-        assertEquals(listOf(wishChain.code, SurveyChain.listName(Tx.EN, "front", wishChain, false), wish, "", "", "", "No answer yet"), rowOf(front, wishChain.code))
-        assertEquals(row("right", "RX1", wish, "", NOT_TIED, "No answer yet"), rowOf(pages(m, "right"), "RX1"))
+        assertEquals(listOf("B-FR-1", "Front wall", "2678", "2677", "", "", ""), rowOf(front, "B-FR-1"), "the wall's heading: its id, its name, its size as measured")
+        assertEquals(listOf(fx1, what(p, "front", "FX1"), WISHED, "", "", "“$OWN_NOTE”", agree), rowOf(front, fx1),
+            "its own size under Width, its height not given blank; the client's own note is the vendor's to read (§36)")
+        assertEquals(listOf(fw7, what(p, "front", "FW7"), "", "", "", "", "Not reviewed"), rowOf(front, fw7), "a note with a vis key is not the client's note")
+        assertEquals(listOf(line, SurveyMeas.typeName(Tx.EN, wishLine) + trade(Trades.of("front", wishLine)), "", "", "", "", agree), rowOf(front, line))
+        assertEquals(listOf(chain, SurveyChain.listName(Tx.EN, "front", wishChain, false), "", "", "", "", "Not reviewed"), rowOf(front, chain), "a chain has no trade")
+        assertEquals(listOf(door, named(p, "front", "FD1"), "898", "", "", "", ""), rowOf(front, door),
+            "what a wish is tied to heads its group: its id, its name and the size it was read at, once")
+        assertEquals(listOf(fcrp1, what(p, "front", "FCRP1"), QUAD_SIZE, "", "", "", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(front, fcrp1),
+            "a four-corner wish's own size is its SIDES (§34), never its box's; an Office only note is not the client's note")
+        assertEquals(listOf(fe9, what(p, "front", "FE9"), "", "", "", "", "“$VADD_NOTE”"), rowOf(front, fe9), "a mark the vendor added: no size, its own note where the answer stands")
+        assertEquals(listOf(fe8, what(p, "front", "FE8"), "", "", "", "", ""), rowOf(front, fe8))
+        assertEquals(listOf(vline, SurveyMeas.typeName(Tx.EN, vendorLine) + trade(Trades.of("front", vendorLine)), "", "", "", "", ""), rowOf(front, vline))
+        val right = pages(m, "right")
+        assertEquals(listOf("B-RT-2", rx1), firsts(right))
+        assertEquals(listOf("B-RT-2", "Right wall", "3319", "2677", "", "", ""), rowOf(right, "B-RT-2"))
+        assertEquals(listOf(rx1, what(p, "right", "RX1"), "", "", "", "", "Not reviewed"), rowOf(right, rx1))
         assertTrue(read(pages(m, "floor")[0]).contains("Nothing for the vendor on this surface."))
-        assertFalse("FD1" in words(m) || text(m).contains("V+") || text(m).contains("added by the vendor"))
-        for (pg in m.pages) assertEquals(listOf("Code", "What", "Layer", "Trade", "Wished size", "Tied to", "Vendor's answer").takeIf { firsts(listOf(pg)).isNotEmpty() }.orEmpty(), pg.runs.filter { it.size == 9.5 }.sortedBy { it.x }.map { it.s }, pg.tag)
+        for (c in listOf("FD1", "FX1", "FCRP1", "FE9", "FE8", "FW7", "RX1", wishLine.code, vendorLine.code, wishChain.code)) assertFalse(c in words(m), "$c: a record's code is not printed, its id is")
+        assertFalse(text(m).contains("V+") || text(m).contains("Not tied") || text(m).contains("Tied to") || text(m).contains("Layer"))
+        for (pg in m.pages) assertEquals(VENDOR_HEADS.takeIf { firsts(listOf(pg)).isNotEmpty() }.orEmpty(), pg.runs.filter { it.size == 9.5 }.sortedBy { it.x }.map { it.s }, pg.tag)
     }
 
-    @Test fun `what a wish is tied to is named and never coded, with the size it was READ at and none it was not`() {
+    @Test fun `what a wish is tied to heads its group by its id and its name, with the size it was READ at and none it was not`() {
         val p = home()
-        val tie = named(p, "front", "FD1")
+        val door = id(p, "front", "FD1"); val tie = named(p, "front", "FD1")
         p.actual["FD1.h"] = 2050.0
-        assertEquals(tie + " width 898 height 2050", rowOf(pages(file(RoomExport.VENDOR, p), "front"), "FCRP1")[5])
+        assertEquals(listOf(door, tie, "898", "2050", "", "", ""), rowOf(pages(file(RoomExport.VENDOR, p), "front"), door))
         p.actual.remove("FD1.w"); p.actual.remove("FD1.h")
-        for (d in listOf(RoomExport.VENDOR, RoomExport.ESTIMATE)) {
+        for ((d, tag) in listOf(RoomExport.VENDOR to "front", RoomExport.ESTIMATE to RoomExport.SCOPE)) {
             val m = file(d, p)
-            assertEquals(tie, rowOf(pages(m, "front"), "FCRP1")[5], "$d: an unread size is left out, never estimated")
+            assertEquals(listOf(door, tie, "", "", "", "", ""), rowOf(pages(m, tag), door), "$d: an unread size is left blank, never estimated")
             assertFalse("FD1" in words(m) || text(m).contains("≈"), d)
         }
         val c = file(RoomExport.CLIENT, home())
-        assertEquals(tie, rowOf(listOf(c.pages[0]), "2")[4], "the client's: the name alone, read or not")
+        assertEquals(listOf("", door, tie, "", "", "", "", ""), rowOf(pages(c, "front"), door), "the client's: its id and its name alone, read or not")
         assertFalse("FD1" in words(c) || text(c).contains("898") || text(c).contains("≈"))
-        p.surface("front").marks.first { it.code == "FCRP1" }.extra = mapOf("born" to "wish", "tied" to "id-FW7")
-        assertEquals(NOT_TIED, rowOf(pages(file(RoomExport.VENDOR, p), "front"), "FCRP1")[5], "a tie onto a wish is none, and the file says so (§34)")
+        mk(p, "front", "FCRP1").extra = mapOf("born" to "wish", "tied" to "id-FW7")
+        val onto = firsts(pages(file(RoomExport.VENDOR, p), "front"))
+        assertEquals(listOf("B-FR-1", id(p, "front", "FX1"), id(p, "front", "FCRP1"), id(p, "front", "FW7"), idOf(p, p.surface("front").meas[1].id), idOf(p, p.surface("front").chains[1].id),
+            "Added by the vendor", id(p, "front", "FE9"), id(p, "front", "FE8"), idOf(p, p.surface("front").meas[2].id)), onto,
+            "a tie onto a wish is none (§34): the wish stands with those on the wall itself, and the door, with no wish tied to it, heads nothing")
     }
 
-    @Test fun `a wish tied to its wall names the wall in every file, with no size, and a wish with no tie says Not tied`() {
+    @Test fun `a wish tied to its wall stands under the wall's own heading in every file, and the record's word is never printed`() {
         val p = home()
         assertTrue(Layers.tie(p, "id-FCRP1", Layers.TIE_SURFACE) && Layers.tie(p, "id-RX1", Layers.TIE_SURFACE))
+        val fcrp1 = id(p, "front", "FCRP1")
         for (d in listOf(RoomExport.VENDOR, RoomExport.ESTIMATE)) {
             val m = file(d, p)
-            assertEquals("Front wall", rowOf(pages(m, "front"), "FCRP1")[5], "$d: the wall by its name, and no size -- the page's head has the wall's")
-            assertEquals("Right wall", rowOf(pages(m, "right"), "RX1")[5], d)
-            assertEquals(NOT_TIED, rowOf(pages(m, "front"), "FX1")[5], "$d: a wish MARK with no tie says so")
+            val all = firsts(m.pages)
+            assertEquals(listOf("B-FR-1", id(p, "front", "FX1"), fcrp1, id(p, "front", "FW7")), all.dropWhile { it != "B-FR-1" }.take(4), "$d: with the wishes on the wall itself, in the order they were marked")
+            assertEquals(listOf("B-RT-2", id(p, "right", "RX1")), all.dropWhile { it != "B-RT-2" }.take(2), d)
+            assertFalse(id(p, "front", "FD1") in all, "$d: the door has no wish tied to it now")
             assertFalse(Layers.TIE_SURFACE in text(m) || "FD1" in words(m), "$d: the record's own word is never printed")
         }
         val c = file(RoomExport.CLIENT, p)
-        assertEquals("Front wall", rowOf(listOf(c.pages[0]), "2")[4], "the client's: the wall by its name")
-        assertEquals(NOT_TIED, rowOf(listOf(c.pages[0]), "1")[4])
+        assertEquals(fcrp1, rowOf(pages(c, "front"), "2")[1], "the client's: numbered in the order of its group, the wall's own")
         assertFalse(Layers.TIE_SURFACE in text(c) || text(c).contains("≈"))
     }
 
@@ -448,9 +507,9 @@ class RoomExportTest {
         assertEquals("CA_BED_f4b_vendor-review_" + SurveyExport.safePart(t) + "_R2", m.name)
         val front = pages(m, "front")
         assertEquals(Trades.name(Tx.EN, t) + " · CA · f4b", lead(front[0]))
-        assertEquals(listOf("FE9", "FE8"), firsts(front).filter { it.startsWith("FE") })
-        assertEquals(RoomExport.counts(RoomExport.VENDOR, p, t).getValue("front"), firsts(front).size)
-        assertFalse("FX1" in words(m)); assertFalse("RX1" in words(m))
+        assertEquals(listOf("Added by the vendor", id(p, "front", "FE9"), id(p, "front", "FE8")), firsts(front), "no wish of the trade: no heading but the vendor's own")
+        assertEquals(RoomExport.counts(RoomExport.VENDOR, p, t).getValue("front"), firsts(front).size - 1, "the rows, never a heading")
+        assertFalse(id(p, "front", "FX1") in firsts(m.pages)); assertFalse(id(p, "right", "RX1") in firsts(m.pages))
         assertTrue(read(pages(m, "right")[0]).contains("Nothing for the vendor on this surface."))
         val q = RoomExport.photoPrep(RoomExport.VENDOR, p, room(), SET, t)
         assertEquals(listOf("FE9", "FE8"), q.surface("front").marks.map { it.code })
@@ -476,64 +535,71 @@ class RoomExportTest {
 
     // ------------------------------------------------------------------ Client wish list
 
-    @Test fun `the client's wish list numbers each wish and names it in plain words with its code and the vendor's answer`() {
+    @Test fun `the client's wish list numbers each wish under what it is tied to, by its id, its plain name, its wished size and the vendor's review`() {
         val p = home()
         val sf = p.surface("front")
         val wishLine = sf.meas[1]; val wishChain = sf.chains[1]
         val m = file(RoomExport.CLIENT, p)
         assertEquals("CA_BED_f4b_wish-list_E3", m.name)
-        assertEquals(listOf("front", "right", "floor"), m.pages.map { it.tag })
-        val front = m.pages[0]; val right = m.pages[1]; val floor = m.pages[2]
-        assertEquals("front", assertNotNull(front.photo).surface)
-        assertEquals("Wish list · Bedroom", head(front))
-        assertEquals("Front wall", under(front), "no size in the client's file")
-        assertEquals("For the client · CA · f4b", lead(front))
-        assertEquals("Estimate E3 · $day · page 1 of 3", state(front))
-        assertEquals("Each wish is shown where it was marked on the photo. A wished size is the size asked for on site, in mm: it was not measured. Blank: no size given.", foot(front))
-        assertEquals(listOf("No.", "Wish", "Wished size", "Note", "Tied to", "Code", "Vendor's answer"), heads(front))
-        assertEquals(listOf("1", "2", "3", "4", "5"), firsts(listOf(front)))
-        assertEquals(listOf("6"), firsts(listOf(right)))
+        assertEquals(listOf("front", "front-2", "right", "floor"), m.pages.map { it.tag })
+        val front = pages(m, "front"); val right = pages(m, "right"); val floor = pages(m, "floor")
+        assertEquals("front", assertNotNull(front[0].photo).surface)
+        assertEquals("Wish list · Bedroom", head(front[0]))
+        assertEquals("B-FR-1 · Front wall", under(front[0]), "the face's id and its name: no size in the client's file")
+        assertEquals("For the client · CA · f4b", lead(front[0]))
+        assertEquals("Estimate E3 · $day · page 1 of 4", state(front[0]))
+        assertEquals(CLIENT_FOOT, foot(front[0]))
+        assertEquals(CLIENT_HEADS, heads(front[0]))
+        assertEquals(listOf("1", "2", "3", "4"), firsts(listOf(front[0])))
+        assertEquals(listOf("5"), firsts(listOf(front[1])))
+        assertEquals(listOf("6"), firsts(right))
+        val fx1 = id(p, "front", "FX1"); val fw7 = id(p, "front", "FW7"); val fcrp1 = id(p, "front", "FCRP1"); val door = id(p, "front", "FD1"); val rx1 = id(p, "right", "RX1")
+        val line = idOf(p, wishLine.id); val chain = idOf(p, wishChain.id)
         val agree = Layers.answerWord(Tx.EN, "agree")
-        assertEquals(listOf("1", named(p, "front", "FX1"), "width $WISHED", "“$OWN_NOTE”", NOT_TIED, "FX1", agree), rowOf(listOf(front), "1"), "her wish's own size, by its name; no tie is said, never a blank (§34)")
-        assertEquals(listOf("2", "Carpentry unit · Kitchen base", QUAD_SIZE, "", named(p, "front", "FD1"), "FCRP1", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(listOf(front), "2"),
+        assertEquals(listOf("", "B-FR-1", "Front wall", "", "", "", "", ""), rowOf(front, "B-FR-1"), "the wall's heading: its id and its name, no number and no size")
+        assertEquals(listOf("1", fx1, named(p, "front", "FX1"), WISHED, "", "", "“$OWN_NOTE”", "Reviewed: $agree"), rowOf(front, "1"),
+            "her wish's own size under Width, its height not given blank")
+        assertEquals(listOf("2", fw7, named(p, "front", "FW7"), "", "", "", "", "Not reviewed"), rowOf(front, "2"))
+        assertEquals(listOf("3", line, SurveyMeas.typeName(Tx.EN, wishLine), "", "", "", "", "Reviewed: $agree"), rowOf(front, "3"))
+        assertEquals(listOf("4", chain, SurveyChain.listName(Tx.EN, "front", wishChain, false), "", "", "", "", "Not reviewed"), rowOf(front, "4"))
+        assertEquals(listOf("", door, named(p, "front", "FD1"), "", "", "", "", ""), rowOf(front, door), "what a wish is tied to: its id and its name, never its measured size")
+        assertEquals(listOf("5", fcrp1, "Carpentry unit · Kitchen base", QUAD_SIZE, "", "", "", "Reviewed: " + Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(front, "5"),
             "a four-corner wish's own size is its sides (§34), never its box's")
-        assertEquals(listOf("3", named(p, "front", "FW7"), "", "", NOT_TIED, "FW7", "No answer yet"), rowOf(listOf(front), "3"))
-        assertEquals(listOf("4", SurveyMeas.typeName(Tx.EN, wishLine), "", "", "", wishLine.code, agree), rowOf(listOf(front), "4"))
-        assertEquals(listOf("5", SurveyChain.listName(Tx.EN, "front", wishChain, false), "", "", "", wishChain.code, "No answer yet"), rowOf(listOf(front), "5"))
-        assertEquals(listOf("6", named(p, "right", "RX1"), "", "", NOT_TIED, "RX1", "No answer yet"), rowOf(listOf(right), "6"))
-        assertTrue(read(front).contains("Wish 6 is on the Right wall, page 2."), read(front))
-        assertTrue(read(right).contains("Wishes 1 to 5 are on the Front wall, page 1."), read(right))
-        assertTrue(read(floor).contains("No wish on this surface."))
-        assertTrue(read(floor).contains("Wishes 1 to 5 are on the Front wall, page 1.") && read(floor).contains("Wish 6 is on the Right wall, page 2."), read(floor))
+        assertEquals(listOf("6", rx1, named(p, "right", "RX1"), "", "", "", "", "Not reviewed"), rowOf(right, "6"))
+        assertTrue(read(front[1]).contains("Wish 6 is on the Right wall, page 3."), read(front[1]))
+        assertTrue(read(right[0]).contains("Wishes 1 to 5 are on the Front wall, page 1."), read(right[0]))
+        assertTrue(read(floor[0]).contains("No wish on this surface."))
+        assertTrue(read(floor[0]).contains("Wishes 1 to 5 are on the Front wall, page 1.") && read(floor[0]).contains("Wish 6 is on the Right wall, page 3."), read(floor[0]))
         val said = text(m)
-        assertFalse(Regex("\\d mm").containsMatchIn(said) || said.contains("×") || "898" in said, "no measured size: the tie by its name alone")
+        assertFalse(Regex("\\d mm").containsMatchIn(said) || said.contains("×") || "898" in said, "no measured size: what a wish is tied to by its id and its name alone")
         assertFalse(said.contains("R2"), "no revision number")
-        for (c in listOf("FE9", "FE8", "CE1", sf.meas[2].code + " V+", "FD1")) assertFalse(c in words(m), c)
-        assertFalse(said.contains("V+") || said.contains("added by the vendor"))
-        assertFalse(sf.meas[2].code in words(m) || said.contains("Vendor review"), "no mark the vendor added, and no Layer column")
+        for (c in listOf("FE9", "FE8", "CE1", "FD1", "FX1", "FW7", "FCRP1", "RX1", wishLine.code, wishChain.code)) assertFalse(c in words(m), "$c: a record's code is not printed, its id is")
+        for (no in listOf("ELECTRIC", idOf(p, sf.meas[2].id), "Added by the vendor", "Client's note", "Vendor's answer", "Layer", "Tied to", "Code", "V+"))
+            assertFalse(said.contains(no), "$no: no mark the vendor added, no column of the vendor's file, and no Tied to or Code column")
     }
 
     @Test fun `the client's file of an open room says Not frozen and carries no number of the room`() {
         for (r in listOf(room(RoomFreeze.NONE, 3), room(frozen, 0))) {
             val m = file(RoomExport.CLIENT, r = r)
             assertEquals("CA_BED_f4b_wish-list", m.name)
-            assertEquals("Not frozen · page 1 of 3", state(m.pages[0]))
+            assertEquals("Not frozen · page 1 of 4", state(m.pages[0]))
             assertFalse(text(m).contains("E3") || text(m).contains("R2"))
         }
         val two = file(RoomExport.CLIENT, on = listOf("front"))
-        assertFalse(read(two.pages[0]).contains("Right wall"), "a surface that is not in the file is not spoken of")
+        assertFalse(text(two).contains("Right wall"), "a surface that is not in the file is not spoken of")
         val p = home()
         put(p, "right", "X", "RX2", 200.0, 1200.0, 0.0, 2100.0, "born" to "wish")
-        assertTrue(read(file(RoomExport.CLIENT, p).pages[0]).contains("Wishes 6 and 7 are on the Right wall, page 2."))
+        assertTrue(pages(file(RoomExport.CLIENT, p), "front").joinToString(" ") { read(it) }.contains("Wishes 6 and 7 are on the Right wall, page 3."))
     }
 
     @Test fun `the client's photo carries the wish numbers in the place of the codes and nothing else of a wish`() {
         val p = home()
         val q = RoomExport.photoPrep(RoomExport.CLIENT, p, room(), SET, null)
         val sf = q.surface("front")
-        assertEquals(listOf("1" to "id-FX1", "2" to "id-FCRP1", "3" to "id-FW7"), sf.marks.map { it.code to it.id })
-        assertEquals(listOf("4" to p.surface("front").meas[1].id), sf.meas.map { it.code to it.id })
-        assertEquals(listOf("5" to p.surface("front").chains[1].id), sf.chains.map { it.code to it.id })
+        assertEquals(listOf("1" to "id-FX1", "5" to "id-FCRP1", "2" to "id-FW7"), sf.marks.map { it.code to it.id },
+            "numbered in the list's own order -- the wall's wishes first, then those tied to the door -- and kept in the room's")
+        assertEquals(listOf("3" to p.surface("front").meas[1].id), sf.meas.map { it.code to it.id })
+        assertEquals(listOf("4" to p.surface("front").chains[1].id), sf.chains.map { it.code to it.id })
         assertEquals(listOf("6"), q.surface("right").marks.map { it.code })
         for (s in q.surfaces.values) {
             assertTrue(s.extra.isEmpty(), "no answer, no reference, no lock")
@@ -600,7 +666,7 @@ class RoomExportTest {
 
     // ------------------------------------------------------------------ Estimate: the frozen scope, no amounts
 
-    @Test fun `the scope of an estimate names all six surfaces in the one order, tallies the room and says it holds no amounts`() {
+    @Test fun `the scope of an estimate names all six surfaces in the one order, groups each by what its wishes are tied to, tallies the room and says it holds no amounts`() {
         val p = home()
         val sf = p.surface("front")
         val m = file(RoomExport.ESTIMATE, p)
@@ -612,43 +678,50 @@ class RoomExportTest {
         assertEquals("For the office · R2 is in Estimate E3.", under(scope[0]))
         assertEquals("CA · f4b", lead(scope[0]))
         assertEquals("$day · page 1 of ${m.pages.size}", state(scope[0]))
-        assertEquals("Wall sizes are on the photo pages. Wished size: given on site, not measured; blank: not given; –: does not apply (a mark the vendor added).", foot(scope[0]))
-        assertEquals(listOf("Code", "What", "Layer", "Trade", "Wished size", "Tied to", "Vendor's answer"), heads(scope[0]))
-        assertEquals(listOf("FRONT WALL", "FX1", "FCRP1", "FE9", "FE8", "FW7", sf.meas[1].code, sf.meas[2].code, sf.chains[1].code,
-            "RIGHT WALL", "RX1", "LEFT WALL — its four lines are not set", "BACK WALL — its four lines are not set", "FLOOR — nothing in this scope",
-            "CEILING — its four lines are not set", "CE1", "Wishes 6 · vendor answered 3 of 6 · Vendor marks 4"), firsts(scope))
+        assertEquals(SCOPE_FOOT, foot(scope[0]))
+        assertEquals(VENDOR_HEADS, heads(scope[0]))
+        val fx1 = id(p, "front", "FX1"); val fw7 = id(p, "front", "FW7"); val fcrp1 = id(p, "front", "FCRP1"); val door = id(p, "front", "FD1")
+        val fe9 = id(p, "front", "FE9"); val fe8 = id(p, "front", "FE8"); val rx1 = id(p, "right", "RX1"); val ce1 = id(p, "ceil", "CE1")
+        val line = idOf(p, sf.meas[1].id); val vline = idOf(p, sf.meas[2].id); val chain = idOf(p, sf.chains[1].id)
+        assertEquals("ELECTRIC-POINT-1-B-CL-6", ce1, "a ceiling's mark is counted on the ceiling, whose four lines are not set")
+        val added = "Added by the vendor"
+        assertEquals(listOf("FRONT WALL", "B-FR-1", fx1, fw7, line, chain, door, fcrp1, added, fe9, fe8, vline,
+            "RIGHT WALL", "B-RT-2", rx1, "LEFT WALL — its four lines are not set", "BACK WALL — its four lines are not set", "FLOOR — nothing in this scope",
+            "CEILING — its four lines are not set", added, ce1, "Wishes 6 · vendor answered 3 of 6 · Vendor marks 4"), firsts(scope))
         assertTrue(text(m).contains("No amounts in this file. It is the frozen scope the priced estimate is made from, in S5 QUOTE."))
-        val vendor = file(RoomExport.VENDOR, p)
-        for (c in listOf("FX1", "FCRP1", "FE9", "FW7")) {
-            val v = rowOf(pages(vendor, "front"), c)
-            if (c == "FE9") {
-                // a mark the vendor added: every cell the vendor's, but Wished size -- blank in the review (b2), "–" in the scope (b3)
-                assertEquals("" to "–", v[4] to rowOf(scope, c)[4], c)
-                assertEquals(v.filterIndexed { i, _ -> i != 4 }, rowOf(scope, c).filterIndexed { i, _ -> i != 4 }, c)
+        val vendor = pages(file(RoomExport.VENDOR, p), "front")
+        for (c in listOf("B-FR-1", fx1, fw7, door, fcrp1, fe9)) {
+            val v = rowOf(vendor, c)
+            if (c == fe9) {
+                // a mark the vendor added: every cell the vendor's, but its size -- blank in the review (b2), "–" in the scope (b3)
+                assertEquals(listOf("", "", "") to listOf("–", "–", "–"), v.subList(2, 5) to rowOf(scope, c).subList(2, 5), c)
+                assertEquals(v.filterIndexed { i, _ -> i !in 2..4 }, rowOf(scope, c).filterIndexed { i, _ -> i !in 2..4 }, c)
             } else assertEquals(v, rowOf(scope, c), c)
-            assertEquals(v, rowOf(pages(m, "front"), c), c)
         }
-        assertEquals("width $WISHED", rowOf(scope, "FX1")[4], "the frozen wish's own size, under Wished size")
+        assertEquals(WISHED, rowOf(scope, fx1)[2], "the frozen wish's own size, under Width")
+        for (pg in m.pages.filter { it.photo != null })
+            assertTrue(heads(pg).isEmpty() && firsts(listOf(pg)).isEmpty(), "${pg.tag}: the table is printed once, in the scope; a photo page keeps its photo alone")
         val front = pages(m, "front")[0]
         assertEquals("front", assertNotNull(front.photo).surface)
         assertEquals("Scope for Estimate E3 · Bedroom", head(front))
         assertEquals("For the office · CA · f4b", lead(front))
+        assertEquals("B-FR-1 · Front wall · 2678 × 2677 mm", under(front))
         assertTrue(state(front).startsWith("R2 · $day · page "), state(front))
+        assertEquals(VENDOR_FOOT, foot(front))
         assertEquals("CA_BED_f4b_estimate-scope_E3", file(RoomExport.ESTIMATE, p, trade = "carpentry").name, "a trade is the vendor review's alone")
         assertEquals(text(m), text(file(RoomExport.ESTIMATE, p, trade = "carpentry")))
     }
 
-    @Test fun `a mark the vendor added has no wished size -- blank in a vendor's review, a dash in the scope alone`() {
+    @Test fun `a mark the vendor added has no size -- blank in a vendor's review, a dash in the scope alone`() {
         val p = home()
         val sf = p.surface("front")
         val vendor = pages(file(RoomExport.VENDOR, p), "front")
-        val m = file(RoomExport.ESTIMATE, p)
-        for (c in listOf("FE9", "FE8", sf.meas[2].code)) {
-            assertEquals("", rowOf(vendor, c)[4], "$c: blank in a vendor's review, as the b2 picture has it")
-            assertEquals("", rowOf(pages(m, "front"), c)[4], "$c: blank on the estimate's photo page, which has the vendor's foot")
-            assertEquals("–", rowOf(pages(m, RoomExport.SCOPE), c)[4], "$c: “–” in the scope, whose foot says what it means (b3)")
+        val scope = pages(file(RoomExport.ESTIMATE, p), RoomExport.SCOPE)
+        for (c in listOf(id(p, "front", "FE9"), id(p, "front", "FE8"), idOf(p, sf.meas[2].id))) {
+            assertEquals(listOf("", "", ""), rowOf(vendor, c).subList(2, 5), "$c: blank in a vendor's review, as the b2 picture has it")
+            assertEquals(listOf("–", "–", "–"), rowOf(scope, c).subList(2, 5), "$c: “–” under Width, Height and Depth in the scope, whose foot says what it means (b3)")
         }
-        for (c in listOf("FW7", sf.meas[1].code)) assertEquals("", rowOf(pages(m, RoomExport.SCOPE), c)[4], "$c: a wish given no size is blank in the scope too")
+        for (c in listOf(id(p, "front", "FW7"), idOf(p, sf.meas[1].id))) assertEquals(listOf("", "", ""), rowOf(scope, c).subList(2, 5), "$c: a wish given no size is blank in the scope too")
     }
 
     // ------------------------------------------------------------------ the page
@@ -663,17 +736,19 @@ class RoomExportTest {
         assertNotNull(front[0].photo)
         for (pg in front.drop(1)) assertNull(pg.photo, pg.tag)
         for (pg in front) {
-            assertEquals(listOf("No.", "Wish", "Wished size", "Note", "Tied to", "Code", "Vendor's answer"), heads(pg), pg.tag)
-            assertEquals("Wish list · Bedroom", head(pg)); assertEquals("Front wall", under(pg)); assertEquals("For the client · CA · f4b", lead(pg))
+            assertEquals(CLIENT_HEADS, heads(pg), pg.tag)
+            assertEquals("Wish list · Bedroom", head(pg)); assertEquals("B-FR-1 · Front wall", under(pg)); assertEquals("For the client · CA · f4b", lead(pg))
         }
-        assertEquals((1..45).map { it.toString() }, firsts(front))
+        assertEquals((1..45).map { it.toString() }, firsts(front), "numbered down the groups: the wall's 44 wishes, then the one tied to the door")
+        val door = id(p, "front", "FD1")
+        assertTrue(front.any { pg -> cells(pg, null).any { it.second == door } && cells(pg).any { it.second == "45" } }, "the door's heading stands on the page of its wish")
         assertEquals(listOf("46"), firsts(pages(m, "right")))
         m.pages.forEachIndexed { i, pg -> assertEquals("Estimate E3 · $day · page ${i + 1} of ${m.pages.size}", state(pg)) }
         assertTrue(read(front.last()).contains("Wish 46 is on the Right wall, page ${front.size + 1}."), read(front.last()))
         assertTrue(read(pages(m, "right")[0]).contains("Wishes 1 to 45 are on the Front wall, page 1."))
         assertEquals("CA_BED_f4b_wish-list_E3_front-2", RoomExport.pictureName(m, front[1]))
         val q = RoomExport.photoPrep(RoomExport.CLIENT, p, room(), SET, null)
-        assertEquals((1..43).map { it.toString() }, q.surface("front").marks.map { it.code }, "the photo's numbers are the list's")
+        assertEquals(listOf("1", "45", "2") + (3..42).map { it.toString() }, q.surface("front").marks.map { it.code }, "the photo's numbers are the list's, in its grouped order")
     }
 
     @Test fun `a note longer than a page is cut line by line and loses no word`() {
@@ -722,10 +797,10 @@ class RoomExportTest {
         }
         val m = file(RoomExport.ESTIMATE, p)
         for ((pg, whole) in listOf(
-            file(RoomExport.CLIENT, p).pages[0] to "Each wish is shown where it was marked on the photo. A wished size is the size asked for on site, in mm: it was not measured. Blank: no size given.",
-            file(RoomExport.VENDOR, p).pages[0] to "Wall size in mm, as measured. Wished size: given on site for the wish, not measured; blank: not given. A size under Tied to is the surveyed thing's own.",
-            pages(m, "front")[0] to "Wall size in mm, as measured. Wished size: given on site for the wish, not measured; blank: not given. A size under Tied to is the surveyed thing's own.",
-            pages(m, RoomExport.SCOPE)[0] to "Wall sizes are on the photo pages. Wished size: given on site, not measured; blank: not given; –: does not apply (a mark the vendor added).",
+            file(RoomExport.CLIENT, p).pages[0] to CLIENT_FOOT,
+            file(RoomExport.VENDOR, p).pages[0] to VENDOR_FOOT,
+            pages(m, "front")[0] to VENDOR_FOOT,
+            pages(m, RoomExport.SCOPE)[0] to SCOPE_FOOT,
         )) assertEquals(whole, foot(pg), "${pg.tag}: kept whole, word for word, on two lines")
     }
 
@@ -763,7 +838,7 @@ class RoomExportTest {
             val m = file(doc, p)
             val said = words(m).joinToString("\n") + "\n" + m.name + "\n" + m.pages.joinToString("\n") { RoomExport.pictureName(m, it) }
             for (n in NEVER + SIZES) if (n != WISHED && n != QUAD_WISHED || doc == RoomExport.MARK) assertFalse(said.contains(n), "$doc: $n")
-            assertEquals(doc != RoomExport.MARK, said.contains("width $WISHED"), "$doc: a wish's own size, by its name, is in the wish round's files alone")
+            assertEquals(doc != RoomExport.MARK, said.split(' ', '\n').contains(WISHED), "$doc: a wish's own size, under Width (§36), is in the wish round's files alone")
             // (a side's name is longer than "width": the client's narrower column breaks the cell over two lines, two runs
             // that are not next to each other in a page -- its words are looked for one by one here, the cell whole in the
             // row pins above)
@@ -786,6 +861,9 @@ class RoomExportTest {
                 RoomExport.MARK -> {
                     for (n in listOf("ansnote", "ownwish", "vaddnote")) assertFalse(said.contains(n) || held.any { it.contains(n) }, "$doc: $n")
                     for (c in round) assertFalse(words(m).any { it == c || it.startsWith("$c ") } || c in held, "$doc: $c")
+                    val ids = MarkIds.of(p, CODE)
+                    for (c in listOf("id-FX1", "id-FCRP1", "id-FW7", "id-RX1", "id-FE9", "id-FE8", "id-CE1", sf.meas[1].id, sf.meas[2].id, sf.chains[1].id).map { ids.getValue(it) })
+                        assertFalse(c in firsts(m.pages), "$doc: $c -- the wish round's ids are not the room's as surveyed")
                 }
                 RoomExport.CLIENT -> {
                     assertTrue(said.contains("ownwish") && said.contains("ansnote"), "the wish's own note and the answer's note, as typed")
@@ -795,7 +873,8 @@ class RoomExportTest {
                 }
                 else -> {
                     assertTrue(said.contains("ansnote") && said.contains("vaddnote"), doc)
-                    assertFalse(said.contains("ownwish") || held.any { it.contains("ownwish") }, "$doc: a wish's own note is the client's")
+                    assertTrue(said.contains("ownwish"), "$doc: the client's note, the vendor's to read as well (§36)")
+                    assertFalse(held.any { it.contains("ownwish") }, "$doc: the photo carries no note")
                     assertEquals(mapOf("FX1.w" to 2611.0, "FCRP1.bottom" to 1133.0), prep.actual, "$doc: a wish's own size rides with it, a four-corner wish's sides too (§34) and not its box's old width, and no other figure")
                 }
             }

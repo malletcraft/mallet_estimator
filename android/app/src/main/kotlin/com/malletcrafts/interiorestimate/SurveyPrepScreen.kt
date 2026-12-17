@@ -304,6 +304,14 @@ internal fun SurveyPrepDialog(
     projectCode: String = "",
     captureDate: String = "",
     /**
+     * THE IDS (Amit, 17 Dec 2026: "MB-FR-1 … DOOR-1-MB-FR-1"; DESIGN-imagemeter §36): the room's code in its project
+     * (MarkIds.codes -- its initials, or the code staff typed on the room's screen) and, for a single photo, its number
+     * among the room's photos (1, 2 …; 0 for a 360). Worked out on this phone and never sent. NO DEFAULT: a caller that
+     * forgot them would give every room of a project the same ids. (`photoNo`: `photo` below is the photo chip's state.)
+     */
+    roomCode: String,
+    photoNo: Int,
+    /**
      * THE ROOM EXPORT (14 Dec 2026; DESIGN-imagemeter §32). [exportOnly]: survey prep was opened by the Export chip on
      * the room's own screen, for the export alone -- it opens with the export sheet up, and the sheet's Cancel leaves
      * survey prep the way ← does. [panoPath]: the capture's own 360 on this phone, which a FILE's photos are cut from at
@@ -2598,7 +2606,7 @@ internal fun SurveyPrepDialog(
     fun expPreview(doc: String, surfaces: List<String>, trade: String?, pictures: Boolean) {
         if (expBusy != null) return
         val room = RoomExport.Room(clientInitials, projectCode, title, captureDate, roomSize[0], roomSize[1], roomSize[2],
-            roomFreeze, maxOf(projectE, roomFreeze.estimate))
+            roomFreeze, maxOf(projectE, roomFreeze.estimate), roomCode, photoNo)
         val of = prep.copy()
         val all = doc == RoomExport.ALL
         val parts = if (all) RoomExport.allOf(of, room.freeze, room.estimate, room.l, room.w, room.h) else listOf(doc to surfaces)

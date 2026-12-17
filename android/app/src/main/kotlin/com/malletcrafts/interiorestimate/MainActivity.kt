@@ -80,6 +80,7 @@ import com.malletcrafts.interiorestimate.pano.Deletes
 import com.malletcrafts.interiorestimate.pano.FaceNote
 import com.malletcrafts.interiorestimate.pano.Features
 import com.malletcrafts.interiorestimate.pano.Handover
+import com.malletcrafts.interiorestimate.pano.MarkIds
 import com.malletcrafts.interiorestimate.pano.OldStages
 import com.malletcrafts.interiorestimate.pano.Panorama
 import com.malletcrafts.interiorestimate.pano.Phases
@@ -571,6 +572,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
             // the Plan tab's export names its files and fills its title block from these: initials, never the name
             clientInitials = RoomToken.initials(k.row.customerName), projectCode = k.row.project,
             captureDate = k.row.captureDate,
+            // the ids (DESIGN-imagemeter §36): the room's code in its project, and a single photo's number in its room
+            roomCode = roomCode(capturePrefs, queue, k.row.projectTitle, k.row.room), photoNo = photoNo(queue, k.row),
             // the room export (DESIGN-imagemeter §32): whether the room screen's Export chip opened this, and the full
             // 360 its files are made from -- the preview above is the in-memory one, 2048 px wide
             exportOnly = surveyExport, panoPath = k.row.panoPath,
@@ -3622,6 +3625,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
         }
         NewCaptureSurvey(
             pending = ps,
+            // the ids (DESIGN-imagemeter §36): a new 360's room, coded among its project's rooms as this phone holds them
+            roomCode = roomCode(capturePrefs, queue, ps.projectTitle, ps.room),
             onDiscard = {
                 FaceWriter.discard(ps.session)
                 SurveyPrepStore(context).delete(ps.session.deviceId)
@@ -4594,6 +4599,38 @@ private fun cacheSize(context: android.content.Context, tx: Tx): String {
 private fun photoMarks(c: CaptureCard): Boolean =
     c.kind == AsIsPath.KIND_PHOTO && !Album.isWork(c.work) && File(c.panoPath).exists()
 
+// THE IDS (Amit, 17 Dec 2026: "Initials, staff can change"; "MB-FR-1 … DOOR-1-MB-FR-1"; DESIGN-imagemeter §36): a
+// room's code in its project and a single photo's number, worked out on this phone from what it holds -- the code
+// staff typed is kept here only (prefs "capture"), and nothing of either is sent.
+
+/** Where the code staff typed for [room] of the project [projectTitle] is kept on this phone. */
+private fun roomCodeKey(projectTitle: String, room: String) = "room_code:" + projectTitle.lowercase() + "|" + room
+
+/** The rooms of the project [projectTitle] in a stable order -- by when each was first captured -- and [room] last if
+ *  nothing of it is filed yet: a later room takes the digit when two rooms' initials clash. */
+private fun projectRooms(queue: List<CaptureStore.Capture>, projectTitle: String, room: String): List<String> =
+    (queue.filter { it.projectTitle.equals(projectTitle, true) }.sortedBy { it.createdAt }.map { it.room } + room).distinct()
+
+/** The codes staff typed for [rooms], by room. */
+private fun typedCodes(prefs: android.content.SharedPreferences, projectTitle: String, rooms: List<String>): Map<String, String> =
+    rooms.mapNotNull { r -> prefs.getString(roomCodeKey(projectTitle, r), null)?.let { r to it } }.toMap()
+
+/** The code of [room] in the project [projectTitle] (MarkIds.codes). */
+private fun roomCode(prefs: android.content.SharedPreferences, queue: List<CaptureStore.Capture>, projectTitle: String,
+                     room: String): String {
+    val rooms = projectRooms(queue, projectTitle, room)
+    return MarkIds.codes(rooms, typedCodes(prefs, projectTitle, rooms)).getValue(room)
+}
+
+/** A single photo's number among its room's photos, by when each was taken -- a work's photos are not counted; 0 for
+ *  a 360. Counted whether or not a photo's file is still on the phone, so a number never moves when one is cleared. */
+private fun photoNo(queue: List<CaptureStore.Capture>, row: CaptureStore.Capture): Int =
+    if (row.kind != AsIsPath.KIND_PHOTO) 0
+    else queue.filter {
+        it.kind == AsIsPath.KIND_PHOTO && it.room == row.room && it.projectTitle.equals(row.projectTitle, true) &&
+            !Album.isWork(Album.workOfCapture(it.work, it.stage))
+    }.sortedBy { it.createdAt }.indexOfFirst { it.deviceId == row.deviceId } + 1
+
 /** A 360's survey prep in one line for its room tile. Never throws: an old
  *  capture with no 360 left on the phone says so instead. */
 private fun surveyLine(context: android.content.Context, tx: Tx, c: CaptureStore.Capture): String {
@@ -4663,6 +4700,8 @@ private class NewKeep {
 @Composable
 private fun NewCaptureSurvey(
     pending: PendingSplit,
+    /** The room's code in its project (MarkIds.codes; DESIGN-imagemeter §36). */
+    roomCode: String,
     onDiscard: () -> Unit,
     onSaved: (SurveyPrep.Prep, DoubleArray, (Int?, String?) -> Unit) -> Unit,
     onKeep: (SurveyPrep.Prep, DoubleArray) -> Unit,
@@ -4692,6 +4731,8 @@ private fun NewCaptureSurvey(
         // the Plan tab's export names its files and fills its title block from these: initials, never the name
         clientInitials = RoomToken.initials(pending.customerName), projectCode = pending.projectName,
         captureDate = pending.captureDate,
+        // the ids (DESIGN-imagemeter §36): a new capture is always a 360 -- a single photo never comes this way
+        roomCode = roomCode, photoNo = 0,
         // THE PROJECT'S QUOTE STAGE (port 62 slice L3), by the same rule as a kept capture's: a new site's first survey
         // is a project S5 does not list -- Survey's rules -- and a new room of a listed project takes that project's
         quoteStage = QuoteStageSync.prepStage(context,
