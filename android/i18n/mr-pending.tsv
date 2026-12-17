@@ -68,6 +68,9 @@
 # before anything is saved and after (app.photo_not_done_yet_tap, app.photo_x_marks_x_read). 218 rows in all.
 # The 24 wish types (16 Dec 2026) added forty (DESIGN-imagemeter §35): each wish type's name (wishtype.*, twenty-four), the short name under
 # fourteen of their tiles (wishtype.short.*), and the two cells of the + strip's switch (sp.plus.wish_types, sp.plus.survey_types). 258 rows in all.
+# The ids (17 Dec 2026) added three (DESIGN-imagemeter §36): the room's code on the room's screen -- its chip, the line under
+# its box and the refusal of a code another room of the project already has (app.room_code_x, app.room_code_ids_x,
+# app.room_code_taken_x). 261 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -327,3 +330,6 @@ wishtype.upvc_window	UPVC window
 wishtype.vanity	Vanity
 wishtype.wardrobe	Wardrobe
 wishtype.window_grill	Window grill
+app.room_code_ids_x	Ids read {face}, DOOR-1-{face} … Empty gives back the initials. Kept on this phone only.
+app.room_code_taken_x	{code} is another room's code in this project
+app.room_code_x	Code {code}

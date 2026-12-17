@@ -90,6 +90,7 @@ import com.malletcrafts.interiorestimate.pano.RenameRoute
 import com.malletcrafts.interiorestimate.pano.Renames
 import com.malletcrafts.interiorestimate.pano.RoomToken
 import com.malletcrafts.interiorestimate.pano.SaveStay
+import com.malletcrafts.interiorestimate.pano.SurfaceOrder
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
 import com.malletcrafts.interiorestimate.pano.TourDemo
 import com.malletcrafts.interiorestimate.pano.TourFlows
@@ -3341,6 +3342,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
     val cam = CameraCapability.port
     var camConnected by remember { mutableStateOf(cam?.connected == true) }
     var camNote by remember { mutableStateOf<Msg?>(null) }
+    // the room's code is being retyped (RoomCodeDialog; DESIGN-imagemeter §36)
+    var codeEdit by remember { mutableStateOf(false) }
     val projSkus = cat.skusOf(masters, navProject)
     // Each 360's survey prep in one line, for its tile.
     val surveyLines = remember(queue, surveyTick, roomName, tx) {
@@ -3908,11 +3911,35 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 // It fires nothing: it opens survey prep on that capture with the export's sheet up, and closing the
                 // sheet comes back here. The row stands here, above the screen's own filing chips, because
                 // CapturesScreen's three parameters are pinned (CaptureFilingTest).
+                // THE ROOM'S CODE stands in the same row, always (Amit, 17 Dec 2026: "Initials, staff can change";
+                // DESIGN-imagemeter §36): the first part of every id of this room's faces and marks; a tap retypes it.
+                // It is kept in prefs, which are not Compose state: the dialog's close (codeEdit, read in this scope)
+                // is what redraws the chip, so the code is worked out HERE, never inside the chip's label.
                 val exportOf = queue.filter { it.room == roomName && it.kind == "360" &&
                     it.projectTitle.equals(navProject?.title ?: "", true) }.maxByOrNull { it.createdAt }
-                if (exportOf != null) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-                    FilterChip(selected = false, onClick = { openSurveyFor(exportOf.deviceId, export = true) },
+                val codeProject = navProject?.title ?: ""
+                val code = roomCode(capturePrefs, queue, codeProject, roomName)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (exportOf != null) FilterChip(selected = false,
+                        onClick = { openSurveyFor(exportOf.deviceId, export = true) },
                         label = { Text(tx.common_export) })
+                    FilterChip(selected = false, onClick = { codeEdit = true },
+                        label = { Text(tx.app_room_code_x(code)) })
+                }
+                if (codeEdit) {
+                    val codeRooms = projectRooms(queue, codeProject, roomName)
+                    val codeOwn = typedCodes(capturePrefs, codeProject, codeRooms)
+                    RoomCodeDialog(roomName, codeOwn[roomName].orEmpty(),
+                        initials = MarkIds.codes(codeRooms, codeOwn - roomName).getValue(roomName),
+                        clash = { MarkIds.clash(codeRooms, codeOwn, roomName, it) },
+                        onDismiss = { codeEdit = false },
+                        onSave = { typed ->
+                            val key = roomCodeKey(codeProject, roomName)
+                            if (typed.isEmpty()) capturePrefs.edit().remove(key).apply()
+                            else capturePrefs.edit().putString(key, typed).apply()
+                            codeEdit = false
+                        })
                 }
                 // THE CHIP PICK IS THE ROOM'S -- the prototype's `S.capWork=null` on the room
                 // crumb's onSibling (index61c2.html:8158). Keyed on the room, the screen and the
@@ -4630,6 +4657,40 @@ private fun photoNo(queue: List<CaptureStore.Capture>, row: CaptureStore.Capture
         it.kind == AsIsPath.KIND_PHOTO && it.room == row.room && it.projectTitle.equals(row.projectTitle, true) &&
             !Album.isWork(Album.workOfCapture(it.work, it.stage))
     }.sortedBy { it.createdAt }.indexOfFirst { it.deviceId == row.deviceId } + 1
+
+/**
+ * THE ROOM'S CODE, RETYPED BY STAFF on the room's screen (Amit, 17 Dec 2026: "Initials, staff can change";
+ * DESIGN-imagemeter §36): capitals and digits only ([MarkIds.clean]); empty gives back the code the room has without
+ * one ([initials], grey in the empty box); a code another room of the project has ([clash]) is refused -- said in red
+ * under the box, and Save is off. The line under the box shows the ids as they will read while it is typed. Kept on
+ * this phone only: nothing of it is sent.
+ */
+@Composable
+private fun RoomCodeDialog(room: String, typed: String, initials: String, clash: (String) -> Boolean,
+                           onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val tx = LocalTx.current
+    var text by remember { mutableStateOf(typed) }
+    val taken = clash(text)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(RoomToken.label(tx, room)) },
+        text = {
+            Column {
+                OutlinedTextField(text, { text = MarkIds.clean(it) }, label = { Text(tx.common_code) },
+                    placeholder = { Text(initials) }, singleLine = true, isError = taken,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters))
+                Spacer(Modifier.height(8.dp))
+                Text(if (taken) tx.app_room_code_taken_x(text)
+                     else tx.app_room_code_ids_x(MarkIds.face(text.ifEmpty { initials }, SurfaceOrder.DISPLAY.first())),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (taken) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(text) }, enabled = !taken) { Text(tx.common_save) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tx.common_cancel) } },
+    )
+}
 
 /** A 360's survey prep in one line for its room tile. Never throws: an old
  *  capture with no 360 left on the phone says so instead. */

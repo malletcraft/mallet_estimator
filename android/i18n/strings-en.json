@@ -2862,6 +2862,45 @@
   "where": "v53build/app.js:468 · sh",
   "kind": "static"
  },
+ "app.room_code_ids_x": {
+  "en": "Ids read {face}, DOOR-1-{face} … Empty gives back the initials. Kept on this phone only.",
+  "where": [
+   "S2 APK phone text · MainActivity.kt (the ids, 17 Dec 2026) · Room screen · the room's code, the line under its box · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "face": "the room's first face id as the typed code makes it (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.room_code_taken_x": {
+  "en": "{code} is another room's code in this project",
+  "where": [
+   "S2 APK phone text · MainActivity.kt (the ids, 17 Dec 2026) · Room screen · the room's code, refused · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the code typed (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.room_code_x": {
+  "en": "Code {code}",
+  "where": [
+   "S2 APK phone text · MainActivity.kt (the ids, 17 Dec 2026) · Room screen · the room's code chip · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the room's code (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
  "app.room_name": {
   "en": "Room name",
   "where": "v53build/app.js:316 · body",

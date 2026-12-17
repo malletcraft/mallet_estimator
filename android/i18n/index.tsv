@@ -357,6 +357,9 @@ app.rename_remove_x	app_rename_remove_x	template	kind: String
 app.rename_x	app_rename_x	template	kind: String
 app.retrying	app_retrying	static	-
 app.room	app_room	static	-
+app.room_code_ids_x	app_room_code_ids_x	template	face: String
+app.room_code_taken_x	app_room_code_taken_x	template	code: String
+app.room_code_x	app_room_code_x	template	code: String
 app.room_name	app_room_name	static	-
 app.room_needs_x_x	app_room_needs_x_x	template	floor: String · v: String
 app.room_photo_not_tied	app_room_photo_not_tied	static	-
