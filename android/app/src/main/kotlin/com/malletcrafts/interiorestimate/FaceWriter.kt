@@ -6,9 +6,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
+import com.malletcrafts.interiorestimate.pano.AlbumShot
 import com.malletcrafts.interiorestimate.pano.FaceNote
 import com.malletcrafts.interiorestimate.pano.Handover
 import com.malletcrafts.interiorestimate.pano.Panorama
@@ -577,11 +580,32 @@ object FaceWriter {
         if (bounds.outWidth <= 0) throw FaceNote.Refused(FaceNote.Kind.NOT_IMAGE)
         var sample = 1
         while (bounds.outWidth / sample > MAX_DECODE_WIDTH) sample *= 2
-        val bitmap = BitmapFactory.decodeFile(file.path,
+        var bitmap = BitmapFactory.decodeFile(file.path,
             BitmapFactory.Options().apply {
                 inSampleSize = sample
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }) ?: throw FaceNote.Refused(FaceNote.Kind.DECODE)
+        // UPRIGHT ONCE, AS IT IS TAKEN IN (review exif-1; DESIGN-imagemeter §35). A phone's camera writes a portrait
+        // shot as landscape pixels plus an EXIF orientation, and BitmapFactory ignores the tag -- so did every later
+        // reader of the kept file (Lines, Mark, the export, the capture list, ERP's copy, S5's `…/img/photo`) and the
+        // gallery copy below. The turn (AlbumShot.turnOf, the table AlbumShots turns a progress shot by) is baked into
+        // the pixels here, once, and the kept file rewritten from them: a JPEG at the gallery copy's 92, with no EXIF
+        // left to turn it twice (AlbumShots.single may read it next). No turn: the byte-for-byte copy stays. The size
+        // is the decode's bound above; the sideways bitmap goes before the caption's copy, so two at most, as before.
+        val turn = AlbumShot.turnOf(runCatching {
+            ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL))
+        if (turn.degrees != 0 || turn.mirror) {
+            val m = Matrix()
+            if (turn.degrees != 0) m.postRotate(turn.degrees.toFloat())
+            if (turn.mirror) m.postScale(-1f, 1f)
+            val upright = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, m, true)
+            if (upright !== bitmap) bitmap.recycle()
+            bitmap = upright
+            file.outputStream().use { out ->
+                if (!upright.compress(Bitmap.CompressFormat.JPEG, 92, out)) throw FaceNote.Refused(FaceNote.Kind.WRITE)
+            }
+        }
 
         val relPath = Handover.relativePath(customerName, projectTitle, room)
         val captioned = captionedBitmap(bitmap, Handover.captionText(

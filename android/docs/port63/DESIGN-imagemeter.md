@@ -4562,6 +4562,12 @@ its screen, the kept file, the strip's switch and its 24 tiles, a wish placed in
 the photo, the chip and the 360's labels. `:app:compileDebugKotlin` cannot run here (no Android SDK); CI's
 `android-app.yml` builds it.
 
+**The review's exif-1, fixed (17 Dec 2026).** A single photo is turned upright by its EXIF once, as it is taken in
+(`FaceWriter.single`, by `AlbumShot.turnOf`): a turned photo's kept file is rewritten upright, a JPEG at 92 with no
+EXIF left, so Lines, Mark, the export, the capture list, the gallery copy, ERP's file and S5's `…/img/photo` all read
+it the right way up; a photo with no turn is still kept byte for byte, and one taken in before this build stays as
+it was. Not compiled here either; to test: a portrait photo opens upright in Lines.
+
 **Build note for Amit:** seven places to test. (1) Open a single photo not filed to a work: set its four lines and
 mark it — no room size is asked. (2) Save it: on S5 stage's `/projects` it is a room of its own, "<room> · photo …",
 its card `Single photo`. (3) In the Wish list layer, **+** opens the 24 wish types, `Wish types` / `Survey types` at
