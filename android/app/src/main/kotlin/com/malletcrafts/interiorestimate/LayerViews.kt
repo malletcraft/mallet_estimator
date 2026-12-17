@@ -110,12 +110,16 @@ private fun LvItemCell(text: String, said: String, onClick: () -> Unit) {
  * (a wish mark only: nothing ties a wished Line, area or chain) and `Vendor's answer` -- each opening its own part of
  * the item's sheet ([LvPart]); every other picked item keeps its "<code> ▸" cell, which opens the whole sheet. The
  * cells open a sheet and fire nothing. Beside them the four segments scroll sideways, as they always could.
+ *
+ * [prep] is edited IN PLACE, so [rev] -- survey prep's count of edits -- is READ here: Compose skips a call whose
+ * used arguments are all unchanged, and the same Prep is the same argument after any edit (DESIGN-imagemeter §36).
  */
 @Composable
 internal fun SpLayerRow(
-    prep: SurveyPrep.Prep, surface: String, view: String, picked: Layers.Entry?, freeze: RoomFreeze.Freeze, estimate: Int,
+    prep: SurveyPrep.Prep, rev: Int, surface: String, view: String, picked: Layers.Entry?, freeze: RoomFreeze.Freeze, estimate: Int,
     land: Boolean, onView: (String) -> Unit, onItem: (LvPart) -> Unit, onRoom: () -> Unit, modifier: Modifier = Modifier,
 ) {
+    rev    // read: the row's counts are redrawn after every edit of [prep] (§36)
     val tx = LocalTx.current
     val counts = Layers.counts(prep, surface)
     Row(modifier.fillMaxWidth().height(36.dp)
@@ -226,13 +230,18 @@ private fun LvMove(e: Layers.Entry, can: Boolean, onMove: (String) -> Unit) {
  * and there the amber line stands only for a frozen room, because the Vendor view never holds an answer.
  * THE TIE lists the surface the wish is on FIRST, by its name ("Front wall"; Layers.TIE_SURFACE in the record), then
  * each surveyed mark of that surface: "a cabinet to be tied to a wall or window tied to a opening" (Amit, 16 Dec 2026).
+ *
+ * [prep] is edited IN PLACE by every tap here -- Agree / Change / Cannot, Clear, a tie, Untie, Move to -- so [rev],
+ * survey prep's count of edits, is READ here: without it Compose skips the sheet, its arguments being the same, and
+ * nothing moves (Amit, 0.3.394: "even if i click Agree, change, cannot, nothing moves on UI"; DESIGN-imagemeter §36).
  */
 @Composable
 internal fun SpItemSheet(
-    prep: SurveyPrep.Prep, id: String, part: LvPart, stage: Int?, modifier: Modifier,
+    prep: SurveyPrep.Prep, rev: Int, id: String, part: LvPart, stage: Int?, modifier: Modifier,
     onMove: (String) -> Unit, onTie: (String) -> Unit, onUntie: () -> Unit,
     onAnswer: (String, String) -> Unit, onClear: () -> Unit, onClose: () -> Unit,
 ) {
+    rev    // read: the sheet is redrawn after every edit of [prep], its own taps first (§36)
     val tx = LocalTx.current
     val e = Layers.entry(prep, id) ?: return
     val hold = Layers.hold(e.extra, stage)
@@ -470,11 +479,15 @@ internal fun SpRoomSheet(
  * surfaces, and its caller writes every document [RoomExport.allOf] gives as a file of its own. Under it the sheet
  * picks no surface and no trade -- it lists each file with the surfaces its own choice starts with -- and the row
  * names, without a press, the documents left out.
+ *
+ * [prep] is edited IN PLACE, so [rev] -- survey prep's count of edits -- is READ here: the counts and the Left-out line
+ * are redrawn after an edit made while the sheet is open, a laser reading among them (DESIGN-imagemeter §36).
  */
 @Composable
 internal fun SpExportSheet(
     room: String,
     prep: SurveyPrep.Prep,
+    rev: Int,
     /** The room's L, W, H in use, mm. */
     l: Double, w: Double, h: Double,
     freeze: RoomFreeze.Freeze,
@@ -487,6 +500,7 @@ internal fun SpExportSheet(
     onPreview: (doc: String, surfaces: List<String>, trade: String?, pictures: Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
+    rev    // read: the counts and the Left-out line are redrawn after every edit of [prep] (§36)
     val tx = LocalTx.current
     var doc by remember { mutableStateOf(RoomExport.MARK) }
     var trade by remember { mutableStateOf<String?>(null) }

@@ -2325,11 +2325,11 @@ internal fun SurveyPrepDialog(
     // right-hand column loses no height (port 62 slice L4; phase54.css 1269-1270); the note and the snackbar are drawn
     // after it, over it, as the prototype stacks them. In portrait it is the screen's first line, over the bar.
     // THE LAYER ROW (Layers on a photo) takes the phase band's place: the switch, the picked item's cell -- a wish's
-    // NAMED `Tie to` and `Vendor's answer`, any other item's `code ▸` (16 Dec 2026) -- and the room's state; it reads
-    // rev, so every edit redraws its counts.
+    // NAMED `Tie to` and `Vendor's answer`, any other item's `code ▸` (16 Dec 2026) -- and the room's state. `prep` is
+    // edited in place, so rev is read here AND handed in: the row reads it too, or Compose skips it (§36).
     val layerRow: @Composable (Modifier) -> Unit = { m ->
         rev // read on purpose: `prep` is edited in place, so this read is what recomposes the row after every edit
-        SpLayerRow(prep, tab, layerView, pick.picked?.let { Layers.entry(prep, it) }, roomFreeze, projectE, land,
+        SpLayerRow(prep, rev, tab, layerView, pick.picked?.let { Layers.entry(prep, it) }, roomFreeze, projectE, land,
             onView = { switchView(it) },
             onItem = { part -> pick.picked?.let { if (Layers.entry(prep, it) != null) { touched(); itemPart = part; itemSheet = it } } },
             onRoom = { openRoom() }, modifier = m)
@@ -3233,7 +3233,9 @@ internal fun SurveyPrepDialog(
             // ---- LAYERS ON A PHOTO: the picked item's sheet (its layer, its tie, the vendor's answer) and the room's
             // (Freeze / Unfreeze, the revisions), each over a dimmed screen that a tap outside closes
             if (Features.LAYERS && (itemSheet != null || roomSheet)) {
-                rev // read on purpose: `prep` is edited in place, so this read is what recomposes the sheets after every edit
+                // read on purpose: `prep` is edited in place, so this read is what recomposes the sheets after every
+                // edit -- and rev is handed in, because the item's sheet must read it too or Compose skips it (§36)
+                rev
                 Box(Modifier.fillMaxSize().background(Color(0x66000000))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         itemSheet = null; if (layerBusy == null) roomSheet = false })
@@ -3241,7 +3243,7 @@ internal fun SurveyPrepDialog(
                 val iid = itemSheet
                 if (iid != null) {
                     if (Layers.entry(prep, iid) == null) LaunchedEffect(iid) { itemSheet = null }   // its item is gone
-                    else SpItemSheet(prep, iid, itemPart, quoteStage, at,
+                    else SpItemSheet(prep, rev, iid, itemPart, quoteStage, at,
                         onMove = { moveItem(iid, it) }, onTie = { tieItem(iid, it) }, onUntie = { untieItem(iid) },
                         onAnswer = { ans, note -> answerItem(iid, ans, note) }, onClear = { clearItem(iid) },
                         onClose = { itemSheet = null })
@@ -3259,11 +3261,13 @@ internal fun SurveyPrepDialog(
             // itself is said here as well, under the snackbar's place, and the sheet waits on the take as it waits on a
             // file: the take's line of progress is `layerBusy` (the review of the room export, finding 3; §32.5)
             if (expOpen) {
-                rev // read on purpose: `prep` is edited in place, so this read is what recomposes the sheet after every edit
+                // read on purpose: `prep` is edited in place, so this read is what recomposes the sheet after every
+                // edit -- and rev is handed in, because the sheet must read it too or Compose skips it (§36)
+                rev
                 Box(Modifier.fillMaxSize().background(Color(0x66000000))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { expClose() })
                 val at = Modifier.align(Alignment.BottomCenter).padding(8.dp).let { if (land) it.widthIn(max = 440.dp) else it }.fillMaxWidth()
-                SpExportSheet(SurveyPlan.roomName(title), prep, roomSize[0], roomSize[1], roomSize[2], roomFreeze,
+                SpExportSheet(SurveyPlan.roomName(title), prep, rev, roomSize[0], roomSize[1], roomSize[2], roomFreeze,
                     maxOf(projectE, roomFreeze.estimate), expBusy ?: layerBusy,
                     frozenBlock == RoomFreeze.Refusal.What.CHANGED.name, at,
                     onTake = { takeFrozen() },
