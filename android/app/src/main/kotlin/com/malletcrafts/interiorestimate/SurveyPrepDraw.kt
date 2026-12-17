@@ -22,6 +22,7 @@ import com.malletcrafts.interiorestimate.pano.SurveyMeas
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
 import com.malletcrafts.interiorestimate.pano.SurveyPrepTouch
 import com.malletcrafts.interiorestimate.pano.SurveyRef
+import com.malletcrafts.interiorestimate.pano.WishTypes
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -40,8 +41,9 @@ import kotlin.math.roundToInt
  * THE LANGUAGE IS A PARAMETER of [drawMarks], [drawLines] and [drawRef], never a field on [Marks] (port 61c slice
  * M3b, critic note 5): the two callers deliberately differ -- the screen passes its live tx, FaceWriter's survey
  * sheets pass Tx.EN (decision 4: exports stay English) -- so every call site states its language, and check (i)
- * sees every site. The words drawn: the four boundary-line names, the reference's "Ref 905 × 2053" tag and the
- * chain total's " laser"; every other drawn string is a code, a figure or a glyph, byte-equal in every language.
+ * sees every site. The words drawn: the four boundary-line names, the reference's "Ref 905 × 2053" tag, the
+ * chain total's " laser" and a wish's name beside its code ("FCRP1 · Wardrobe", WishTypes.codeOf; DESIGN-imagemeter
+ * §35); every other drawn string is a code, a figure or a glyph, byte-equal in every language.
  *
  * SO IS THE AUDIENCE (port 62 slice L2, 11 Nov 2026; DESIGN-port62 section 3.2, the plan critic's finding 3), for the
  * same reason: [drawMarks] takes a SheetMarks.Audience with no default, and is HANDED its marks by SheetMarks.marks.
@@ -623,8 +625,10 @@ internal object SurveyPrepDraw {
                         SurveyPrepTouch.Box(min(p0[0], q0[0]).toDouble(), min(p0[1], q0[1]).toDouble(), max(p0[0], q0[0]).toDouble(), max(p0[1], q0[1]).toDouble()) }
                 itemBox = bb
                 if (o.chip && name != null) {
-                    // its code, and ✓ once everything it asks is measured -- as on its box
-                    chipSays = SurveyPrepTouch.chipText(if (MarkDims.done(o.prep, s, sm, o.a, o.b)) name + MarkDims.DONE_GLYPH else name)
+                    // its code -- a wish's with its name beside it (WishTypes.codeOf; DESIGN-imagemeter §35) -- and ✓ once
+                    // everything it asks is measured -- as on its box
+                    val said = WishTypes.codeOf(tx, sm)
+                    chipSays = SurveyPrepTouch.chipText(if (MarkDims.done(o.prep, s, sm, o.a, o.b)) said + MarkDims.DONE_GLYPH else said)
                     chipInk = SurveyPrep.typeOf(s, sm.t).colour
                     // it shows its handles -- held, and no spot (a point and a Note's pin have none): the width plate is
                     // hand-anchored. WHICH handles is Quad.handles' (port 63 slice Q2): its eight tabs, or -- its corners
@@ -682,8 +686,11 @@ internal object SurveyPrepDraw {
             val p = m(sq.x(e.x0), sq.y(e.y1)); val q = m(sq.x(e.x1), sq.y(e.y0)); val sel = o.selId == e.id
             val faded = dim && !sel
             // ITS CODE, AND ✓ ONCE EVERYTHING IT ASKS IS MEASURED (port 63 slice M2; MarkDims.done) -- on the editing photo
-            // only: a saved picture's code is the code alone, as it always was
-            val code = if (o.mode == "main" && MarkDims.done(o.prep, s, e, o.a, o.b)) e.code + MarkDims.DONE_GLYPH else e.code
+            // only: a saved picture's code has no ✓, as it always was. A WISH'S CODE HAS ITS NAME BESIDE IT, on the photo
+            // and on every exported picture a wish is drawn on -- "FCRP1 · Wardrobe" (Amit, 16 Dec 2026: "2: Today's code +
+            // name"; WishTypes.codeOf; DESIGN-imagemeter §35); the client's file draws its number alone (RoomExport.numbered)
+            val named = WishTypes.codeOf(tx, e)
+            val code = if (o.mode == "main" && MarkDims.done(o.prep, s, e, o.a, o.b)) named + MarkDims.DONE_GLYPH else named
             // a locked mark (v52 slice 8): a padlock beside its code on the editing photo, and no resize tabs
             val locked = SurveyPrep.isLocked(e)
             // A NOTE IS ITS PIN (port 62 slice L6; sp.js 5087): no box, no figures, no tabs, and never dimmed -- the pin and

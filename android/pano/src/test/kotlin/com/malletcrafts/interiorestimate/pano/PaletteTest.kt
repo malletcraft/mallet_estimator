@@ -524,13 +524,14 @@ class PaletteTest {
         }
         // both placements hand PhaseTools.place the kind of the surface the mark is placed ON: `s` -- on the 360 the surface
         // under the finger, a parameter of place360; never the open tab
-        assertEquals(2, count6(screen, "quoteStage, asPicked, java.time.Instant.now(), SurveyPrepPalette.subFor(spKinds, t, s)) { snapshot() } ?: return null"))
+        // -- an armed wish hands its own kind on that surface (WishTypes.subOn; DESIGN-imagemeter §35)
+        assertEquals(2, count6(screen, "quoteStage, asPicked, java.time.Instant.now(), wish?.let { WishTypes.subOn(it, t, s) } ?: SurveyPrepPalette.subFor(spKinds, t, s)) { snapshot() } ?: return null"))
         assertTrue(screen.contains("fun place360(s: String, t: String, mx: Double, my: Double): SurveyPrep.Mark? {"), "the 360's placement is given the landed surface as s")
         assertTrue(screen.substringAfter("fun placeMark(t: String, mx: Double, my: Double): SurveyPrep.Mark? {").substringBefore("fun place360(").contains("val s = tab; val a = ab(s)"), "2 · Mark places on the open face")
         assertEquals(0, count6(screen, "subFor(spKinds, t, tab)"), "a placement never asks the open tab's memory")
         // the chip names the open face's kind, and its list is that kind's -- on 2 · Mark and on the 360
         assertEquals(1, count6(screen, "val kindNow = SurveyPrepPalette.subFor(spKinds, tool, tab)")); assertEquals(1, count6(p3, "val kindNow = SurveyPrepPalette.subFor(spKinds, tool, tab)"))
-        assertEquals(1, count6(screen, "SurveyPrepPalette.chip(tx, tab, tool, stage, asPicked, sub = kindNow)")); assertEquals(1, count6(p3, "SurveyPrepPalette.chip(tx, tab, tool, stage, asPicked, \"360\", kindNow)"))
+        assertEquals(1, count6(screen, "SurveyPrepPalette.chip(tx, tab, tool, stage, asPicked, sub = kindNow, wish = wish)")); assertEquals(1, count6(p3, "SurveyPrepPalette.chip(tx, tab, tool, stage, asPicked, \"360\", kindNow, wish)"))
         for (src in listOf(screen, p3)) {
             assertEquals(1, count6(src, "val kinds = if (typeChip == null || typeChip.kindFrom < 0) null else SurveyPrepPalette.kindList(tx, tab, tool, kindNow)"))
             assertEquals(1, count6(src, "kindFrom = typeChip?.kindFrom ?: -1, kindTo = typeChip?.kindTo ?: -1, kindLabel = typeChip?.kindLabel,"))

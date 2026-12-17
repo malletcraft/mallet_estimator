@@ -68,6 +68,7 @@ import com.malletcrafts.interiorestimate.pano.SurveyPrep
 import com.malletcrafts.interiorestimate.pano.SurveyPrepPalette
 import com.malletcrafts.interiorestimate.pano.SurveyPrepTouch
 import com.malletcrafts.interiorestimate.pano.SurveyRef
+import com.malletcrafts.interiorestimate.pano.WishTypes
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.conflate
@@ -229,6 +230,8 @@ internal fun Sp360(
     /** What this capture's chip was last cycled to while the stage is unread, and a tap on that button. */
     asPicked: String?,
     onAs: () -> Unit,
+    /** The wish armed from the + strip (WishTypes; DESIGN-imagemeter §35): the chip names it, "Placing Wardrobe". */
+    wish: String?,
     /** THE PHOTO SWITCH (Amit, 13 Dec 2026; PhotoShow; DESIGN-imagemeter §30): the 360 shown as it is, dimmed or hidden
      *  under the marks -- held by the screen beside the grid, one switch with 2 · Mark -- and a tap on its chip. */
     photo: PhotoShow.Mode,
@@ -743,7 +746,7 @@ internal fun Sp360(
         // kind of surface places THAT surface's remembered kind (place360)
         val kindNow = SurveyPrepPalette.subFor(spKinds, tool, tab)
         val typeChip = if (tool == SurveyPrepPalette.CHAIN || SurveyPrepPalette.isMeasTool(tool)) null
-                       else SurveyPrepPalette.chip(tx, tab, tool, stage, asPicked, "360", kindNow)
+                       else SurveyPrepPalette.chip(tx, tab, tool, stage, asPicked, "360", kindNow, wish)
         val chipText = if (tool == SurveyPrepPalette.CHAIN) SurveyChain.chipText(tx, chainN)
                        else if (SurveyPrepPalette.isMeasTool(tool)) SurveyMeas.chipText(tx, tool, drag, area?.size ?: 0)
                        else typeChip?.text
@@ -852,7 +855,7 @@ private object P3Draw {
                 seg(c, sg, ink.stroke(SurveyPrepDraw.LINE_COLOUR.getValue(k), 1.5f * u, 217))
             }
         }
-        marks(c, v, fr, prep, st.selId, ink, w, h)
+        marks(c, tx, v, fr, prep, st.selId, ink, w, h)
         // the plane grid: on the open face with its button on, and on the guide's surface as the guide fades
         val gS = st.guide?.s?.takeIf { it in fr }
         for ((s, f) in fr) {
@@ -973,8 +976,9 @@ private object P3Draw {
         }
     }
 
-    /** The marks: their true four-corner outlines on their surfaces, a point as its spot (sp.js 1141-1158). */
-    private fun marks(c: android.graphics.Canvas, v: Pano360.View, fr: Map<String, SurveyPrep.Frame>, prep: SurveyPrep.Prep,
+    /** The marks: their true four-corner outlines on their surfaces, a point as its spot (sp.js 1141-1158); each with its
+     *  code -- a wish's with its name beside it, "FCRP1 · Wardrobe" (WishTypes.codeOf; DESIGN-imagemeter §35). */
+    private fun marks(c: android.graphics.Canvas, tx: Tx, v: Pano360.View, fr: Map<String, SurveyPrep.Frame>, prep: SurveyPrep.Prep,
                       selId: String?, ink: P3Ink, w: Float, h: Float) {
         val u = ink.dp
         val drawn = ArrayList<Pair<Pano360.Poly, SurveyPrep.Mark>>()
@@ -1009,7 +1013,7 @@ private object P3Draw {
                     continue
                 }
                 spot(c, x, y, r, e.t, col, sel, ink)
-                label(c, e.code, min(w - 40f * u, x + r + 4f * u), max(14f * u, y - r - 2f * u), col, 13f * u, ink)
+                label(c, WishTypes.codeOf(tx, e), min(w - 40f * u, x + r + 4f * u), max(14f * u, y - r - 2f * u), col, 13f * u, ink)
                 if (locked) padPill(c, x + r + 30f * u, y - r - 16f * u, col, ink)
                 ink.a = 1f
                 if (SurveyPrep.outOf(e, ab[0], ab[1])) {
@@ -1022,7 +1026,7 @@ private object P3Draw {
             c.drawPath(path, ink.paint(col, 0x22))
             c.drawPath(path, ink.stroke(col, (if (sel) 3.5f else 2.5f) * u))
             val tl = pl.pts.minByOrNull { it[1] } ?: pl.pts[0]
-            label(c, e.code, min(w - 40f * u, max(4f * u, tl[0].toFloat() + 4f * u)), max(14f * u, tl[1].toFloat() + 15f * u), col, 13f * u, ink)
+            label(c, WishTypes.codeOf(tx, e), min(w - 40f * u, max(4f * u, tl[0].toFloat() + 4f * u)), max(14f * u, tl[1].toFloat() + 15f * u), col, 13f * u, ink)
             if (locked) Pano360.toS(v, s, f, e.x1, e.y1)?.let { tr -> padPill(c, tr[0].toFloat() - 3f * u, tr[1].toFloat() + 3f * u, col, ink) }
             ink.a = 1f
             if (SurveyPrep.outOf(e, ab[0], ab[1])) c.drawPath(pathOf(ink, pl.pts), ink.stroke(OUT, 2.5f * u, dash = ink.dash75))

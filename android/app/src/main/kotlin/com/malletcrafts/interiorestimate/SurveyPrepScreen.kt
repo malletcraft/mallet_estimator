@@ -153,6 +153,7 @@ import com.malletcrafts.interiorestimate.pano.SurveyRef
 import com.malletcrafts.interiorestimate.pano.ToolBar
 import com.malletcrafts.interiorestimate.pano.UndoRedo
 import com.malletcrafts.interiorestimate.pano.UploadNote
+import com.malletcrafts.interiorestimate.pano.WishTypes
 import com.malletcrafts.interiorestimate.pano.i18n.Masters
 import com.malletcrafts.interiorestimate.pano.i18n.Msg
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
@@ -523,6 +524,9 @@ internal fun SurveyPrepDialog(
     // ... as it was last picked; `tool` is the one that is ON: Select wherever the phase has no palette (port 62 slice
     // L4; the prototype's spPre, index61c2.html 4210), so at Estimated and at Client approved nothing is placed or drawn
     var toolSet by remember { mutableStateOf(SurveyPrepPalette.SEL) }
+    // THE WISH ARMED FROM THE + STRIP (DESIGN-imagemeter §35) and the type it was armed as: the next mark placed is
+    // that type and carries the name (WishTypes.KEY); any other pick, or Select, puts it away
+    var armedWish by remember { mutableStateOf<Pair<String, String>?>(null) }
     // a frozen room's Wish or Vendor view shows marks nothing may change: Select only (Layers.selectOnly)
     val tool = PhaseTools.toolFor(toolSet, quoteStage)
     var moreOpen by remember { mutableStateOf(false) }
@@ -623,6 +627,8 @@ internal fun SurveyPrepDialog(
     // "AS …" WHILE THE STAGE IS UNREAD (the prototype's asMem, 2853-2858): what this capture's chip was last cycled to.
     // Every stage that is read fixes what a mark is placed as, and PhaseTools.asFor reads this only when none is.
     var asPicked by remember { mutableStateOf(store.placeAs(id)) }
+    // the armed wish's name, while its type is the tool on and marks are placed as Client wishes
+    val wishOn = armedWish?.takeIf { it.second == tool && WishTypes.shown(quoteStage, asPicked) }?.first
     fun cycleAs() {
         val next = PhaseTools.nextAs(quoteStage, asPicked) ?: return
         asPicked = next; store.setPlaceAs(id, next); rev++
@@ -1253,10 +1259,13 @@ internal fun SurveyPrepDialog(
         // the Wish list stage, Vendor added at Vendor review and Revisions, a v52 mark at Survey -- and NOTHING, with no
         // undo step, where the phase has no palette. PhaseTools.place decides, stamps and takes the one undo step.
         // OF THE KIND THE TOOL REMEMBERS for this type on this kind of surface (port 62 slice L6; T53.newFields): its
-        // first until one is picked on the chip or in a Mark sheet.
+        // first until one is picked on the chip or in a Mark sheet. A WISH ARMED FROM THE + STRIP (DESIGN-imagemeter
+        // §35) is its own kind (WishTypes.subOn), and the mark carries its name.
+        val wish = wishOn?.takeIf { WishTypes.typeOn(it, s) == t }
         val placed = PhaseTools.place(prep, s, t, mx, my, a[0], a[1], java.util.UUID.randomUUID().toString().take(8),
-            quoteStage, asPicked, java.time.Instant.now(), SurveyPrepPalette.subFor(spKinds, t, s)) { snapshot() } ?: return null
+            quoteStage, asPicked, java.time.Instant.now(), wish?.let { WishTypes.subOn(it, t, s) } ?: SurveyPrepPalette.subFor(spKinds, t, s)) { snapshot() } ?: return null
         val e = placed.mark
+        WishTypes.stampName(e, wish); armedWish = null
         took(Pick.placed(scene(), e.id)); toolSet = SurveyPrepPalette.afterPlaced(tool)
         if (placed.amber) say(MarkLife.afterEstimate(tx))
         changed()
@@ -1271,14 +1280,19 @@ internal fun SurveyPrepDialog(
      */
     fun place360(s: String, t: String, mx: Double, my: Double): SurveyPrep.Mark? {
         if (mode != StepRoute.PANO || !StepRoute.isFace(tab) || s !in SurveyPrep.SURFACES) return null
-        Pano360.placeRefusal(tx, tab, s, t)?.let { say(it); return null }
+        // A WISH ARMED FROM THE + STRIP (DESIGN-imagemeter §35) comes in as its own type for the surface it lands on
+        // (the caller maps it, WishTypes.typeOn) -- a Ceiling drop picked on a wall lands on the ceiling as one -- so
+        // it is read against that surface alone
+        val wish = wishOn?.takeIf { WishTypes.typeOn(it, s) == t }
+        Pano360.placeRefusal(tx, if (wish != null) s else tab, s, t)?.let { say(it); return null }
         val a = ab(s)
         // born what the phase places, or not placed at all, exactly as on 2 · Mark (PhaseTools.place; slice L4)
         // ... of the kind remembered for THE SURFACE IT LANDS ON, [s], never the open tab's (port 62 slice L6; the L5
         // review, finding 2): a Plumbing point picked on a wall and tapped onto the floor is the floor's kind
         val placed = PhaseTools.place(prep, s, t, mx, my, a[0], a[1], java.util.UUID.randomUUID().toString().take(8),
-            quoteStage, asPicked, java.time.Instant.now(), SurveyPrepPalette.subFor(spKinds, t, s)) { snapshot() } ?: return null
+            quoteStage, asPicked, java.time.Instant.now(), wish?.let { WishTypes.subOn(it, t, s) } ?: SurveyPrepPalette.subFor(spKinds, t, s)) { snapshot() } ?: return null
         val e = placed.mark
+        WishTypes.stampName(e, wish); armedWish = null
         tab = s; took(Pick.placed(scene(), e.id)); toolSet = SurveyPrepPalette.afterPlaced(tool)
         if (placed.amber) say(MarkLife.afterEstimate(tx))
         changed()
@@ -1339,10 +1353,18 @@ internal fun SurveyPrepDialog(
      *  (sp.js setTool: st.mdraft=null); a chain half drawn is ENDED first -- plotted with two points or more (kFlush). */
     fun pickTool(t: String) {
         touched(); flushChain()
-        toolSet = SurveyPrepPalette.next(tool, t); moreOpen = false; dropDrafts()
+        toolSet = SurveyPrepPalette.next(tool, t); armedWish = null; moreOpen = false; dropDrafts()
         if (t != SurveyPrepPalette.SEL) note = null
         // what the + shows on its right half next: the tool or type picked last on this kind of surface (PlusBar.remember)
         PlusBar.remember(spLastTool, tab, t)
+    }
+    /** A WISH TILE OF THE + STRIP (DESIGN-imagemeter §35): its type on for this surface and its name armed for the next
+     *  mark placed (WishTypes.pick), or Select when that wish was the one armed. The strip shuts; the toolbar's last
+     *  type stays the last of today's types (PlusBar.remember is not told). */
+    fun pickWish(name: String) {
+        touched(); flushChain()
+        val (t, w) = WishTypes.pick(tab, tool, wishOn, name)
+        toolSet = t; armedWish = w?.let { it to t }; moreOpen = false; dropDrafts(); note = null
     }
     // THE STEP'S AND THE TOOL'S MOVE IS MADE FOR GOOD (spPre writes st.mode and st.tool, 4208-4210): once a step or a
     // tool has been moved on, the one last set is forgotten -- so a face whose lines did not close keeps 1 · Lines open
@@ -1853,7 +1875,8 @@ internal fun SurveyPrepDialog(
         revert = { revertPress() },
         // a tap on empty 360 lets the picked item go (Pick.empty: nothing is ever gold on the 360)
         deselect = { touched(); lineSel = null; took(Pick.empty(pick)) },
-        place = { s, t, mx, my -> place360(s, t, mx, my) },
+        // an armed wish lands as its own type for the surface under the finger (WishTypes.typeOn; §35)
+        place = { s, t, mx, my -> place360(s, wishOn?.takeIf { t == tool }?.let { WishTypes.typeOn(it, s) } ?: t, mx, my) },
         pickChain = { s, cid -> if (tab != s) tab = s; took(Pick.body(scene(), pick, cid)) },
         pickMeas = { s, mid -> if (tab != s) tab = s; took(Pick.body(scene(), pick, mid)) },
         chainPress = { s, mm, tol -> tab = s; chainPress(mm, tol) },
@@ -2348,6 +2371,8 @@ internal fun SurveyPrepDialog(
                     inch = inch,
                     // the photo shown, dimmed or hidden: one switch with 2 · Mark (PhotoShow; §30)
                     photo = photo, onPhoto = { photo = PhotoShow.next(photo); rev++ },
+                    // the wish armed from the + strip, named on the chip (§35)
+                    wish = wishOn,
                     stage = quoteStage, asPicked = asPicked, onAs = { cycleAs() })
             } else if (mode != StepRoute.LINES && frameOf(tab) == null) {
                 // A FACE WHOSE FOUR LINES DO NOT CLOSE CANNOT BE SQUARED: it says so, where a picture that never comes kept
@@ -2441,6 +2466,8 @@ internal fun SurveyPrepDialog(
                     // and the answers lost (struck) -- an answer given back since is no longer struck
                     look = if (Features.LAYERS) Layers.Look(layerView, roomFreeze.frozen, openChanges?.let { RoomFreeze.tags(it) } ?: emptyMap(),
                         ((openChanges?.let { RoomFreeze.cleared(it) } ?: emptySet()) + lostIds) - Layers.answeredIds(prep)) else null,
+                    // the wish armed from the + strip, named on the chip (§35)
+                    wish = wishOn,
                     // port 62 slice L4: the phase -- which marks may be changed, and the chip's "as …"
                     stage = quoteStage, asPicked = asPicked, onAs = { cycleAs() })
             }
@@ -3092,7 +3119,9 @@ internal fun SurveyPrepDialog(
                 SpPlusStrip(tab, tool, PlusBar.last(spLastTool, tab),
                     if (land) Modifier.align(Alignment.BottomEnd).padding(end = cardEnd).widthIn(max = 700.dp).fillMaxWidth()
                     else Modifier.align(Alignment.BottomCenter).padding(bottom = cardFoot).fillMaxWidth(),
-                    onPick = { t -> pickTool(t) })
+                    onPick = { t -> pickTool(t) },
+                    // in the Wish list layer the strip opens on the 24 wish types, a switch to today's (§35)
+                    wishes = WishTypes.shown(quoteStage, asPicked), armed = wishOn, onWish = { n -> pickWish(n) })
             }
             // ---- THE COLOUR SHEET (Amit, 13 Dec 2026: "Every mark of that type"; "On this phone only"), opened by the
             // second row's Colour cell: it stands on the toolbar as the + strip does, the photo above it not dimmed. A
@@ -3549,6 +3578,8 @@ private fun SpPhoto(
     /** What this capture's chip was last cycled to while the stage is unread, and a tap on that button. */
     asPicked: String?,
     onAs: () -> Unit,
+    /** The wish armed from the + strip (WishTypes; DESIGN-imagemeter §35): the chip names it, "Placing Wardrobe". */
+    wish: String?,
     /** THE UNIT A READ FIGURE IS WRITTEN IN (Amit, 4 Dec 2026; PhotoUnit; DESIGN-imagemeter §28): false mm, the number
      *  alone; true plain inches to the nearest eighth, `47 3/8"`. Only how it is written: every reading stays mm. */
     inch: Boolean = false,
@@ -3673,7 +3704,7 @@ private fun SpPhoto(
     // ... and, for a type with sub-kinds on this face, the KIND a tap places in the type's place, as a button: "Placing
     // Wardrobe ▾ · tap the photo" (port 62 slice L6; the tool's remembered kind, SurveyPrepPalette.subFor)
     val kindNow = SurveyPrepPalette.subFor(spKinds, tool, tab)
-    val typeChip = if (mode != "mark" || chainTool || measTool) null else SurveyPrepPalette.chip(tx, tab, tool, stage, asPicked, sub = kindNow)
+    val typeChip = if (mode != "mark" || chainTool || measTool) null else SurveyPrepPalette.chip(tx, tab, tool, stage, asPicked, sub = kindNow, wish = wish)
     val kinds = if (typeChip == null || typeChip.kindFrom < 0) null else SurveyPrepPalette.kindList(tx, tab, tool, kindNow)
     val chipText = if (mode != "mark") null
                    else if (chainTool) SurveyChain.chipText(tx, chainN)

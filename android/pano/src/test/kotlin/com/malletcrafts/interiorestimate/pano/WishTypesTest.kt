@@ -88,6 +88,8 @@ class WishTypesTest {
             assertTrue(SurveyPrep.types(s).any { it.letter == t }, "$n on $s: $t")
             WishTypes.subOn(n, t, s)?.let { k -> assertTrue(MarkTypes.subsOf(t, s).any { it.id == k }, "$n on $s: $k") }
         }
+        // and nothing refuses it there: the 360 asks Pano360.placeRefusal of the surface tapped (a single photo is "front")
+        for (n in WishTypes.NAMES) for (s in SurveyPrep.SURFACES) assertNull(Pano360.placeRefusal(tx, s, s, WishTypes.typeOn(n, s)), "$n on $s")
     }
 
     @Test fun `the kind a wish takes is its own where its type has it there, else that type's Other unit`() {

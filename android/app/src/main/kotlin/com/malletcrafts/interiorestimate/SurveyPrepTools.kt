@@ -60,7 +60,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.malletcrafts.interiorestimate.pano.DeleteGuard
+import com.malletcrafts.interiorestimate.pano.Layers
 import com.malletcrafts.interiorestimate.pano.MarkColours
+import com.malletcrafts.interiorestimate.pano.MarkDims
 import com.malletcrafts.interiorestimate.pano.MarkSheet
 import com.malletcrafts.interiorestimate.pano.PhaseTools
 import com.malletcrafts.interiorestimate.pano.Phases
@@ -70,9 +72,12 @@ import com.malletcrafts.interiorestimate.pano.SurveyPrep
 import com.malletcrafts.interiorestimate.pano.SurveyPrepEdit
 import com.malletcrafts.interiorestimate.pano.SurveyPrepPalette
 import com.malletcrafts.interiorestimate.pano.ToolBar
+import com.malletcrafts.interiorestimate.pano.WishTypes
 import com.malletcrafts.interiorestimate.pano.i18n.Masters
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextAlign
@@ -381,72 +386,103 @@ private val SP_STRIP_HAIR = Color(0xFF4A4F44)
  * only one outlined. A tap on a tile is [onPick]: it arms that type and closes the strip. Which tiles, in which row,
  * and how many dots are PlusBar's (strip, pages, page), tested in :pano; this only draws them. It replaces the sheet
  * with a title and a row per trade (port 62, slice L6), which is gone.
+ *
+ * THE WISH TYPES (Amit, 16 Dec 2026, on the pictures: "1: Wish types, with switch"; DESIGN-imagemeter §35). While a
+ * new mark would be born a Client wish ([wishes]: WishTypes.shown), the strip OPENS ON THE 24 WISH TYPES (WishTypes.rows),
+ * every tile the Wish list layer's teal with the icon of the type the wish is placed as on this surface; a tap is
+ * [onWish] with the wish's name, and the tile of the wish [armed] is the one outlined. At its left a switch, `Wish
+ * types` / `Survey types` (picture w1a), brings back today's tiles above, [onPick] as before; each opening starts on
+ * the wish types again.
  */
 @Composable
-internal fun SpPlusStrip(s: String, tool: String, last: String, modifier: Modifier, onPick: (String) -> Unit) {
+internal fun SpPlusStrip(s: String, tool: String, last: String, modifier: Modifier, onPick: (String) -> Unit,
+                         wishes: Boolean = false, armed: String? = null, onWish: (String) -> Unit = {}) {
     val tx = LocalTx.current
     val rows = PlusBar.strip(tx, s)
-    val scroll = rememberScrollState()
+    var wishView by remember { mutableStateOf(true) }
+    val wishTiles = wishes && wishView
+    val scroll = remember(wishTiles) { ScrollState(0) }   // the other set of tiles starts at its first page
     val quiet = remember { MutableInteractionSource() }
     val density = LocalDensity.current
-    BoxWithConstraints(modifier.height(PlusBar.STRIP_DP.dp).background(SP_SHEET_MORE)
+    val wishInk = Color(SurveyPrepDraw.argb(MarkDims.WISH_ASK_INK))
+    Row(modifier.height(PlusBar.STRIP_DP.dp).background(SP_SHEET_MORE)
         .clickable(interactionSource = quiet, indication = null) { }) {   // a tap between two tiles never falls through
-        val pages = PlusBar.pages(PlusBar.contentDp(rows.map { row -> row.map { it.size } }), maxWidth.value.toInt())
-        val gone = with(density) { scroll.value.toDp() }.value.toInt()
-        val most = with(density) { scroll.maxValue.toDp() }.value.toInt()
-        val page = PlusBar.page(gone, most, pages)
-        Column(
-            Modifier.horizontalScroll(scroll)
-                .padding(start = PlusBar.STRIP_SIDE_DP.dp, end = PlusBar.STRIP_SIDE_DP.dp, top = PlusBar.STRIP_TOP_DP.dp),
-            verticalArrangement = Arrangement.spacedBy(PlusBar.ROW_GAP_DP.dp)) {
-            for (row in rows) if (row.isNotEmpty()) Row(Modifier.height(PlusBar.TILE_H_DP.dp)) {
-                row.forEachIndexed { i, group ->
-                    if (i > 0) Box(Modifier.width(PlusBar.GROUP_GAP_DP.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 10.dp).background(SP_STRIP_HAIR))
-                    }
-                    for (key in group.tools) {
-                        val col = Color(SurveyPrepDraw.argb(SurveyPrepPalette.toolColour(key)))
-                        val name = SurveyPrepPalette.toolName(tx, key)
-                        SpStripTile(key, name, name, col, tool, last, onPick) {
-                            when (key) {
-                                SurveyPrepPalette.TAPE -> drawTapeIcon(col)
-                                SurveyPrepPalette.CHAIN -> drawChainIcon(col)
-                                else -> drawLineIcon(col)
-                            }
+        if (wishes) {
+            Column(Modifier.padding(start = PlusBar.STRIP_SIDE_DP.dp, top = PlusBar.STRIP_TOP_DP.dp),
+                verticalArrangement = Arrangement.spacedBy(PlusBar.ROW_GAP_DP.dp)) {
+                SpStripSwitch(tx.sp_plus_wish_types, wishInk, wishView) { wishView = true }
+                SpStripSwitch(tx.sp_plus_survey_types, SP_SELECT, !wishView) { wishView = false }
+            }
+            Box(Modifier.padding(start = 3.dp, top = 10.dp).size(2.dp, 104.dp).background(Color(0xFF6A7062)))
+        }
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+            val sizes = if (wishTiles) WishTypes.rows().map { listOf(it.size) } else rows.map { row -> row.map { it.size } }
+            val pages = PlusBar.pages(PlusBar.contentDp(sizes), maxWidth.value.toInt())
+            val gone = with(density) { scroll.value.toDp() }.value.toInt()
+            val most = with(density) { scroll.maxValue.toDp() }.value.toInt()
+            val page = PlusBar.page(gone, most, pages)
+            Column(
+                Modifier.horizontalScroll(scroll)
+                    .padding(start = PlusBar.STRIP_SIDE_DP.dp, end = PlusBar.STRIP_SIDE_DP.dp, top = PlusBar.STRIP_TOP_DP.dp),
+                verticalArrangement = Arrangement.spacedBy(PlusBar.ROW_GAP_DP.dp)) {
+                if (wishTiles) {
+                    for (row in WishTypes.rows()) Row(Modifier.height(PlusBar.TILE_H_DP.dp)) {
+                        for (n in row) SpStripTile(n, WishTypes.short(tx, n), WishTypes.label(tx, n), wishInk, armed.orEmpty(),
+                            armed.orEmpty(), onWish, Color(0xFF1E4E46)) {
+                            drawMarkIcon(SurveyPrep.typeOf(s, WishTypes.typeOn(n, s)).name, wishInk)
                         }
                     }
-                    for (ty in group.tiles) {
-                        val col = Color(SurveyPrepDraw.argb(ty.colour))
-                        SpStripTile(ty.letter, SurveyPrepPalette.short(tx, ty.name), Masters.type(tx, ty.name), col, tool, last, onPick) {
-                            drawMarkIcon(ty.name, col)
+                } else {
+                    for (row in rows) if (row.isNotEmpty()) Row(Modifier.height(PlusBar.TILE_H_DP.dp)) {
+                        row.forEachIndexed { i, group ->
+                            if (i > 0) Box(Modifier.width(PlusBar.GROUP_GAP_DP.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                                Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 10.dp).background(SP_STRIP_HAIR))
+                            }
+                            for (key in group.tools) {
+                                val col = Color(SurveyPrepDraw.argb(SurveyPrepPalette.toolColour(key)))
+                                val name = SurveyPrepPalette.toolName(tx, key)
+                                SpStripTile(key, name, name, col, tool, last, onPick) {
+                                    when (key) {
+                                        SurveyPrepPalette.TAPE -> drawTapeIcon(col)
+                                        SurveyPrepPalette.CHAIN -> drawChainIcon(col)
+                                        else -> drawLineIcon(col)
+                                    }
+                                }
+                            }
+                            for (ty in group.tiles) {
+                                val col = Color(SurveyPrepDraw.argb(ty.colour))
+                                SpStripTile(ty.letter, SurveyPrepPalette.short(tx, ty.name), Masters.type(tx, ty.name), col, tool, last, onPick) {
+                                    drawMarkIcon(ty.name, col)
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
-        // more to the right: the last tiles in sight fade out; nothing here takes the finger
-        if (scroll.value < scroll.maxValue) Box(Modifier.align(Alignment.TopEnd).width(28.dp).height((PlusBar.STRIP_DP - PlusBar.DOTS_DP).dp)
-            .background(Brush.horizontalGradient(listOf(SP_SHEET_MORE.copy(alpha = 0f), SP_SHEET_MORE))))
-        if (pages > 1) Row(Modifier.align(Alignment.BottomCenter).height(PlusBar.DOTS_DP.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (i in 0 until pages) Box(Modifier.size(if (i == page) 14.dp else 6.dp, 6.dp).clip(RoundedCornerShape(3.dp))
-                .background(if (i == page) Color(0xFFECEEE8) else SP_STRIP_HAIR))
+            // more to the right: the last tiles in sight fade out; nothing here takes the finger
+            if (scroll.value < scroll.maxValue) Box(Modifier.align(Alignment.TopEnd).width(28.dp).height((PlusBar.STRIP_DP - PlusBar.DOTS_DP).dp)
+                .background(Brush.horizontalGradient(listOf(SP_SHEET_MORE.copy(alpha = 0f), SP_SHEET_MORE))))
+            if (pages > 1) Row(Modifier.align(Alignment.BottomCenter).height(PlusBar.DOTS_DP.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                for (i in 0 until pages) Box(Modifier.size(if (i == page) 14.dp else 6.dp, 6.dp).clip(RoundedCornerShape(3.dp))
+                    .background(if (i == page) Color(0xFFECEEE8) else SP_STRIP_HAIR))
+            }
         }
     }
 }
 
 /** One tile of the strip: [icon] in the type's colour [col] over its short [name]; [said] is its full name, for a
  *  screen reader. The tile of the type used last ([last]) is tinted and outlined in its colour; no other tile has an
- *  outline. */
+ *  outline. A wish tile stands on the layer's dark teal ([bg]; §35). */
 @Composable
 private fun SpStripTile(key: String, name: String, said: String, col: Color, tool: String, last: String,
-                        onPick: (String) -> Unit, icon: DrawScope.() -> Unit) {
+                        onPick: (String) -> Unit, bg: Color = SP_TILE, icon: DrawScope.() -> Unit) {
     val tx = LocalTx.current
     val shape = RoundedCornerShape(10.dp)
     val mine = key == last
     Column(
         Modifier.size(PlusBar.TILE_W_DP.dp, PlusBar.TILE_H_DP.dp).padding(horizontal = 1.dp).clip(shape)
-            .background(if (mine) lerpColour(SP_TILE, col, 0.30f) else SP_TILE)
+            .background(if (mine) lerpColour(bg, col, 0.30f) else bg)
             .then(if (mine) Modifier.border(1.5.dp, col, shape) else Modifier)
             .clickable { onPick(key) }
             .semantics { contentDescription = said; role = Role.Button; selected = key == tool },
@@ -455,6 +491,25 @@ private fun SpStripTile(key: String, name: String, said: String, col: Color, too
         Spacer(Modifier.height(4.dp))
         Text(name, color = Color(0xFFECEEE8), fontSize = 10.sp, lineHeight = if (tx.mr) 14.sp else 11.sp, letterSpacing = (-0.3).sp,
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** One half of the wish strip's switch (picture w1a): a dot in [dot] over its [words]; the half [on] is lit in the Wish
+ *  list layer's teal, the other grey. A tap is [onTap]. */
+@Composable
+private fun SpStripSwitch(words: String, dot: Color, on: Boolean, onTap: () -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(
+        Modifier.size(48.dp, PlusBar.TILE_H_DP.dp).clip(shape)
+            .background(if (on) Color(SurveyPrepDraw.argb(Layers.WISH_COLOUR)) else Color(0xFF23261F))
+            .border(1.5.dp, if (on) Color(SurveyPrepDraw.argb(MarkDims.WISH_ASK_INK)) else Color(0xFF3A3E35), shape)
+            .clickable { onTap() }
+            .semantics { role = Role.Tab; selected = on },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(dot))
+        Spacer(Modifier.height(3.dp))
+        Text(words, color = if (on) Color.White else Color(0xFFAEB3AA), fontSize = 10.sp, lineHeight = 12.sp,
+            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

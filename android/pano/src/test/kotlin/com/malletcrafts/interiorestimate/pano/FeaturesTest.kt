@@ -691,7 +691,7 @@ class FeaturesTest {
         assertEquals(1, count(screen, "ToolBar.NEXT -> { moreOpen = false; rowOpen = false; nextFigure() }"))
         assertEquals(1, count(screen, "SpPlusStrip(tab, tool, PlusBar.last(spLastTool, tab),"))
         // ... and the tool last picked is only ever what a slot gave, the tool that is on, or Select
-        assertEquals(10, count(screen, "toolSet = "), "pickTool, the phase's move, a face, a step, Start over, and the five placings")
+        assertEquals(11, count(screen, "toolSet = "), "pickTool, pickWish (§35), the phase's move, a face, a step, Start over, and the five placings")
         // A TOOL PLACES ONE ITEM AND GOES OFF (port 63 slice I1b): a mark on the photo and on the 360, a chain, a Tape or a Line, an area
         assertEquals(5, count(screen, "toolSet = SurveyPrepPalette.afterPlaced(tool)"))
         assertEquals(1, count(screen, "toolSet = SurveyPrepPalette.next(tool, t)")); assertEquals(1, count(screen, "toolSet = tool;"))
