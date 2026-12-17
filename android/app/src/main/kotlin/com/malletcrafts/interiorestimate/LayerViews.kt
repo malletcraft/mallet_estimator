@@ -295,8 +295,9 @@ internal fun SpItemSheet(
         if (part == LvPart.ALL) LvMove(e, hold == null && !frozen, onMove)
 
         if (part != LvPart.ANSWER && e.layer == Layers.WISH && e.list == Layers.ELS && !e.note) {
-            val tied = Layers.tiedName(tx, prep, id)
-            val onSurface = Layers.tiedToSurface(prep, id)
+            // EVERY WISH IS TIED (Amit, 17 Dec 2026): one tied to no surveyed mark counts as tied to its face, as the
+            // export groups it -- its surface stands picked, and Untie, which would move nothing, is there for a mark
+            // only (DESIGN-imagemeter §36)
             val to = Layers.tiedTo(prep, id)
             val can = Layers.tieable(prep, id)
             LvHead(tx.layer_tie_x_to(e.code))
@@ -304,11 +305,11 @@ internal fun SpItemSheet(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // the surface the wish is on FIRST, by its name (16 Dec 2026); then each surveyed mark by its code AND
                 // its type, `LN1 · Niche` (wish-size choice 10; DESIGN-imagemeter §33)
-                LvChip(Layers.surfaceName(tx, prep, e.surface), onSurface, hold == null) { onTie(Layers.TIE_SURFACE) }
+                LvChip(Layers.surfaceName(tx, prep, e.surface), to == null, hold == null) { onTie(Layers.TIE_SURFACE) }
                 for (m in can) LvChip(m.code + " · " + SurveyPrep.typeName(tx, e.surface, m.t), to?.id == m.id, hold == null) { onTie(m.id) }
             }
             if (can.isEmpty()) LvLine(tx.layer_tie_none)
-            if (tied != null) LvButton(tx.layer_untie_x(tied), Modifier, LV_LINE, enabled = hold == null) { onUntie() }
+            if (to != null) LvButton(tx.layer_untie_x(to.code), Modifier, LV_LINE, enabled = hold == null) { onUntie() }
         }
         if (part == LvPart.TIE) LvMove(e, hold == null && !frozen, onMove)
 
