@@ -4574,3 +4574,130 @@ its card `Single photo`. (3) In the Wish list layer, **+** opens the 24 wish typ
 its left. (4) Place a Wardrobe on the front wall: it reads `FCRP1 · Wardrobe`. (5) Place a Ceiling drop on a wall:
 it lands as an Other mark, with its name. (6) Export the Vendor review: its table names each wish. (7) Export the
 Client wish list: numbers on the photo, the names in its table.
+
+## 36. One layer chip; ids for faces, survey marks and wishes; the export by ids; a tap redraws at once (17 Dec 2026)
+
+Written 17 Dec 2026 (IST) with the build it describes. **Phone side only; `:app` not yet compiled** (CI compiles
+it). Six commits on `batch-next` after `e57a44c` (Play 0.3.394) — `ac2f228` (the ids), `7a66d81` (the export by
+ids), `ef71345` (a tap redraws), `d4bd7c3` (the layer chip), `9bb3fc2` (the room's code) and `533e137` (every wish
+tied) — for ONE phone-only Play build, with no S5 QUOTE slice.
+
+Amit's words of 17 Dec 2026, his phone test of 0.3.394: "layers are clutterd up on top bar. fix it. the data table
+should make sense when exported like survey is basic what we survey then wishlist is what client wish for. vendor
+reviews  wishlist  and give his approval comments etc. so export should clearly show in meaningful way  what is
+surveyed. then client mention his wishlist on surveyed items and then vendor reviews only wishlist . get me the plan
+first"; and, of the same build: "many places its observed that click of button does not change the UI like Vendors
+answer to wish list, even if i click Agree, change, cannot, nothing moves on UI. its a bug fix it." His answers on
+the plan (`mcft-workspace` `docs/history/s2-phone.md` § Phone test of 0.3.394 and the plan for the top bar, the ids
+and the export, 17 Dec): "One layer chip (Recommended)"; "Wish list is most important which is reviewed or
+unreviewed by vendor. All 6 faces having survey on it is also important as separate item which gives clear view of
+each wall or face to understand different dimensions like master bedroom have front wall which will be called as
+MB-FR-1 its back wall is MB-BK-2 so that each wall or face have unique id per project on which door is DOOR-MB-FR-1.
+So survey mark type will have a unique id. Wish list will aslo have unique ids which must tie to some survey mark .
+Top level survey mark would be face of a room"; "Sizes of survey or wishlist should be mentioned in separate columns
+when they appear on export so unique id of that mark type can be mentioned clearly in readable column"; "Client
+note; added marks last (Recommended)"; "Initials, staff can change (Recommended)"; "MB-FR-1 … DOOR-1-MB-FR-1
+(Recommended)"; "WARDROBE-1-MB-FR-1, tie required (Recommended)"; "Export + picked mark, phone only (Recommended)".
+Everything beyond those words is Claude's choice, numbered below.
+
+**What the phone SENDS differently** — the reviewer's first look: NOTHING. No key is new or changed and no upload
+is new: the ids, the room's code and the groups are worked out on the phone each time they are shown and never put
+in a record. A typed code is kept in this phone's prefs, `capture`, under
+`room_code:<project title, lower case>|<room>`, and never sent. A wish tied to nothing stays so in its record and
+only COUNTS as tied to its face; the Tie sheet writes what 0.3.394 wrote (`tied` = `@surface` or a surveyed mark's
+id), and Untie removes the key. The files are written only by Save to Downloads or Share, as before.
+
+**Claude's choices — every numbered item below is Claude's choice, and Amit's to turn round.**
+
+*The ids (`ac2f228`, `MarkIds`)*
+
+1. HIS "MB-BK-2" AND "DOOR-MB-FR-1" read as the option he chose: the back wall is `MB-BK-4`, a door `DOOR-1-MB-FR-1`.
+2. ONE COUNT PER WORD PER FACE: Survey first, then the Wish list, then the vendor's, each in its stored order.
+3. SO A WISH NEVER MOVES A SURVEY ID; deleting a survey mark renumbers the later ones of its word on that face.
+4. IDS ARE NEVER STORED, only worked out: a room code typed anew renames every id of that room.
+5. THE WORD is the type's English name in capitals, its words hyphen-joined (`ELECTRIC-POINT`), in Marathi too.
+6. A NAMED WISH counts by its name (`WARDROBE-1-…`); a wish placed from `Survey types`, by its type's word.
+7. A WISH SHARES ITS WORD'S COUNT with the face's survey marks: a wished door by two surveyed doors is `DOOR-3-…`.
+8. NO ID for a Note, nor for a surveyed Line, area, Tape or chain: the Mark file's Lines table keeps their codes.
+9. A WISHED OR VENDOR-ADDED Line, area, Tape or chain is `LINE-n-…`, `AREA-n-…`, `TAPE-n-…` or `CHAIN-n-…`.
+10. A MARK THE VENDOR ADDED has an id too, counted after the wishes.
+11. IDS ARE WORKED OUT ON THE OFFICE'S WHOLE RECORD, so the screen and all four files give a mark the same id.
+12. THE INITIALS are `RoomToken`'s (`Master bedroom` → `MB`, `Bedroom 2` → `B2`); ONE WORD gives three letters, `KIT`.
+13. A NAME WITH NO LETTER A–Z OR DIGIT (a Marathi name) is `RM`; a code is capitals and digits, at most six.
+14. ROOMS ARE ORDERED by first capture on this phone, a room not captured yet last; the later of a clash takes 2, 3 ….
+15. A SINGLE PHOTO is `PH` with its number among the room's photos not filed to a work, by when taken; else `PH-1`.
+
+*The room's code (`9bb3fc2`)*
+
+16. THE `Code MB` CHIP stands always in the room screen's row, after `Export`; a tap opens one box, as often as wanted.
+17. AN EMPTY BOX gives back the code the room has untyped (grey in the box); the line under it shows the ids it gives.
+18. A CLASH IS REFUSED: the box red, "MB is another room's code in this project" under it, Save off.
+19. A TYPED CODE IS KEPT FIRST: a room that reads the same initials takes the digit instead.
+20. THE CODE IS THIS PHONE'S ALONE: another phone, or this one after a reinstall, reads the initials again.
+21. SURVEY PREP'S TITLE is the room's label alone, `MB · Master bedroom`; a typed or digit code is in the ids and chip.
+
+*The export (`7a66d81`)*
+
+22. THE ID STANDS FIRST, small and bold; in the client's file small, after the bold No.; a group's heading is bold.
+23. A FLOOR OR A CEILING takes the plan's heads: Width · Depth · Height / drop · From side wall · From front / back.
+24. A FOUR-CORNER MARK: bottom and top under Width, left and right in the second size column, the diagonal the third.
+25. A FIGURE'S OWN NAME stands small under it where it says more than the head ("bottom side" under Width).
+26. IN THE MARK FILE a figure asked and not read is blank; "–" where the mark asks nothing in that column.
+27. THE FACE'S GROUP COMES FIRST: wishes tied to it, to nothing or to a mark gone, and each wished Line, area or chain.
+28. THEN each surveyed mark that has a wish, in the order marked; a mark with no wish has no heading.
+29. THE CLIENT'S NUMBERS follow the grouped order, on the photo as in the table.
+30. A PAGE'S HEAD reads `MB-FR-1 · Front wall · 3319 × 2677 mm`, the size only where measured; the client's, no size.
+31. A VENDOR OR SCOPE HEADING has its measured size once: a wall W × H, a floor W × D, a mark the figures read.
+32. THE CLIENT'S NOTE shown to the vendor is the one the client's file shows, never one kept Office only.
+33. A MARK THE VENDOR ADDED: "–" in the scope's size cells, blank in the vendor's; its own note in the last column.
+34. A SURFACE WITH ADDED MARKS ONLY shows "Added by the vendor" alone.
+35. THE ESTIMATE'S PHOTO PAGES carry the face's id and size, no table; a surface not set is listed in the scope too.
+
+*The screen (`d4bd7c3`, `533e137`)*
+
+36. THE DOT is the view's colour (All: gold); the picker lists the four with their counts, the one shown bold, ticked.
+37. ONE ROW serves Mark and the 360, portrait and landscape; the item's cells stand right, by the divider.
+38. A PICKED WISH'S ID is a small line under `Vendor's answer`; another item reads `DOOR-1-MB-FR-1 ▸`; no id, its code.
+39. A LONG ID ends in "…" rather than push the room's cell off the row.
+40. THE TIE SHEET LIGHTS THE FACE for a wish tied to no mark; a lit chip takes no tap; Untie is for a mark's tie only.
+41. A WISH TIED TO ITS SURFACE stays so in its record; the phone shows it as any wish on its face, with no Untie.
+42. THE ITEM'S SHEET and the layer sheets keep the codes; an untied wish's tag on the photo has no "→", as before.
+43. `sp_x_survey_prep` is kept, unused; `Layers.segment` is gone; the row works the ids out at each redraw.
+
+**A tap that moved nothing (`ef71345`) — the cause, once.** Survey prep edits ONE `SurveyPrep.Prep` IN PLACE and
+counts its edits in `rev`. The app's Compose compiler (Kotlin 2.0.21, no `composeCompiler {}` block) skips by
+default — strong skipping — a composable whose arguments are all as they were, and the same Prep, the same ids and
+remembered lambdas are just that: a sheet that showed the Prep was not drawn again after a tap that changed it. It
+reached THREE: `SpItemSheet` — Agree / Change / Cannot and Clear lit nothing, nor did the Tie chips, the face's
+chip, Untie or Move to; `SpLayerRow` — its counts after Undo, Redo or Delete with nothing picked; `SpExportSheet` —
+its counts and its left-out line while it is open. THE FIX, ONCE: each is handed `rev` and reads it, as `SpPhoto`,
+`SpPlanPane` and `Sp360` already did. CHECKED AND NOT BROKEN: Freeze / Unfreeze (a new Freeze each time), the
+wish-type switch (a state of its own), Colour and Delete (`rev` moves and the canvases read it), the layer views (a
+state), the new layer chip (on the row that reads `rev`) and the room's `Code` chip (worked out where its box's
+close redraws it). `InPlaceRedrawTest` pins it: every composable handed the Prep is handed `rev: Int` and reads it,
+and a tap's edit leaves the very same Prep, so only `rev` can tell.
+
+**Superseded by this note.** §32.1's item 3 (no wish's note in the vendor's file: the client's note now, as the
+client's file has it) and §32's scope printed twice (now once, its photo pages under the head alone); §33.2's heads
+of a wall and of a floor (the id first now, each size in its own column); §33.3's heads (`Wished size`, `Tied to`,
+`Code` and `Layer` give way to the id, the three sizes and the groups); §33's r5 (the vendor's file printed no
+wish's note); §34's choice 13 (a surface tie with no size: the vendor's and the scope's headings carry the face's
+measured size), 14 ("Not tied" in every file: every wish stands under its face or its mark) and 15 (the four
+segments: one chip); §35's choice 32 ("Not tied" until `Tie to`: still no tie is made, but the wish counts as tied
+to its face).
+
+**Tests and pins.** 1,988 tests before, 1,995 after, 0 failed, 0 skipped (`:pano:cleanTest :pano:test`, 134 suites
+then, 136 now). New: `MarkIdsTest` (5) and `InPlaceRedrawTest` (2). Pins MOVED WITH THE RULE, none loosened:
+`RoomExportTest` (the heads, the id column, the groups, the client's note to the vendor, added marks last, the scope
+once) and `LayersTest` (the four views' names; `Layers.segment` gone).
+
+**Not tried on a phone, and not compiled here.** Every `:app` change — the chip and its picker, the item's cells
+and its id, the `Code` chip and its box, the Tie sheet's lit face, the redraw. `:app:compileDebugKotlin` cannot run
+here (no Android SDK); CI's `android-app.yml` builds it.
+
+**Build note for Amit:** seven places to test. (1) The chip `● All 12 ▾` opens the four views with their counts.
+(2) Pick a wish: `● 3 ▾`, `Tie to`, `Vendor's answer` with the wish's id under it and the room's cell stand in one
+row; a picked door reads `DOOR-1-MB-FR-1 ▸`. (3) Agree, Change, Cannot and Clear each light at once. (4) `Tie to` on
+a wish not tied: its wall is lit; tie it to a window, then Untie. (5) The room's screen: `Code MB` beside `Export`;
+retype it — another room's code is refused. (6) Export the four files and `All`: the Id column, Width · Height ·
+Depth, the wishes under what they are tied to, the scope printed once. (7) The title has no " · survey prep".

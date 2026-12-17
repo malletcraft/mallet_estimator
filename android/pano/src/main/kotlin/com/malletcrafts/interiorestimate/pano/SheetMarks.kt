@@ -118,7 +118,8 @@ object SheetMarks {
      *  - a note travels only where the file prints it and only when it is FOR EVERYONE -- it has no `vis` key at all
      *    (MarkLife.withNote removes the key for such a note), so an office-only note, and a `vis` a later build
      *    writes, stays in the office. The client's file prints a wish's own note; the vendor's prints the note of a
-     *    mark the vendor added, and not a wish's;
+     *    mark the vendor added, and a wish's only as the client's file has it, read from the CLIENT's copy
+     *    (RoomExport.vendorRow, DESIGN-imagemeter §36) -- the vendor's own copy still keeps no wish's note;
      *  - the client's file has no trade (`cat` stays behind) and no vendor-added mark.
      * `born` stays on every copy: it is what keeps a wish from being asked the room's figures (MarkDims.asked), what
      * says it is asked its own size instead (MarkDims.wished -- the only readings [wishRound] carries), and what makes
