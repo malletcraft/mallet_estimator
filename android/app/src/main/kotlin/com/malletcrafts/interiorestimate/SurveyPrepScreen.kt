@@ -116,6 +116,7 @@ import com.malletcrafts.interiorestimate.pano.Landing
 import com.malletcrafts.interiorestimate.pano.Layers
 import com.malletcrafts.interiorestimate.pano.LaserChip
 import com.malletcrafts.interiorestimate.pano.MarkColours
+import com.malletcrafts.interiorestimate.pano.MarkIds
 import com.malletcrafts.interiorestimate.pano.MarkLife
 import com.malletcrafts.interiorestimate.pano.MarkSheet
 import com.malletcrafts.interiorestimate.pano.MeasureFlow
@@ -2184,7 +2185,8 @@ internal fun SurveyPrepDialog(
                 .clip(CircleShape).clickable { back() }
                 .padding(horizontal = 8.dp, vertical = 2.dp))
             Column(Modifier.weight(1f)) {
-                Text(tx.sp_x_survey_prep(title), color = SP_FG, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 18.sp,
+                // the room's name alone: " · survey prep" went so a long name is not cut (17 Dec 2026; §36)
+                Text(title, color = SP_FG, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 18.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // the save's own words after ✓ Save, until the next change; the autosave's line otherwise (SaveStay.bar)
                 Text(SaveStay.bar(tx, saveMem, dirty, savedMsg), color = SP_OK, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -2324,12 +2326,15 @@ internal fun SurveyPrepDialog(
     // THE BAND IN LANDSCAPE lies over the foot of the left column -- the photo or the drawing -- so the
     // right-hand column loses no height (port 62 slice L4; phase54.css 1269-1270); the note and the snackbar are drawn
     // after it, over it, as the prototype stacks them. In portrait it is the screen's first line, over the bar.
-    // THE LAYER ROW (Layers on a photo) takes the phase band's place: the switch, the picked item's cell -- a wish's
-    // NAMED `Tie to` and `Vendor's answer`, any other item's `code ▸` (16 Dec 2026) -- and the room's state. `prep` is
-    // edited in place, so rev is read here AND handed in: the row reads it too, or Compose skips it (§36).
+    // THE LAYER ROW (Layers on a photo) takes the phase band's place: the one layer chip (17 Dec 2026), the picked
+    // item's cell -- a wish's NAMED `Tie to` and `Vendor's answer`, any other item's `id ▸` (16 and 17 Dec 2026) -- and
+    // the room's state. The picked item's id is MarkIds', worked out here from the room's code (§36). `prep` is edited
+    // in place, so rev is read here AND handed in: the row reads it too, or Compose skips it (§36).
     val layerRow: @Composable (Modifier) -> Unit = { m ->
         rev // read on purpose: `prep` is edited in place, so this read is what recomposes the row after every edit
-        SpLayerRow(prep, rev, tab, layerView, pick.picked?.let { Layers.entry(prep, it) }, roomFreeze, projectE, land,
+        val picked = pick.picked?.let { Layers.entry(prep, it) }
+        SpLayerRow(prep, rev, tab, layerView, picked, picked?.let { MarkIds.of(prep, roomCode, photoNo)[it.id] },
+            roomFreeze, projectE, land,
             onView = { switchView(it) },
             onItem = { part -> pick.picked?.let { if (Layers.entry(prep, it) != null) { touched(); itemPart = part; itemSheet = it } } },
             onRoom = { openRoom() }, modifier = m)

@@ -23,6 +23,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,9 +57,10 @@ import com.malletcrafts.interiorestimate.pano.Trades
  * docs/s2-proposals/2026-12-06-revisions/, android/docs/port63/DESIGN-layers.md). Three pieces, each drawn here and
  * driven by survey prep:
  *
- *  - SpLayerRow: the 36 dp row over the photo -- the switch (All, Survey, Wish list, Vendor, each with its count on
- *    this photo), the picked item's cell ("FD1 ▸", the visible handle to its layer, tie and answer) and, apart past a
- *    divider, the room's cell ("❄ Freeze R2", with "Estimate E3" under it) that opens the room's sheet.
+ *  - SpLayerRow: the 36 dp row over the photo -- the one layer chip ("● Wish list 3 ▾": the view shown and its count
+ *    on this photo; a tap opens the four views; 17 Dec 2026), the picked item's cell ("DOOR-1-MB-FR-1 ▸", the visible
+ *    handle to its layer, tie and answer) and, apart past a divider, the room's cell ("❄ Freeze R2", with "Estimate
+ *    E3" under it) that opens the room's sheet.
  *  - SpItemSheet: one item's layer (Move to), a wish's tie to a surveyed mark, and the vendor's answer to a wish.
  *  - SpRoomSheet: Freeze (warns and allows, listing the unanswered wishes), Unfreeze (a reason, the project manager),
  *    the room's revisions, the project's estimates, and what changed (+ new / ~ changed / – removed).
@@ -90,62 +93,93 @@ private fun layerDot(layer: String): Color = Layers.colour(layer)?.let { rgb(it)
 /** What an item's sheet opens on: all of it, a wish's tie (then its layer), or the vendor's answer to a wish alone. */
 internal enum class LvPart { ALL, TIE, ANSWER }
 
-/** One gold cell of the picked item in the layer row: a NAMED way in, read out as [said]. */
+/**
+ * One gold cell of the picked item in the layer row: a NAMED way in, read out as [said]; [sub], a small line under
+ * it (a wish's id). Squeezed by a long id, it ends in "…" rather than push the room's cell off the row.
+ */
 @Composable
-private fun LvItemCell(text: String, said: String, onClick: () -> Unit) {
-    Box(Modifier.fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(Color.Black)
+private fun LvItemCell(text: String, said: String, sub: String? = null, onClick: () -> Unit) {
+    Column(Modifier.fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(Color.Black)
         .border(1.5.dp, LV_GOLD, RoundedCornerShape(7.dp)).semantics { contentDescription = said }
-        .clickable { onClick() }.padding(horizontal = 7.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = LV_GOLD, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        .clickable { onClick() }.padding(horizontal = 7.dp), verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text, color = LV_GOLD, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+            overflow = TextOverflow.Ellipsis, lineHeight = 13.sp)
+        sub?.let {
+            Text(it, color = LV_FG, fontSize = 9.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                lineHeight = 11.sp)
+        }
     }
 }
 
 /**
- * THE LAYER ROW (36 dp; DESIGN-layers §2): the switch's four segments, each "<name> <count on this photo>", the one
- * shown gold; when an item is picked, its cell; then, apart, the room's cell. In portrait it stands where the phase
- * band stood, over the bar; in landscape ([land]) over the foot of the photo, on black.
+ * THE LAYER ROW (36 dp; DESIGN-layers §2): the one layer chip; when an item is picked, its cell; then, apart, the
+ * room's cell. In portrait it stands where the phase band stood, over the bar; in landscape ([land]) over the foot of
+ * the photo, on black.
+ *
+ * THE ONE LAYER CHIP (Amit, 17 Dec 2026: "layers are clutterd up on top bar. fix it"; DESIGN-imagemeter §36): the four
+ * segments go. One chip "● Wish list 3 ▾" -- the dot in the view's colour, its full name, its count on this photo --
+ * opens a picker of the four views (All, Survey, Wish list, Vendor review), each with its count, the one shown bold
+ * and ticked; picking one sets the view as a segment did. While an item is picked the chip is "● 3 ▾", so the chip,
+ * the item's cells and the room's cell stand in 360 dp without scrolling.
  *
  * THE PICKED ITEM'S CELL (Amit, 16 Dec 2026, his phone test of 0.3.387: "export - tied to is blank"; "I am not sure
  * how vendor is answering to wish list ?"; DESIGN-imagemeter §34): a picked WISH has its two acts BY NAME -- `Tie to`
  * (a wish mark only: nothing ties a wished Line, area or chain) and `Vendor's answer` -- each opening its own part of
- * the item's sheet ([LvPart]); every other picked item keeps its "<code> ▸" cell, which opens the whole sheet. The
- * cells open a sheet and fire nothing. Beside them the four segments scroll sideways, as they always could.
+ * the item's sheet ([LvPart]); every other picked item keeps its "▸" cell, which opens the whole sheet. The cells
+ * open a sheet and fire nothing. [id] is the picked item's id (MarkIds; 17 Dec 2026), worked out on the phone: it
+ * stands in the "▸" cell in place of the code, and on a wish as a small line under `Vendor's answer`; an item with
+ * none (a Note; a surveyed Line, area or chain) keeps its code. The cells stand right, by the divider; a long id
+ * ends in "…".
  *
  * [prep] is edited IN PLACE, so [rev] -- survey prep's count of edits -- is READ here: Compose skips a call whose
  * used arguments are all unchanged, and the same Prep is the same argument after any edit (DESIGN-imagemeter §36).
  */
 @Composable
 internal fun SpLayerRow(
-    prep: SurveyPrep.Prep, rev: Int, surface: String, view: String, picked: Layers.Entry?, freeze: RoomFreeze.Freeze, estimate: Int,
-    land: Boolean, onView: (String) -> Unit, onItem: (LvPart) -> Unit, onRoom: () -> Unit, modifier: Modifier = Modifier,
+    prep: SurveyPrep.Prep, rev: Int, surface: String, view: String, picked: Layers.Entry?, id: String?,
+    freeze: RoomFreeze.Freeze, estimate: Int, land: Boolean, onView: (String) -> Unit, onItem: (LvPart) -> Unit,
+    onRoom: () -> Unit, modifier: Modifier = Modifier,
 ) {
     rev    // read: the row's counts are redrawn after every edit of [prep] (§36)
     val tx = LocalTx.current
     val counts = Layers.counts(prep, surface)
+    var views by remember { mutableStateOf(false) }
     Row(modifier.fillMaxWidth().height(36.dp)
         .let { if (land) it.clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)).background(LV_ROW_BG) else it }
         .padding(horizontal = 4.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            for (v in Layers.VIEWS) {
-                val on = v == view
-                Row(Modifier.fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(if (on) LV_GOLD else LV_CHIP)
-                    .clickable { onView(v) }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (v != Layers.ALL) Box(Modifier.size(7.dp).clip(RoundedCornerShape(4.dp)).background(layerDot(v)))
-                    Text(Layers.segment(tx, v), color = if (on) Color(0xFF1A1A12) else LV_FG, fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                    Text((counts[v] ?: 0).toString(), color = if (on) Color(0xFF1A1A12) else LV_MUTED, fontSize = 11.sp,
-                        maxLines = 1, softWrap = false)
+        Box {
+            val n = counts[view] ?: 0
+            Row(Modifier.fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(LV_CHIP)
+                .semantics { contentDescription = Layers.name(tx, view) + " " + n }
+                .clickable { views = true }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.size(7.dp).clip(RoundedCornerShape(4.dp)).background(layerDot(view)))
+                if (picked == null) Text(Layers.name(tx, view), color = LV_FG, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, softWrap = false)
+                Text("$n ▾", color = LV_MUTED, fontSize = 11.sp, maxLines = 1, softWrap = false)
+            }
+            DropdownMenu(expanded = views, onDismissRequest = { views = false }) {
+                for (v in Layers.VIEWS) {
+                    val on = v == view
+                    DropdownMenuItem(
+                        text = { Text(Layers.name(tx, v), fontWeight = if (on) FontWeight.Bold else FontWeight.Normal) },
+                        onClick = { views = false; onView(v) },
+                        leadingIcon = { Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(layerDot(v))) },
+                        trailingIcon = { Text((if (on) "✓ " else "") + (counts[v] ?: 0)) })
                 }
             }
         }
-        if (picked != null) {
-            if (picked.layer == Layers.WISH && !picked.note) {
-                if (picked.list == Layers.ELS) LvItemCell(tx.layer_tie_to, tx.layer_tie_x_to(picked.code)) { onItem(LvPart.TIE) }
-                LvItemCell(tx.layer_vendor_answer, tx.layer_ans_title_x(picked.code)) { onItem(LvPart.ANSWER) }
-            } else LvItemCell(picked.code + " ▸", tx.layer_move_to) { onItem(LvPart.ALL) }
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (picked != null) {
+                val name = id ?: picked.code
+                if (picked.layer == Layers.WISH && !picked.note) {
+                    if (picked.list == Layers.ELS) LvItemCell(tx.layer_tie_to, tx.layer_tie_x_to(name)) { onItem(LvPart.TIE) }
+                    LvItemCell(tx.layer_vendor_answer, tx.layer_ans_title_x(name), id) { onItem(LvPart.ANSWER) }
+                } else LvItemCell("$name ▸", tx.layer_move_to) { onItem(LvPart.ALL) }
+            }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 4.dp).background(LV_LINE))
         Column(Modifier.fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(if (freeze.frozen) Color(0xFF1B2E3A) else LV_CHIP)

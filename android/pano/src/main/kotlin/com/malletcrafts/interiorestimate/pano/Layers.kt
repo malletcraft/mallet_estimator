@@ -561,9 +561,6 @@ object Layers {
         else -> tx.layer_all
     }
 
-    /** The word on the switch's segment: as [name], with the Vendor review cut to "Vendor" (360 dp holds four). */
-    fun segment(tx: Tx, view: String): String = if (view == VENDOR) tx.layer_vendor else name(tx, view)
-
     /** The second half of a type tool's chip at a gate: "to Wish list". */
     fun chipTo(tx: Tx, stage: Int?, picked: String?): String = tx.layer_to_x(name(tx, layerOfBorn(bornAt(stage, picked))))
 

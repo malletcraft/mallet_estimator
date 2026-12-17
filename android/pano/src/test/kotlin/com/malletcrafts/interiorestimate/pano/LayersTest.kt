@@ -537,7 +537,9 @@ class LayersTest {
     }
 
     @Test fun `the layers are named as the approved pictures name them`() {
-        assertEquals(listOf("All", "Survey", "Wish list", "Vendor"), Layers.VIEWS.map { Layers.segment(tx, it) })
+        // the one layer chip and its picker name the four views in full (17 Dec 2026: the four segments, with the
+        // Vendor review cut to "Vendor", are gone)
+        assertEquals(listOf("All", "Survey", "Wish list", "Vendor review"), Layers.VIEWS.map { Layers.name(tx, it) })
         assertEquals("Vendor review", Layers.name(tx, Layers.VENDOR))
         assertEquals("to Wish list", Layers.chipTo(tx, ALL, "wish"))
         assertEquals(listOf("Agree", "Change", "Cannot"), Layers.ANSWERS.map { Layers.answerWord(tx, it) })
