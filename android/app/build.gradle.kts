@@ -4,6 +4,28 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// THE PUBLIC COPY (S2, 19 Dec 2026; design: docs/port63/DESIGN-public-signin.md §1).
+// `-PappEnv=stage` or `-PappEnv=prod` makes the copy that carries Google sign-in; with NO
+// property the build is exactly what it was -- same application id, same label, stage
+// WEB_URL, no sign-in screens, none of the Google libraries. A property and not a product
+// flavor, on purpose: a flavor renames every variant and output path
+// (apk/release/app-release.apk, bundle/release/app-release.aab) that the workflow's publish
+// steps read, and would change the build that goes to Play today. CI builds the stage copy
+// only, in its own job; the prod copy is not built or published there yet.
+val appEnv: String? = providers.gradleProperty("appEnv").orNull
+check(appEnv == null || appEnv == "stage" || appEnv == "prod") {
+    "appEnv must be stage or prod, not '$appEnv'"
+}
+val publicCopy = appEnv != null
+// The WEB OAuth client id of the Google Cloud project: S5 checks it as the token's audience.
+// An id is not a secret but it is not committed either -- it comes from the environment and
+// is empty by default, which makes the app say "not set up in this build yet".
+val googleWebClientId: String = if (!publicCopy) "" else
+    providers.gradleProperty("GOOGLE_WEB_CLIENT_ID").orNull ?: System.getenv("GOOGLE_WEB_CLIENT_ID") ?: ""
+check(Regex("[A-Za-z0-9._-]*").matches(googleWebClientId)) {
+    "GOOGLE_WEB_CLIENT_ID may hold only letters, digits, dot, dash and underscore"
+}
+
 android {
     namespace = "com.malletcrafts.interiorestimate"
     // 36 (Android 16): Play refuses NEW apps targeting below 36 since
@@ -13,7 +35,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.malletcrafts.interiorestimate"
+        // The stage copy is a second app beside today's: its own id, so Play, the phone and
+        // Google's sign-in client all see it as a different app. namespace (R, BuildConfig)
+        // stays put.
+        applicationId = if (appEnv == "stage") "com.malletcrafts.interiorestimate.stage"
+            else "com.malletcrafts.interiorestimate"
         // 29 = Android 10: MediaStore RELATIVE_PATH exists, and app-owned
         // inserts into Pictures/ need no storage permission at all. A site
         // phone bought for this job will not be older.
@@ -48,8 +74,23 @@ android {
 
         // The web half of MCFT Interior Estimate (S5). This APK IS stage, so it
         // talks to stage: survey prep's as-is upload goes here. One constant,
-        // so nothing else in the app spells the host.
-        buildConfigField("String", "WEB_URL", "\"https://stage.estimate.woodugift.com\"")
+        // so nothing else in the app spells the host. Only the prod copy
+        // (-PappEnv=prod) points anywhere else, and stage never does.
+        buildConfigField("String", "WEB_URL",
+            if (appEnv == "prod") "\"https://estimate.woodugift.com\""
+            else "\"https://stage.estimate.woodugift.com\"")
+
+        // The public copy: which one it is, whether the sign-in screens exist at all,
+        // and the Google client id (empty = "not set up in this build yet").
+        buildConfigField("String", "APP_ENV", "\"${appEnv ?: ""}\"")
+        buildConfigField("boolean", "PUBLIC_SIGNIN", if (publicCopy) "true" else "false")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+        // The launcher label. The default build keeps the name it has today.
+        manifestPlaceholders["appLabel"] = when (appEnv) {
+            "stage" -> "Mallet Estimator (Stage)"
+            "prod" -> "Mallet Estimator"
+            else -> "MCFT Interior Estimate"
+        }
 
         // The in-app OTA installer exists only in sideload builds; the Play
         // bundle ships without it (Play itself is the updater there, and
@@ -103,6 +144,16 @@ android {
 
     buildFeatures { compose = true; buildConfig = true }
 
+    // Sign in with Google lives in ONE file that exists twice: the real one (Credential
+    // Manager) for the public copies, a stub that answers "unavailable" for every other
+    // build. Only one of the two directories is compiled, so today's Play build carries
+    // none of the Google libraries below and none of their manifest merges.
+    sourceSets {
+        getByName("main") {
+            java.srcDir(if (publicCopy) "src/google/kotlin" else "src/nogoogle/kotlin")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -121,6 +172,12 @@ dependencies {
     }
     if (providers.gradleProperty("withSelfUpdate").isPresent) {
         implementation(project(":selfupdate"))
+    }
+    // Sign in with Google (Credential Manager), public copies only -- see sourceSets above.
+    if (publicCopy) {
+        implementation("androidx.credentials:credentials:1.3.0")
+        implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+        implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     }
 
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")

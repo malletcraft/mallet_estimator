@@ -177,6 +177,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
     val tx = LocalTx.current
     val store = remember { CaptureStore(context) }
     val scope = rememberCoroutineScope()
+    // PUBLIC SIGN-IN (DESIGN-public-signin.md): only a public copy of the app (stage today) has
+    // it; the default build keeps null, so every screen below is the staff app it always was.
+    // Declared up here, above every early return, so its state survives the screens below.
+    val pub: PublicSigninState? = if (BuildConfig.PUBLIC_SIGNIN) remember { PublicSigninState(context) } else null
 
     var masters by remember { mutableStateOf(store.masters()) }
     // CONFIGURED = AN S5 SIGN-IN OR A STORED ERP PAIR (Amit, 22 Oct 2026: "remove the erp key
@@ -186,8 +190,11 @@ private fun AppScreenBody(onLang: () -> Unit) {
     var configured by remember {
         mutableStateOf(FrappeClient.configured(context) || S5Session.signedIn(context))
     }
+    // A public copy never opens the staff ERP sign-in on its own (DESIGN-public-signin.md #14);
+    // staff reach it from the drawer's Server row.
     var showSettings by remember {
-        mutableStateOf(!(FrappeClient.configured(context) || S5Session.signedIn(context)))
+        mutableStateOf(!BuildConfig.PUBLIC_SIGNIN &&
+            !(FrappeClient.configured(context) || S5Session.signedIn(context)))
     }
     var showLegacyKey by remember { mutableStateOf(false) }
 
@@ -453,6 +460,13 @@ private fun AppScreenBody(onLang: () -> Unit) {
     // BackHandler — a branch without one falls through to Android's default,
     // which is "leave the app". That is how back came to close Site Photos
     // from a photograph instead of going up one level.
+    // THE PUBLIC SIGN-IN PAGES (welcome, waiting, closed): a full page over the app, like the laser test
+    // below, with its own Back; null on a staff build and whenever no page is up.
+    val signinPage = pub?.screen
+    if (pub != null && signinPage != null) {
+        PublicSigninGate(pub, signinPage)
+        return
+    }
     // The laser test is app-level, not part of the folder tree: it proves the
     // DISTO link on the real meter before any measuring screen relies on it.
     if (laserTest) {
@@ -2056,7 +2070,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     FrappeClient.load(context)!!.downloadPrivate(
                         info.getString("file_url"), dest)
                     val uri = androidx.core.content.FileProvider.getUriForFile(
-                        context, "com.malletcrafts.interiorestimate.fileprovider", dest)
+                        context, AppIdentity.FILE_AUTHORITY, dest)
                     context.startActivity(
                         android.content.Intent(android.content.Intent.ACTION_VIEW)
                             .setDataAndType(uri, "application/vnd.android.package-archive")
@@ -2140,6 +2154,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 onLaserTest = { laserTest = true },
                 tours = remember(tx) { TourFlows.shipped(tx).size },
                 onHelp = { helpOpen = true },
+                signin = signinDrawerLines(pub, tx, onSignOut = { scope.launch { pub?.signOut() } }),
             ))
     }
 
@@ -2551,7 +2566,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     val shot = albumCam?.let { AlbumWrite.shot(albumModel, it) }
                     if (k != null && shot != null) {
                         val u = androidx.core.content.FileProvider.getUriForFile(
-                            context, "com.malletcrafts.interiorestimate.fileprovider", AlbumShots.rawFile(context, shot.id))
+                            context, AppIdentity.FILE_AUTHORITY, AlbumShots.rawFile(context, shot.id))
                         albumPending = AlbumWrite.Pending(k, albumMe.user, shot).saved()
                         runCatching { albumCamera.launch(u) }.onFailure {
                             // no camera app answered: nothing queued, nothing drawn (the prototype has no such state: Q1)
@@ -2709,7 +2724,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     // (S5Session.relogin): say so, and why, rather than go on looking signed in.
                     val s5Refused = S5Session.refusal(context)
                         ?.takeIf { !S5Session.signedIn(context) && !FrappeClient.configured(context) }
-                    if (!configured) {
+                    if (pub != null) {
+                        // a public copy: the sign-in banner (P2) stands in place of the staff ERP ones
+                        SigninBanner(pub)
+                    } else if (!configured) {
                         Banner(tx.app_sign_erp_email_password)
                     } else if (s5Refused != null) {
                         // the stored refusal through its one mapper: the constants render their keys,
@@ -3820,7 +3838,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 val dir = File(context.filesDir, "shots").apply { mkdirs() }
                 val f = File(dir, "shot-${System.currentTimeMillis()}.jpg")
                 val u = androidx.core.content.FileProvider.getUriForFile(
-                    context, "com.malletcrafts.interiorestimate.fileprovider", f)
+                    context, AppIdentity.FILE_AUTHORITY, f)
                 shotUri = u
                 runCatching { camera.launch(u) }.onFailure { e ->
                     lastResult = { tx -> tx.app_msg_no_camera_app_x(why = e.message.orEmpty()) }
@@ -4330,6 +4348,8 @@ private fun drawerGroups(
     /** How many guided tours ship on this build (TourFlows.shipped), and the Help screen. */
     tours: Int,
     onHelp: () -> Unit,
+    /** A public copy's Google sign-in / sign-out row (signinDrawerLines); empty on a staff build. */
+    signin: List<DrawerLine> = emptyList(),
 ): List<DrawerGroup> = listOfNotNull(
     // THE HELP GROUP, FIRST (port 61c §31; ch55: the drawer already scrolls, and a row at its
     // foot starts below the fold). One row, "Help · guided tours · N tours", opening the full
@@ -4436,7 +4456,7 @@ private fun drawerGroups(
         // drawer already carries the version, the server and the cache, so it
         // is where an app-level fact belongs.
         DrawerLine(tx.app_sign_out, icon = R.drawable.ic_mcft_out, onClick = onSignOut),
-    )),
+    ) + signin),
 )
 
 /**

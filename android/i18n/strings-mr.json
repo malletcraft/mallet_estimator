@@ -4766,6 +4766,138 @@
  "room.utility": {
   "mr": "युटिलिटी"
  },
+ "signin.welcome.title": {
+  "mr": "Mallet Estimator",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.welcome.title_stage": {
+  "mr": "Mallet Estimator (Stage)",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.welcome.tagline": {
+  "mr": "Measure a room, mark what is there and what you wish for, and export it.",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.welcome.google": {
+  "mr": "Continue with Google",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.welcome.skip": {
+  "mr": "Use without signing in",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.welcome.note": {
+  "mr": "Without signing in, the app, the export and Share all work. Nothing leaves this phone.",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.welcome.not_set_up": {
+  "mr": "Google sign-in is not set up in this build yet. You can still use the app.",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.banner.local_only": {
+  "mr": "Saved on this phone only",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.banner.signed_in_as_x": {
+  "mr": "Signed in as {who}",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.banner.send": {
+  "mr": "Send to MCFT",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.banner.approved": {
+  "mr": "Sync is open for you",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.pending.title": {
+  "mr": "Waiting for approval",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.pending.body": {
+  "mr": "Your request has gone to the Mallet Crafts team. They will let you know when sync is open for you.",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.row.signed_in_as": {
+  "mr": "Signed in as",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.row.requested": {
+  "mr": "Requested",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.row.status": {
+  "mr": "Status",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.status.pending": {
+  "mr": "Pending",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.pending.export": {
+  "mr": "Export or share from this phone",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.pending.note": {
+  "mr": "Everything you did stays on this phone until you are approved.",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.pending.check": {
+  "mr": "Check again",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.checking": {
+  "mr": "Checking…",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.closed.title": {
+  "mr": "Sync is not open for you",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.closed.body": {
+  "mr": "Mallet Crafts is not taking more projects right now. The app, the export and Share keep working on this phone.",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.closed.back": {
+  "mr": "Back to my rooms",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.signout": {
+  "mr": "Sign out",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.err.unavailable": {
+  "mr": "Google sign-in is not available on this phone right now.",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.err.offline": {
+  "mr": "Could not reach Mallet Crafts. Check the connection and try again. The app keeps working on this phone.",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.err.not_ready": {
+  "mr": "Mallet Crafts has not switched sign-in on yet. Try again later.",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.err.again": {
+  "mr": "The sign-in did not go through. Sign in again.",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.err.refused_x": {
+  "mr": "Mallet Crafts answered {code}. Try again later.",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.drawer.sign_in": {
+  "mr": "Sign in with Google",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.drawer.sign_out": {
+  "mr": "Sign out of Google",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.stage": {
+  "mr": "STAGE",
+  "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "site.bungalow": {
   "mr": "बंगला"
  },

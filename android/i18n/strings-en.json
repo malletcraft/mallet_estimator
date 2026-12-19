@@ -12359,6 +12359,342 @@
    "erp-master"
   ]
  },
+ "signin.welcome.title": {
+  "en": "Mallet Estimator",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WelcomeScreen (the public sign-in stage slice, 19 Dec 2026) · P1, the title under the logo tile (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.welcome.title_stage": {
+  "en": "Mallet Estimator (Stage)",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WelcomeScreen, WaitingScreen, ClosedScreen (the public sign-in stage slice, 19 Dec 2026) · P6, the title of the stage copy, beside its yellow corner ribbon (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.welcome.tagline": {
+  "en": "Measure a room, mark what is there and what you wish for, and export it.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WelcomeScreen (the public sign-in stage slice, 19 Dec 2026) · P1, under the title (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.welcome.google": {
+  "en": "Continue with Google",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WelcomeScreen (the public sign-in stage slice, 19 Dec 2026) · P1, the main button (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.welcome.skip": {
+  "en": "Use without signing in",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WelcomeScreen (the public sign-in stage slice, 19 Dec 2026) · P1, the outlined button (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.welcome.note": {
+  "en": "Without signing in, the app, the export and Share all work. Nothing leaves this phone.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WelcomeScreen (the public sign-in stage slice, 19 Dec 2026) · P1, the footnote (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.welcome.not_set_up": {
+  "en": "Google sign-in is not set up in this build yet. You can still use the app.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WelcomeScreen (the public sign-in stage slice, 19 Dec 2026) · P1, under the buttons while the build holds no Google client id (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.banner.local_only": {
+  "en": "Saved on this phone only",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt banner SigninBanner (the public sign-in stage slice, 19 Dec 2026) · P2, the slim banner's bold line once signed in and not yet asked (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.banner.signed_in_as_x": {
+  "en": "Signed in as {who}",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt banner SigninBanner (the public sign-in stage slice, 19 Dec 2026) · P2 to P5, the slim banner's small line (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "who": "the account's e-mail as the pictures show it: two letters, three dots, the rest from the at sign (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.banner.send": {
+  "en": "Send to MCFT",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt banner SigninBanner (the public sign-in stage slice, 19 Dec 2026) · P2, the amber button that asks Mallet Crafts staff for sync (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.banner.approved": {
+  "en": "Sync is open for you",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt banner SigninBanner (the public sign-in stage slice, 19 Dec 2026) · P4, the green banner's bold line (nothing is sent in this slice, so it does not say Syncing) (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.pending.title": {
+  "en": "Waiting for approval",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WaitingScreen (the public sign-in stage slice, 19 Dec 2026) · P3, the title, and the amber banner's bold line while pending (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.pending.body": {
+  "en": "Your request has gone to the Mallet Crafts team. They will let you know when sync is open for you.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WaitingScreen (the public sign-in stage slice, 19 Dec 2026) · P3, under the title (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.row.signed_in_as": {
+  "en": "Signed in as",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt rows WaitingScreen (the public sign-in stage slice, 19 Dec 2026) · P3, first row of the card (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.row.requested": {
+  "en": "Requested",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt rows WaitingScreen (the public sign-in stage slice, 19 Dec 2026) · P3, second row of the card, the day and time this phone first saw the request pending (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.row.status": {
+  "en": "Status",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt rows WaitingScreen (the public sign-in stage slice, 19 Dec 2026) · P3, last row of the card (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.status.pending": {
+  "en": "Pending",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt rows WaitingScreen (the public sign-in stage slice, 19 Dec 2026) · P3, the status in amber (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.pending.export": {
+  "en": "Export or share from this phone",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WaitingScreen (the public sign-in stage slice, 19 Dec 2026) · P3, the outlined button back to the rooms (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.pending.note": {
+  "en": "Everything you did stays on this phone until you are approved.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WaitingScreen (the public sign-in stage slice, 19 Dec 2026) · P3, the footnote (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.pending.check": {
+  "en": "Check again",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WaitingScreen (the public sign-in stage slice, 19 Dec 2026) · P3, a text button under the card (not in the picture: S5 sends no push, so the phone asks) (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.checking": {
+  "en": "Checking…",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WaitingScreen (the public sign-in stage slice, 19 Dec 2026) · P2 and P3, the button's word while a call to Mallet Crafts is out (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.closed.title": {
+  "en": "Sync is not open for you",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt ClosedScreen (the public sign-in stage slice, 19 Dec 2026) · P5, the title, and the grey banner's bold line (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.closed.body": {
+  "en": "Mallet Crafts is not taking more projects right now. The app, the export and Share keep working on this phone.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt ClosedScreen (the public sign-in stage slice, 19 Dec 2026) · P5, under the title (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.closed.back": {
+  "en": "Back to my rooms",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt ClosedScreen (the public sign-in stage slice, 19 Dec 2026) · P5, the green button (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.signout": {
+  "en": "Sign out",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt ClosedScreen (the public sign-in stage slice, 19 Dec 2026) · P5, the outlined button, and a text button on the waiting screen (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.err.unavailable": {
+  "en": "Google sign-in is not available on this phone right now.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt WelcomeScreen (the public sign-in stage slice, 19 Dec 2026) · P1, under the buttons when Google gave no account (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.err.offline": {
+  "en": "Could not reach Mallet Crafts. Check the connection and try again. The app keeps working on this phone.",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt message SigninBanner (the public sign-in stage slice, 19 Dec 2026) · a line under the button of P2 or P3 when no answer came (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.err.not_ready": {
+  "en": "Mallet Crafts has not switched sign-in on yet. Try again later.",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt message SigninBanner (the public sign-in stage slice, 19 Dec 2026) · a line under the button of P2 or P3 when S5 answers 503, which it does until the Google client id is set (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.err.again": {
+  "en": "The sign-in did not go through. Sign in again.",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt message SigninBanner (the public sign-in stage slice, 19 Dec 2026) · a line under the button of P2 or P3 when S5 refuses the token (401) (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.err.refused_x": {
+  "en": "Mallet Crafts answered {code}. Try again later.",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt message SigninBanner (the public sign-in stage slice, 19 Dec 2026) · a line under the button of P2 or P3 for any other refusal (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the status number S5 answered with (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.drawer.sign_in": {
+  "en": "Sign in with Google",
+  "where": [
+   "S2 APK phone text · MainActivity.kt drawerGroups Storage & app group (the public sign-in stage slice, 19 Dec 2026) · the drawer's row for a phone with no Google account (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.drawer.sign_out": {
+  "en": "Sign out of Google",
+  "where": [
+   "S2 APK phone text · MainActivity.kt drawerGroups Storage & app group (the public sign-in stage slice, 19 Dec 2026) · the drawer's row for a phone with a Google account, its value the shortened e-mail (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.stage": {
+  "en": "STAGE",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt StageRibbon (the public sign-in stage slice, 19 Dec 2026) · the yellow corner ribbon of the stage copy on P1, P3 and P5 (P6) (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "site.bungalow": {
   "en": "Bungalow",
   "where": [

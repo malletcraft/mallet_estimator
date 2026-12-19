@@ -359,3 +359,36 @@ layer.sheet.wished_x_x	Wished {size} · tied to {to}
 layer.sheet.unsized_x	No size given · tied to {to}
 export.room.none	none
 export.room.trades_marked	trades marked in this room
+signin.welcome.title	Mallet Estimator
+signin.welcome.title_stage	Mallet Estimator (Stage)
+signin.welcome.tagline	Measure a room, mark what is there and what you wish for, and export it.
+signin.welcome.google	Continue with Google
+signin.welcome.skip	Use without signing in
+signin.welcome.note	Without signing in, the app, the export and Share all work. Nothing leaves this phone.
+signin.welcome.not_set_up	Google sign-in is not set up in this build yet. You can still use the app.
+signin.banner.local_only	Saved on this phone only
+signin.banner.signed_in_as_x	Signed in as {who}
+signin.banner.send	Send to MCFT
+signin.banner.approved	Sync is open for you
+signin.pending.title	Waiting for approval
+signin.pending.body	Your request has gone to the Mallet Crafts team. They will let you know when sync is open for you.
+signin.row.signed_in_as	Signed in as
+signin.row.requested	Requested
+signin.row.status	Status
+signin.status.pending	Pending
+signin.pending.export	Export or share from this phone
+signin.pending.note	Everything you did stays on this phone until you are approved.
+signin.pending.check	Check again
+signin.checking	Checking…
+signin.closed.title	Sync is not open for you
+signin.closed.body	Mallet Crafts is not taking more projects right now. The app, the export and Share keep working on this phone.
+signin.closed.back	Back to my rooms
+signin.signout	Sign out
+signin.err.unavailable	Google sign-in is not available on this phone right now.
+signin.err.offline	Could not reach Mallet Crafts. Check the connection and try again. The app keeps working on this phone.
+signin.err.not_ready	Mallet Crafts has not switched sign-in on yet. Try again later.
+signin.err.again	The sign-in did not go through. Sign in again.
+signin.err.refused_x	Mallet Crafts answered {code}. Try again later.
+signin.drawer.sign_in	Sign in with Google
+signin.drawer.sign_out	Sign out of Google
+signin.stage	STAGE

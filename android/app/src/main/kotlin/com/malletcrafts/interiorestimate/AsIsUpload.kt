@@ -311,9 +311,14 @@ object AsIsUpload {
         }
     }
 
-    /** [b] with [auth] as the web reads it: an ERP key as Authorization, an S5 session as Cookie, blank as neither. */
+    /**
+     * [b] with [auth] as the web reads it: an ERP key as Authorization, an S5 session as Cookie, blank as neither.
+     * A Google ID token (the public sign-in, PublicSigninClient) is "Bearer <jwt>", also as Authorization -- the
+     * public sign-in routes of S5 read nothing else.
+     */
     private fun authorized(b: Request.Builder, auth: String): Request.Builder {
         when {
+            auth.startsWith("Bearer ") -> b.header("Authorization", auth) // text:value the HTTP scheme, a wire value
             auth.startsWith("token ") -> b.header("Authorization", auth)
             auth.isNotBlank() -> b.header("Cookie", auth)
         }

@@ -42,7 +42,7 @@ import java.io.File
  */
 internal object PlanExport {
 
-    private const val AUTHORITY = "com.malletcrafts.interiorestimate.fileprovider"
+    private val AUTHORITY get() = AppIdentity.FILE_AUTHORITY
     /** PostScript points per mm: PdfDocument's page is measured in points. */
     private const val PT = 72.0 / 25.4
     /** A4 landscape, points. */

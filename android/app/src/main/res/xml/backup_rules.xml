@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11 and older (android:fullBackupContent). Everything backs up as before EXCEPT
      s5_session: it holds the person's ERP email and password (S5Session keeps the password so
-     an expired web session renews itself), and a Google Drive backup is not where that goes. -->
+     an expired web session renews itself), and a Google Drive backup is not where that goes.
+     public_signin is the public copy's Google sign-in memory: the person's e-mail and the last
+     answer S5 gave. A new phone signs in again; Google's own token is never stored at all. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="s5_session.xml" />
+    <exclude domain="sharedpref" path="public_signin.xml" />
 </full-backup-content>

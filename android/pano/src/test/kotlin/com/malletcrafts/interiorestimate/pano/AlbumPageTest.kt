@@ -1109,7 +1109,7 @@ class AlbumPageTest {
         // MainActivity: the camera's file through the FileProvider's shots/, the pending shot in saved state, filed from it alone
         val main = app("MainActivity.kt")
         assertTrue(main.contains("var albumPending by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }"))
-        assertTrue(main.contains("context, \"com.malletcrafts.interiorestimate.fileprovider\", AlbumShots.rawFile(context, shot.id))"))
+        assertTrue(main.contains("context, AppIdentity.FILE_AUTHORITY, AlbumShots.rawFile(context, shot.id))"))
         assertTrue(main.contains("albumPending = AlbumWrite.Pending(k, albumMe.user, shot).saved()"))
         assertTrue(main.contains("val pend = AlbumWrite.Pending.of(albumPending)"))
         val filed = main.substring(main.indexOf("AlbumShots.file(context, pend, java.time.Instant.now()) { queued ->"))
