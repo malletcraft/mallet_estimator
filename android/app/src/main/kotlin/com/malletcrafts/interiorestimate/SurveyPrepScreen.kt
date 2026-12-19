@@ -2564,7 +2564,8 @@ internal fun SurveyPrepDialog(
     fun planName(): String = SurveyExport.exportName(clientInitials, SurveyExport.roomToken(title), projectCode, planV)
     /** The drawing shown, on its sheet, from the prep and the room size as they stand NOW (main thread; it is cheap).
      *  Of the prep's marks the sheet draws THE ROOM AS SURVEYED -- it is saved and shared -- which SurveyExport.sheet
-     *  decides (SheetMarks.prep; port 62, the L2 review): this screen's Plan tab above draws the prep itself. */
+     *  decides (SheetMarks.prep; port 62, the L2 review): this screen's Plan tab draws the prep itself, or the layer
+     *  the chip shows (seen(); §37). */
     fun planSheet(): SurveyExport.Sheet =
         SurveyExport.sheet(planV, prep, roomSize[0], roomSize[1], roomSize[2],
             SurveyExport.Meta(clientInitials, projectCode, title, captureDate,
@@ -2771,13 +2772,16 @@ internal fun SurveyPrepDialog(
     // ---- THE PLAN TAB (v52 slice 13, items 10 and 11): the six drawings in one box with all the height the controls
     // leave -- nothing scrolls -- and the line under it naming the drawing. No step strip, no caption, and
     // no Clear this surface behind ⋮ (face is false here); the note and the snackbar sit over the drawing as over a photo.
+    // LAYERS (§37; Amit, 18 Dec 2026: "When filtered using survey, why wish list mark type is also shown?"): the layer chip
+    // stands over the Plan tab too, so the drawing and its mark count show the layer shown (seen()), as 2 · Mark does --
+    // the Plan only draws, it edits nothing. Its Export drawing is still the room as surveyed (planSheet, SheetMarks).
     val planPane: @Composable ColumnScope.() -> Unit = {
-        SpPlanPane(Modifier.weight(1f).fillMaxWidth(), prep, roomSize, SurveyPlan.roomName(title), rev, planV, planFit, land,
+        SpPlanPane(Modifier.weight(1f).fillMaxWidth(), seen(), roomSize, SurveyPlan.roomName(title), rev, planV, planFit, land,
             onView = { v -> planV = v }, overlay = planOver)
     }
     val planFoot: @Composable () -> Unit = {
         rev    // read: the mark count follows every change
-        SpPlanFoot(SurveyPlan.infoOf(tx, planV, prep, roomSize[0], roomSize[1], roomSize[2], SurveyPlan.roomName(title)),
+        SpPlanFoot(SurveyPlan.infoOf(tx, planV, seen(), roomSize[0], roomSize[1], roomSize[2], SurveyPlan.roomName(title)),
             onExport = { planExp = true })
     }
 

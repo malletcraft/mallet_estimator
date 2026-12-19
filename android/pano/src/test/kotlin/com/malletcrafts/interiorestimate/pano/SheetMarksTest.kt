@@ -261,7 +261,8 @@ class SheetMarksTest {
             // byte for byte the sheet of the room with no wish round at all: nothing of a state, an act, a why or a note, and no new thing
             assertEquals(SvgWriter.write(SurveyExport.sheet(v, surveyed, L, W, H, meta, "Living Room")), SvgWriter.write(sheet), v)
             for (code in BORN) assertTrue(sheet.drawing.items.none { mine(it, code) }, "$code is on the exported $v sheet")
-            // THE SCREEN'S Plan tab is the office's: it draws the prep itself, every mark (until slice L8 draws a wish as a wish)
+            // THE SCREEN'S Plan tab is the office's: it draws the prep it is handed, every mark (until slice L8 draws a wish as
+            // a wish) -- under All the prep itself, else the layer the chip shows (DESIGN-imagemeter §37)
             val screen = SurveyPlan.drawing(Tx.EN, v, wished, L, W, H, "Living Room")
             val there = BORN.filter { c -> screen.items.any { mine(it, c) } }
             assertTrue(there.isNotEmpty(), "$v: the fixture puts a mark born a wish on every drawing")
