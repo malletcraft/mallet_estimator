@@ -4750,7 +4750,8 @@ vendor-suggestion slice on stage, 19 Dec). Everything beyond those words is Clau
 - A CHANGE OR A CANNOT IS NOT KEPT WITHOUT A NOTE (`Layers.setAnswer` by `Layers.needsNote`; the vendor's sheet
   only PICKS it until a note is typed, choice 15). S5 does not refuse an empty note, so the phone is the only guard.
   An answer kept before this build goes up as it was — S5: "A phone that has sent such an answer re-sends it with
-  every record".
+  every record". An older Change or Cannot with an empty note, read from an older record or pulled from S5, is
+  re-sent unchanged: that is not new in this build, and S5 accepts it.
 - A MOVE BETWEEN THE WISH LIST AND VENDOR REVIEW KEEPS THE TIE AND THE NAME; a Move into or out of either drops a
   mark's figures — a Line, an area and a chain keep theirs (`Layers.moveTo`). In 0.3.396 only the Wish list dropped
   them, and a Move into Vendor review dropped the tie and the name. Leaving the Wish list drops the answer, as before.
@@ -4835,7 +4836,9 @@ pictures t1–t12); 22 on are the build's own.
 *The answer*
 
 15. AGREE IS KEPT AT ITS TAP. A Change or a Cannot with no note is only picked — the box red-edged and the amber line
-    "{answer} needs a note. Close keeps “{kept}”." — until a note is typed; Close sends what is kept, Clear clears.
+    "{answer} needs a note. Close keeps “{kept}”." — until a note is typed; the note's Done, Close, Back or a tap
+    outside the sheet sends it with that note (`Layers.answerSends`; the review of this build, 19 Dec 2026); left
+    with no note, the answer that was stays. Clear clears.
 
 *✓ Save*
 
@@ -4918,8 +4921,8 @@ the picked tag is off the photo), and its build notes (2) and (4); §27's `PlusB
 the trade pictures' `GRILL-…` ids and `· Grill`. `DESIGN-port63.md`'s "Progress never gates ✓ Save." (its line
 384) gives way for a mark's own figures; that file is left as written.
 
-**Tests and pins.** 1,995 tests before, 2,014 after, 0 failed, 0 skipped (`:pano:cleanTest :pano:test`, 136 suites,
-no new test file); the literal ratchet holds. New: `MeasureWalkTest` (5), `PlusBarTest` (6), `LayersTest` (2),
+**Tests and pins.** 1,995 tests before, 2,015 after, 0 failed, 0 skipped (`:pano:cleanTest :pano:test`, 136 suites,
+no new test file); the literal ratchet holds. New: `MeasureWalkTest` (5), `PlusBarTest` (6), `LayersTest` (3),
 `RoomExportTest` (2), `ToolBarTest` (2), `WishSizeTest` (1) and `WishTypesTest` (1, the wire pin). Pins MOVED WITH
 THE RULE across 18 test files; none loosened or removed.
 
@@ -4931,7 +4934,8 @@ Android SDK); CI's `android-app.yml` builds it.
 **Build note for Amit:** eleven places to test. (1) + opens the trade tabs; a tab and a swipe move together.
 (2) A wish's tile in each layer: named in the Wish list and Vendor review, unnamed in the Survey. (3) Pick a mark:
 it is bare, the others' codes dimmed. (4) The gold box opens the one sheet; a figure's chip goes gold with the
-keypad. (5) In Vendor review, Change with no note: red edge, amber line, Close keeps the old answer. (6) ✓ Save
+keypad. (5) In Vendor review, Change with no note: red edge, amber line, Close keeps the old answer; with a note
+typed, Back or a tap outside keeps Change with it. (6) ✓ Save
 amber, its list and its jump to the first missing figure. (7) Delete a survey mark and a wish in the Vendor view;
 Freeze, and Delete greys on a wish. (8) A suggestion: `V+`, dotted, a violet size, a tie. (9) Export with a trade
 picked, and the client's file strong with "Suggested on review". (10) A figure under 300 mm prints. (11) The Plan

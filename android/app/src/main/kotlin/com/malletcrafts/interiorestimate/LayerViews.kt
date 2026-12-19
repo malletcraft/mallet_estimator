@@ -27,6 +27,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -270,14 +272,17 @@ private fun LvMove(e: Layers.Entry, can: Boolean, onMove: (String) -> Unit) {
  *
  * A NOTE FOR CHANGE OR CANNOT (Amit, 18 Dec 2026: "if vendor is not agree, he must comment with his notes there";
  * choice 15): Agree is sent at its tap; Change and Cannot are picked here first, the box edged red until a note is
- * typed, and sent with it -- Close without one keeps the answer that was ("No answer yet"). S5 QUOTE (5ea8ff7) does
- * not refuse an empty note, so this and Layers.setAnswer are the only guards.
+ * typed, and sent with it as the sheet is left -- by Done, Close, Back or a tap outside it ([keep]); left without one,
+ * the answer that was stays ("No answer yet"). S5 QUOTE (5ea8ff7) does not refuse an empty note, so this and
+ * Layers.setAnswer are the only guards.
  *
  * THE TIE lists the surface the item is on FIRST, by its name ("Front wall"; Layers.TIE_SURFACE in the record), then
  * each surveyed mark of that surface: "a cabinet to be tied to a wall or window tied to a opening" (Amit, 16 Dec 2026).
  *
  * [markId] is the item's id (MarkIds; null for one that has none); [ab] gives a face's size; [onFigure] is null where
- * no figure may turn gold (outside 2 · Mark), and the figures are grey there.
+ * no figure may turn gold (outside 2 · Mark), and the figures are grey there. [keep] holds, while the vendor's answer
+ * is shown, what sends the answer picked: survey prep calls it on Back and on a tap outside the sheet, as Close does
+ * (the review of the trades build, 19 Dec 2026).
  *
  * [prep] is edited IN PLACE by every tap here -- Agree / Change / Cannot, Clear, a tie, Untie, Move to -- so [rev],
  * survey prep's count of edits, is READ here: without it Compose skips the sheet, its arguments being the same, and
@@ -288,7 +293,7 @@ internal fun SpItemSheet(
     prep: SurveyPrep.Prep, rev: Int, id: String, markId: String?, stage: Int?, ab: (String) -> DoubleArray,
     modifier: Modifier, onMove: (String) -> Unit, onTie: (String) -> Unit, onUntie: () -> Unit,
     onAnswer: (String, String) -> Unit, onClear: () -> Unit, onDetails: () -> Unit, onFigure: ((String) -> Unit)?,
-    onClose: () -> Unit,
+    onClose: () -> Unit, keep: Array<(() -> Unit)?>,
 ) {
     rev    // read: the sheet is redrawn after every edit of [prep], its own taps first (§36)
     val tx = LocalTx.current
@@ -344,7 +349,7 @@ internal fun SpItemSheet(
             LvLine(size?.let { tx.layer_sheet_wished_x_x(size = it, to = tieTo) } ?: tx.layer_sheet_unsized_x(tieTo), LV_FG)
             // the client's note; one kept for the office is said as the office's
             if (note.isNotBlank()) LvLine(if (MarkLife.isOffice(e.extra)) tx.life_note + " · " + vis + ": " + note else tx.layer_sheet_client_note_x(note))
-            LvAnswer(e, answer, hold != Layers.Hold.FROZEN, onAnswer, onClear, onClose)
+            LvAnswer(e, answer, hold != Layers.Hold.FROZEN, onAnswer, onClear, onClose, keep)
         } else {
             // `code · type · trade`; its tap opens Details -- the sub-kind, the note and who sees it (MarkSheet) -- as the
             // second row's Details cell did (choice 11); a Tape and a chain have no Details
@@ -394,7 +399,7 @@ internal fun SpItemSheet(
                 Text(note, color = LV_FG, fontSize = 12.sp)
             }
 
-            if (wish && view == Layers.ALL) LvAnswer(e, answer, hold != Layers.Hold.FROZEN, onAnswer, onClear, onClose)
+            if (wish && view == Layers.ALL) LvAnswer(e, answer, hold != Layers.Hold.FROZEN, onAnswer, onClear, onClose, keep)
             else {
                 if (wish) LvLine(tx.layer_sheet_answer_in_vendor)
                 LvButton(tx.common_close, Modifier.fillMaxWidth(), LV_LINE) { onClose() }
@@ -406,12 +411,13 @@ internal fun SpItemSheet(
 /**
  * THE VENDOR'S ANSWER TO THE WISH [e] (16 Dec 2026, staff key it in on the phone; 18 Dec 2026, choice 15): Agree ·
  * Change · Cannot, the note, Close and Clear answer. Agree is sent at its tap; Change or Cannot with no note is only
- * PICKED here -- the box edged red, the amber line saying what Close keeps -- and is sent with its note by Done or
- * Close. [can] is false in a frozen room, where everything is grey.
+ * PICKED here -- the box edged red, the amber line saying what Close keeps -- and is sent with its note by Done,
+ * Close, Back or a tap outside the sheet (Layers.answerSends; [keep] is what survey prep calls on Back and on that
+ * tap). [can] is false in a frozen room, where everything is grey.
  */
 @Composable
 private fun LvAnswer(e: Layers.Entry, answer: Layers.Answer?, can: Boolean, onAnswer: (String, String) -> Unit,
-    onClear: () -> Unit, onClose: () -> Unit) {
+    onClear: () -> Unit, onClose: () -> Unit, keep: Array<(() -> Unit)?>) {
     val tx = LocalTx.current
     var text by remember(e.id, answer?.note) { mutableStateOf(answer?.note ?: "") }
     var chosen by remember(e.id, answer?.ans) { mutableStateOf(answer?.ans) }
@@ -428,8 +434,11 @@ private fun LvAnswer(e: Layers.Entry, answer: Layers.Answer?, can: Boolean, onAn
     // the answer picked, sent with the note typed: read from the state at the tap, never from this composition
     fun send() {
         val k = chosen
-        if (can && k != null && !Layers.needsNote(k, text) && (k != answer?.ans || text.trim() != answer.note)) onAnswer(k, text)
+        if (can && k != null && Layers.answerSends(k, text, answer)) onAnswer(k, text)
     }
+    // Back and a tap outside the sheet send it too, as Close does: survey prep calls what [keep] holds while shown
+    SideEffect { keep[0] = { send() } }
+    DisposableEffect(keep) { onDispose { keep[0] = null } }
     LvField(text, when (c) { Layers.CHANGE -> tx.layer_ans_change_hint; Layers.CANNOT -> tx.layer_ans_cannot_hint; else -> tx.layer_ans_note },
         { if (can) text = it.take(500) }, single = true, onDone = { send() }, bad = needs)
     if (needs && c != null) LvLine(tx.layer_ans_needs_note_x_x(answer = Layers.answerWord(tx, c),

@@ -409,6 +409,9 @@ internal fun SurveyPrepDialog(
     var baseSnap by remember { mutableStateOf<RoomFreeze.Snapshot?>(null) }
     var revisionsRead by remember { mutableStateOf<RoomFreeze.Revisions?>(null) }
     var itemSheet by remember { mutableStateOf<String?>(null) }
+    // what sends the vendor's answer picked on the item's sheet with its note, while that answer is shown (LvAnswer):
+    // Back and a tap outside the sheet call it before closing, as Close does (review of the trades build, 19 Dec 2026)
+    val itemKeep = remember { arrayOfNulls<() -> Unit>(1) }
     var roomSheet by remember { mutableStateOf(false) }
     var layerBusy by remember { mutableStateOf<String?>(null) }
     var revShown by remember { mutableStateOf<Int?>(null) }
@@ -3093,7 +3096,7 @@ internal fun SurveyPrepDialog(
             if (expView != null) expBack()
             else if (expOpen) expClose()
             else if (missingOpen) missingOpen = false
-            else if (Features.LAYERS && itemSheet != null) itemSheet = null
+            else if (Features.LAYERS && itemSheet != null) { itemKeep[0]?.invoke(); itemSheet = null }
             else if (Features.LAYERS && roomSheet) { if (layerBusy == null) roomSheet = false }
             else if (lwhOpen) lwhOpen = false
             else if (menuOpen) menuOpen = false
@@ -3304,7 +3307,7 @@ internal fun SurveyPrepDialog(
                 rev
                 Box(Modifier.fillMaxSize().background(Color(0x66000000))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                        itemSheet = null; if (layerBusy == null) roomSheet = false })
+                        itemKeep[0]?.invoke(); itemSheet = null; if (layerBusy == null) roomSheet = false })
                 val at = Modifier.align(Alignment.BottomCenter).padding(8.dp).let { if (land) it.widthIn(max = 440.dp) else it }.fillMaxWidth()
                 val iid = itemSheet
                 if (iid != null) {
@@ -3321,7 +3324,7 @@ internal fun SurveyPrepDialog(
                             took(Pick.figure(scene(), pick, k))
                             if (pick.gold == k && !padOpen) took(Pick.figure(scene(), pick, k))
                         },
-                        onClose = { itemSheet = null })
+                        onClose = { itemSheet = null }, keep = itemKeep)
                 } else SpRoomSheet(layerWhere?.room ?: "", roomFreeze, projectE, Layers.tally(prep), openChanges, revisionsRead,
                     layerBusy, revShown, revShownChanges, at,
                     onFreeze = { freezeRoom() }, onUnfreeze = { unfreezeRoom(it) }, onRevision = { showRevision(it) },

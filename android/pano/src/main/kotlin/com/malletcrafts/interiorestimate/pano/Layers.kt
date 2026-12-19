@@ -410,6 +410,15 @@ object Layers {
      */
     fun needsNote(ans: String, note: String): Boolean = (ans == CHANGE || ans == CANNOT) && note.isBlank()
 
+    /**
+     * WHETHER THE VENDOR'S SHEET SENDS THE ANSWER [picked] WITH THE NOTE [note] AS IT IS LEFT -- by the note's Done, by
+     * Close, by Back or by a tap outside it (the review of the trades build, 19 Dec 2026: a note typed was lost on Back):
+     * an answer picked that may be kept ([needsNote]) and is not the answer [was] already kept with that note. A Change
+     * or a Cannot left with no note sends nothing, and the answer that was stays.
+     */
+    fun answerSends(picked: String?, note: String, was: Answer?): Boolean =
+        picked != null && !needsNote(picked, note) && (was == null || picked != was.ans || note.trim() != was.note)
+
     // ------------------------------------------------------------------ a changed wish loses its answer
 
     /** A value as one text, the same for 100 and 100.0, with a map's keys in order: what two readings of a record are compared by. */

@@ -1,5 +1,6 @@
 package com.malletcrafts.interiorestimate.pano
 
+import com.malletcrafts.interiorestimate.pano.i18n.I18n
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import java.time.Instant
 import kotlin.test.Test
@@ -308,6 +309,29 @@ class LayersTest {
         // an answer S5 sends back with no note is read as it stands: the guard is on what the phone writes
         f.extra = SurveyPrep.withKey(f.extra, "answers", listOf(mapOf("id" to "a1", "on" to "w1", "ans" to "change", "note" to "")))
         assertEquals(Layers.CHANGE, Layers.answerOn(f, "w1")?.ans)
+    }
+
+    // The review of the trades build, 19 Dec 2026: a Change or a Cannot picked with its note typed was lost when the
+    // vendor's sheet was left by Back or a tap outside it -- every way of leaving it now sends what Close sends
+    @Test fun `leaving the vendor's sheet by Done, Close, Back or a tap outside sends the answer picked with its note, and a Change or a Cannot with none sends nothing`() {
+        val was = Layers.Answer("a1", "w1", Layers.CHANGE, "450 deep")
+        assertFalse(Layers.answerSends(null, "450 deep", null), "nothing picked")
+        for (ans in listOf(Layers.CHANGE, Layers.CANNOT)) for (blank in listOf("", "  "))
+            assertFalse(Layers.answerSends(ans, blank, null), "$ans with no note")
+        assertTrue(Layers.answerSends(Layers.CANNOT, "no room", null), "picked, its note typed")
+        assertTrue(Layers.answerSends(Layers.AGREE, "", null), "Agree needs none")
+        assertFalse(Layers.answerSends(Layers.CHANGE, " 450 deep ", was), "the answer kept, with the note kept")
+        assertTrue(Layers.answerSends(Layers.CHANGE, "500 deep", was), "the note changed")
+        assertTrue(Layers.answerSends(Layers.CANNOT, "450 deep", was), "the answer changed")
+        assertFalse(Layers.answerSends(Layers.CANNOT, "", was), "a blank note keeps the answer that was")
+        // survey prep's Back and its tap outside the sheet call, before closing, what the sheet's answer left them
+        val app = "app/src/main/kotlin/com/malletcrafts/interiorestimate/"
+        val screen = I18n.android.resolve(app + "SurveyPrepScreen.kt").readText()
+        val views = I18n.android.resolve(app + "LayerViews.kt").readText()
+        assertEquals(2, screen.split("itemKeep[0]?.invoke(); itemSheet = null").size - 1, "Back and the tap outside")
+        for (line in listOf("if (can && k != null && Layers.answerSends(k, text, answer)) onAnswer(k, text)",
+                "SideEffect { keep[0] = { send() } }", "DisposableEffect(keep) { onDispose { keep[0] = null } }"))
+            assertEquals(1, views.split(line).size - 1, line)
     }
 
     @Test fun `an answer with a word that is none of the three is no answer, and a stored value that is no list is kept`() {
