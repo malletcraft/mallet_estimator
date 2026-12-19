@@ -275,11 +275,13 @@ object SurveyPrepEdit {
      * The trash's label: "Delete F-M1 marked length", "Delete FK1 chain" (ct52 FX9). On a mark past Existing it is
      * the word the control reads and then the mark, "Drop FW1 Window", "Restore FW1 Window" -- joined as the
      * prototype's own label is (`${delWord} ${code}`, index61c2.html 6660), there being no whole key for the two.
+     * UNDER LAYERS ([stage] a gate) it is always "Delete …": a mark is deleted until Freeze, whatever state an older
+     * build stored (DESIGN-imagemeter §37).
      */
-    fun deleteLabel(tx: Tx, p: SurveyPrep.Prep, id: String): String? {
+    fun deleteLabel(tx: Tx, p: SurveyPrep.Prep, id: String, stage: Int? = null): String? {
         val label = labelOf(tx, p, id) ?: return null
         val e = p.markById(id)?.second
-        return if (e == null || MarkLife.deleteWord(e) == MarkLife.DeleteWord.DELETE) tx.sp_delete_x(label)
+        return if (e == null || Layers.isGate(stage) || MarkLife.deleteWord(e) == MarkLife.DeleteWord.DELETE) tx.sp_delete_x(label)
                else MarkLife.deleteLabel(tx, e) + WORD_GAP + label
     }
 

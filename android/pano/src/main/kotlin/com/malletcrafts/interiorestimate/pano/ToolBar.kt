@@ -14,7 +14,8 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
  * on the bar's top edge is gone, and nothing is dragged: [TOOLS] is a cell of the bar's own size, ▲ while the second
  * row is down and ▼, lit, while it is up, and one tap toggles it. THE SECOND ROW, over the photo's foot: Lock ·
  * Duplicate · Fine move · Four corners (or Rectangle) · Lock all · Details · Colour · More -- More left the bar for the
- * row's end, so that Delete is the bar's LAST cell and stands alone beyond the divider.
+ * row's end, so that Delete is the bar's LAST cell and stands alone beyond the divider. Under Layers Details leaves
+ * the row and the gold box's one sheet opens what it opened (18 Dec 2026; [second]; DESIGN-imagemeter §37).
  * In landscape the bar is a COLUMN at the far right, the second row a second column beside it.
  *
  * THE COLOUR CELL (Amit, 13 Dec 2026, on the static pictures: "s good"; "Every mark of that type"; "On this phone
@@ -145,13 +146,19 @@ object ToolBar {
         id?.let { p.markById(it) }?.takeUnless { (_, m) -> MarkLife.isNote(m) }?.let { (s, m) -> SurveyPrep.typeOf(s, m.t) }
 
     /**
-     * THE SECOND ROW with [id] picked (null: nothing). Always eight cells in [ROW2]'s order, so nothing moves under
-     * the finger: a cell is lit exactly when the picked item has that act ([MarkSheet.acts], the same rule the slide-up
+     * THE SECOND ROW with [id] picked (null: nothing). Always the same cells in [ROW2]'s order -- eight, seven under
+     * Layers (below) -- so nothing moves under the finger: a cell is lit exactly when the picked item has that act ([MarkSheet.acts], the same rule the slide-up
      * panel's cells had -- the phase, the lock and the kind of item decide), Details when the item has a sheet
      * ([MarkSheet.opens]), and Colour when it is a mark that is no Note ([colourType]). With nothing picked the six
      * acts and Colour are grey: Lock all works from a picked item. [MORE], the last, opens the menu and asks for no
      * picked item: it is ALWAYS lit. [placedAs] is what this capture's chip was cycled to ([PhaseTools.copyOk]:
      * Duplicate asks it), and has no default.
+     *
+     * DETAILS LEAVES THE ROW UNDER LAYERS (Amit, 18 Dec 2026, his phone test of 0.3.396: "too many click to reach
+     * there"; "if any operation needs to be done agains a mark type id, user should use top golden box of id being
+     * displayed"; DESIGN-imagemeter §37): on a gate ([Layers.isGate]) the row is SEVEN cells -- [DETAILS] is not one of
+     * them; the gold box's one sheet is the way in, and its type line opens what Details opened. On an old stage the
+     * row is the eight it was.
      */
     fun second(tx: Tx, p: SurveyPrep.Prep, id: String?, stage: Int?, placedAs: String?): List<Slot> {
         val a = if (id != null && p.itemById(id) != null) MarkSheet.acts(tx, p, id, stage, placedAs, shape = true) else MarkSheet.Acts.NONE
@@ -160,14 +167,14 @@ object ToolBar {
         val shaped = cell(SurveyPrepEdit.SHAPE_FREE) ?: cell(SurveyPrepEdit.SHAPE_BOX)
         val details = id != null && MarkSheet.opens(p, id)
         val type = colourType(p, id)
-        return listOf(
+        return listOfNotNull(
             slot(SurveyPrepEdit.LOCK, tx.common_lock),
             slot(SurveyPrepEdit.DUPLICATE, tx.common_duplicate),
             slot(MarkSheet.FINE, tx.sp_sheet_fine_move),
             shaped?.let { Slot(SHAPE, it.id, it.text, it.aria, true) }
                 ?: Slot(SHAPE, null, tx.sp_shape_four_corners, tx.sp_shape_four_corners, false),
             slot(SurveyPrepEdit.LOCK_ALL, tx.common_lock_all),
-            Slot(DETAILS, null, tx.app_details, tx.app_details, details),
+            if (Layers.isGate(stage)) null else Slot(DETAILS, null, tx.app_details, tx.app_details, details),
             Slot(COLOUR, null, tx.sp_bar_colour, tx.sp_bar_colour, type != null, type?.colour),
             Slot(MORE, null, tx.common_more_2, tx.common_more_2, true),
         )
@@ -195,8 +202,12 @@ object ToolBar {
     /**
      * WHAT THE DELETE CELL IS with [id] picked. The guard is the model's, in the screen's own order and not one rule
      * weaker: the reference rectangle stays ([SurveyRef.noDelete]); the phase decides ([PhaseTools.delOk]); a locked
-     * item is unlocked first ([SurveyPrepEdit.refusal]); and a mark PAST Existing is never deleted from the bar -- what
-     * happens to it is a change of its state, under Details. A Line, an area, a Tape and a chain are deleted as before.
+     * item is unlocked first ([SurveyPrepEdit.refusal]); and, on an old stage, a mark PAST Existing is never deleted
+     * from the bar -- what happens to it is a change of its state, under Details. A Line, an area, a Tape and a chain
+     * are deleted as before. UNDER LAYERS ANY MARK IS DELETED UNTIL FREEZE (Amit, 18 Dec 2026, his phone test of
+     * 0.3.396: "when grey delete is clicked … it says delete is off, change its state under details . but when details
+     * is clicked, no option to change its state"; his answer "Any mark until Freeze"; DESIGN-imagemeter §37): a state
+     * kept from an older build no longer greys it -- only a frozen room ([PhaseTools.delOk]), the reference and a lock.
      */
     fun delete(tx: Tx, p: SurveyPrep.Prep, id: String?, stage: Int?): Delete {
         if (id == null) return Delete(DeleteState.NONE, null)
@@ -205,7 +216,7 @@ object ToolBar {
         if (!PhaseTools.delOk(p, id, stage)) return Delete(DeleteState.GUARDED, PhaseTools.refuseText(tx, p, id, stage))
         if (o.locked) return Delete(DeleteState.GUARDED, SurveyPrepEdit.refusal(tx, o.code))
         val mark = p.markById(id)?.second
-        if (mark != null && MarkLife.deleteWord(mark) != MarkLife.DeleteWord.DELETE)
+        if (mark != null && !Layers.isGate(stage) && MarkLife.deleteWord(mark) != MarkLife.DeleteWord.DELETE)
             return Delete(DeleteState.GUARDED, tx.sp_bar_delete_past)
         return Delete(DeleteState.READY, null)
     }
@@ -214,7 +225,7 @@ object ToolBar {
      * THE REASON DELETE IS OFF STANDS IN VIEW (Amit, 16 Dec 2026, his phone test of 0.3.387: "its confusing when i can
      * delete and when can not"; DESIGN-imagemeter §34): while the picked item cannot be deleted, ONE line over the foot
      * of the photo says so WITHOUT a tap -- it names Delete and quotes the guard's own reason, the text the grey cell's
-     * tap has always said (the reference rectangle, the phase or the layer view, a lock, a mark past Existing). Null
+     * tap has always said (the reference rectangle, the phase or a frozen room, a lock, a mark past Existing on an old stage). Null
      * with nothing picked and while Delete is ready: a line that always stood would say nothing. It is [delete]'s own
      * answer, so the line can never disagree with the cell.
      */

@@ -219,9 +219,10 @@ class PhotoFiguresTest {
     }
 
     @Test fun `a mark that is not in the room shows no figure at all, picked or not, whatever it holds`() {
-        // (the wish-size build moved this pin from the Client wish D2 to a window the vendor added, DESIGN-imagemeter §33)
-        val p = wall(); val w2 = p.put("front", "W", 2, 2450.0, 2650.0, 2200.0, 2500.0,
-            mapOf(MarkLife.KEY_BORN to MarkLife.VADD, MarkLife.KEY_LIFE to MarkLife.VADD)).id
+        // (the wish-size build moved this pin from the Client wish D2 to a window the vendor added, DESIGN-imagemeter §33;
+        // moved, DESIGN-imagemeter §37: a vendor's suggestion is asked its own size, so the mark not in the room is now
+        // one born of a life that is no layer's)
+        val p = wall(); val w2 = p.put("front", "W", 2, 2450.0, 2650.0, 2200.0, 2500.0, mapOf(MarkLife.KEY_BORN to "later")).id
         p.actual["FW2.w"] = 800.0   // a reading an earlier build left on it
         assertTrue(figs(p, w2, picked = false).isEmpty()); assertTrue(figs(p, w2, picked = true).isEmpty())
         assertTrue(figs(p, w2, true, gold = "FW2.w").isEmpty())
@@ -232,6 +233,13 @@ class PhotoFiguresTest {
         p.actual["FD2.w"] = 800.0
         figs(p, D2, picked = false).let { assertEquals(listOf("FD2.w" to "800"), texts(it)); assertTrue(it.single().wish); assertFalse(it.single().check) }
         assertTrue(MeasureFlow.takes(p, "FD2.h", PhaseTools.SURVEY, ::ab))
+        assertFalse(figs(p, D2, picked = false).single().vendor)
+        // A VENDOR'S SUGGESTION HAS ITS OWN SIZE TOO (DESIGN-imagemeter §37 choice 7), on the violet plate
+        val w3 = p.put("front", "W", 3, 2450.0, 2650.0, 1200.0, 1500.0,
+            mapOf(MarkLife.KEY_BORN to MarkLife.VADD, MarkLife.KEY_LIFE to MarkLife.VADD)).id
+        p.actual["FW3.w"] = 1100.0
+        figs(p, w3, picked = false).let { assertEquals(listOf("FW3.w" to "1100"), texts(it)); assertTrue(it.single().wish); assertTrue(it.single().vendor) }
+        assertTrue(MeasureFlow.takes(p, "FW3.h", PhaseTools.SURVEY, ::ab))
     }
 
     @Test fun `no figure of any mark, in any state, reads an estimate`() {

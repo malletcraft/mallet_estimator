@@ -297,4 +297,93 @@ class MeasureWalkTest {
         assertEquals(listOf("FCRP1.w", "FCRP1.h", "FCRP1.p"), p.keysOf("front", u, a, b), "a Rectangle again: its box's width, height and depth")
         assertEquals(listOf("FCRP1.w" to "1150"), figs(false), "and the width it was given is on the photo again")
     }
+
+    // ------------------------------------------------------------------ what ✓ Save waits for (DESIGN-imagemeter §37)
+
+    private fun missing(p: SurveyPrep.Prep, stage: Int? = null) = MeasureWalk.missing(p, stage) { ab(it) }
+    private fun rows(p: SurveyPrep.Prep, stage: Int? = null) = missing(p, stage).map { Triple(it.code, it.keys, it.size) }
+    private val VADD = mapOf(MarkLife.KEY_BORN to MarkLife.VADD)
+
+    @Test fun `save waits for every figure a type asks -- surveyed marks in the walk's order, then the wishes' own size, then Lines and areas`() {
+        val p = wall()
+        assertEquals(listOf(
+            Triple("FD1", listOf("FD1.w", "FD1.h", "FD1.l", "FD1.p"), false),
+            Triple("FE1", listOf("FE1.cr", "FE1.cs"), false),
+            Triple("FW1", listOf("FW1.w", "FW1.h", "FW1.r", "FW1.s", "FW1.p"), false),
+            Triple("FD2", listOf("FD2.w", "FD2.h", "FD2.p"), true),
+            Triple("F-M1", listOf("F-M1.len"), false),
+            Triple("F-M2", listOf("F-M2.per"), false)), rows(p))
+        assertEquals(listOf("id-front-D1", "id-front-E1", "id-front-W1", "id-front-D2", "m1", "m2"), missing(p).map { it.id })
+        assertTrue(missing(p).all { it.s == "front" })
+        // never the Note, the tape or the chain (an off tool)
+        assertTrue(missing(p).none { it.code.startsWith("FNOTE") || it.code == "F-T1" || it.code == "FK1" })
+        // only what is still to give: a figure given leaves the row, a mark with every figure given leaves the list
+        p.actual["FW1.w"] = 900.0; p.actual["FW1.h"] = 1200.0
+        assertEquals(listOf("FW1.r", "FW1.s", "FW1.p"), missing(p).first { it.code == "FW1" }.keys)
+        for (k in listOf("FD1.w", "FD1.h", "FD1.l", "FD1.p")) p.actual[k] = 500.0
+        assertTrue(missing(p).none { it.code == "FD1" })
+        // a room with every figure given waits for nothing -- the chain's own segments are never asked by Save
+        for (m in missing(p)) for (k in m.keys) p.actual[k] = 120.0
+        assertEquals(emptyList(), missing(p))
+        assertTrue(p.actual.keys.none { it.startsWith("FK1.") })
+    }
+
+    @Test fun `save's list goes face by face in the one surface order -- front, right, left, back, floor, ceiling`() {
+        val p = SurveyPrep.fresh(L, W, H)
+        // stored out of order on purpose
+        for (s in listOf("ceil", "back", "floor", "left", "front", "right")) p.put(s, "DEF", 1, 100.0, 400.0, 100.0, 400.0)
+        assertEquals(listOf("front", "right", "left", "back", "floor", "ceil"), missing(p).map { it.s })
+        assertEquals(SurfaceOrder.DISPLAY, missing(p).map { it.s })
+        // a wish on the front comes after the front's surveyed marks and before anything on the right
+        p.put("front", "D", 2, 1500.0, 2400.0, 0.0, 2100.0, mapOf(MarkLife.KEY_BORN to MarkLife.WISH))
+        assertEquals(listOf("FDEF1", "FD2", "RDEF1"), missing(p).take(3).map { it.code })
+    }
+
+    @Test fun `a vendor's suggestion waits for its own size -- a suggested point, a suggested wall switch and a Note for nothing`() {
+        val p = SurveyPrep.fresh(L, W, H)
+        p.put("front", "GRL", 2, 1500.0, 2400.0, 900.0, 2100.0, VADD)
+        p.put("front", "E", 2, 1325.0, 1375.0, 275.0, 325.0, VADD)
+        p.put("front", "S", 3, 600.0, 700.0, 1000.0, 1100.0, VADD)
+        p.put("front", MarkTypes.NOTE, 2, 100.0, 150.0, 1200.0, 1250.0, VADD)
+        assertEquals(listOf(Triple("FGRL2", listOf("FGRL2.w", "FGRL2.h", "FGRL2.p"), true)), rows(p))
+        // its size given, nothing is left
+        p.actual["FGRL2.w"] = 1200.0; p.actual["FGRL2.h"] = 1500.0; p.actual["FGRL2.p"] = 100.0
+        assertEquals(emptyList(), missing(p))
+        // a wished switch keeps its width and height
+        p.put("front", "S", 4, 800.0, 900.0, 1000.0, 1100.0, mapOf(MarkLife.KEY_BORN to MarkLife.WISH))
+        assertEquals(listOf(Triple("FS4", listOf("FS4.w", "FS4.h"), true)), rows(p))
+    }
+
+    @Test fun `a frozen room's wishes and suggestions hold nothing -- nobody can size them till it is unfrozen -- its survey marks still do`() {
+        val p = wall()
+        p.put("front", "GRL", 2, 1500.0, 2400.0, 900.0, 2100.0, VADD)
+        val all = listOf("FD1", "FE1", "FW1", "FD2", "FGRL2", "F-M1", "F-M2")
+        assertEquals(all, rows(p).map { it.first })
+        for (v in Layers.VIEWS) {
+            assertEquals(all, rows(p, Layers.gate(v, false)).map { it.first }, "not frozen, the view $v changes nothing")
+            assertEquals(listOf("FD1", "FE1", "FW1", "F-M1", "F-M2"), rows(p, Layers.gate(v, true)).map { it.first }, "frozen, $v")
+        }
+        // a wish's size is held while Vendor review is shown -- and Save still waits for it
+        assertEquals(Layers.Hold.VENDOR_VIEW, Layers.heldKey(p, "FD2.w", Layers.gate(Layers.VENDOR, false)))
+        assertTrue(rows(p, Layers.gate(Layers.VENDOR, false)).any { it.first == "FD2" })
+        // off a gate -- an old stage -- nothing is skipped
+        for (st in listOf(0, 1, 2, 3, 4, 5)) assertEquals(all, rows(p, st).map { it.first }, "stage $st")
+    }
+
+    @Test fun `a row names the mark and what it lacks as its checklist does -- a wished or suggested size says so`() {
+        val tx = com.malletcrafts.interiorestimate.pano.i18n.Tx.EN
+        val p = wall()
+        p.put("front", "CTR", 1, 1300.0, 2600.0, 2300.0, 2400.0, mapOf(MarkLife.KEY_BORN to MarkLife.WISH))
+        p.put("front", "CRP", 1, 300.0, 1400.0, 0.0, 2100.0, mapOf(MarkLife.KEY_BORN to MarkLife.WISH, WishTypes.KEY to "Wardrobe"))
+        p.put("front", "GRL", 2, 1500.0, 2400.0, 900.0, 2100.0, VADD)
+        p.actual["FW1.w"] = 900.0; p.actual["FW1.h"] = 1200.0
+        val m = missing(p).associateBy { it.code }
+        fun line(c: String) = MeasureWalk.head(tx, p, m.getValue(c)) to MeasureWalk.lacks(tx, p, m.getValue(c)) { ab(it) }
+        assertEquals("FW1 · Window" to "from right corner · sill, from floor · reveal depth", line("FW1"))
+        assertEquals("FCRP1 · Wardrobe" to "width · height · depth from wall: the wished size", line("FCRP1"))
+        assertEquals("FCTR1 · " + MarkTypes.displayName(tx, "front", p.markOf("FCTR1.w")!!.second) to "track length: the wished size", line("FCTR1"))
+        assertEquals("FGRL2 · Window grill" to "width · height · projection from wall: the suggested size", line("FGRL2"))
+        assertEquals("F-M1 · Marked length" to "length", line("F-M1"))
+        assertEquals("F-M2 · Marked area" to "perimeter", line("F-M2"))
+    }
 }

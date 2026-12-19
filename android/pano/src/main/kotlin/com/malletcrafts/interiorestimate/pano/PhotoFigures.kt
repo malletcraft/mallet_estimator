@@ -59,15 +59,17 @@ object PhotoFigures {
      * ([measured]) and whether its text is the keypad's uncommitted digits ([typing]). [wish]: it is a Client wish's
      * own size ([MarkDims.wished]), painted in the Wish list's teal, never as a figure measured. [box]: it is an
      * EMPTY BOX to type into ([MarkDims.boxed]) -- its [text] is empty and its plate is as wide as a figure is.
+     * [vendor]: the size is a VENDOR'S SUGGESTION's ([MarkDims.suggested]; DESIGN-imagemeter §37) -- a [wish] painted
+     * violet, the Vendor review's colour, where a wish's is teal.
      */
     class Figure(val dim: MarkDims.Dim, val look: Look, val text: String, val check: Boolean, val measured: Boolean, val typing: Boolean,
-                 val wish: Boolean = false, val box: Boolean = false) {
+                 val wish: Boolean = false, val box: Boolean = false, val vendor: Boolean = false) {
         val code: String get() = dim.code
         val gold: Boolean get() = look == Look.GOLD
         /** What [MarkDims.plate] and [DimLayout.Fig] call it: a reading, or not read. Never an estimate. */
         val state: MarkDims.State get() = if (measured || typing) MarkDims.State.MEASURED else MarkDims.State.UNKNOWN
         /** How its plate is painted. */
-        val style: MarkDims.Style get() = MarkDims.plate(state, gold, wish, box)
+        val style: MarkDims.Style get() = MarkDims.plate(state, gold, wish, box, vendor)
     }
 
     /**
@@ -81,13 +83,15 @@ object PhotoFigures {
      *    are typed on the keypad ([live], [MeasurePad.live]; null or empty: none) it reads those digits, in the
      *    reading's own style and with no `!` -- nothing has been checked yet. A gold `⊥` chip carries its own name,
      *    in [tx]'s language, while it is gold: `▶⊥ reveal depth ?` ([MarkDims.figureText]);
-     *  - a mark that is NOT IN THE ROOM ([MarkDims.asked] false: born Vendor added, or a Note): NONE, picked or not
-     *    (§18 rule 6);
+     *  - a mark that is NOT IN THE ROOM ([MarkDims.asked] and [MarkDims.wished] false: a Note, or a mark born of a life
+     *    that is no layer's): NONE, picked or not (§18 rule 6);
      *  - A CLIENT WISH ([MarkDims.wished]; Amit, 15 Dec 2026: "A wish should have its own size"; DESIGN-imagemeter §33,
      *    which supersedes §18 rule 6 for it): its OWN SIZE alone ([SurveyPrep.wishMeasures]) by the same rule -- every
      *    figure given, the picked wish's `?`, the gold one -- each [Figure.wish], painted in the Wish list's teal and
      *    never with a `!`: it is given, and the box it is drawn as is no measure of it. With [ask] false NONE at all, so
-     *    a saved picture ([saved]) never carries a wished figure (wish-size choice 6);
+     *    a saved picture ([saved]) never carries a wished figure (wish-size choice 6). A VENDOR'S SUGGESTION -- any
+     *    type placed in Vendor review (DESIGN-imagemeter §37) -- has its own size the same way, its plates violet
+     *    ([Figure.vendor]);
      *  - [ask] false -- the phase keys no readings ([MeasureFlow.canRead]: after Survey): the picked mark shows its READ
      *    figures only, and no `?` -- "not read is shown only where it can be acted on" (rule 2), and nothing can be read
      *    there (the review of I1, finding 5);
@@ -110,7 +114,8 @@ object PhotoFigures {
             val v = if (typing) MarkDims.Value(live!!, MarkDims.State.MEASURED, false) else stored
             val box = !on && !measured && MarkDims.boxed(d.role)
             Figure(d, if (on) Look.GOLD else if (measured) Look.READ else Look.ASK,
-                if (box) "" else MarkDims.figureText(v, d.role, on, ready, d.what(tx)), v.check && !wish, measured, typing, wish, box)
+                if (box) "" else MarkDims.figureText(v, d.role, on, ready, d.what(tx)), v.check && !wish, measured, typing, wish, box,
+                wish && MarkDims.suggested(e))
         }
     }
 

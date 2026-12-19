@@ -249,13 +249,14 @@ object DimLayout {
      * [span]: one that stands up the canvas reads up it, as a wish's height does ([pointCands]).
      * [box]: an EMPTY BOX to type into ([PhotoFigures.Figure.box]; DESIGN-imagemeter §34) -- as wide as a figure is
      * ([MarkDims.BOX_ROOM]), painted as a box ([MarkDims.plate]) and NEVER A DOT ([placeShown]).
+     * [vendor]: a [wish] that is a VENDOR'S SUGGESTION ([PhotoFigures.Figure.vendor]; DESIGN-imagemeter §37) -- violet.
      */
     class Fig(val code: String, val role: MarkDims.Role, val line: Seg?, val at: DoubleArray?,
               val w: Double, val fs: Double, val rank: Rank, val measured: Boolean,
               val text: String = "", val state: MarkDims.State = if (measured) MarkDims.State.MEASURED else MarkDims.State.ESTIMATE,
               val check: Boolean = false, val active: Boolean = rank == Rank.ACTIVE, val typing: Boolean = false,
               val span: Seg? = line, val out: DoubleArray? = null, val taps: Boolean = true, val wish: Boolean = false,
-              val box: Boolean = false)
+              val box: Boolean = false, val vendor: Boolean = false)
 
     /**
      * ONE MARK'S FIGURES: its [id], its [box] as drawn on the canvas, whether it is the [picked] one, and whether it
@@ -382,7 +383,7 @@ object DimLayout {
                 MarkDims.Role.SIDE -> Quad.SIDES.indexOf(d.key).let { i ->
                     if (side?.vertical == true) inside(i, plateH(fs, dp) / 2, w / 2) else inside(i, w / 2, plateH(fs, dp) / 2) }
                 else -> mid
-            }, w, fs, rk, f.measured, f.text, f.state, f.check, f.gold, f.typing, span = side, wish = true, box = f.box)
+            }, w, fs, rk, f.measured, f.text, f.state, f.check, f.gold, f.typing, span = side, wish = true, box = f.box, vendor = f.vendor)
             else Fig(d.code, d.role, line(d, pt, toPx, LINE_FS_U * u, u), if (d.line) null else anchor(d, toPx), w, fs,
                 rk, f.measured, f.text, f.state, f.check, f.gold, f.typing, span(d, toPx), outward(d, toPx), box = f.box)
         }

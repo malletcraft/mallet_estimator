@@ -1,5 +1,7 @@
 package com.malletcrafts.interiorestimate.pano
 
+import com.malletcrafts.interiorestimate.pano.i18n.Tx
+
 /**
  * THE WALK THROUGH WHAT IS STILL TO MEASURE, AND ITS COUNTS (port 63 slice M1, 16 Nov 2026; DESIGN-port63 §1.5). Amit,
  * 15 Nov 2026: "The laundry list of measurements shown below screen is also frustrating." The list goes (slice M2);
@@ -18,7 +20,7 @@ package com.malletcrafts.interiorestimate.pano
  *     where the laser gives it.
  * Notes, tapes and marks not in the room are left out. Faces follow the tabs ([FACES]). A Client wish's own size
  * ([MarkDims.wished]; DESIGN-imagemeter §33, wish-size choice 4) is in no walk and no count either: [Pick] walks the
- * picked wish's own figures alone, and stops at its last.
+ * picked wish's own figures alone, and stops at its last. It IS in what ✓ Save waits for ([missing], §37).
  *
  * WHAT COUNTS AS LEFT ([left]): a stop with no reading -- and, for a chain's key, no figure from [SurveyChain.vals]
  * either. A chain is used to read n - 1 segments and derive the last, and with every segment read its total is
@@ -27,17 +29,20 @@ package com.malletcrafts.interiorestimate.pano
  * [Count.total] is that plus what is left), so "all N measured" is true of N readings. Each is still a stop: a tap or
  * [previous] reaches it, and it takes a typed or lasered reading. A total the laser gives is not a stop at all.
  *
- * Pure, and it writes nothing: progress never gates Save. The reading keys are exactly [SurveyPrep.Prep.keysOf]'s.
+ * Pure, and it writes nothing. The walk's progress never gates Save; what is MISSING does ([missing]; Amit, 18 Dec
+ * 2026: "Block Save, list them"; DESIGN-imagemeter §37). The reading keys are exactly [SurveyPrep.Prep.keysOf]'s.
  */
 object MeasureWalk {
 
     /** The faces in the order of their tabs, [SurfaceOrder.DISPLAY]: front, right, left, back, floor, ceiling. */
     val FACES: List<String> = SurfaceOrder.DISPLAY
 
+    /** The walk's order of marks (rule 1): left edge to the whole mm, then the lower, then the code. */
+    private val ORDER = compareBy<SurveyPrep.Mark> { Math.round(it.x0) }.thenBy { it.y0 }.thenBy { it.code }
+
     /** The marks of a face that are asked, in the walk's order (rule 1). */
     fun marks(prep: SurveyPrep.Prep, s: String): List<SurveyPrep.Mark> =
-        (prep.surfaces[s]?.marks ?: emptyList<SurveyPrep.Mark>()).filter { MarkDims.asked(it) }
-            .sortedWith(compareBy<SurveyPrep.Mark> { Math.round(it.x0) }.thenBy { it.y0 }.thenBy { it.code })
+        (prep.surfaces[s]?.marks ?: emptyList<SurveyPrep.Mark>()).filter { MarkDims.asked(it) }.sortedWith(ORDER)
 
     /** EVERY READING KEY THE FACE [s] ([a] x [b] mm) ASKS, in the walk's exact order. */
     fun stops(prep: SurveyPrep.Prep, s: String, a: Double, b: Double): List<String> {
@@ -130,6 +135,82 @@ object MeasureWalk {
             if (n > 0) return Face(s, n)
         }
         return null
+    }
+
+    // ------------------------------------------------------------------ what ✓ Save waits for (DESIGN-imagemeter §37)
+
+    /**
+     * ONE ROW OF WHAT ✓ SAVE WAITS FOR ([missing]): the item [id], [code] on the face [s], the reading keys it still
+     * lacks ([keys], `FW1.s`, in its checklist's order), and whether they are its OWN SIZE ([size]: a wish or a
+     * vendor's suggestion, [MarkDims.wished]) rather than figures of the room.
+     */
+    class Missing(val s: String, val id: String, val code: String, val keys: List<String>, val size: Boolean)
+
+    /**
+     * WHAT ✓ SAVE WAITS FOR (Amit, 18 Dec 2026, his phone test of 0.3.396: "if a mark type is added it must have
+     * relevant dimensions added otherwise that mark type must be deleted or user should not be allowed to save";
+     * "Block Save, list them"; asked which figures, "Every figure, every layer"; DESIGN-imagemeter §37): every item
+     * that lacks a figure its type asks for, face by face in the one surface order ([FACES]) -- on each face the
+     * marks that are asked, in the walk's order ([marks]); then the wishes and the vendor's suggestions
+     * ([MarkDims.wished]), their own size, in the same order; then the Lines and areas, in stored order. Empty: ✓ Save
+     * may run. A stop counts as given by its reading alone ([SurveyPrep.Prep.actual]), as [SurveyPrep.Prep.keysOf]
+     * names it.
+     *
+     * NEVER A NOTE, A TAPE, A VENDOR'S SUGGESTED POINT (it asks no figure, [SurveyPrep.wishMeasures]) OR A CHAIN (an
+     * off tool, [Features.CHAINS]). An item a FROZEN room holds ([Layers.Hold.FROZEN]: a wish or a suggestion) is left
+     * out -- nobody can give it a figure until the room is unfrozen, and a room must not be held for good. A Survey
+     * mark is never held; the view shown changes nothing ([Layers.Hold.VENDOR_VIEW] is not skipped). Off a gate
+     * nothing is skipped. [ab] gives a face's size, across and up.
+     */
+    fun missing(prep: SurveyPrep.Prep, stage: Int?, ab: (String) -> DoubleArray): List<Missing> {
+        val out = ArrayList<Missing>()
+        for (s in FACES) {
+            val sf = prep.surfaces[s] ?: continue
+            val z = ab(s)
+            fun add(id: String, code: String, extra: Map<String, Any?>, keys: List<String>, size: Boolean) {
+                if (Layers.hold(extra, stage) == Layers.Hold.FROZEN) return
+                val open = keys.filter { prep.actual[it] == null }
+                if (open.isNotEmpty()) out.add(Missing(s, id, code, open, size))
+            }
+            for (e in marks(prep, s)) add(e.id, e.code, e.extra, prep.keysOf(s, e, z[0], z[1]), false)
+            for (e in sf.marks.filter { MarkDims.wished(it) }.sortedWith(ORDER)) {
+                add(e.id, e.code, e.extra, prep.keysOf(s, e, z[0], z[1]), true)
+            }
+            for (m in sf.meas) add(m.id, m.code, m.extra, prep.keysOf(m), false)
+        }
+        return out
+    }
+
+    /**
+     * An item's head: `FW1 · Window`, `FCRP1 · Wardrobe` ([MarkTypes.displayName]); a Line `F-M1 · Marked length`;
+     * [code] for anything else (a chain). The rows of what ✓ Save waits for and the gold box's second line
+     * (DESIGN-imagemeter §37) print it.
+     */
+    fun head(tx: Tx, prep: SurveyPrep.Prep, id: String, code: String): String {
+        prep.markById(id)?.let { (s, e) -> return e.code + " · " + MarkTypes.displayName(tx, s, e) }
+        prep.measById(id)?.let { (_, x) -> return x.code + " · " + SurveyMeas.typeName(tx, x) }
+        return code
+    }
+
+    /** A [Missing] row's head, as [head] by its id. */
+    fun head(tx: Tx, prep: SurveyPrep.Prep, m: Missing): String = head(tx, prep, m.id, m.code)
+
+    /**
+     * A [Missing] row's second line: the figures it lacks as its checklist names them, joined by a middle dot
+     * (`nearer corner · sill, from floor · reveal depth`); a wish's own size "width: the wished size", a vendor's
+     * suggestion's "…: the suggested size".
+     */
+    fun lacks(tx: Tx, prep: SurveyPrep.Prep, m: Missing, ab: (String) -> DoubleArray): String {
+        val z = ab(m.s)
+        val mark = prep.markById(m.id)?.second
+        val ms = when {
+            mark != null && MarkDims.wished(mark) -> SurveyPrep.wishMeasures(m.s, mark, z[0], z[1])
+            mark != null -> SurveyPrep.measures(m.s, mark, z[0], z[1])
+            else -> prep.measById(m.id)?.let { (_, x) -> SurveyMeas.measures(x) } ?: emptyList()
+        }
+        val what = ms.filter { m.code + "." + it.key in m.keys }.joinToString(" · ") { it.what(tx) }
+        if (!m.size) return what
+        return if (mark != null && MarkDims.suggested(mark)) tx.sp_save_suggested_x(what = what) else tx.sp_save_wished_x(what = what)
     }
 
     // ------------------------------------------------------------------ inside the picked item (2 · Mark, 4 · 360)

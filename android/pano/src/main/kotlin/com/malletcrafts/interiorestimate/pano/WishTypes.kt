@@ -5,17 +5,21 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
 
 /**
  * THE 24 WISH TYPES (Amit, 16 Dec 2026, on `docs/s2-proposals/2026-12-16-wish-types/`: "2: Eighteen plus six";
- * "1: Wish types, with switch"; "2: Today's code + name"; "1: Wall or floor"; DESIGN-imagemeter §35). In the Wish
- * list layer **+** opens these tiles first, with a switch to today's mark types. A wish is placed AS TODAY'S MARK
- * TYPE nearest to it ([Type.t], with the kind [Type.subs] where that type has kinds), so it keeps today's code, and
- * it carries its name under [KEY] beside the code: `FCRP1 · Wardrobe`.
+ * "2: Today's code + name"; "1: Wall or floor"; DESIGN-imagemeter §35). A wish is placed AS TODAY'S MARK TYPE
+ * nearest to it ([Type.t], with the kind [Type.subs] where that type has kinds), so it keeps today's code, and it
+ * carries its name under [KEY] beside the code: `FCRP1 · Wardrobe`.
+ *
+ * SINCE 18 DEC 2026 THEY ARE TILES OF THE ONE LIST BY TRADE ([PlusBar.blocks]; Amit: "so mark type should be
+ * classified by trade and not by layer"; DESIGN-imagemeter §37), in every layer, and the switch of §35 is gone. A
+ * client's wish AND a vendor's suggestion carry the name (a suggestion is a wish the vendor adds); a survey mark never.
  *
  * THE NAME IS AN IDENTITY VALUE, the wire's: exactly one of S5's `WISH_NAMES` (`mcft-interior-estimate`
  * functions/_lib/asis.js), case-sensitive English, never translated -- it is SHOWN through [Masters.wish]. S5
  * refuses the WHOLE record (400 BAD_WISH_NAME) for any other value under the key, null and "" included, and for the
- * key on a mark not born a Client wish (`born` exactly "wish"); so [nameOf] reads only that, the file writes only
- * what [nameOf] reads (SurveyPrepFile), and a mark that leaves the Wish list loses it ([Layers.stamp]). A record
- * from before the key has none, and loads as it always did.
+ * key on a mark born neither a Client wish nor a vendor's suggestion (`vadd`, taken on S5 QUOTE stage since 5ea8ff7,
+ * 19 Dec 2026); so [nameOf] reads only a wish's or a suggestion's, the file writes only what [nameOf] reads
+ * (SurveyPrepFile), and a mark moved into the Survey layer loses it ([Layers.stamp]). A record from before the key has
+ * none, and loads as it always did.
  */
 object WishTypes {
     /** The mark key S5 keeps a wish type's name under. */
@@ -71,8 +75,8 @@ object WishTypes {
 
     /**
      * Today's type a wish [name] is placed as on surface [s]: its own [Type.t] where [s] takes that type, else Other
-     * ([Trades.OTHER]), which every surface takes -- so every tile places on every photo (Amit's "the same tiles on
-     * every photo"), a Ceiling drop on a wall as an Other mark.
+     * ([Trades.OTHER]), which every surface takes. The strip lists a wish's tile only where its own type goes
+     * ([PlusBar.blocks]); the fallback is for a tile armed on one face of the 360 and tapped onto another.
      */
     fun typeOn(name: String, s: String): String {
         val t = typeOf(name)?.t ?: return Trades.OTHER
@@ -90,9 +94,14 @@ object WishTypes {
         return want.firstOrNull { it in ids } ?: OTHER_SUB.takeIf { want.isNotEmpty() && it in ids }
     }
 
-    /** The name of the wish type of a mark with this `extra`: only a mark born a Client wish, and only one of [NAMES]. */
+    /** Whether a mark with this `extra` may carry a wish type's name: born a Client wish or Vendor added (§37). */
+    private fun named(extra: Map<String, Any?>): Boolean =
+        extra[MarkLife.KEY_BORN] == MarkLife.WISH || extra[MarkLife.KEY_BORN] == MarkLife.VADD
+
+    /** The name of the wish type of a mark with this `extra`: only a client's wish or a vendor's suggestion, and only
+     *  one of [NAMES]. */
     fun nameOf(extra: Map<String, Any?>): String? =
-        (extra[KEY] as? String)?.takeIf { extra[MarkLife.KEY_BORN] == MarkLife.WISH && it in BY_NAME }
+        (extra[KEY] as? String)?.takeIf { named(extra) && it in BY_NAME }
 
     /** A wish type's name in the language ([Masters.wish]). */
     fun label(tx: Tx, name: String): String = Masters.wish(tx, name)
@@ -103,30 +112,10 @@ object WishTypes {
     /** A mark's code as the photo and its chip show it: `FCRP1 · Wardrobe` for a named wish, the code alone otherwise. */
     fun codeOf(tx: Tx, e: SurveyPrep.Mark): String = nameOf(e.extra)?.let { e.code + MarkSheet.SEP + label(tx, it) } ?: e.code
 
-    /** Gives a just-placed mark [e] the wish type [name] -- only one of [NAMES], and only on a mark born a Client wish. */
+    /** Gives a just-placed mark [e] the wish type [name] -- only one of [NAMES], and only on a client's wish or a
+     *  vendor's suggestion. */
     fun stampName(e: SurveyPrep.Mark, name: String?) {
-        if (name == null || name !in BY_NAME || e.extra[MarkLife.KEY_BORN] != MarkLife.WISH) return
+        if (name == null || name !in BY_NAME || !named(e.extra)) return
         e.extra = SurveyPrep.withKey(e.extra, KEY, name)
     }
-
-    /** Whether the wish types are offered: a type tool's mark would be born a Client wish here ([PhaseTools.asFor]). */
-    fun shown(stage: Int?, picked: String?): Boolean = PhaseTools.asFor(stage, picked) == MarkLife.WISH
-
-    /**
-     * A tap on the tile of wish type [name] on surface [s], with [tool] on and the wish [armed] (null: none): the tool
-     * and the wish to arm -- the tile's type and its name; the same tile tapped again while it is armed, Select and
-     * none ([SurveyPrepPalette.next]'s rule for a type tile).
-     */
-    fun pick(s: String, tool: String, armed: String?, name: String): Pair<String, String?> =
-        if (armed == name && tool == typeOn(name, s)) SurveyPrepPalette.SEL to null else typeOn(name, s) to name
-
-    /**
-     * The strip's two rows of wish tiles: the nine of each row of the approved pictures (w1a, w2), then the six
-     * added, with Other wish last of all.
-     */
-    fun rows(): List<List<String>> = listOf(
-        listOf("Wardrobe", "Bed", "Study table", "Dressing table", "TV unit", "Kitchen cabinets", "Kitchen trolleys", // text:value identity
-            "Mirror", "Photo frame", "Door", "Loft", "Shoe rack"), // text:value identity
-        listOf("Curtains", "Air conditioner", "New window", "UPVC window", "Window grill", "Balcony cover", // text:value identity
-            "Staircase railing", "Indian swing", "Vanity", "Kitchen platform", "Ceiling drop", "Other wish")) // text:value identity
 }

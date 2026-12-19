@@ -671,11 +671,14 @@ class FeaturesTest {
             assertEquals(0, count(code(rel), "offered("), "$rel asks what is offered by itself")
         }
         val screen = code(app + "SurveyPrepScreen.kt"); val tools = code(app + "SurveyPrepTools.kt"); val p3 = code(app + "SurveyPrep360.kt")
-        // ENTRY 1: the + strip leads with the tools the rule gives (PlusBar.strip, whose first group carries PlusBar.tools,
-        // which reads the constant) -- no list of its own, so no gap; the row of pinned slots went with the + (Amit, 1 Dec 2026)
-        assertEquals(1, count(tools, "val rows = PlusBar.strip(tx, s)"))
-        assertEquals(1, count(tools, "for (key in group.tools) {"))
-        assertEquals(PlusBar.tools(), PlusBar.strip(Tx.EN, "front").first().first().tools)
+        // ENTRY 1: the + strip leads with the tools the rule gives (PlusBar.groups, whose first block carries PlusBar.tools,
+        // which reads the constant) -- no list of its own, so no gap; the row of pinned slots went with the + (Amit, 1 Dec 2026).
+        // Its trade blocks since mark types go by trade (DESIGN-imagemeter §37): PlusBar.strip's rows went with the wish
+        // types' own strip, and each block's keys are its tools and then its tiles (PlusBar.Group.keys)
+        assertEquals(1, count(tools, "val groups = PlusBar.groups(tx, s)"))
+        assertEquals(1, count(tools, "for (key in group.keys.drop(r * cols).take(cols)) SpStripKey(s, key, on, last, onPick)"))
+        assertEquals(PlusBar.tools(), PlusBar.groups(Tx.EN, "front").first().tools)
+        assertEquals(PlusBar.tools(), PlusBar.groups(Tx.EN, "front").first().keys.take(PlusBar.tools().size))
         assertEquals(PlusBar.tools(chains = Features.CHAINS), PlusBar.tools())
         for (rel in apps) assertEquals(0, count(code(rel), "SurveyPrepPalette.row("), rel)
         assertEquals(1, count(tools, "Row(Modifier.fillMaxWidth().height(ToolBar.ROW_DP.dp).background(SP_SHEET_MORE).padding(horizontal = ToolBar.SIDE_DP.dp)) {"), "the toolbar is as tall as the rule says")
@@ -685,16 +688,22 @@ class FeaturesTest {
         // (the room as the layer switch shows it -- seen(), Layers.shown -- since Layers on a photo)
         assertEquals(1, count(screen, "Sp360(Modifier.fillMaxSize(), previewPano, p3Look, tab, rev, seen(), roomSize, selNow(), pick.gold, tool,"))
         assertEquals(1, count(screen, "tool = tool,"), "2 - Mark's photo")
-        assertEquals(1, count(screen, "SpToolBar(tab, tool, land,"))
+        // the last-type cell is lit by the tile on, an armed wish type's own or the tool's (PlusBar.keyOf; §37)
+        assertEquals(1, count(screen, "SpToolBar(tab, PlusBar.keyOf(tool, wishOn), land,"))
         assertEquals(1, count(screen, "ToolBar.LAST -> pickTool(PlusBar.last(spLastTool, tab))"))
         // Next closes the strip and the second row before it moves on: the next figure may bring the keypad up over them
         assertEquals(1, count(screen, "ToolBar.NEXT -> { moreOpen = false; rowOpen = false; nextFigure() }"))
         assertEquals(1, count(screen, "SpPlusStrip(tab, tool, PlusBar.last(spLastTool, tab),"))
         // ... and the tool last picked is only ever what a slot gave, the tool that is on, or Select
-        assertEquals(11, count(screen, "toolSet = "), "pickTool, pickWish (§35), the phase's move, a face, a step, Start over, and the five placings")
+        // (pickWish of §35 went with the wish types' own strip: a wish type's tile is picked by pickTool, §37)
+        assertEquals(10, count(screen, "toolSet = "), "pickTool, the phase's move, a face, a step, Start over, and the five placings")
         // A TOOL PLACES ONE ITEM AND GOES OFF (port 63 slice I1b): a mark on the photo and on the 360, a chain, a Tape or a Line, an area
         assertEquals(5, count(screen, "toolSet = SurveyPrepPalette.afterPlaced(tool)"))
-        assertEquals(1, count(screen, "toolSet = SurveyPrepPalette.next(tool, t)")); assertEquals(1, count(screen, "toolSet = tool;"))
+        // a tile goes through PlusBar.pick (§37), which is SurveyPrepPalette.next for every tile but a wish type's own
+        assertEquals(1, count(screen, "val (t, w) = PlusBar.pick(tab, key, tool, wishOn)")); assertEquals(1, count(screen, "toolSet = t; armedWish = w?.let { it to t };"))
+        assertEquals(1, count(screen, "toolSet = tool;"))
+        for (s in SurveyPrep.SURFACES) for (key in PlusBar.keys(s) + SurveyPrepPalette.SEL) for (on in listOf(SurveyPrepPalette.SEL, SurveyPrepPalette.LINE, "W", key))
+            if (WishTypes.typeOf(key) == null) assertEquals(SurveyPrepPalette.next(on, key) to null, PlusBar.pick(s, key, on, null), "$s $key on $on")
         assertEquals(3, count(screen, "toolSet = SurveyPrepPalette.SEL"))
         // a new chain's point is added in one place, behind the tool: 2 - Mark's branch and the 360's pick order
         for (rel in apps) assertEquals(if (rel == app + "SurveyPrepScreen.kt") 1 else 0, count(code(rel), "SurveyChain.press("), rel)

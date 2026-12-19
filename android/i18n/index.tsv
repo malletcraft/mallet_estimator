@@ -799,6 +799,8 @@ export.room.preview	export_room_preview	static	-
 export.room.refused	export_room_refused	static	-
 export.room.saved_pictures_x_x	export_room_saved_pictures_x_x	template	n: String · name: String
 export.room.saved_files_x_x	export_room_saved_files_x_x	template	n: String · name: String
+export.room.none	export_room_none	static	-
+export.room.trades_marked	export_room_trades_marked	static	-
 fb.aria.remove_screenshot_x	-	skipped	fb (the prototype's feedback panel)
 fb.aria.screenshot_send	-	skipped	fb (the prototype's feedback panel)
 fb.aria.what_should_change_which	-	skipped	fb (the prototype's feedback panel)
@@ -922,7 +924,18 @@ layer.ans.cleared_x	layer_ans_cleared_x	template	codes: String
 layer.ans.none	layer_ans_none	static	-
 layer.ans.note	layer_ans_note	static	-
 layer.ans.title_x	layer_ans_title_x	template	code: String
+layer.ans.change_hint	layer_ans_change_hint	static	-
+layer.ans.cannot_hint	layer_ans_cannot_hint	static	-
+layer.ans.needs_note_x_x	layer_ans_needs_note_x_x	template	answer: String · kept: String
 layer.vendor_answer	layer_vendor_answer	static	-
+layer.sheet.wished_size	layer_sheet_wished_size	static	-
+layer.sheet.suggested_size	layer_sheet_suggested_size	static	-
+layer.sheet.typed_lasered	layer_sheet_typed_lasered	static	-
+layer.sheet.tied_to	layer_sheet_tied_to	static	-
+layer.sheet.answer_in_vendor	layer_sheet_answer_in_vendor	static	-
+layer.sheet.client_note_x	layer_sheet_client_note_x	template	note: String
+layer.sheet.wished_x_x	layer_sheet_wished_x_x	template	size: String · to: String
+layer.sheet.unsized_x	layer_sheet_unsized_x	template	to: String
 layer.chg.added_n	layer_chg_added_n	template	n: String
 layer.chg.answer_x	layer_chg_answer_x	template	ans: String
 layer.chg.changed_n	layer_chg_changed_n	template	n: String
@@ -1608,8 +1621,6 @@ sp.photo.photo	sp_photo_photo	static	-
 sp.photo.dim	sp_photo_dim	static	-
 sp.photo.hidden	sp_photo_hidden	static	-
 sp.photo.aria	sp_photo_aria	static	-
-sp.plus.survey_types	sp_plus_survey_types	static	-
-sp.plus.wish_types	sp_plus_wish_types	static	-
 sp.point	sp_point	static	-
 sp.readings_web	sp_readings_web	static	-
 sp.readings_web_x	sp_readings_web_x	template	why: String
@@ -1624,6 +1635,17 @@ sp.room_size_l_x	sp_room_size_l_x	template	L: String · W: String · H: String
 sp.room_size_l_x_2	sp_room_size_l_x_2	template	z0: String · z1: String · z2: String
 sp.save	sp_save	static	-
 sp.save.aria	sp_save_aria	static	-
+sp.save.held	sp_save_held	static	-
+sp.save.missing_one	sp_save_missing_one	static	-
+sp.save.missing_x	sp_save_missing_x	template	n: String
+sp.save.waits	sp_save_waits	static	-
+sp.save.measure_go	sp_save_measure_go	static	-
+sp.save.size_go	sp_save_size_go	static	-
+sp.save.measure_x	sp_save_measure_x	template	code: String
+sp.save.wished_x	sp_save_wished_x	template	what: String
+sp.save.suggested_x	sp_save_suggested_x	template	what: String
+sp.save.not_asked	sp_save_not_asked	static	-
+sp.save.kept_phone	sp_save_kept_phone	static	-
 sp.segment	sp_segment	static	-
 sp.shape.corner_stops	sp_shape_corner_stops	template	code: String · mm: String
 sp.shape.drag_corners	sp_shape_drag_corners	static	-

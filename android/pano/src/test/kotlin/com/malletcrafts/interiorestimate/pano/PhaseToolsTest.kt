@@ -791,7 +791,7 @@ class PhaseToolsTest {
         assertEquals(2, count(screen, "PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)"))
         // ... and, since port 63 slice I1b, only where StepRoute.underMark puts the tools (the keypad takes their place; the
         // picked item's row, which stood over it for one build, went with slice I2b)
-        assertTrue(screen.contains("canAdd = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage),")); assertTrue(screen.contains("SpToolBar(tab, tool, land,"))
+        assertTrue(screen.contains("canAdd = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage),")); assertTrue(screen.contains("SpToolBar(tab, PlusBar.keyOf(tool, wishOn), land,"))   // the tile on since §37
         assertTrue(screen.contains("StepRoute.underMark(keypad = padOpen && pick.gold != null) == StepRoute.Under.TOOLS"))
         // the strip stands on the bar: it is drawn only while the bar is up, never over the keypad, and is closed with it
         assertTrue(screen.contains("if (barUp && moreOpen && marking && PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage))"))

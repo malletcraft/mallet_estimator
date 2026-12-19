@@ -82,6 +82,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import kotlinx.coroutines.launch
 
 /**
  * SURVEY PREP'S 2 · MARK PALETTE (prototype v52, sp.js 1356-1399 and v42.css .tb.pt; v52 slice 7). ONE row at
@@ -245,7 +252,7 @@ private fun SpBarCell(item: String, s: String, tool: String, last: String, next:
                         SurveyPrepPalette.TAPE -> drawTapeIcon(c)
                         SurveyPrepPalette.CHAIN -> drawChainIcon(c)
                         SurveyPrepPalette.LINE -> drawLineIcon(c)
-                        else -> drawMarkIcon(SurveyPrep.typeOf(s, last).name, c)
+                        else -> drawMarkIcon(PlusBar.tile(s, last).let { it.wish ?: it.type.name }, c)   // a wish type's own icon (§37)
                     }
                 }
                 ToolBar.UNDO -> Text("↶", color = ink, fontSize = 21.sp, lineHeight = 24.sp, maxLines = 1) // text:value glyph
@@ -264,8 +271,9 @@ private fun SpBarCell(item: String, s: String, tool: String, last: String, next:
 
 /**
  * THE SECOND ROW, opened by the bar's Tools cell: Lock · Duplicate · Fine move · Four corners (or Rectangle) · Lock all ·
- * Details · Colour · More -- always these eight in this order, in equal cells, so nothing moves under the finger; a cell
- * the picked item has no use for is grey (ToolBar.second). Colour is a swatch in the colour in force of the picked
+ * Details · Colour · More -- always these cells in this order, in equal cells, so nothing moves under the finger; under
+ * Layers Details is not one of them and the row is seven (18 Dec 2026, DESIGN-imagemeter §37); a cell the picked item
+ * has no use for is grey (ToolBar.second). Colour is a swatch in the colour in force of the picked
  * mark's type and opens the sheet of colours (SpColourSheet; Amit, 13 Dec 2026: "Every mark of that type"). More is the
  * last, after a hairline, and opens the menu. A label may stand on two lines. The row lies over the photo's foot (a
  * second column left of the bar in landscape, which has room for seven cells and is drawn without Colour:
@@ -378,138 +386,141 @@ private val SP_STRIP_HAIR = Color(0xFF4A4F44)
 
 /**
  * THE + STRIP (Amit, 2 Dec 2026, with 0.3.367 on his phone: "Icon strip above bar"; the pictures, 3 Dec 2026: "Yes,
- * build this"). It stands just above the bar while the + is on: TWO ROWS of tiles, each the type's own icon in its own
- * colour over its short name -- no title, no trade names and no scrim, so the photo and its figures stay in sight. The
- * Line is the first tile; then every mark type of the surface, trade by trade as before, a hairline in a small gap
- * between two trades. The rows break on a trade boundary and move TOGETHER on one sideways swipe (one scroll state);
- * the dots under them and the fade at the right edge say there is more. The tile of the type used last ([last]) is the
- * only one outlined. A tap on a tile is [onPick]: it arms that type and closes the strip. Which tiles, in which row,
- * and how many dots are PlusBar's (strip, pages, page), tested in :pano; this only draws them. It replaces the sheet
- * with a title and a row per trade (port 62, slice L6), which is gone.
+ * build this"). It stands just above the bar while the + is on -- no title and no scrim, so the photo and its figures
+ * stay in sight. A tap on a tile is [onPick]: it arms that type and closes the strip.
  *
- * THE WISH TYPES (Amit, 16 Dec 2026, on the pictures: "1: Wish types, with switch"; DESIGN-imagemeter §35). While a
- * new mark would be born a Client wish ([wishes]: WishTypes.shown), the strip OPENS ON THE 24 WISH TYPES (WishTypes.rows),
- * every tile the Wish list layer's teal with the icon of the type the wish is placed as on this surface; a tap is
- * [onWish] with the wish's name, and the tile of the wish [armed] is the one outlined. At its left a switch, `Wish
- * types` / `Survey types` (picture w1a), brings back today's tiles above, [onPick] as before; each opening starts on
- * the wish types again.
+ * MARK TYPES BY TRADE, TRADE TABS ON THE STRIP (Amit, 18 Dec 2026, with 0.3.396 on his phone: "so mark type should be
+ * classified by trade and not by layer"; "Trade tabs on + strip"; the pictures t1-t2 of
+ * `docs/s2-proposals/2026-12-18-trades/`: "Yes, build this"; DESIGN-imagemeter §37). ONE LIST in every layer, trade by
+ * trade ([PlusBar.groups]): a ROW OF TABS, each a trade's dot and short name, over TWO ROWS of tiles that move together
+ * on one sideways swipe, a divider between two trades. A tab brings its trade's block in, [PlusBar.PEEK_DP] short of the
+ * left edge so that the block before it shows; a swipe moves the lit tab ([PlusBar.tabAt]) and the row of tabs follows
+ * it. The strip opens on the block of [last], whose tile is the only one tinted and outlined; the tile on now ([armed],
+ * else [tool]: [PlusBar.keyOf]) is the one a screen reader hears as selected. A fade at an edge says there is more that
+ * way. Which tiles, in which block, where each block starts and which tab is lit are PlusBar's, tested in :pano; this
+ * only draws them. The wish types' own strip with its switch (16 Dec 2026, §35) is gone.
  */
 @Composable
 internal fun SpPlusStrip(s: String, tool: String, last: String, modifier: Modifier, onPick: (String) -> Unit,
-                         wishes: Boolean = false, armed: String? = null, onWish: (String) -> Unit = {}) {
+                         armed: String? = null) {
     val tx = LocalTx.current
-    val rows = PlusBar.strip(tx, s)
-    var wishView by remember { mutableStateOf(true) }
-    val wishTiles = wishes && wishView
-    val scroll = remember(wishTiles) { ScrollState(0) }   // the other set of tiles starts at its first page
+    val groups = PlusBar.groups(tx, s)
+    val starts = PlusBar.starts(groups.map { it.size })
+    val on = PlusBar.keyOf(tool, armed)
     val quiet = remember { MutableInteractionSource() }
     val density = LocalDensity.current
-    val wishInk = Color(SurveyPrepDraw.argb(MarkDims.WISH_ASK_INK))
-    Row(modifier.height(PlusBar.STRIP_DP.dp).background(SP_SHEET_MORE)
+    val scope = rememberCoroutineScope()
+    var tapped by remember(s) { mutableStateOf<Int?>(null) }
+    val tabX = remember(s) { mutableStateListOf(*Array(groups.size) { -1 }) }   // where each tab stands in its row, px
+    val tabScroll = rememberScrollState()
+    BoxWithConstraints(modifier.height(PlusBar.STRIP_DP.dp).background(SP_SHEET_MORE)
         .clickable(interactionSource = quiet, indication = null) { }) {   // a tap between two tiles never falls through
-        if (wishes) {
-            Column(Modifier.padding(start = PlusBar.STRIP_SIDE_DP.dp, top = PlusBar.STRIP_TOP_DP.dp),
-                verticalArrangement = Arrangement.spacedBy(PlusBar.ROW_GAP_DP.dp)) {
-                SpStripSwitch(tx.sp_plus_wish_types, wishInk, wishView) { wishView = true }
-                SpStripSwitch(tx.sp_plus_survey_types, SP_SELECT, !wishView) { wishView = false }
-            }
-            Box(Modifier.padding(start = 3.dp, top = 10.dp).size(2.dp, 104.dp).background(Color(0xFF6A7062)))
-        }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
-            val sizes = if (wishTiles) WishTypes.rows().map { listOf(it.size) } else rows.map { row -> row.map { it.size } }
-            val pages = PlusBar.pages(PlusBar.contentDp(sizes), maxWidth.value.toInt())
-            val gone = with(density) { scroll.value.toDp() }.value.toInt()
-            val most = with(density) { scroll.maxValue.toDp() }.value.toInt()
-            val page = PlusBar.page(gone, most, pages)
-            Column(
-                Modifier.horizontalScroll(scroll)
-                    .padding(start = PlusBar.STRIP_SIDE_DP.dp, end = PlusBar.STRIP_SIDE_DP.dp, top = PlusBar.STRIP_TOP_DP.dp),
-                verticalArrangement = Arrangement.spacedBy(PlusBar.ROW_GAP_DP.dp)) {
-                if (wishTiles) {
-                    for (row in WishTypes.rows()) Row(Modifier.height(PlusBar.TILE_H_DP.dp)) {
-                        for (n in row) SpStripTile(n, WishTypes.short(tx, n), WishTypes.label(tx, n), wishInk, armed.orEmpty(),
-                            armed.orEmpty(), onWish, Color(0xFF1E4E46)) {
-                            drawMarkIcon(SurveyPrep.typeOf(s, WishTypes.typeOn(n, s)).name, wishInk)
+        val most = PlusBar.contentDp(groups.map { it.size }) - maxWidth.value.toInt()
+        fun px(d: Int) = with(density) { d.dp.roundToPx() }
+        val scroll = remember(s) { ScrollState(px(PlusBar.scrollTo(starts, PlusBar.groupOf(groups, last), most))) }
+        val lit = PlusBar.tabAt(starts, with(density) { scroll.value.toDp() }.value.toInt(), most, tapped)
+        val litX = tabX.getOrElse(lit) { -1 }
+        LaunchedEffect(lit, litX) { if (litX >= 0) tabScroll.animateScrollTo(maxOf(0, litX - px(PlusBar.PEEK_DP))) }
+        Column(Modifier.fillMaxWidth()) {
+            Box(Modifier.padding(start = PlusBar.STRIP_SIDE_DP.dp, end = PlusBar.STRIP_SIDE_DP.dp, top = PlusBar.STRIP_TOP_DP.dp)
+                .fillMaxWidth().height(PlusBar.TAB_DP.dp)) {
+                Row(Modifier.horizontalScroll(tabScroll), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    groups.forEachIndexed { i, g ->
+                        SpStripTab(g.label, Color(SurveyPrepDraw.argb(g.dot)), i == lit, Modifier.onGloballyPositioned { c ->
+                            val x = c.positionInParent().x.toInt()
+                            if (i < tabX.size && tabX[i] != x) tabX[i] = x
+                        }) {
+                            tapped = i
+                            scope.launch { scroll.animateScrollTo(px(PlusBar.scrollTo(starts, i, most))) }
                         }
                     }
-                } else {
-                    for (row in rows) if (row.isNotEmpty()) Row(Modifier.height(PlusBar.TILE_H_DP.dp)) {
-                        row.forEachIndexed { i, group ->
-                            if (i > 0) Box(Modifier.width(PlusBar.GROUP_GAP_DP.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                                Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 10.dp).background(SP_STRIP_HAIR))
-                            }
-                            for (key in group.tools) {
-                                val col = Color(SurveyPrepDraw.argb(SurveyPrepPalette.toolColour(key)))
-                                val name = SurveyPrepPalette.toolName(tx, key)
-                                SpStripTile(key, name, name, col, tool, last, onPick) {
-                                    when (key) {
-                                        SurveyPrepPalette.TAPE -> drawTapeIcon(col)
-                                        SurveyPrepPalette.CHAIN -> drawChainIcon(col)
-                                        else -> drawLineIcon(col)
-                                    }
-                                }
-                            }
-                            for (ty in group.tiles) {
-                                val col = Color(SurveyPrepDraw.argb(ty.colour))
-                                SpStripTile(ty.letter, SurveyPrepPalette.short(tx, ty.name), Masters.type(tx, ty.name), col, tool, last, onPick) {
-                                    drawMarkIcon(ty.name, col)
-                                }
+                }
+                // more tabs to the right: the last in sight fade out; nothing here takes the finger
+                if (tabScroll.value < tabScroll.maxValue) Box(Modifier.align(Alignment.CenterEnd).width(20.dp).fillMaxHeight()
+                    .background(Brush.horizontalGradient(listOf(SP_SHEET_MORE.copy(alpha = 0f), SP_SHEET_MORE))))
+            }
+            Spacer(Modifier.height(PlusBar.TAB_GAP_DP.dp))
+            Box(Modifier.fillMaxWidth().height((2 * PlusBar.TILE_H_DP).dp)) {
+                Row(Modifier.horizontalScroll(scroll).padding(horizontal = PlusBar.STRIP_SIDE_DP.dp)) {
+                    groups.forEachIndexed { i, group ->
+                        if (i > 0) Box(Modifier.width(PlusBar.GROUP_GAP_DP.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(2.dp, 90.dp).background(Color(0xFF6A7062)))
+                        }
+                        val cols = PlusBar.cols(group.size)
+                        Column {
+                            for (r in 0..1) Row(Modifier.height(PlusBar.TILE_H_DP.dp)) {
+                                for (key in group.keys.drop(r * cols).take(cols)) SpStripKey(s, key, on, last, onPick)
                             }
                         }
                     }
                 }
-            }
-            // more to the right: the last tiles in sight fade out; nothing here takes the finger
-            if (scroll.value < scroll.maxValue) Box(Modifier.align(Alignment.TopEnd).width(28.dp).height((PlusBar.STRIP_DP - PlusBar.DOTS_DP).dp)
-                .background(Brush.horizontalGradient(listOf(SP_SHEET_MORE.copy(alpha = 0f), SP_SHEET_MORE))))
-            if (pages > 1) Row(Modifier.align(Alignment.BottomCenter).height(PlusBar.DOTS_DP.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                for (i in 0 until pages) Box(Modifier.size(if (i == page) 14.dp else 6.dp, 6.dp).clip(RoundedCornerShape(3.dp))
-                    .background(if (i == page) Color(0xFFECEEE8) else SP_STRIP_HAIR))
+                // tiles out of sight at an edge: the ones there fade out; nothing here takes the finger
+                if (scroll.value > 0) Box(Modifier.align(Alignment.TopStart).width(28.dp).fillMaxHeight()
+                    .background(Brush.horizontalGradient(listOf(SP_SHEET_MORE, SP_SHEET_MORE.copy(alpha = 0f)))))
+                if (scroll.value < scroll.maxValue) Box(Modifier.align(Alignment.TopEnd).width(28.dp).fillMaxHeight()
+                    .background(Brush.horizontalGradient(listOf(SP_SHEET_MORE.copy(alpha = 0f), SP_SHEET_MORE))))
             }
         }
     }
 }
 
-/** One tile of the strip: [icon] in the type's colour [col] over its short [name]; [said] is its full name, for a
- *  screen reader. The tile of the type used last ([last]) is tinted and outlined in its colour; no other tile has an
- *  outline. A wish tile stands on the layer's dark teal ([bg]; §35). */
+/** One trade's tab (picture t1): the trade's [dot] and its short [label] on a dark chip, or lit -- gold, dark words --
+ *  while its block is the one in view. A tap is [onTap]. */
 @Composable
-private fun SpStripTile(key: String, name: String, said: String, col: Color, tool: String, last: String,
-                        onPick: (String) -> Unit, bg: Color = SP_TILE, icon: DrawScope.() -> Unit) {
+private fun SpStripTab(label: String, dot: Color, lit: Boolean, modifier: Modifier, onTap: () -> Unit) {
+    Row(
+        modifier.height(PlusBar.TAB_DP.dp).clip(RoundedCornerShape(7.dp)).background(if (lit) SP_SELECT else SP_TILE)
+            .clickable { onTap() }.semantics { role = Role.Tab; selected = lit }.padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(6.dp).clip(RoundedCornerShape(50)).background(dot))
+        Text(label, color = if (lit) Color(0xFF1A1A12) else Color(0xFFECEEE8), fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, softWrap = false)
+    }
+}
+
+/** One key of the strip: a drawing tool's tile, or a mark type's -- a wish type's own icon over its short name
+ *  (§37), or today's type's. Each in its own colour: a wish type's is the type it is placed as on [s]. */
+@Composable
+private fun SpStripKey(s: String, key: String, on: String, last: String, onPick: (String) -> Unit) {
+    val tx = LocalTx.current
+    if (key in SurveyPrepPalette.TOOLS) {
+        val col = Color(SurveyPrepDraw.argb(SurveyPrepPalette.toolColour(key)))
+        val name = SurveyPrepPalette.toolName(tx, key)
+        SpStripTile(key, name, name, col, on, last, onPick) {
+            when (key) {
+                SurveyPrepPalette.TAPE -> drawTapeIcon(col)
+                SurveyPrepPalette.CHAIN -> drawChainIcon(col)
+                else -> drawLineIcon(col)
+            }
+        }
+    } else {
+        val tile = PlusBar.tile(s, key)
+        val col = Color(SurveyPrepDraw.argb(tile.type.colour))
+        SpStripTile(key, PlusBar.label(tx, s, key), tile.wish?.let { WishTypes.label(tx, it) } ?: Masters.type(tx, tile.type.name),
+            col, on, last, onPick) { drawMarkIcon(tile.wish ?: tile.type.name, col) }
+    }
+}
+
+/** One tile of the strip: [icon] in the type's colour [col] over its short [name]; [said] is its full name, for a
+ *  screen reader, which hears the tile on now ([on]) as selected. The tile of the type used last ([last]) is tinted and
+ *  outlined in its colour; no other tile has an outline. */
+@Composable
+private fun SpStripTile(key: String, name: String, said: String, col: Color, on: String, last: String,
+                        onPick: (String) -> Unit, icon: DrawScope.() -> Unit) {
     val tx = LocalTx.current
     val shape = RoundedCornerShape(10.dp)
     val mine = key == last
     Column(
-        Modifier.size(PlusBar.TILE_W_DP.dp, PlusBar.TILE_H_DP.dp).padding(horizontal = 1.dp).clip(shape)
-            .background(if (mine) lerpColour(bg, col, 0.30f) else bg)
+        Modifier.size(PlusBar.TILE_W_DP.dp, PlusBar.TILE_H_DP.dp).padding(horizontal = 1.5.dp, vertical = 1.dp).clip(shape)
+            .background(if (mine) lerpColour(SP_TILE, col, 0.30f) else SP_TILE)
             .then(if (mine) Modifier.border(1.5.dp, col, shape) else Modifier)
             .clickable { onPick(key) }
-            .semantics { contentDescription = said; role = Role.Button; selected = key == tool },
+            .semantics { contentDescription = said; role = Role.Button; selected = key == on },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Canvas(Modifier.size(22.dp), onDraw = icon)
         Spacer(Modifier.height(4.dp))
         Text(name, color = Color(0xFFECEEE8), fontSize = 10.sp, lineHeight = if (tx.mr) 14.sp else 11.sp, letterSpacing = (-0.3).sp,
             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** One half of the wish strip's switch (picture w1a): a dot in [dot] over its [words]; the half [on] is lit in the Wish
- *  list layer's teal, the other grey. A tap is [onTap]. */
-@Composable
-private fun SpStripSwitch(words: String, dot: Color, on: Boolean, onTap: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
-    Column(
-        Modifier.size(48.dp, PlusBar.TILE_H_DP.dp).clip(shape)
-            .background(if (on) Color(SurveyPrepDraw.argb(Layers.WISH_COLOUR)) else Color(0xFF23261F))
-            .border(1.5.dp, if (on) Color(SurveyPrepDraw.argb(MarkDims.WISH_ASK_INK)) else Color(0xFF3A3E35), shape)
-            .clickable { onTap() }
-            .semantics { role = Role.Tab; selected = on },
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(dot))
-        Spacer(Modifier.height(3.dp))
-        Text(words, color = if (on) Color.White else Color(0xFFAEB3AA), fontSize = 10.sp, lineHeight = 12.sp,
-            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -847,8 +858,10 @@ private fun DrawScope.drawMarkIcon(name: String, c: Color) {
 /**
  * THE TEN NEW TYPES' ICONS (port 62 slice L6; the prototype's T53.icon, index61c2.html 2649-2667), by the type's NAME
  * as the twelve above: each drawn on the prototype's 24 x 24 grid, scaled to the slot's or the tile's size, in the
- * type's colour, round caps and joins. False: [name] is not one of the ten. A curve the prototype draws as a quadratic
- * is drawn as the same curve by its cubic.
+ * type's colour, round caps and joins. A curve the prototype draws as a quadratic is drawn as the same curve by its
+ * cubic. SINCE 18 DEC 2026 ALSO THE SEVENTEEN WISH TYPES WITH TILES OF THEIR OWN (DESIGN-imagemeter §37; the icons
+ * of the approved pictures `docs/s2-proposals/2026-12-18-trades/`), by the wish type's name ([WishTypes.NAMES]),
+ * outlines on the same grid. False: [name] is none of these.
  */
 private fun DrawScope.drawNewIcon(name: String, c: Color): Boolean {
     val k = size.width / 24f
@@ -925,6 +938,115 @@ private fun DrawScope.drawNewIcon(name: String, c: Color): Boolean {
         "Defect" -> { // text:value identity: the type's name, the key of its icon (shown through Masters.type)
             drawPath(Path().apply { moveTo(9f * k, 2f * k); lineTo(13f * k, 8f * k); lineTo(8f * k, 12f * k); lineTo(14f * k, 17f * k); lineTo(11f * k, 22f * k) }, c, style = pen(2f))
             seg(13f, 8f, 18f, 10f, 2f)
+        }
+        // THE SEVENTEEN WISH TYPES WITH TILES OF THEIR OWN (§37; the pictures' icons, 24 x 24, stroke 1.8): a frame and
+        // the picture in it
+        "Photo frame" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            drawRect(c, at(3f, 4f), Size(18f * k, 16f * k), style = pen(1.8f))
+            drawRect(c, at(6.5f, 7.5f), Size(11f * k, 9f * k), style = pen(1.8f))
+            drawPath(Path().apply { moveTo(6.5f * k, 16.5f * k); lineTo(10f * k, 12.5f * k); lineTo(12.5f * k, 15f * k); lineTo(14.5f * k, 13f * k); lineTo(17.5f * k, 16.5f * k) }, c, style = pen(1.8f))
+        }
+        // a two-sash window, rounded, its two handles
+        "UPVC window" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            drawRoundRect(c, at(3f, 4f), Size(18f * k, 16f * k), CornerRadius(1.5f * k, 1.5f * k), style = pen(1.8f))
+            seg(12f, 4f, 12f, 20f, 1.8f)
+            seg(8.5f, 10.5f, 8.5f, 13.5f, 2.4f); seg(15.5f, 10.5f, 15.5f, 13.5f, 2.4f)
+        }
+        // a roof over a railing
+        "Balcony cover" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            drawPath(Path().apply { moveTo(2f * k, 8f * k); lineTo(12f * k, 3f * k); lineTo(22f * k, 8f * k) }, c, style = pen(1.8f))
+            seg(3f, 12f, 21f, 12f, 1.8f); seg(3f, 21f, 21f, 21f, 1.8f)
+            for (x in listOf(6f, 10f, 14f, 18f)) seg(x, 12f, x, 21f, 1.8f)
+        }
+        // a sloping rail on four posts
+        "Staircase railing" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            seg(2f, 15f, 22f, 5f, 1.8f)
+            seg(5f, 13.5f, 5f, 21f, 1.8f); seg(10f, 11f, 10f, 21f, 1.8f); seg(15f, 8.5f, 15f, 21f, 1.8f); seg(20f, 6f, 20f, 21f, 1.8f)
+        }
+        // a coat hanger: its hook, its neck, its shoulders
+        "Wardrobe" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            drawArc(c, 196f, 255f, false, at(12.03f - 1.8f, 5.8f - 1.8f), Size(3.6f * k, 3.6f * k), style = pen(1.8f))
+            seg(12f, 7.6f, 12f, 9.2f, 1.8f)
+            drawPath(Path().apply {
+                moveTo(12f * k, 9.2f * k); lineTo(2.8f * k, 16.5f * k); quad(2.8f, 16.5f, 2f, 17.5f, 3.2f, 17.5f)
+                lineTo(20.8f * k, 17.5f * k); quad(20.8f, 17.5f, 22f, 17.5f, 21.2f, 16.5f); close()
+            }, c, style = pen(1.8f))
+        }
+        // a bed from the side: head, mattress, pillow, the sleeper
+        "Bed" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            seg(3f, 5f, 3f, 20f, 1.8f)
+            drawPath(Path().apply { moveTo(3f * k, 14f * k); lineTo(21f * k, 14f * k); lineTo(21f * k, 20f * k) }, c, style = pen(1.8f))
+            seg(3f, 17f, 21f, 17f, 1.8f)
+            drawRoundRect(c, at(5f, 10f), Size(5f * k, 4f * k), CornerRadius(1f * k, 1f * k), style = pen(1.8f))
+            drawPath(Path().apply {
+                moveTo(12f * k, 14f * k); lineTo(12f * k, 10f * k); lineTo(19f * k, 10f * k)
+                cubicTo(20.1f * k, 10f * k, 21f * k, 10.9f * k, 21f * k, 12f * k); lineTo(21f * k, 14f * k)   // a quarter round, r 2
+            }, c, style = pen(1.8f))
+        }
+        // a table and a screen on it
+        "Study table" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            seg(2f, 13f, 22f, 13f, 1.8f); seg(4f, 13f, 4f, 21f, 1.8f); seg(20f, 13f, 20f, 21f, 1.8f)
+            drawRoundRect(c, at(7f, 3.5f), Size(10f * k, 6.5f * k), CornerRadius(1f * k, 1f * k), style = pen(1.8f))
+            seg(12f, 10f, 12f, 13f, 1.8f)
+        }
+        // a round mirror over a table
+        "Dressing table" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            drawCircle(c, 4.2f * k, at(12f, 7f), style = pen(1.8f))
+            seg(3f, 13f, 21f, 13f, 1.8f); seg(5f, 13f, 5f, 21f, 1.8f); seg(19f, 13f, 19f, 21f, 1.8f); seg(5f, 17f, 19f, 17f, 1.8f)
+        }
+        // a screen over a low unit with its drawer
+        "TV unit" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            drawRoundRect(c, at(4.5f, 2.5f), Size(15f * k, 9.5f * k), CornerRadius(1f * k, 1f * k), style = pen(1.8f))
+            drawRect(c, at(2f, 15f), Size(20f * k, 6f * k), style = pen(1.8f))
+            seg(8f, 18f, 16f, 18f, 1.8f)
+        }
+        // four shutters and their handles
+        "Kitchen cabinets" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            drawRect(c, at(3f, 3f), Size(18f * k, 18f * k), style = pen(1.8f))
+            seg(12f, 3f, 12f, 21f, 1.8f); seg(3f, 12f, 21f, 12f, 1.8f)
+            for (x in listOf(10f, 14f)) { seg(x, 6.5f, x, 8.5f, 1.8f); seg(x, 15.5f, x, 17.5f, 1.8f) }
+        }
+        // three drawers and their pulls
+        "Kitchen trolleys" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            drawRect(c, at(3f, 3f), Size(18f * k, 18f * k), style = pen(1.8f))
+            seg(3f, 9f, 21f, 9f, 1.8f); seg(3f, 15f, 21f, 15f, 1.8f)
+            for (y in listOf(6f, 12f, 18f)) seg(10f, y, 14f, y, 1.8f)
+        }
+        // an oval glass and two glints
+        "Mirror" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            drawOval(c, at(5.5f, 2.5f), Size(13f * k, 17f * k), style = pen(1.8f))
+            seg(9f, 8f, 11.5f, 5.5f, 1.8f); seg(9.5f, 11.5f, 14f, 7f, 1.8f)
+        }
+        // a seat hung from a beam
+        "Indian swing" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            seg(2f, 3f, 22f, 3f, 1.8f); seg(6f, 3f, 6f, 15f, 1.8f); seg(18f, 3f, 18f, 15f, 1.8f)
+            drawRect(c, at(4f, 15f), Size(16f * k, 3f * k), style = pen(1.8f))
+        }
+        // a cabinet of sloping shelves
+        "Shoe rack" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            drawRect(c, at(3f, 2.5f), Size(18f * k, 19f * k), style = pen(1.8f))
+            seg(3f, 9f, 21f, 6.5f, 1.8f); seg(3f, 15f, 21f, 12.5f, 1.8f); seg(3f, 21f, 21f, 18.5f, 1.8f)
+        }
+        // a counter, its basin and tap, the unit under it
+        "Vanity" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            seg(2.5f, 10f, 21.5f, 10f, 2f)
+            drawPath(Path().apply { moveTo(8f * k, 10f * k); quad(8f, 10f, 8f, 13.5f, 12f, 13.5f); quad(12f, 13.5f, 16f, 13.5f, 16f, 10f) }, c, style = pen(1.8f))
+            drawPath(Path().apply { moveTo(12f * k, 10f * k); lineTo(12f * k, 6.5f * k); lineTo(15f * k, 6.5f * k) }, c, style = pen(1.8f))
+            drawPath(Path().apply { moveTo(4.5f * k, 10f * k); lineTo(4.5f * k, 21f * k); lineTo(19.5f * k, 21f * k); lineTo(19.5f * k, 10f * k) }, c, style = pen(1.8f))
+            seg(12f, 15.5f, 12f, 21f, 1.8f)
+        }
+        // a thick top on three units, two burners on it
+        "Kitchen platform" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            seg(2f, 9f, 22f, 9f, 2.4f)
+            drawPath(Path().apply { moveTo(3.5f * k, 9f * k); lineTo(3.5f * k, 21f * k); lineTo(20.5f * k, 21f * k); lineTo(20.5f * k, 9f * k) }, c, style = pen(1.8f))
+            seg(9f, 9f, 9f, 21f, 1.8f); seg(15f, 9f, 15f, 21f, 1.8f)
+            drawCircle(c, 1.8f * k, at(7f, 5.5f), style = pen(1.8f)); drawCircle(c, 1.8f * k, at(13f, 5.5f), style = pen(1.8f))
+        }
+        // a rod and two drapes drawn back
+        "Curtains" -> { // text:value identity: the wish type's name, the key of its icon (shown through WishTypes.label)
+            seg(2f, 3f, 22f, 3f, 1.8f)
+            drawPath(Path().apply { moveTo(4f * k, 3f * k); cubicTo(4f * k, 9f * k, 6f * k, 14f * k, 9f * k, 21f * k); lineTo(4f * k, 21f * k); close() }, c, style = pen(1.8f))
+            drawPath(Path().apply { moveTo(20f * k, 3f * k); cubicTo(20f * k, 9f * k, 18f * k, 14f * k, 15f * k, 21f * k); lineTo(20f * k, 21f * k); close() }, c, style = pen(1.8f))
         }
         else -> return false
     }

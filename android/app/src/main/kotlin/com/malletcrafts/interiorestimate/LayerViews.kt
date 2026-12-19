@@ -45,10 +45,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.malletcrafts.interiorestimate.pano.Layers
+import com.malletcrafts.interiorestimate.pano.MarkDims
+import com.malletcrafts.interiorestimate.pano.MarkLife
+import com.malletcrafts.interiorestimate.pano.MarkSheet
+import com.malletcrafts.interiorestimate.pano.MeasureWalk
 import com.malletcrafts.interiorestimate.pano.RoomExport
 import com.malletcrafts.interiorestimate.pano.RoomFreeze
 import com.malletcrafts.interiorestimate.pano.StepRoute
 import com.malletcrafts.interiorestimate.pano.SurfaceOrder
+import com.malletcrafts.interiorestimate.pano.SurveyMeas
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
 import com.malletcrafts.interiorestimate.pano.Trades
 
@@ -58,10 +63,11 @@ import com.malletcrafts.interiorestimate.pano.Trades
  * driven by survey prep:
  *
  *  - SpLayerRow: the 36 dp row over the photo -- the one layer chip ("● Wish list 3 ▾": the view shown and its count
- *    on this photo; a tap opens the four views; 17 Dec 2026), the picked item's cell ("DOOR-1-MB-FR-1 ▸", the visible
- *    handle to its layer, tie and answer) and, apart past a divider, the room's cell ("❄ Freeze R2", with "Estimate
- *    E3" under it) that opens the room's sheet.
- *  - SpItemSheet: one item's layer (Move to), a wish's tie to a surveyed mark, and the vendor's answer to a wish.
+ *    on this photo; a tap opens the four views; 17 Dec 2026), the picked item's GOLD BOX ("WARDROBE-1-MB-FR-1 ▸" over
+ *    "FCRP1 · Wardrobe", where every operation on the picked item starts; 18 Dec 2026) and, apart past a divider, the
+ *    room's cell ("❄ Freeze R2", with "Estimate E3" under it) that opens the room's sheet.
+ *  - SpItemSheet: the ONE sheet of the picked item -- its id and layer, its type and trade, its figures, its tie, its
+ *    note and, in Vendor review, the vendor's answer to a wish.
  *  - SpRoomSheet: Freeze (warns and allows, listing the unanswered wishes), Unfreeze (a reason, the project manager),
  *    the room's revisions, the project's estimates, and what changed (+ new / ~ changed / – removed).
  *
@@ -90,12 +96,9 @@ private val LV_REMOVED = rgb(Layers.REMOVED_COLOUR)
 /** The dot beside a layer's name: its outline colour, or the gold of Survey (and of All). */
 private fun layerDot(layer: String): Color = Layers.colour(layer)?.let { rgb(it) } ?: LV_GOLD
 
-/** What an item's sheet opens on: all of it, a wish's tie (then its layer), or the vendor's answer to a wish alone. */
-internal enum class LvPart { ALL, TIE, ANSWER }
-
 /**
- * One gold cell of the picked item in the layer row: a NAMED way in, read out as [said]; [sub], a small line under
- * it (a wish's id). Squeezed by a long id, it ends in "…" rather than push the room's cell off the row.
+ * THE GOLD BOX of the picked item in the layer row: [text], its id and "▸", read out as [said]; [sub], a small line
+ * under it (`code · name`). Squeezed by a long id, it ends in "…" rather than push the room's cell off the row.
  */
 @Composable
 private fun LvItemCell(text: String, said: String, sub: String? = null, onClick: () -> Unit) {
@@ -121,16 +124,15 @@ private fun LvItemCell(text: String, said: String, sub: String? = null, onClick:
  * segments go. One chip "● Wish list 3 ▾" -- the dot in the view's colour, its full name, its count on this photo --
  * opens a picker of the four views (All, Survey, Wish list, Vendor review), each with its count, the one shown bold
  * and ticked; picking one sets the view as a segment did. While an item is picked the chip is "● 3 ▾", so the chip,
- * the item's cells and the room's cell stand in 360 dp without scrolling.
+ * the gold box and the room's cell stand in 360 dp without scrolling.
  *
- * THE PICKED ITEM'S CELL (Amit, 16 Dec 2026, his phone test of 0.3.387: "export - tied to is blank"; "I am not sure
- * how vendor is answering to wish list ?"; DESIGN-imagemeter §34): a picked WISH has its two acts BY NAME -- `Tie to`
- * (a wish mark only: nothing ties a wished Line, area or chain) and `Vendor's answer` -- each opening its own part of
- * the item's sheet ([LvPart]); every other picked item keeps its "▸" cell, which opens the whole sheet. The cells
- * open a sheet and fire nothing. [id] is the picked item's id (MarkIds; 17 Dec 2026), worked out on the phone: it
- * stands in the "▸" cell in place of the code, and on a wish as a small line under `Vendor's answer`; an item with
- * none (a Note; a surveyed Line, area or chain) keeps its code. The cells stand right, by the divider; a long id
- * ends in "…".
+ * THE GOLD BOX (Amit, 18 Dec 2026, his phone test of 0.3.396: "do not show any id on picture when a measurement is
+ * selected on screen.  rule is if any operation needs to be done agains a mark type id, user should use top golden
+ * box of id being displayed and can use it to do any further operations."; docs/s2-proposals/2026-12-18-trades/ t4;
+ * DESIGN-imagemeter §37): ONE gold box for every picked item, in the middle of the row -- its id and "▸" ([id],
+ * MarkIds, worked out on the phone) over `code · name` -- that opens the item's ONE sheet (SpItemSheet) and fires
+ * nothing. An item with no id (a Note; a surveyed Line, area or chain) shows its code and "▸" alone. It replaces the
+ * two named cells of 16 Dec, `Tie to` and `Vendor's answer` (DESIGN-imagemeter §34); a long id ends in "…".
  *
  * [prep] is edited IN PLACE, so [rev] -- survey prep's count of edits -- is READ here: Compose skips a call whose
  * used arguments are all unchanged, and the same Prep is the same argument after any edit (DESIGN-imagemeter §36).
@@ -138,7 +140,7 @@ private fun LvItemCell(text: String, said: String, sub: String? = null, onClick:
 @Composable
 internal fun SpLayerRow(
     prep: SurveyPrep.Prep, rev: Int, surface: String, view: String, picked: Layers.Entry?, id: String?,
-    freeze: RoomFreeze.Freeze, estimate: Int, land: Boolean, onView: (String) -> Unit, onItem: (LvPart) -> Unit,
+    freeze: RoomFreeze.Freeze, estimate: Int, land: Boolean, onView: (String) -> Unit, onItem: () -> Unit,
     onRoom: () -> Unit, modifier: Modifier = Modifier,
 ) {
     rev    // read: the row's counts are redrawn after every edit of [prep] (§36)
@@ -171,14 +173,12 @@ internal fun SpLayerRow(
                 }
             }
         }
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             if (picked != null) {
                 val name = id ?: picked.code
-                if (picked.layer == Layers.WISH && !picked.note) {
-                    if (picked.list == Layers.ELS) LvItemCell(tx.layer_tie_to, tx.layer_tie_x_to(name)) { onItem(LvPart.TIE) }
-                    LvItemCell(tx.layer_vendor_answer, tx.layer_ans_title_x(name), id) { onItem(LvPart.ANSWER) }
-                } else LvItemCell("$name ▸", tx.layer_move_to) { onItem(LvPart.ALL) }
+                // `code · name` under the id; an item with no id shows its code once, as its cell always did
+                val sub = if (id == null) null else MeasureWalk.head(tx, prep, picked.id, picked.code)
+                LvItemCell("$name ▸", sub?.let { "$name · $it" } ?: name, sub) { onItem() }
             }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 4.dp).background(LV_LINE))
@@ -254,16 +254,30 @@ private fun LvMove(e: Layers.Entry, can: Boolean, onMove: (String) -> Unit) {
 }
 
 /**
- * ONE ITEM'S LAYER, TIE AND ANSWER (DESIGN-layers §3), opened from the picked item's cell. [stage] is survey prep's
- * gate (Layers.gate): what it holds is said in amber at the top and its controls go grey -- a frozen room's wishes and
- * Vendor marks hold everything; the Vendor view holds a wish's layer and tie, never its answer. While the room is
- * frozen nothing moves between layers, Survey included: the move would change the locked Wish list.
+ * THE PICKED ITEM'S ONE SHEET (Amit, 18 Dec 2026, his phone test of 0.3.396: "rule is if any operation needs to be
+ * done agains a mark type id, user should use top golden box of id being displayed and can use it to do any further
+ * operations."; docs/s2-proposals/2026-12-18-trades/ t4, S5, S8; DESIGN-imagemeter §37), opened from the gold box:
+ * its id and layer; `code · type · trade`, whose tap opens Details (the sub-kind, the note, who sees it); Move to;
+ * its figures -- a survey mark's readings, a wish's or a suggestion's own size -- each a chip whose tap turns that
+ * figure gold with the keypad up; the tie of a wish or a suggestion; the note and who sees it; and, for a wish, the
+ * vendor's answer. [stage] is survey prep's gate (Layers.gate): what it holds is said in amber at the top and its
+ * controls go grey -- a frozen room holds a wish and a suggestion whole; the Vendor view holds a wish's layer, tie
+ * and size, never its answer. While the room is frozen nothing moves between layers, Survey included.
  *
- * [part] is the cell it was opened from (16 Dec 2026; DESIGN-imagemeter §34): ALL is the whole sheet, as it always
- * was; TIE is a wish mark's tie FIRST and its layer under it, with no answer; ANSWER is the vendor's answer ALONE --
- * and there the amber line stands only for a frozen room, because the Vendor view never holds an answer.
- * THE TIE lists the surface the wish is on FIRST, by its name ("Front wall"; Layers.TIE_SURFACE in the record), then
+ * WHAT THE VIEW SHOWS (choice 14): in Vendor review a wish's sheet is the vendor's -- its wished size and tie on one
+ * line, the client's note, the answer (S8); in the Wish list a wish's sheet says the answer is shown in Vendor review
+ * (S5); with All shown it carries the answer under the rest, as it always did.
+ *
+ * A NOTE FOR CHANGE OR CANNOT (Amit, 18 Dec 2026: "if vendor is not agree, he must comment with his notes there";
+ * choice 15): Agree is sent at its tap; Change and Cannot are picked here first, the box edged red until a note is
+ * typed, and sent with it -- Close without one keeps the answer that was ("No answer yet"). S5 QUOTE (5ea8ff7) does
+ * not refuse an empty note, so this and Layers.setAnswer are the only guards.
+ *
+ * THE TIE lists the surface the item is on FIRST, by its name ("Front wall"; Layers.TIE_SURFACE in the record), then
  * each surveyed mark of that surface: "a cabinet to be tied to a wall or window tied to a opening" (Amit, 16 Dec 2026).
+ *
+ * [markId] is the item's id (MarkIds; null for one that has none); [ab] gives a face's size; [onFigure] is null where
+ * no figure may turn gold (outside 2 · Mark), and the figures are grey there.
  *
  * [prep] is edited IN PLACE by every tap here -- Agree / Change / Cannot, Clear, a tie, Untie, Move to -- so [rev],
  * survey prep's count of edits, is READ here: without it Compose skips the sheet, its arguments being the same, and
@@ -271,68 +285,205 @@ private fun LvMove(e: Layers.Entry, can: Boolean, onMove: (String) -> Unit) {
  */
 @Composable
 internal fun SpItemSheet(
-    prep: SurveyPrep.Prep, rev: Int, id: String, part: LvPart, stage: Int?, modifier: Modifier,
-    onMove: (String) -> Unit, onTie: (String) -> Unit, onUntie: () -> Unit,
-    onAnswer: (String, String) -> Unit, onClear: () -> Unit, onClose: () -> Unit,
+    prep: SurveyPrep.Prep, rev: Int, id: String, markId: String?, stage: Int?, ab: (String) -> DoubleArray,
+    modifier: Modifier, onMove: (String) -> Unit, onTie: (String) -> Unit, onUntie: () -> Unit,
+    onAnswer: (String, String) -> Unit, onClear: () -> Unit, onDetails: () -> Unit, onFigure: ((String) -> Unit)?,
+    onClose: () -> Unit,
 ) {
     rev    // read: the sheet is redrawn after every edit of [prep], its own taps first (§36)
     val tx = LocalTx.current
     val e = Layers.entry(prep, id) ?: return
     val hold = Layers.hold(e.extra, stage)
     val frozen = Layers.frozenOf(stage)
+    val view = Layers.viewOf(stage)
     val sf = prep.surfaces[e.surface]
-    val answer = if (e.layer == Layers.WISH && sf != null) Layers.answerOn(sf, id) else null
-    var note by remember(id, answer?.note) { mutableStateOf(answer?.note ?: "") }
+    val wish = e.layer == Layers.WISH && !e.note
+    val answer = if (wish && sf != null) Layers.answerOn(sf, id) else null
+    val own = prep.markById(id)?.second
+    val mark = own?.takeUnless { e.note }
+    val meas = prep.measById(id)?.second
+    val wished = mark != null && MarkDims.wished(mark)
+    // what it asks -- a wish's or a suggestion's own size, a survey mark's readings, a Line's length, an area's edge:
+    // the keys SurveyPrep.keysOf gives, so the very ones ✓ Save waits for
+    val figs = mark?.let { m ->
+        val z = ab(e.surface)
+        if (wished) SurveyPrep.wishMeasures(e.surface, m, z[0], z[1]) else SurveyPrep.measures(e.surface, m, z[0], z[1])
+    } ?: meas?.let { SurveyMeas.measures(it) } ?: emptyList()
+    fun given(key: String): Double? = prep.actual[e.code + "." + key]
+    // the tie by name: a surveyed mark's `code · type`, else the surface's (every wish is tied: 17 Dec 2026)
+    val tieTo = Layers.tiedTo(prep, id)?.let { it.code + " · " + SurveyPrep.typeName(tx, e.surface, it.t) }
+        ?: Layers.surfaceName(tx, prep, e.surface)
+    val note = MarkLife.noteOf(e.extra)
+    val vis = if (MarkLife.isOffice(e.extra)) tx.common_office_only else tx.common_client_vendors
+    // a wish seen in Vendor review: its sheet is the vendor's (S8)
+    val vendors = wish && view == Layers.VENDOR
     LvSheet(modifier, 520) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(e.code, color = LV_GOLD, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(markId ?: e.code, color = LV_GOLD, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(layerDot(e.layer)))
             Text(Layers.name(tx, e.layer), color = LV_FG, fontSize = 12.sp)
         }
-        // opened on the answer, only a frozen room is said: the Vendor view holds a wish's layer and tie, never its answer
-        hold?.takeIf { part != LvPart.ANSWER || it == Layers.Hold.FROZEN }?.let { LvLine(Layers.refuse(tx, e.code, it), LV_AMB) }
+        // on the vendor's sheet only a frozen room is said: the Vendor view holds a wish's layer, tie and size, never
+        // its answer, and the vendor's sheet offers none of those
+        hold?.takeUnless { vendors && it == Layers.Hold.VENDOR_VIEW }?.let { LvLine(Layers.refuse(tx, e.code, it), LV_AMB) }
 
-        if (part == LvPart.ALL) LvMove(e, hold == null && !frozen, onMove)
-
-        if (part != LvPart.ANSWER && e.layer == Layers.WISH && e.list == Layers.ELS && !e.note) {
-            // EVERY WISH IS TIED (Amit, 17 Dec 2026): one tied to no surveyed mark counts as tied to its face, as the
-            // export groups it -- its surface stands picked, and Untie, which would move nothing, is there for a mark
-            // only (DESIGN-imagemeter §36)
-            val to = Layers.tiedTo(prep, id)
-            val can = Layers.tieable(prep, id)
-            LvHead(tx.layer_tie_x_to(e.code))
-            Row(Modifier.horizontalScroll(rememberScrollState()).semantics { contentDescription = tx.layer_tie_x_to(e.code) },
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                // the surface the wish is on FIRST, by its name (16 Dec 2026); then each surveyed mark by its code AND
-                // its type, `LN1 · Niche` (wish-size choice 10; DESIGN-imagemeter §33)
-                LvChip(Layers.surfaceName(tx, prep, e.surface), to == null, hold == null) { onTie(Layers.TIE_SURFACE) }
-                for (m in can) LvChip(m.code + " · " + SurveyPrep.typeName(tx, e.surface, m.t), to?.id == m.id, hold == null) { onTie(m.id) }
-            }
-            if (can.isEmpty()) LvLine(tx.layer_tie_none)
-            if (to != null) LvButton(tx.layer_untie_x(to.code), Modifier, LV_LINE, enabled = hold == null) { onUntie() }
-        }
-        if (part == LvPart.TIE) LvMove(e, hold == null && !frozen, onMove)
-
-        if (part != LvPart.TIE && e.layer == Layers.WISH && !e.note) {
-            val can = hold != Layers.Hold.FROZEN
-            LvHead(tx.layer_ans_title_x(e.code))
-            if (answer == null) LvLine(tx.layer_ans_none)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (a in Layers.ANSWERS) LvChip(Layers.answerWord(tx, a), answer?.ans == a, can) { onAnswer(a, note) }
-            }
-            LvField(note, tx.layer_ans_note, { if (can) note = it.take(500) }, single = true,
-                onDone = { if (can && answer != null && note.trim() != answer.note) onAnswer(answer.ans, note) })
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LvButton(tx.common_close, Modifier.weight(1f), LV_LINE) {
-                    // a note typed and not yet sent with Done is kept with the answer it belongs to
-                    if (can && answer != null && note.trim() != answer.note) onAnswer(answer.ans, note)
-                    onClose()
+        if (vendors) {
+            // S8: the wished size and the tie on ONE line, "Wished 1000 × 600 · ⊥ 100 · tied to FW1 · Window" -- a
+            // figure nobody gave is left out (no estimate, 16 Nov 2026)
+            val keys = figs.map { it.key }
+            val wh = if ("w" in keys && "h" in keys) given("w")?.let { a -> given("h")?.let { b -> RoomFreeze.mm(a) + " × " + RoomFreeze.mm(b) } } else null
+            val size = figs.mapNotNull { m ->
+                val v = given(m.key) ?: return@mapNotNull null
+                when {
+                    wh != null && m.key == "h" -> null
+                    wh != null && m.key == "w" -> wh
+                    m.key == "p" -> MarkDims.DEPTH_GLYPH + RoomFreeze.mm(v)
+                    else -> m.what(tx) + " " + RoomFreeze.mm(v)
                 }
-                Spacer(Modifier.weight(0.4f))
-                LvButton(tx.layer_ans_clear, Modifier.weight(1f), LV_OUT, enabled = can && answer != null) { onClear() }
-            }
+            }.joinToString(" · ").ifEmpty { null }
+            LvLine(size?.let { tx.layer_sheet_wished_x_x(size = it, to = tieTo) } ?: tx.layer_sheet_unsized_x(tieTo), LV_FG)
+            // the client's note; one kept for the office is said as the office's
+            if (note.isNotBlank()) LvLine(if (MarkLife.isOffice(e.extra)) tx.life_note + " · " + vis + ": " + note else tx.layer_sheet_client_note_x(note))
+            LvAnswer(e, answer, hold != Layers.Hold.FROZEN, onAnswer, onClear, onClose)
         } else {
-            LvButton(tx.common_close, Modifier.fillMaxWidth(), LV_LINE) { onClose() }
+            // `code · type · trade`; its tap opens Details -- the sub-kind, the note and who sees it (MarkSheet) -- as the
+            // second row's Details cell did (choice 11); a Tape and a chain have no Details
+            val trade = (own?.let { Trades.of(e.surface, it) } ?: meas?.let { Trades.of(e.surface, it) })?.let { " · " + Trades.name(tx, it) }.orEmpty()
+            val head = MeasureWalk.head(tx, prep, id, e.code) + trade
+            if (MarkSheet.opens(prep, id)) LvButton("$head ▸", Modifier.fillMaxWidth(), LV_LINE) { onDetails() }
+            else LvLine(head, LV_FG)
+
+            LvMove(e, hold == null && !frozen, onMove)
+
+            if (figs.isNotEmpty()) {
+                // its figures, each a chip: a tap turns it gold with the keypad up, as a tap on its box on the photo does
+                // twice; "?" where nobody gave it (no estimate, 16 Nov 2026). Always mm: the inch toggle is the photo's
+                LvHead(when {
+                    mark != null && MarkDims.suggested(mark) -> tx.layer_sheet_suggested_size
+                    wished -> tx.layer_sheet_wished_size
+                    else -> tx.common_measured
+                })
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (m in figs) LvChip(m.what(tx) + " " + (given(m.key)?.let { RoomFreeze.mm(it) } ?: "?"), false,
+                        hold == null && onFigure != null) { onFigure?.invoke(e.code + "." + m.key) }
+                }
+                if (wished) LvLine(tx.layer_sheet_typed_lasered)
+            }
+
+            if (Layers.sized(e.layer) && e.list == Layers.ELS && !e.note) {
+                // EVERY WISH IS TIED (Amit, 17 Dec 2026): one tied to no surveyed mark counts as tied to its face, as the
+                // export groups it -- its surface stands picked, and Untie, which would move nothing, is there for a mark
+                // only (DESIGN-imagemeter §36). A vendor's suggestion is tied as a wish is (choice 7, §37)
+                val to = Layers.tiedTo(prep, id)
+                val can = Layers.tieable(prep, id)
+                LvHead(tx.layer_sheet_tied_to)
+                Row(Modifier.horizontalScroll(rememberScrollState()).semantics { contentDescription = tx.layer_tie_x_to(e.code) },
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // the surface the item is on FIRST, by its name (16 Dec 2026); then each surveyed mark by its code AND
+                    // its type, `LN1 · Niche` (wish-size choice 10; DESIGN-imagemeter §33)
+                    LvChip(Layers.surfaceName(tx, prep, e.surface), to == null, hold == null) { onTie(Layers.TIE_SURFACE) }
+                    for (m in can) LvChip(m.code + " · " + SurveyPrep.typeName(tx, e.surface, m.t), to?.id == m.id, hold == null) { onTie(m.id) }
+                }
+                if (can.isEmpty()) LvLine(tx.layer_tie_none)
+                if (to != null) LvButton(tx.layer_untie_x(to.code), Modifier, LV_LINE, enabled = hold == null) { onUntie() }
+            }
+
+            // the note and who sees it, as Details heads it; typed and changed there
+            if (note.isNotBlank()) {
+                LvLine(tx.life_note + " · " + vis)
+                Text(note, color = LV_FG, fontSize = 12.sp)
+            }
+
+            if (wish && view == Layers.ALL) LvAnswer(e, answer, hold != Layers.Hold.FROZEN, onAnswer, onClear, onClose)
+            else {
+                if (wish) LvLine(tx.layer_sheet_answer_in_vendor)
+                LvButton(tx.common_close, Modifier.fillMaxWidth(), LV_LINE) { onClose() }
+            }
+        }
+    }
+}
+
+/**
+ * THE VENDOR'S ANSWER TO THE WISH [e] (16 Dec 2026, staff key it in on the phone; 18 Dec 2026, choice 15): Agree ·
+ * Change · Cannot, the note, Close and Clear answer. Agree is sent at its tap; Change or Cannot with no note is only
+ * PICKED here -- the box edged red, the amber line saying what Close keeps -- and is sent with its note by Done or
+ * Close. [can] is false in a frozen room, where everything is grey.
+ */
+@Composable
+private fun LvAnswer(e: Layers.Entry, answer: Layers.Answer?, can: Boolean, onAnswer: (String, String) -> Unit,
+    onClear: () -> Unit, onClose: () -> Unit) {
+    val tx = LocalTx.current
+    var text by remember(e.id, answer?.note) { mutableStateOf(answer?.note ?: "") }
+    var chosen by remember(e.id, answer?.ans) { mutableStateOf(answer?.ans) }
+    LvHead(tx.layer_ans_title_x(e.code))
+    if (answer == null) LvLine(tx.layer_ans_none)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (a in Layers.ANSWERS) LvChip(Layers.answerWord(tx, a), chosen == a, can) {
+            chosen = a
+            if (!Layers.needsNote(a, text)) onAnswer(a, text)
+        }
+    }
+    val c = chosen
+    val needs = c != null && Layers.needsNote(c, text)
+    // the answer picked, sent with the note typed: read from the state at the tap, never from this composition
+    fun send() {
+        val k = chosen
+        if (can && k != null && !Layers.needsNote(k, text) && (k != answer?.ans || text.trim() != answer.note)) onAnswer(k, text)
+    }
+    LvField(text, when (c) { Layers.CHANGE -> tx.layer_ans_change_hint; Layers.CANNOT -> tx.layer_ans_cannot_hint; else -> tx.layer_ans_note },
+        { if (can) text = it.take(500) }, single = true, onDone = { send() }, bad = needs)
+    if (needs && c != null) LvLine(tx.layer_ans_needs_note_x_x(answer = Layers.answerWord(tx, c),
+        kept = answer?.let { Layers.answerWord(tx, it.ans) } ?: tx.layer_ans_none), LV_AMB)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // a note typed and not yet sent with Done is sent with the answer it belongs to
+        LvButton(tx.common_close, Modifier.weight(1f), LV_LINE) { send(); onClose() }
+        Spacer(Modifier.weight(0.4f))
+        LvButton(tx.layer_ans_clear, Modifier.weight(1f), LV_OUT, enabled = can && answer != null) { onClear() }
+    }
+}
+
+/**
+ * WHAT ✓ SAVE WAITS FOR (Amit, 18 Dec 2026: "Block Save, list them"; his answer "Every figure, every layer";
+ * docs/s2-proposals/2026-12-18-trades/ t10; DESIGN-imagemeter §37), opened by a tap on the amber ✓ Save: every mark
+ * that lacks a figure its type asks for, under its surface in the one order, `code · name` in its type's colour over
+ * the figures it lacks, each with `Measure ▸` (`Size ▸` for a wish's or a suggestion's own size), which goes to it;
+ * the foot's gold `Measure <first>` goes to the first. [rows] is :pano's [MeasureWalk.missing]; [ab] gives a face's
+ * size. [rev] is READ, as in every sheet here (§36).
+ */
+@Composable
+internal fun SpMissingSheet(
+    prep: SurveyPrep.Prep, rev: Int, rows: List<MeasureWalk.Missing>, ab: (String) -> DoubleArray,
+    modifier: Modifier, onGo: (MeasureWalk.Missing) -> Unit, onClose: () -> Unit,
+) {
+    rev    // read: the list is redrawn after every edit of [prep] (§36)
+    val tx = LocalTx.current
+    if (rows.isEmpty()) return
+    LvSheet(modifier, 520) {
+        LvHead(if (rows.size == 1) tx.sp_save_missing_one else tx.sp_save_missing_x(n = rows.size.toString()))
+        LvLine(tx.sp_save_waits)
+        var s: String? = null
+        for (m in rows) {
+            if (m.s != s) {
+                s = m.s
+                Text(Layers.surfaceName(tx, prep, m.s).uppercase(), color = LV_MUTED, fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            }
+            val colour = prep.markById(m.id)?.let { (fs, e) -> rgb(SurveyPrep.typeOf(fs, e.t).colour) } ?: LV_FG
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(MeasureWalk.head(tx, prep, m), color = colour, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    LvLine(MeasureWalk.lacks(tx, prep, m, ab))
+                }
+                LvButton(if (m.size) tx.sp_save_size_go else tx.sp_save_measure_go, Modifier, LV_GOLD) { onGo(m) }
+            }
+        }
+        LvLine(tx.sp_save_not_asked, LV_DIM)
+        LvLine(tx.sp_save_kept_phone)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LvButton(tx.common_close, Modifier.weight(1f), LV_LINE) { onClose() }
+            LvButton(tx.sp_save_measure_x(code = rows.first().code), Modifier.weight(1f), LV_GOLD, fill = true) { onGo(rows.first()) }
         }
     }
 }
@@ -495,14 +646,17 @@ internal fun SpRoomSheet(
  * THE EXPORT SHEET (the room export; Amit, 1 Dec 2026: "Export is very important", its options "mark / client wish list
  * / vendor review / estimate"; 14 Dec 2026, on the static pictures: "1: Yes, build this";
  * android/docs/port63/DESIGN-imagemeter.md §32). ONE sheet behind both handles -- the Export chip on the room's own
- * screen and the Export cell after PLAN: which document, for a vendor's review which trade, which surfaces, and PDF or
- * pictures. It writes nothing and reads nothing: Preview hands the four choices back, and a file is written only under
- * the preview, by Save to Downloads or Share.
+ * screen and the Export cell after PLAN: which document, which trade (every document's since DESIGN-imagemeter §37 --
+ * Amit, 18 Dec 2026: "why wish list export does not have trade filter?"; a vendor's review's alone before), which
+ * surfaces, and PDF or pictures. It writes nothing and reads nothing: Preview hands the four choices back, and a file
+ * is written only under the preview, by Save to Downloads or Share.
  *
  * The four documents are radio rows in the pictures' order and the sheet opens on Mark. The scope of an estimate is
  * offered only while the room is frozen under an estimate number (RoomExport.canMake); until then its row is grey and
- * says why. The six surfaces stand in the ONE order, each with the picked document's count: a tap leaves one out or
- * takes it back in, and a surface whose four lines are not set reads "not set", takes no press and is named in the
+ * says why. The Trade row offers only the trades marked in the room for the picked document (RoomExport.trades; every
+ * document's under `All`), and a trade the picked document has none of filters nothing. The six surfaces stand in the
+ * ONE order, each with the picked document's count of the trade picked -- "none" for none (§37): a tap leaves one out
+ * or takes it back in, and a surface whose four lines are not set reads "not set", takes no press and is named in the
  * Left-out line. A changed document or trade starts from its own surfaces again (RoomExport.byDefault).
  *
  * [blocked]: S5 refused this photo's own locked edit, so nothing of it may leave under R n -- the sheet says so, offers
@@ -511,9 +665,9 @@ internal fun SpRoomSheet(
  *
  * `All` (Amit, 16 Dec 2026: "why all layers are not exportable in one go?" -- "One tap, separate files";
  * DESIGN-imagemeter §34) is a fifth row after the four and no document: [onPreview] is handed [RoomExport.ALL] with no
- * surfaces, and its caller writes every document [RoomExport.allOf] gives as a file of its own. Under it the sheet
- * picks no surface and no trade -- it lists each file with the surfaces its own choice starts with -- and the row
- * names, without a press, the documents left out.
+ * surfaces, and its caller writes every document [RoomExport.allOf] gives as a file of its own, each of the trade
+ * picked (§37). Under it the sheet picks no surface -- it lists each file with the surfaces its own choice starts
+ * with -- and the row names, without a press, the documents left out.
  *
  * [prep] is edited IN PLACE, so [rev] -- survey prep's count of edits -- is READ here: the counts and the Left-out line
  * are redrawn after an edit made while the sheet is open, a laser reading among them (DESIGN-imagemeter §36).
@@ -542,9 +696,10 @@ internal fun SpExportSheet(
     var pictures by remember { mutableStateOf(false) }
     // All is not a document (16 Dec 2026, §34): it writes every document that can be made, each on its own surfaces
     val one = doc != RoomExport.ALL
-    val all = RoomExport.allOf(prep, freeze, estimate, l, w, h)
-    // the trade narrows a vendor's review only; every other document is of all trades
-    val tr = if (doc == RoomExport.VENDOR) trade else null
+    // the trade narrows EVERY document (§37), of the trades marked in the room for it; one it has none of is no filter
+    val offered = RoomExport.trades(doc, prep)
+    val tr = trade?.takeIf { it in offered }
+    val all = RoomExport.allOf(prep, freeze, estimate, tr, l, w, h)
     var picked by remember(doc, tr) { mutableStateOf(if (one) RoomExport.byDefault(doc, prep, tr, l, w, h).toSet() else emptySet<String>()) }
     val counts = if (one) RoomExport.counts(doc, prep, tr) else emptyMap<String, Int>()
     val leftOut = RoomExport.leftOut(prep, l, w, h)
@@ -581,13 +736,15 @@ internal fun SpExportSheet(
         val out = RoomExport.DOCS.filter { d -> all.none { it.first == d } }
         LvRadio(tx.common_all, !one, all.isNotEmpty(),
             if (out.isEmpty()) null else tx.export_room_all_left_out_x(out.joinToString(", ") { docName(it) })) { doc = RoomExport.ALL }
-        if (doc == RoomExport.VENDOR) {
+        // every document's trade (§37, the t11 picture): the trades marked in this room, and no other
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
             Text(tx.common_trade, color = LV_MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                LvChip(tx.common_all_trades, trade == null, true) { trade = null }
-                for (id in RoomExport.trades(prep)) LvChip(Trades.name(tx, id), trade == id, true) { trade = id }
-            }
+            Text(tx.export_room_trades_marked, color = LV_MUTED, fontSize = 11.sp)
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            LvChip(tx.common_all_trades, tr == null, true) { trade = null }
+            for (id in offered) LvChip(Trades.name(tx, id), tr == id, true) { trade = id }
         }
         Text(tx.workphase_surfaces, color = LV_MUTED, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         // All picks no surface here: each file is on the surfaces its own choice starts with, and says which
@@ -597,7 +754,7 @@ internal fun SpExportSheet(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (s in row) {
                     val ready = s !in leftOut
-                    LvSurface(surfaceName(s), if (ready) (counts[s] ?: 0).toString() else tx.common_not_set,
+                    LvSurface(surfaceName(s), if (!ready) tx.common_not_set else counts[s]?.takeIf { it > 0 }?.toString() ?: tx.export_room_none,
                         ready && s in picked, ready, Modifier.weight(1f)) { picked = if (s in picked) picked - s else picked + s }
                 }
             }

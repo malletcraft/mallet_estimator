@@ -12,8 +12,9 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
  * So measuring happens ON THE PHOTO, and since slice I1b on the same step as marking (DESIGN-imagemeter): what is
  * picked, held and gold is [Pick]'s, where a reading lands is [Landing]'s, and the rules both ask are HERE, pure and
  * tested -- the screen (:app) is compiled only by CI and only draws the answers:
- *  - [canRead] / [takes] / [activeFor]: readings follow the phase -- after Survey nothing turns gold -- a mark born
- *    Vendor added is never asked for one, and a mark born a Client wish only for its own size ([MarkDims.wished]);
+ *  - [canRead] / [takes] / [activeFor]: readings follow the phase -- after Survey nothing turns gold -- and a mark born
+ *    a Client wish or a vendor's suggestion is asked for its own size alone ([MarkDims.wished]; the suggestion since
+ *    DESIGN-imagemeter §37); a mark born of anything else is never asked;
  *  - [figure]: what a tap on a FIGURE is -- its owner, the reading it makes gold (on the gold one: the keypad opens),
  *    or why nothing turns gold ([Refused]);
  *  - [firstOpen]: an item's first unread figure, the one picking or placing it makes gold;
@@ -39,8 +40,8 @@ object MeasureFlow {
      */
     fun canRead(stage: Int?): Boolean = PhaseTools.prepShows(PhaseTools.Tool.READINGS, stage)
 
-    /** The owner is a mark that takes NO reading -- born Vendor added, or a Note -- never asked. A Client wish takes its
-     *  own size ([MarkDims.wished]). */
+    /** The owner is a mark that takes NO reading -- a Note, or a mark born of a life that is no layer's -- never asked.
+     *  A Client wish and a vendor's suggestion take their own size ([MarkDims.wished]). */
     private fun away(prep: SurveyPrep.Prep, o: SurveyPrep.Item): Boolean =
         o.kind == MARK && prep.markById(o.id)?.second?.let { !MarkDims.asked(it) && !MarkDims.wished(it) } == true
 
@@ -49,10 +50,11 @@ object MeasureFlow {
 
     /**
      * WHETHER THE READING [code] TAKES A READING NOW: the phase keys readings ([canRead]) and something asks for this
-     * very key -- a mark that is in the room ([MarkDims.asked]) and whose checklist has it, a Client wish's own size
-     * ([MarkDims.wished]: [SurveyPrep.Prep.keysOf] holds its size alone), a Line's length or an area's perimeter, a
-     * chain's segment or its total (not the total the laser gives: [SurveyChain.openKeys]). A tape, a Note, a mark born
-     * Vendor added and a key nothing owns take none. [ab] a face's size, across and up.
+     * very key -- a mark that is in the room ([MarkDims.asked]) and whose checklist has it, a Client wish's or a vendor
+     * suggestion's own size ([MarkDims.wished]: [SurveyPrep.Prep.keysOf] holds its size alone), a Line's length or an
+     * area's perimeter, a chain's segment or its total (not the total the laser gives: [SurveyChain.openKeys]). A tape,
+     * a Note, a mark born of a life that is no layer's and a key nothing owns take none. [ab] a face's size, across and
+     * up.
      */
     fun takes(prep: SurveyPrep.Prep, code: String, stage: Int?, ab: (String) -> DoubleArray): Boolean {
         if (!canRead(stage)) return false
@@ -70,7 +72,7 @@ object MeasureFlow {
     /**
      * WHAT PICKING OR PLACING THE ITEM [id] MAKES ACTIVE: its first reading still missing -- a mark's first
      * unmeasured dimension ([SurveyPrep.Prep.nextOpen]; a Client wish's, of its own size), a chain's first open
-     * segment, a Line's or an area's key while unread. Null after Survey, for a mark born Vendor added, for a tape, and
+     * segment, a Line's or an area's key while unread. Null after Survey, for a mark not in the room, for a tape, and
      * for an item with nothing left.
      */
     fun firstOpen(prep: SurveyPrep.Prep, id: String, stage: Int?, ab: (String) -> DoubleArray): String? {
@@ -86,7 +88,8 @@ object MeasureFlow {
 
     /** Why a tap on a figure made nothing active. */
     enum class Refused {
-        /** Its mark takes no reading -- a Vendor-added mark (a Client wish takes its own size): [MeasureText.notInRoom]. */
+        /** Its mark takes no reading -- one born of a life that is no layer's (a Client wish and a vendor's suggestion
+         *  take their own size): [MeasureText.notInRoom]. */
         NOT_IN_ROOM,
         /** Readings are Survey's: [PhaseTools.readingRefusal]. */
         READ_ONLY,
@@ -105,7 +108,7 @@ object MeasureFlow {
      *  - its owner is picked ([Tap.pick]), so the owner's label can open its Mark sheet;
      *  - at Survey (or while the stage is unread) and for an owner that takes readings, [code] becomes active -- and on
      *    the figure that is ALREADY active the pad opens;
-     *  - on a mark that takes NO reading (born Vendor added) it says so ([Refused.NOT_IN_ROOM]) -- asked first: such a
+     *  - on a mark that takes NO reading (not in the room) it says so ([Refused.NOT_IN_ROOM]) -- asked first: such a
      *    mark is never measured, in any phase, so "move the phase back" would be a false promise there;
      *  - after Survey it says the phase's refusal ([Refused.READ_ONLY]).
      * In the last two the owner is picked and nothing is active. A key nothing owns: nobody's tap.

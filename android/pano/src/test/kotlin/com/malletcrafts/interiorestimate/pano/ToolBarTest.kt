@@ -4,6 +4,7 @@ import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -258,7 +259,9 @@ class ToolBarTest {
         fun line(id: String?, st: Int?) = ToolBar.deleteLine(en, p, id, st)
         assertEquals("Delete is off: " + SurveyRef.noDelete(en), line(SurveyRef.id("front"), open), "the reference rectangle")
         assertEquals("Delete is off: FD2 is frozen — the Project Manager unfreezes the room first", line(D2, frozen), "a frozen room")
-        assertEquals("Delete is off: FD2 is a wish — show Wish list or All to change it", line(D2, vendorView), "a wish in the Vendor view")
+        // (§37 MOVED THIS PIN: a wish shown in the Vendor view was "Delete is off: FD2 is a wish — show Wish list or All to
+        // change it"; under "Any mark until Freeze" (Amit, 18 Dec 2026) it is deleted there, so no line stands)
+        assertNull(line(D2, vendorView), "a wish in the Vendor view is deleted")
         assertEquals("Delete is off: " + SurveyPrepEdit.refusal(en, p.itemById("m1")!!.code), line("m1", open), "a locked item")
         val past = ids.flatMap { id -> stages.map { st -> id to st } }.first { (id, st) ->
             p.markById(id)?.second?.let { MarkLife.deleteWord(it) != MarkLife.DeleteWord.DELETE } == true && PhaseTools.delOk(p, id, st)
@@ -266,6 +269,37 @@ class ToolBarTest {
         assertEquals("Delete is off: Past Existing: change its state under Details", line(past.first, past.second), "a mark past Existing")
         // ready, and nothing picked: no line stands
         assertNull(line(W1, open)); assertNull(line(null, open)); assertNull(line("no-such-id", open))
+    }
+
+    @Test fun `ANY MARK UNTIL FREEZE - under Layers every mark of every layer is deleted whatever state an older build stored, and only a frozen room, the reference and a lock grey Delete`() {
+        // Amit, 18 Dec 2026, his phone test of 0.3.396: "so why he can not delete anything? we are operating on layers
+        // only. so what is existing state?"; his answer "Any mark until Freeze" (DESIGN-imagemeter §37). D2 is a wish and
+        // W2 a suggestion, each with the state an older build stored (past Existing)
+        val p = wall()
+        assertTrue(listOf(D2, W2).all { MarkLife.pastExisting(p.markById(it)!!.second) }, "the fixture's wish and suggestion carry a state")
+        for (view in Layers.VIEWS) {
+            val open = Layers.gate(view, false)
+            for (id in ids) {
+                val d = ToolBar.delete(en, p, id, open)
+                assertEquals(ToolBar.DeleteState.READY, d.state, "$id in $view"); assertNull(ToolBar.deleteLine(en, p, id, open), "$id in $view")
+                assertNotNull(MarkSheet.acts(en, p, id, open, id, shape = true).delete, "$id in $view: the acts' own Delete cell stands")
+            }
+            val frozen = Layers.gate(view, true)
+            for (id in listOf(D2, W2)) {
+                val d = ToolBar.delete(en, p, id, frozen)
+                assertEquals(ToolBar.DeleteState.GUARDED, d.state, "$id in $view, frozen")
+                assertEquals(en.layer_refuse_frozen_x(p.itemById(id)!!.code), d.reason, "$id in $view, frozen")
+            }
+            // a frozen room freezes its wishes and suggestions; a survey mark, a Note, a Line, a Tape and a chain are not held
+            for (id in listOf(D1, W1, E1, N1, "t1", "m1", "m2", "k1")) assertEquals(ToolBar.DeleteState.READY, ToolBar.delete(en, p, id, frozen).state, "$id in $view, frozen")
+            assertEquals(ToolBar.DeleteState.GUARDED, ToolBar.delete(en, p, SurveyRef.id("front"), open).state, "the reference in $view")
+            // the old state's words are never the answer under Layers, and the acts' cell reads Delete, never Drop
+            for (id in ids) assertNotEquals(en.sp_bar_delete_past, ToolBar.delete(en, p, id, frozen).reason, "$id in $view")
+            assertEquals(en.common_delete, MarkSheet.acts(en, p, D2, open, D2, shape = true).delete!!.text)
+            assertEquals(en.sp_delete_x(SurveyPrepEdit.labelOf(en, p, D2)!!), SurveyPrepEdit.deleteLabel(en, p, D2, open))
+        }
+        lock(p, D1)
+        assertEquals(ToolBar.DeleteState.GUARDED, ToolBar.delete(en, p, D1, Layers.gate(Layers.ALL, false)).state, "a lock still greys it")
     }
 
     @Test fun `the reference rectangle stays - grey, with its own line`() {
@@ -322,6 +356,23 @@ class ToolBarTest {
             assertEquals(ToolBar.ROW2, ToolBar.second(en, p, id, st, null).map { it.id }, "$id at $st")
         // Delete is not in it: it has one place, the bar
         assertFalse(ToolBar.ROW2.contains(SurveyPrepEdit.DELETE))
+    }
+
+    /**
+     * DETAILS LEAVES THE ROW UNDER LAYERS (Amit, 18 Dec 2026: "too many click to reach there"; "user should use top
+     * golden box of id"; DESIGN-imagemeter §37): on every gate -- each view, open or frozen -- the row is the other
+     * seven cells in the same order, Colour and More kept; the gold box's sheet is the way in. An old stage keeps eight.
+     */
+    @Test fun `under layers the second row has no Details cell -- seven cells, Colour and More kept, an old stage keeps eight`() {
+        val p = wall()
+        for (view in Layers.VIEWS) for (frozen in listOf(false, true)) for (id in ids + listOf(null)) {
+            val st = Layers.gate(view, frozen)
+            val row = ToolBar.second(en, p, id, st, null)
+            assertEquals(ToolBar.ROW2 - ToolBar.DETAILS, row.map { it.id }, "$id in $view, frozen $frozen")
+            assertEquals(ToolBar.LAND_ROW2 - ToolBar.DETAILS, ToolBar.drawn(row, land = true).map { it.id }, "$id in $view")
+            assertTrue(row.last().on, "More is always lit")
+        }
+        assertEquals(ToolBar.ROW2, ToolBar.second(en, p, D1, 0, null).map { it.id })
     }
 
     @Test fun `nothing picked - the six acts and Colour are grey, in plain words, and none runs - More alone is lit`() {

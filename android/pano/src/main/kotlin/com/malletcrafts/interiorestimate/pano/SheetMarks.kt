@@ -53,8 +53,9 @@ object SheetMarks {
          */
         VENDOR,
         /**
-         * THE CLIENT'S WISH-LIST FILE of the room export: the client's own wishes with the vendor's answers -- never a
-         * mark the vendor added, never the room as surveyed. What it keeps of each is [CLIENT_KEPT]; the rule is [leaves].
+         * THE CLIENT'S WISH-LIST FILE of the room export: the client's own wishes with the vendor's answers, then what a
+         * vendor suggested on review (DESIGN-imagemeter §37; until then never a mark the vendor added) -- never the room
+         * as surveyed. What it keeps of each is [CLIENT_KEPT]; the rule is [leaves].
          */
         CLIENT,
     }
@@ -109,21 +110,26 @@ object SheetMarks {
      * THE TWO FILES OF THE WISH ROUND (the room export; Amit, 14 Dec 2026: "1: Yes, build this", and on the client's
      * file "1,2,3" -- each wish numbered, with its mark code and the vendor's answer). They are the first documents
      * that carry a wish OUT of the office, so each is an allow-list of its own, read EXACTLY:
-     *  - an item is in the file only when its `born` is the word this build writes for a wish ("wish") or, in the
-     *    vendor's file alone, for a vendor-added mark ("vadd"). The room as surveyed (no `born`, or "exist"), a Note,
-     *    and a `born` a later build writes are in neither -- stricter than [Layers.of], which reads any unknown `born`
-     *    as a wish for the office's screen; nor is a mark whose stored state is Dropped ([leaves]);
+     *  - an item is in the file only when its `born` is the word this build writes for a wish ("wish") or for a
+     *    vendor-added mark ("vadd") -- in the vendor's file alone until DESIGN-imagemeter §37, in both since (asked
+     *    whether the vendor's suggestions go into the client's file, Amit, 18 Dec 2026: "Yes, after the wishes"). The
+     *    room as surveyed (no `born`, or "exist"), a Note, and a `born` a later build writes are in neither --
+     *    stricter than [Layers.of], which reads any unknown `born` as a wish for the office's screen; nor is a mark
+     *    whose stored state is Dropped ([leaves]);
      *  - of its other keys an item keeps the ones named here and nothing else, each only as the text it should be:
      *    never its state, stamp, act, why, lock or audience, and never a key this build does not know;
      *  - a note travels only where the file prints it and only when it is FOR EVERYONE -- it has no `vis` key at all
      *    (MarkLife.withNote removes the key for such a note), so an office-only note, and a `vis` a later build
-     *    writes, stays in the office. The client's file prints a wish's own note; the vendor's prints the note of a
-     *    mark the vendor added, and a wish's only as the client's file has it, read from the CLIENT's copy
-     *    (RoomExport.vendorRow, DESIGN-imagemeter §36) -- the vendor's own copy still keeps no wish's note;
-     *  - the client's file has no trade (`cat` stays behind) and no vendor-added mark.
+     *    writes, stays in the office. The client's file prints a wish's own note and a vendor's suggestion's; the
+     *    vendor's prints the note of a mark the vendor added, and a wish's only as the client's file has it, read from
+     *    the CLIENT's copy (RoomExport.vendorRow, DESIGN-imagemeter §36) -- the vendor's own copy still keeps no wish's
+     *    note;
+     *  - the client's COPY has no trade (`cat` stays behind); since DESIGN-imagemeter §37 the client's file prints a
+     *    wish's trade all the same, read from the office's own record by RoomExport, never from this copy.
      * `born` stays on every copy: it is what keeps a wish from being asked the room's figures (MarkDims.asked), what
-     * says it is asked its own size instead (MarkDims.wished -- the only readings [wishRound] carries), and what makes
-     * the rule hold when it is applied to its own answer, as the painter and PhotoFigures.saved both do.
+     * says it is asked its own size instead (MarkDims.wished, a vendor's suggestion's too since §37 -- the only
+     * readings [wishRound] carries), and what makes the rule hold when it is applied to its own answer, as the
+     * painter and PhotoFigures.saved both do.
      */
     // a wish type's name (WishTypes.KEY, DESIGN-imagemeter §35) travels in both: S5 gives it to a vendor and a client too
     val VENDOR_KEPT: Set<String> = setOf(MarkLife.KEY_BORN, Trades.KEY_SUB, Trades.KEY_CAT, Quad.KEY, WishTypes.KEY)
@@ -132,10 +138,9 @@ object SheetMarks {
     /** The keys of one vendor's answer both files keep, each only as text: which answer, on which wish, and its note. */
     val ANSWER_KEPT: Set<String> = setOf("id", "on", "ans", "note")
 
-    /** Whether an item with this `extra` is in the file for [audience]: a wish in both, a vendor-added one in the vendor's. */
+    /** Whether an item with this `extra` is in the file for [audience]: a wish and a vendor-added one, in both (§37). */
     private fun inFile(extra: Map<String, Any?>, audience: Audience): Boolean = when (extra[MarkLife.KEY_BORN]) {
-        MarkLife.WISH -> audience == Audience.VENDOR || audience == Audience.CLIENT
-        MarkLife.VADD -> audience == Audience.VENDOR
+        MarkLife.WISH, MarkLife.VADD -> audience == Audience.VENDOR || audience == Audience.CLIENT
         else -> false
     }
 
@@ -185,8 +190,9 @@ object SheetMarks {
      * surface's own keys only the vendor's `answers` to the wishes kept, so neither the reference rectangle nor a
      * lock travels. OF THE READINGS ONLY A WISH'S OWN SIZE travels (Amit, 15 Dec 2026: "A wish should have its own
      * size"; DESIGN-imagemeter §33): a wished mark's figures under the keys it is asked ([SurveyPrep.Prep.keysOf] --
-     * its width, height and depth, never a place). No reading of the room, of a vendor's mark, or of a Line, an area
-     * or a chain travels: the room's figures are the Mark file's. The prep's own top-level keys stay behind too.
+     * its width, height and depth, never a place), and since §37 a vendor's suggestion's the same way. No reading of
+     * the room, or of a Line, an area or a chain travels: the room's figures are the Mark file's. The prep's own
+     * top-level keys stay behind too.
      * Always a NEW prep; [p] is never changed.
      */
     private fun wishRound(p: SurveyPrep.Prep, audience: Audience): SurveyPrep.Prep {

@@ -255,6 +255,14 @@ class DeleteGuardTest {
         assertFalse(p.copy().deleteMark("nobody")); assertNull(p.itemById("nobody"))
         val del = body(code(sps), "fun deleteMark(mid: String)")
         assertTrue(del.indexOf("val it0 = prep.itemById(mid) ?: return") in 0 until del.indexOf("snapshot()"))
+        // UNDER LAYERS ANY MARK IS DELETED UNTIL FREEZE (Amit, 18 Dec 2026: "Any mark until Freeze"; DESIGN-imagemeter §37):
+        // handed a gate, the model refuses the lock and nothing else -- a mark an older build moved past Existing goes too --
+        // and the screen asks no Restore or Drop there, so its one call is handed the stage (the pins below moved with it)
+        for (view in Layers.VIEWS) {
+            val gate = Layers.gate(view, false)
+            for (id in ids) assertEquals(!p.itemById(id)!!.locked, p.copy().deleteMark(id, gate), "$id in $view: under Layers only the lock refuses")
+        }
+        assertEquals(1, count(del, "if (lifeMark != null && !Layers.isGate(quoteStage)) when (MarkLife.deleteAct(lifeMark)) {"))
     }
 
     @Test fun `the one delete comes through deleteMark - the toolbar's Delete, one undo step, and the snackbar says the code with UNDO`() {
@@ -263,25 +271,25 @@ class DeleteGuardTest {
         // ONE step on the plain path, taken with the one call that deletes -- and NEVER taken and then taken back (the F1
         // review, finding 4): snapshot() drops the oldest of 40 held steps, so a pop after it loses a step for nothing.
         // The model's own refusals are answered before the step (the test above holds that those are all it has).
-        assertEquals(1, count(del, "\n        snapshot(); prep.deleteMark(mid)\n"))
-        assertEquals(1, count(del, "prep.deleteMark(mid)"))
-        assertEquals(0, count(del, "if (!prep.deleteMark(mid))"), "no branch for a refusal that cannot happen")
+        assertEquals(1, count(del, "\n        snapshot(); prep.deleteMark(mid, quoteStage)\n"))
+        assertEquals(1, count(del, "prep.deleteMark(mid, quoteStage)"))
+        assertEquals(0, count(del, "if (!prep.deleteMark(mid, quoteStage))"), "no branch for a refusal that cannot happen")
         // the one pop in the whole function is RESTORE's own, and nothing after the plain path's snapshot takes it back
         assertEquals(1, count(del, "steps.drop()")); assertEquals(2, count(del, "snapshot()")); assertEquals(0, count(del, "hist.removeAt("))
-        assertEquals(0, count(del.substring(del.indexOf("snapshot(); prep.deleteMark(mid)")), "steps.drop()"))
+        assertEquals(0, count(del.substring(del.indexOf("snapshot(); prep.deleteMark(mid, quoteStage)")), "steps.drop()"))
         for (rel in appSources()) assertEquals(if (rel == sps) 1 else 0, count(code(rel), "prep.deleteMark("), "$rel deletes an item by itself")
         // it says WHAT went, by the existing sentence, in the snackbar that carries UNDO
         assertEquals(1, count(del, "snack(SurveyPrepEdit.deleted(tx, code))")); assertEquals(1, count(c, "SurveyPrepEdit.deleted("))
-        assertTrue(del.indexOf("snapshot(); prep.deleteMark(mid)") < del.indexOf("snack(SurveyPrepEdit.deleted(tx, code))"))
+        assertTrue(del.indexOf("snapshot(); prep.deleteMark(mid, quoteStage)") < del.indexOf("snack(SurveyPrepEdit.deleted(tx, code))"))
         assertEquals(1, count(c, "fun snack(text: String, undo: Boolean = true) { snackText = text; snackUndo = undo; snackSeq++; snackHist = hist.size }"))
         assertEquals("FD1 deleted", SurveyPrepEdit.deleted(Tx.EN, "FD1"))
         // no confirm and no second tap: he asked for distance
         assertEquals(0, count(del, "armed")); assertEquals(0, count(del, "Dialog("))
         // the phase and the lock are asked before the step, as they were
         assertTrue(del.indexOf("if (!PhaseTools.delOk(prep, mid, quoteStage))") in 0 until del.indexOf("if (it0.locked) { refuse(code); return }"))
-        assertTrue(del.indexOf("if (it0.locked) { refuse(code); return }") < del.indexOf("snapshot(); prep.deleteMark(mid)"))
+        assertTrue(del.indexOf("if (it0.locked) { refuse(code); return }") < del.indexOf("snapshot(); prep.deleteMark(mid, quoteStage)"))
         // ... and so is a mark past Existing: Restore and the Drop panel both return before the plain path
-        assertTrue(del.indexOf("MarkLife.DeleteAct.DROP_SHEET -> { openPanel(mid, MarkLife.DROP); return }") in 0 until del.indexOf("snapshot(); prep.deleteMark(mid)"))
+        assertTrue(del.indexOf("MarkLife.DeleteAct.DROP_SHEET -> { openPanel(mid, MarkLife.DROP); return }") in 0 until del.indexOf("snapshot(); prep.deleteMark(mid, quoteStage)"))
         assertTrue(del.indexOf("MarkLife.DeleteAct.RESTORE -> {") in 0 until del.indexOf("MarkLife.DeleteAct.DROP_SHEET"))
         // THE ONE WAY IN (the one toolbar; Amit, 1 Dec 2026: "Delete in the bar"): the toolbar's Delete cell, where
         // ToolBar.delete says what the cell is -- READY deletes in one tap, GUARDED says its reason and deletes nothing,

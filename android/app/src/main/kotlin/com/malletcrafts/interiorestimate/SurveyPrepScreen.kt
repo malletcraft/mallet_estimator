@@ -122,6 +122,7 @@ import com.malletcrafts.interiorestimate.pano.MarkSheet
 import com.malletcrafts.interiorestimate.pano.MeasureFlow
 import com.malletcrafts.interiorestimate.pano.MeasurePad
 import com.malletcrafts.interiorestimate.pano.MeasureText
+import com.malletcrafts.interiorestimate.pano.MeasureWalk
 import com.malletcrafts.interiorestimate.pano.NudgePad
 import com.malletcrafts.interiorestimate.pano.Pano360
 import com.malletcrafts.interiorestimate.pano.Panorama
@@ -408,7 +409,6 @@ internal fun SurveyPrepDialog(
     var baseSnap by remember { mutableStateOf<RoomFreeze.Snapshot?>(null) }
     var revisionsRead by remember { mutableStateOf<RoomFreeze.Revisions?>(null) }
     var itemSheet by remember { mutableStateOf<String?>(null) }
-    var itemPart by remember { mutableStateOf(LvPart.ALL) }   // which cell of the layer row opened the item's sheet
     var roomSheet by remember { mutableStateOf(false) }
     var layerBusy by remember { mutableStateOf<String?>(null) }
     var revShown by remember { mutableStateOf<Int?>(null) }
@@ -449,6 +449,11 @@ internal fun SurveyPrepDialog(
     // the side the preview's photos are squared at: the light one until the page is first zoomed, then the file's own
     // (the export's zoom, 15 Dec 2026; DESIGN-imagemeter §33), until the next preview
     var expSide by remember { mutableIntStateOf(RoomExportWriter.PREVIEW_SIDE) }
+    // ✓ SAVE WAITS FOR EVERY FIGURE (Amit, 18 Dec 2026: "Block Save, list them"; DESIGN-imagemeter §37): the list of
+    // the marks with figures missing, open or not, and the item its `Measure ▸` goes to -- picked at the next
+    // composition, once the view, the face and the step it needs are on screen (goMissing)
+    var missingOpen by remember { mutableStateOf(false) }
+    var missingGo by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     // ---- PICKED, HELD, GOLD (port 63 slice I1; DESIGN-imagemeter §3.1): what is picked, whether it is HELD -- picked by
     // his own hand, so it shows its handles and can move -- and which figure the laser's next reading lands on. ONE
@@ -636,8 +641,9 @@ internal fun SurveyPrepDialog(
     // "AS …" WHILE THE STAGE IS UNREAD (the prototype's asMem, 2853-2858): what this capture's chip was last cycled to.
     // Every stage that is read fixes what a mark is placed as, and PhaseTools.asFor reads this only when none is.
     var asPicked by remember { mutableStateOf(store.placeAs(id)) }
-    // the armed wish's name, while its type is the tool on and marks are placed as Client wishes
-    val wishOn = armedWish?.takeIf { it.second == tool && WishTypes.shown(quoteStage, asPicked) }?.first
+    // the armed wish type's name, while the type it is placed as is the tool on -- in every layer since mark types go by
+    // trade (DESIGN-imagemeter §37): the layer, not the tile, decides whether the mark carries the name (WishTypes.stampName)
+    val wishOn = armedWish?.takeIf { it.second == tool }?.first
     fun cycleAs() {
         val next = PhaseTools.nextAs(quoteStage, asPicked) ?: return
         asPicked = next; store.setPlaceAs(id, next); rev++
@@ -894,10 +900,11 @@ internal fun SurveyPrepDialog(
     }
     LaunchedEffect(pick.gold) { commitPad() }
     // THE VENDOR VIEW'S "No answer yet" LEADS TO THE ANSWER (16 Dec 2026, DESIGN-imagemeter §34): picking a wish there,
-    // where nothing else of it can be changed, opens the vendor's answer at once while it has none (Layers.answerWaits)
+    // where nothing else of it can be changed, opens its ONE sheet at once while it has none -- laid out for the vendor:
+    // its size and tie, the client's note, the answer (Layers.answerWaits; 18 Dec 2026, DESIGN-imagemeter §37)
     LaunchedEffect(pick.picked) {
         val id = pick.picked
-        if (id != null && Layers.answerWaits(prep, id, quoteStage)) { itemPart = LvPart.ANSWER; itemSheet = id }
+        if (id != null && Layers.answerWaits(prep, id, quoteStage)) itemSheet = id
     }
     /** What an event does to the keypad (Pick.Pad): opened, shut with what was typed stored, or shut and dropped. */
     fun padDoes(pad: Pick.Pad) {
@@ -979,7 +986,7 @@ internal fun SurveyPrepDialog(
      *  written, and the gold WAITS for the release (Pick row 20) -- under the colour sheet too, which names the picked
      *  mark's type and must not have the gold move on beneath it, and under the room export's sheet, which covers the
      *  photo. Fine move's pad holds nothing back: it is no sheet (NudgePad.after). */
-    fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet || colourOf != null || expOpen
+    fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet || colourOf != null || expOpen || missingOpen
     /** The sheet closed, or the finger lifted: a reading that landed meanwhile moves the gold on now (Landing.released). */
     fun released() {
         val code = waiting ?: return
@@ -1268,9 +1275,10 @@ internal fun SurveyPrepDialog(
         // the Wish list stage, Vendor added at Vendor review and Revisions, a v52 mark at Survey -- and NOTHING, with no
         // undo step, where the phase has no palette. PhaseTools.place decides, stamps and takes the one undo step.
         // OF THE KIND THE TOOL REMEMBERS for this type on this kind of surface (port 62 slice L6; T53.newFields): its
-        // first until one is picked on the chip or in a Mark sheet. A WISH ARMED FROM THE + STRIP (DESIGN-imagemeter
-        // §35) is its own kind (WishTypes.subOn), and the mark carries its name.
-        val wish = wishOn?.takeIf { WishTypes.typeOn(it, s) == t }
+        // first until one is picked on the chip or in a Mark sheet. A WISH TYPE -- armed from its own tile, or today's
+        // type placed as a wish or a suggestion (PlusBar.wishFor: a Window is a "New window"; DESIGN-imagemeter §37) --
+        // is its own kind (WishTypes.subOn), and a wish or a suggestion carries its name.
+        val wish = PlusBar.wishFor(wishOn, t, s, Layers.sized(Layers.joinsAt(quoteStage, asPicked)))
         val placed = PhaseTools.place(prep, s, t, mx, my, a[0], a[1], java.util.UUID.randomUUID().toString().take(8),
             quoteStage, asPicked, java.time.Instant.now(), wish?.let { WishTypes.subOn(it, t, s) } ?: SurveyPrepPalette.subFor(spKinds, t, s)) { snapshot() } ?: return null
         val e = placed.mark
@@ -1291,9 +1299,11 @@ internal fun SurveyPrepDialog(
         if (mode != StepRoute.PANO || !StepRoute.isFace(tab) || s !in SurveyPrep.SURFACES) return null
         // A WISH ARMED FROM THE + STRIP (DESIGN-imagemeter §35) comes in as its own type for the surface it lands on
         // (the caller maps it, WishTypes.typeOn) -- a Ceiling drop picked on a wall lands on the ceiling as one -- so
-        // it is read against that surface alone
-        val wish = wishOn?.takeIf { WishTypes.typeOn(it, s) == t }
-        Pano360.placeRefusal(tx, if (wish != null) s else tab, s, t)?.let { say(it); return null }
+        // it is read against that surface alone; today's type placed as a wish or a suggestion is read against the open
+        // tab, as any of today's types, and named as on 2 · Mark (PlusBar.wishFor; §37)
+        val armed = wishOn?.takeIf { WishTypes.typeOn(it, s) == t }
+        Pano360.placeRefusal(tx, if (armed != null) s else tab, s, t)?.let { say(it); return null }
+        val wish = PlusBar.wishFor(armed, t, s, Layers.sized(Layers.joinsAt(quoteStage, asPicked)))
         val a = ab(s)
         // born what the phase places, or not placed at all, exactly as on 2 · Mark (PhaseTools.place; slice L4)
         // ... of the kind remembered for THE SURFACE IT LANDS ON, [s], never the open tab's (port 62 slice L6; the L5
@@ -1358,22 +1368,17 @@ internal fun SurveyPrepDialog(
         if (SurveyChain.cancel(d, idx)) kdraft = null
         rev++
     }
-    /** A palette slot (or a More tile): that tool on, or Select when it was already on. A Line area half tapped is let go
-     *  (sp.js setTool: st.mdraft=null); a chain half drawn is ENDED first -- plotted with two points or more (kFlush). */
-    fun pickTool(t: String) {
+    /** A tile of the + strip, the last-type cell or the chip's ✕: that tool on, or Select when it was already on. A WISH
+     *  TYPE'S TILE (DESIGN-imagemeter §37) puts on the type it is placed as on this surface and arms its name for the next
+     *  mark placed (PlusBar.pick, SurveyPrepPalette.next's rule). A Line area half tapped is let go (sp.js setTool:
+     *  st.mdraft=null); a chain half drawn is ENDED first -- plotted with two points or more (kFlush). */
+    fun pickTool(key: String) {
         touched(); flushChain()
-        toolSet = SurveyPrepPalette.next(tool, t); armedWish = null; moreOpen = false; dropDrafts()
-        if (t != SurveyPrepPalette.SEL) note = null
-        // what the + shows on its right half next: the tool or type picked last on this kind of surface (PlusBar.remember)
-        PlusBar.remember(spLastTool, tab, t)
-    }
-    /** A WISH TILE OF THE + STRIP (DESIGN-imagemeter §35): its type on for this surface and its name armed for the next
-     *  mark placed (WishTypes.pick), or Select when that wish was the one armed. The strip shuts; the toolbar's last
-     *  type stays the last of today's types (PlusBar.remember is not told). */
-    fun pickWish(name: String) {
-        touched(); flushChain()
-        val (t, w) = WishTypes.pick(tab, tool, wishOn, name)
-        toolSet = t; armedWish = w?.let { it to t }; moreOpen = false; dropDrafts(); note = null
+        val (t, w) = PlusBar.pick(tab, key, tool, wishOn)
+        toolSet = t; armedWish = w?.let { it to t }; moreOpen = false; dropDrafts()
+        if (key != SurveyPrepPalette.SEL) note = null
+        // what the + shows on its right half next: the tile picked last on this kind of surface (PlusBar.remember)
+        PlusBar.remember(spLastTool, tab, key)
     }
     // THE STEP'S AND THE TOOL'S MOVE IS MADE FOR GOOD (spPre writes st.mode and st.tool, 4208-4210): once a step or a
     // tool has been moved on, the one last set is forgotten -- so a face whose lines did not close keeps 1 · Lines open
@@ -1452,8 +1457,10 @@ internal fun SurveyPrepDialog(
         // the one step. Nothing is ever deleted (SurveyPrep.Prep.deleteMark refuses too).
         // (The toolbar's Delete is grey on a mark past Existing (ToolBar.delete) -- Drop and Restore are its
         // STATE moves -- so neither branch is reached from the screen; they stand for a delete that arrives any other way.)
+        // UNDER LAYERS NEITHER IS ASKED (Amit, 18 Dec 2026: "Any mark until Freeze"; DESIGN-imagemeter §37): STATE is gone
+        // from the screen, a frozen room was refused above (PhaseTools.delOk), and any other mark is deleted, one ↶ step.
         val lifeMark = prep.markById(mid)?.second
-        if (lifeMark != null) when (MarkLife.deleteAct(lifeMark)) {
+        if (lifeMark != null && !Layers.isGate(quoteStage)) when (MarkLife.deleteAct(lifeMark)) {
             MarkLife.DeleteAct.PLAIN -> Unit
             MarkLife.DeleteAct.RESTORE -> {
                 // THE PHASE'S GATE ANSWERS BEFORE ANY UNDO STEP (the L2 review, finding 4; interceptDelete asks
@@ -1474,8 +1481,9 @@ internal fun SurveyPrepDialog(
         // snapshot and answers "FD1 deleted" with UNDO, so a slip is seen and taken back at once.
         // NO STEP IS TAKEN AND THEN TAKEN BACK (the F1 review, finding 4; the note in RESTORE above): the model refuses
         // a LOCKED item and a mark PAST EXISTING and nothing else (DeleteGuardTest holds it to exactly those), and both
-        // were answered above, each in its own words, before any step -- so the one call below always deletes.
-        snapshot(); prep.deleteMark(mid)
+        // were answered above, each in its own words, before any step -- so the one call below always deletes. It is handed
+        // the stage: under Layers the model deletes a mark an older build moved past Existing too (§37).
+        snapshot(); prep.deleteMark(mid, quoteStage)
         // nothing is picked, held or gold when it was the picked one (Pick row 24); what was typed for it is dropped
         took(Pick.deleted(pick, mid))
         snack(SurveyPrepEdit.deleted(tx, code))
@@ -1986,6 +1994,39 @@ internal fun SurveyPrepDialog(
         touched(); layerView = v; itemSheet = null
         settled(); rev++
     }
+    // ---- ✓ SAVE WAITS FOR EVERY FIGURE (Amit, 18 Dec 2026: "Block Save, list them"; his answer "Every figure, every
+    // layer"; DESIGN-imagemeter §37): while any mark lacks a figure its type asks for (MeasureWalk.missing -- a survey
+    // mark's readings, a Line's or an area's, a wish's or a suggestion's own size; never a Note, a Tape or a suggested
+    // point), a press of ✓ Save -- or of Freeze, which saves first -- saves nothing more than the autosave already
+    // keeps on this phone and opens the list instead. The web and the saved pictures get the room at the next press
+    // with the list empty.
+    fun missingNow(): List<MeasureWalk.Missing> = MeasureWalk.missing(prep, quoteStage) { ab(it) }
+    fun held(): Boolean {
+        commitPad()   // a figure being typed is stored first: it may be the last one missing
+        if (missingNow().isEmpty()) return false
+        menuOpen = false; missingOpen = true; rev++
+        return true
+    }
+    fun savePress() { if (SaveStay.may(done) && !held()) saveNow() }
+    /**
+     * `Measure ▸` / `Size ▸` OF THE LIST: the mark's own layer is shown when the view hides it or holds it (a wish's
+     * size is typed in Wish list, not in Vendor review), its face opened on 2 · Mark, and the mark picked there with
+     * its first unread figure gold -- at the next composition (the LaunchedEffect below), when the view, the face and
+     * the step this changed are the ones the scene is read from.
+     */
+    fun goMissing(m: MeasureWalk.Missing) {
+        missingOpen = false; itemSheet = null; if (layerBusy == null) roomSheet = false
+        val layer = Layers.entry(prep, m.id)?.layer
+        if (Features.LAYERS && layer != null && layerView != Layers.ALL && layer != layerView) switchView(layer)
+        if (tab != m.s) showTab(m.s)
+        if (modeSet != StepRoute.MARK) setMode(StepRoute.MARK)   // refused, and said, where the face's lines are open
+        missingGo = m.id; rev++
+    }
+    LaunchedEffect(missingGo) {
+        val g = missingGo ?: return@LaunchedEffect
+        missingGo = null
+        if (mode == StepRoute.MARK) took(Pick.body(scene(), pick, g))
+    }
     /** One act on the item [iid] of the item sheet, as ONE undo step: what [act] returns is said; null is nothing done (the step is dropped). */
     fun itemAct(iid: String, move: Boolean, answer: Boolean, act: (Layers.Entry) -> String?) {
         val e = Layers.entry(prep, iid) ?: return
@@ -2028,6 +2069,9 @@ internal fun SurveyPrepDialog(
         val w = layerWhere
         if (w == null || !SaveStay.may(done)) { say(tx.layer_fz_save_first); return }
         if (layerBusy != null) return
+        // a figure missing holds Freeze as it holds ✓ Save, which Freeze presses first (DESIGN-imagemeter §37): S5 would
+        // be sent a room the list says is not whole
+        if (held()) return
         // EVERY OTHER PHOTO OF THE ROOM ON THIS PHONE ON S5 FIRST (the behaviour review of 7 Dec 2026, finding 3): S5
         // freezes the whole room as it holds it, so a photo of it still waiting -- or one whose upload ended without
         // reaching S5 -- would be frozen as S5 last had it. One never queued is not waited for: it is not of S5's room.
@@ -2116,7 +2160,7 @@ internal fun SurveyPrepDialog(
         val pt = off + overlayAt
         menuOpen = false
         if (backBox.contains(pt)) back()
-        else if (saveBox.contains(pt)) saveNow()
+        else if (saveBox.contains(pt)) savePress()
     })
 
     // ✓ SAVE: green once ONE surface is bounded (SaveStay.may, port 63 slice M3), and only then does it do anything. ONE
@@ -2124,18 +2168,23 @@ internal fun SurveyPrepDialog(
     // its box and its tour anchor are always the one on screen. It saves and stays. The pill is 36 dp high; what takes
     // the finger is the bar's whole height and never under 48 dp wide -- and in landscape, where the bar is 32 dp, the
     // screen's overlay adds what is short of 48 dp over and under it (SpTapReach, ToolBar.reachBelowDp).
+    // HELD, IT IS AMBER (Amit, 18 Dec 2026: "Block Save, list them"; DESIGN-imagemeter §37): while any mark lacks a
+    // figure its type asks for, the pill is amber, the line under the room's name says the room is not saved but on
+    // this phone, and a press opens the list (held) -- `rev` is read so that this follows every change of the room
+    val holdNow = rev.let { _ -> SaveStay.may(done) && missingNow().isNotEmpty() }
     val saveUi: @Composable () -> Unit = {
         Box(Modifier.onGloballyPositioned { saveBox = it.boundsInRoot() }
             // the guided tour's `save` anchor (port 61c §31): shown, never pressed (a look step)
             .tourAnchor("save", TourState.HOST_SURVEY)
             .height(if (land) 32.dp else 40.dp).widthIn(min = 48.dp)
-            .clickable(enabled = SaveStay.may(done)) { saveNow() }
+            .clickable(enabled = SaveStay.may(done)) { savePress() }
             .semantics { contentDescription = tx.sp_save_aria }
             .padding(start = 2.dp), contentAlignment = Alignment.Center) {
             Box(Modifier.height(if (land) 28.dp else 36.dp).clip(RoundedCornerShape(18.dp))
-                .background(if (SaveStay.may(done)) SP_OK else SP_LINE_BORDER)
+                .background(if (holdNow) Color(0xFF3A3012) else if (SaveStay.may(done)) SP_OK else SP_LINE_BORDER)
+                .let { if (holdNow) it.border(1.5.dp, SP_AMB, RoundedCornerShape(18.dp)) else it }
                 .padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-                Text(tx.sp_save, color = if (SaveStay.may(done)) Color(0xFF10210F) else Color(0xFF7D8278), fontWeight = FontWeight.Bold,
+                Text(tx.sp_save, color = if (holdNow) SP_AMB else if (SaveStay.may(done)) Color(0xFF10210F) else Color(0xFF7D8278), fontWeight = FontWeight.Bold,
                     fontSize = 13.sp, maxLines = 1)
             }
         }
@@ -2188,8 +2237,10 @@ internal fun SurveyPrepDialog(
                 // the room's name alone: " · survey prep" went so a long name is not cut (17 Dec 2026; §36)
                 Text(title, color = SP_FG, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 18.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                // the save's own words after ✓ Save, until the next change; the autosave's line otherwise (SaveStay.bar)
-                Text(SaveStay.bar(tx, saveMem, dirty, savedMsg), color = SP_OK, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // the save's own words after ✓ Save, until the next change; the autosave's line otherwise (SaveStay.bar);
+                // while ✓ Save is held, that the room is not saved but kept on this phone (DESIGN-imagemeter §37)
+                if (holdNow) Text(tx.sp_save_held, color = SP_AMB, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                else Text(SaveStay.bar(tx, saveMem, dirty, savedMsg), color = SP_OK, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // THE LASER CHIP (port 63 slice I1; DESIGN-imagemeter §4.2): grey = off, pulsing = connecting, gold = ready;
             // only where readings are keyed. A tap connects and speaks; it NEVER fires the meter. Out of the thumb's
@@ -2326,17 +2377,19 @@ internal fun SurveyPrepDialog(
     // THE BAND IN LANDSCAPE lies over the foot of the left column -- the photo or the drawing -- so the
     // right-hand column loses no height (port 62 slice L4; phase54.css 1269-1270); the note and the snackbar are drawn
     // after it, over it, as the prototype stacks them. In portrait it is the screen's first line, over the bar.
-    // THE LAYER ROW (Layers on a photo) takes the phase band's place: the one layer chip (17 Dec 2026), the picked
-    // item's cell -- a wish's NAMED `Tie to` and `Vendor's answer`, any other item's `id ▸` (16 and 17 Dec 2026) -- and
-    // the room's state. The picked item's id is MarkIds', worked out here from the room's code (§36). `prep` is edited
-    // in place, so rev is read here AND handed in: the row reads it too, or Compose skips it (§36).
+    // THE LAYER ROW (Layers on a photo) takes the phase band's place: the one layer chip (17 Dec 2026) and the room's
+    // state; while an item is picked, the GOLD BOX -- its id and ▸ over `code · name` -- takes the chip's place and the
+    // chip shrinks to its dot and count (Amit, 18 Dec 2026: "user should use top golden box of id being displayed";
+    // choice 10, DESIGN-imagemeter §37); its tap opens the item's ONE sheet. The picked item's id is MarkIds', worked
+    // out here from the room's code (§36). `prep` is edited in place, so rev is read here AND handed in: the row reads
+    // it too, or Compose skips it (§36).
     val layerRow: @Composable (Modifier) -> Unit = { m ->
         rev // read on purpose: `prep` is edited in place, so this read is what recomposes the row after every edit
         val picked = pick.picked?.let { Layers.entry(prep, it) }
         SpLayerRow(prep, rev, tab, layerView, picked, picked?.let { MarkIds.of(prep, roomCode, photoNo)[it.id] },
             roomFreeze, projectE, land,
             onView = { switchView(it) },
-            onItem = { part -> pick.picked?.let { if (Layers.entry(prep, it) != null) { touched(); itemPart = part; itemSheet = it } } },
+            onItem = { pick.picked?.let { if (Layers.entry(prep, it) != null) { touched(); itemSheet = it } } },
             onRoom = { openRoom() }, modifier = m)
     }
     val bandOver: @Composable BoxScope.() -> Unit = {
@@ -2614,7 +2667,7 @@ internal fun SurveyPrepDialog(
             roomFreeze, maxOf(projectE, roomFreeze.estimate), roomCode, photoNo)
         val of = prep.copy()
         val all = doc == RoomExport.ALL
-        val parts = if (all) RoomExport.allOf(of, room.freeze, room.estimate, room.l, room.w, room.h) else listOf(doc to surfaces)
+        val parts = if (all) RoomExport.allOf(of, room.freeze, room.estimate, trade, room.l, room.w, room.h) else listOf(doc to surfaces)
         val name = if (all) SurveyPlan.roomName(title) else RoomExport.name(doc, room, trade)
         expBusy = tx.export_making_x(name)
         scope.launch {
@@ -2839,7 +2892,8 @@ internal fun SurveyPrepDialog(
     val toolBar: @Composable () -> Unit = {
         rev    // read: the cells follow every change
         val del = ToolBar.delete(tx, prep, pick.picked, quoteStage)
-        SpToolBar(tab, tool, land,
+        // the last-type cell is lit by the tile on: an armed wish type's own, else the tool's (PlusBar.keyOf; §37)
+        SpToolBar(tab, PlusBar.keyOf(tool, wishOn), land,
             last = PlusBar.last(spLastTool, tab),
             next = SurveyPrepPalette.nextSlot(tx, prep, tab, pick.gold, quoteStage, mode) { s -> ab(s) },
             canAdd = PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage),
@@ -3034,6 +3088,7 @@ internal fun SurveyPrepDialog(
     Dialog(onDismissRequest = {
             if (expView != null) expBack()
             else if (expOpen) expClose()
+            else if (missingOpen) missingOpen = false
             else if (Features.LAYERS && itemSheet != null) itemSheet = null
             else if (Features.LAYERS && roomSheet) { if (layerBusy == null) roomSheet = false }
             else if (lwhOpen) lwhOpen = false
@@ -3110,7 +3165,7 @@ internal fun SurveyPrepDialog(
                 val above = ((saveBox.top - rootTop) / dens.density).coerceAtLeast(0f)
                 val own = saveBox.height / dens.density
                 val below = ToolBar.reachBelowDp(above, own)
-                val saveTap: () -> Unit = { if (SaveStay.may(done)) saveNow() }
+                val saveTap: () -> Unit = { savePress() }
                 if (above > 0f) SpTapReach(Modifier.align(Alignment.TopEnd).padding(end = endDp.dp).size(wide.dp, above.dp), saveTap)
                 if (below > 0f) SpTapReach(Modifier.align(Alignment.TopEnd).padding(top = (above + own).dp, end = endDp.dp).size(wide.dp, below.dp), saveTap)
             }
@@ -3122,7 +3177,8 @@ internal fun SurveyPrepDialog(
             }
             // ---- THE + STRIP (Amit, 2 Dec 2026: "Icon strip above bar"; 3 Dec: "Yes, build this"; the + panel of 1 Dec,
             // MORE ▸ of v52 slice 7): two rows of icon tiles, the Line first and then every mark type of the surface in
-            // the trades' order (PlusBar.strip) -- no title, no trade names, nothing drawn over the photo above it. A
+            // the trades' order under a row of trade tabs (PlusBar.groups; Amit, 18 Dec 2026: "Trade tabs on + strip",
+            // DESIGN-imagemeter §37) -- the same list in every layer, nothing drawn over the photo above it. A
             // tile, + again, Next ▸, Back or a finger on the photo closes it (that touch does nothing else: stripTouch).
             // It stands on the toolbar and is drawn only while the bar is up, never over the keypad: directly above the
             // bar the whole width in portrait; in landscape at the foot beside the column, 700 dp at most.
@@ -3133,8 +3189,8 @@ internal fun SurveyPrepDialog(
                     if (land) Modifier.align(Alignment.BottomEnd).padding(end = cardEnd).widthIn(max = 700.dp).fillMaxWidth()
                     else Modifier.align(Alignment.BottomCenter).padding(bottom = cardFoot).fillMaxWidth(),
                     onPick = { t -> pickTool(t) },
-                    // in the Wish list layer the strip opens on the 24 wish types, a switch to today's (§35)
-                    wishes = WishTypes.shown(quoteStage, asPicked), armed = wishOn, onWish = { n -> pickWish(n) })
+                    // the wish type armed lights its own tile (PlusBar.keyOf; §37)
+                    armed = wishOn)
             }
             // ---- THE COLOUR SHEET (Amit, 13 Dec 2026: "Every mark of that type"; "On this phone only"), opened by the
             // second row's Colour cell: it stands on the toolbar as the + strip does, the photo above it not dimmed. A
@@ -3235,8 +3291,9 @@ internal fun SurveyPrepDialog(
                         onTop = { y -> panelTop = y }))
                 }
             }
-            // ---- LAYERS ON A PHOTO: the picked item's sheet (its layer, its tie, the vendor's answer) and the room's
-            // (Freeze / Unfreeze, the revisions), each over a dimmed screen that a tap outside closes
+            // ---- LAYERS ON A PHOTO: the picked item's ONE sheet (its id and layer, its type and trade, its figures, its
+            // tie, its note, the vendor's answer; DESIGN-imagemeter §37) and the room's (Freeze / Unfreeze, the
+            // revisions), each over a dimmed screen that a tap outside closes
             if (Features.LAYERS && (itemSheet != null || roomSheet)) {
                 // read on purpose: `prep` is edited in place, so this read is what recomposes the sheets after every
                 // edit -- and rev is handed in, because the item's sheet must read it too or Compose skips it (§36)
@@ -3248,9 +3305,18 @@ internal fun SurveyPrepDialog(
                 val iid = itemSheet
                 if (iid != null) {
                     if (Layers.entry(prep, iid) == null) LaunchedEffect(iid) { itemSheet = null }   // its item is gone
-                    else SpItemSheet(prep, rev, iid, itemPart, quoteStage, at,
+                    else SpItemSheet(prep, rev, iid, MarkIds.of(prep, roomCode, photoNo)[iid], quoteStage, { ab(it) }, at,
                         onMove = { moveItem(iid, it) }, onTie = { tieItem(iid, it) }, onUntie = { untieItem(iid) },
                         onAnswer = { ans, note -> answerItem(iid, ans, note) }, onClear = { clearItem(iid) },
+                        // `code · type · trade` opens Details, as the second row's Details cell did (choice 11)
+                        onDetails = { itemSheet = null; rowOpen = false; openPanel(iid) },
+                        // a figure's chip turns it gold with the keypad up: Pick.figure golds it, and asked again on
+                        // the gold figure opens the keypad -- as two taps on its plate do; an empty box opens at once
+                        onFigure = if (mode != StepRoute.MARK) null else { k ->
+                            itemSheet = null
+                            took(Pick.figure(scene(), pick, k))
+                            if (pick.gold == k && !padOpen) took(Pick.figure(scene(), pick, k))
+                        },
                         onClose = { itemSheet = null })
                 } else SpRoomSheet(layerWhere?.room ?: "", roomFreeze, projectE, Layers.tally(prep), openChanges, revisionsRead,
                     layerBusy, revShown, revShownChanges, at,
@@ -3292,6 +3358,18 @@ internal fun SurveyPrepDialog(
                     if (!snackUndo) snackText?.let { t -> SpSnack(t, false, Modifier.fillMaxWidth()) { } }
                     if (!noteStays) note?.let { SpNote(it, Modifier) }
                 }
+            }
+            // ---- ✓ SAVE HELD: THE MARKS WITH FIGURES MISSING (Amit, 18 Dec 2026: "Block Save, list them";
+            // DESIGN-imagemeter §37), over a dimmed screen that a tap outside closes -- over the room's sheet too, when
+            // Freeze opened it. A list that has emptied meanwhile (a reading came in) closes by itself.
+            if (missingOpen) {
+                rev
+                val rows = missingNow()
+                Box(Modifier.fillMaxSize().background(Color(0x66000000))
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { missingOpen = false })
+                val at = Modifier.align(Alignment.BottomCenter).padding(8.dp).let { if (land) it.widthIn(max = 440.dp) else it }.fillMaxWidth()
+                if (rows.isEmpty()) LaunchedEffect(Unit) { missingOpen = false }
+                else SpMissingSheet(prep, rev, rows, { ab(it) }, at, onGo = { goMissing(it) }, onClose = { missingOpen = false })
             }
             // ---- THE GUIDED TOUR (port 61c §31): survey prep is a Dialog — its OWN window, which
             // the activity's overlay cannot cover — so it hosts the second TourOverlay instance,

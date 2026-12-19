@@ -2543,6 +2543,14 @@
   "mr": "Saved {n} files of {name} to Downloads",
   "note": "the seven fixes, 16 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "export.room.none": {
+  "mr": "none",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "export.room.trades_marked": {
+  "mr": "trades marked in this room",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "fb.aria.remove_screenshot_x": {
   "mr": "स्क्रीनशॉट {n} काढा"
  },
@@ -3021,9 +3029,53 @@
   "mr": "Vendor's answer to {code}",
   "note": "port 63 Layers: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "layer.ans.change_hint": {
+  "mr": "What does the vendor suggest instead?",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.ans.cannot_hint": {
+  "mr": "Why can it not be done?",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.ans.needs_note_x_x": {
+  "mr": "{answer} needs a note. Close keeps “{kept}”.",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "layer.vendor_answer": {
   "mr": "Vendor's answer",
   "note": "the seven fixes, 16 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.sheet.wished_size": {
+  "mr": "Wished size",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.sheet.suggested_size": {
+  "mr": "Suggested size",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.sheet.typed_lasered": {
+  "mr": "Typed or lasered; a tap on a figure changes it.",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.sheet.tied_to": {
+  "mr": "Tied to",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.sheet.answer_in_vendor": {
+  "mr": "The vendor's answer is shown in Vendor review.",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.sheet.client_note_x": {
+  "mr": "Client's note: “{note}”",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.sheet.wished_x_x": {
+  "mr": "Wished {size} · tied to {to}",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "layer.sheet.unsized_x": {
+  "mr": "No size given · tied to {to}",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "layer.chg.added_n": {
   "mr": "Added · {n}",
@@ -5414,14 +5466,6 @@
   "mr": "Photo: shown, dim or hidden",
   "note": "the photo chip, read out (13 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
- "sp.plus.survey_types": {
-  "mr": "Survey types",
-  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
- },
- "sp.plus.wish_types": {
-  "mr": "Wish types",
-  "note": "the wish types (16 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
- },
  "sp.point": {
   "mr": " पॉइंट",
   "note": "fragment"
@@ -5467,6 +5511,50 @@
  },
  "sp.save.aria": {
   "mr": "सर्व्हे तयारी सेव्ह करा"
+ },
+ "sp.save.held": {
+  "mr": "Not saved · on this phone",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.save.missing_one": {
+  "mr": "One mark has figures missing",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.save.missing_x": {
+  "mr": "{n} marks have figures missing",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.save.waits": {
+  "mr": "✓ Save waits until every mark has the figures its type asks for.",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.save.measure_go": {
+  "mr": "Measure ▸",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.save.size_go": {
+  "mr": "Size ▸",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.save.measure_x": {
+  "mr": "Measure {code}",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.save.wished_x": {
+  "mr": "{what}: the wished size",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.save.suggested_x": {
+  "mr": "{what}: the suggested size",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.save.not_asked": {
+  "mr": "Not asked: a Note, a Tape, a vendor's suggested point.",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "sp.save.kept_phone": {
+  "mr": "The room stays on this phone; the web and the pictures get it at the next ✓ Save.",
+  "note": "the trades build (18 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "sp.segment": {
   "mr": "भाग ",

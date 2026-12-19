@@ -74,8 +74,11 @@ class MeasureFlowTest {
         assertTrue(MeasureFlow.canRead(PhaseTools.stageOf(null, phoneOnly = true)))
     }
 
-    @Test fun `what takes a reading - a mark in the room, a wish its own size, a Line, an area, a chain - never a vendor's mark, a Note, a tape or a key nobody asks`() {
+    // moved, DESIGN-imagemeter §37 (the name read "... never a vendor's mark, a Note ..."): a vendor's suggestion is
+    // asked its own size as a wish is; the mark not in the room is now one born of a life that is no layer's
+    @Test fun `what takes a reading - a mark in the room, a wish or a suggestion its own size, a Line, an area, a chain - never a mark off the layers, a Note, a tape or a key nobody asks`() {
         val p = wall()
+        p.put("front", "W", 3, 2700.0, 2800.0, 2200.0, 2500.0, mapOf(MarkLife.KEY_BORN to "later"))
         fun takes(code: String, stage: Int? = SURVEY) = MeasureFlow.takes(p, code, stage, ::ab)
         for (k in WALL) assertTrue(takes(k), k)
         // exactly the walk's stops: nothing the walk reaches is refused, nothing else is taken -- but a Client wish's
@@ -83,8 +86,12 @@ class MeasureFlowTest {
         // FD2.w and FD2.h with "born a Client wish: not in the room")
         assertEquals(WALL, ab("front").let { MeasureWalk.stops(p, "front", it[0], it[1]) })
         for (k in listOf("FD2.w", "FD2.h", "FD2.p")) assertTrue(takes(k), k)
+        // moved, DESIGN-imagemeter §37 (it refused FW2.w as "a mark a vendor added: not in the room"): a vendor's
+        // suggestion is asked its own size, as a wish is
+        for (k in listOf("FW2.w", "FW2.h", "FW2.p")) assertTrue(takes(k), k)
         for (k in listOf("FD2.l",                      // born a Client wish: its own size alone, never a place
-            "FW2.w", "FW2.r",                          // a mark a vendor added: not in the room
+            "FW2.r",                                   // a vendor's suggestion: its own size alone, never a place
+            "FW3.w", "FW3.r",                          // a mark born of a life that is no layer's: not in the room
             "FNOTE1.w",                                // a Note is only words
             "F-T1.len",                                // a tape's figure is the photo's: it has no reading
             "FD1.s", "FD1.t",                          // a measure the door's geometry drops: it touches the floor
@@ -98,7 +105,9 @@ class MeasureFlowTest {
         // activeFor: the key itself where it takes a reading, else nothing -- what `active` is set to
         assertEquals("FD1.l", MeasureFlow.activeFor(p, "FD1.l", SURVEY, ::ab)); assertEquals("F-M1.len", MeasureFlow.activeFor(p, "F-M1.len", null, ::ab))
         assertEquals("FD2.w", MeasureFlow.activeFor(p, "FD2.w", SURVEY, ::ab), "a Client wish's own width")
-        assertNull(MeasureFlow.activeFor(p, "FW2.w", SURVEY, ::ab)); assertNull(MeasureFlow.activeFor(p, "FD1.l", 1, ::ab))
+        // moved, DESIGN-imagemeter §37 (FW2.w made nothing active): a suggestion's own width is measured as a wish's
+        assertEquals("FW2.w", MeasureFlow.activeFor(p, "FW2.w", SURVEY, ::ab), "a vendor suggestion's own width")
+        assertNull(MeasureFlow.activeFor(p, "FW3.w", SURVEY, ::ab)); assertNull(MeasureFlow.activeFor(p, "FD1.l", 1, ::ab))
         assertNull(MeasureFlow.activeFor(p, null, SURVEY, ::ab)); assertNull(MeasureFlow.activeFor(p, "F-T1.len", SURVEY, ::ab))
     }
 
@@ -121,7 +130,12 @@ class MeasureFlowTest {
         assertEquals("FD1.w", first(id(p, "FD1"))); assertEquals("FE1.cr", first(id(p, "FE1")))
         assertEquals("F-M1.len", first("m1")); assertEquals("F-M2.per", first("m2")); assertEquals("FK1.1", first("k1"))
         assertNull(first("t1"), "a tape has no reading"); assertNull(first(id(p, "FNOTE1"))); assertNull(first("nothing"))
-        assertEquals("FD2.w", first(id(p, "FD2")), "born a Client wish: the first of its own size"); assertNull(first(id(p, "FW2")), "a vendor's addition")
+        assertEquals("FD2.w", first(id(p, "FD2")), "born a Client wish: the first of its own size")
+        // moved, DESIGN-imagemeter §37 (FW2 made nothing active, "a vendor's addition"): a suggestion is asked its own
+        // size as a wish is; a mark born of a life that is no layer's makes nothing active
+        assertEquals("FW2.w", first(id(p, "FW2")), "a vendor's suggestion: the first of its own size")
+        p.put("front", "W", 3, 2700.0, 2800.0, 2200.0, 2500.0, mapOf(MarkLife.KEY_BORN to "later"))
+        assertNull(first(id(p, "FW3")), "a mark not in the room")
         // as readings land, the next one missing; with none missing, nothing
         p.actual["FD1.w"] = 905.0; p.actual["FD1.h"] = 2105.0
         assertEquals("FD1.l", first(id(p, "FD1")))
@@ -163,9 +177,12 @@ class MeasureFlowTest {
 
     @Test fun `a tap on a figure of a mark that is not in the room picks it, says so, and makes nothing active - in every phase`() {
         val p = wall()
-        // the vendor's addition W2 is the mark not in the room now: the Client wish D2, which stood here, is asked its own
+        // the vendor's addition W2 was the mark not in the room: the Client wish D2, which stood here, is asked its own
         // size since DESIGN-imagemeter §33 (the wish-size build moved this pin; D2's taps are pinned below)
-        for (st in STAGES) for ((k, code) in listOf("FW2.w" to "FW2", "FW2.r" to "FW2", "FW2.h" to "FW2")) {
+        // moved, DESIGN-imagemeter §37: a vendor's suggestion W2 is asked its own size as a wish is (its taps are pinned
+        // below with D2's); the mark not in the room is W3, born of a life that is no layer's
+        p.put("front", "W", 3, 2700.0, 2800.0, 2200.0, 2500.0, mapOf(MarkLife.KEY_BORN to "later"))
+        for (st in STAGES) for ((k, code) in listOf("FW3.w" to "FW3", "FW3.r" to "FW3", "FW3.h" to "FW3")) {
             val t = figure(p, k, "FD1.w", st)
             assertEquals(id(p, code), t.pick?.id, "$k at $st: it is picked, so its label can open its Mark sheet")
             assertNull(t.active, "$k at $st: nothing is active"); assertFalse(t.pad)
@@ -173,16 +190,17 @@ class MeasureFlowTest {
             assertEquals(Refused.NOT_IN_ROOM, t.refused, "$k at $st")
         }
         // a reading such a mark holds from an earlier build changes nothing: it is shown, never asked for
-        p.actual["FW2.w"] = 1200.0
-        assertEquals(Refused.NOT_IN_ROOM, figure(p, "FW2.w", null, SURVEY).refused)
-        // A CLIENT WISH: a tap on its own size's figure makes it the one being measured, as a mark's in the room; a tap on
-        // a place figure it is not asked picks it and makes nothing active; after Survey, the phase's own refusal
-        for (st in STAGES) {
-            val w = figure(p, "FD2.w", "FD1.w", st); val l = figure(p, "FD2.l", "FD1.w", st)
-            assertEquals(id(p, "FD2"), w.pick?.id, "FD2.w at $st"); assertEquals(id(p, "FD2"), l.pick?.id, "FD2.l at $st")
-            assertFalse(w.pad); assertFalse(l.pad); assertNull(l.active, "FD2.l at $st: a place is never a wish's")
+        p.actual["FW3.w"] = 1200.0
+        assertEquals(Refused.NOT_IN_ROOM, figure(p, "FW3.w", null, SURVEY).refused)
+        // A CLIENT WISH -- and since DESIGN-imagemeter §37 A VENDOR'S SUGGESTION, W2: a tap on its own size's figure
+        // makes it the one being measured, as a mark's in the room; a tap on a place figure it is not asked picks it and
+        // makes nothing active; after Survey, the phase's own refusal
+        for (st in STAGES) for ((code, place) in listOf("FD2" to "FD2.l", "FW2" to "FW2.r")) {
+            val w = figure(p, "$code.w", "FD1.w", st); val l = figure(p, place, "FD1.w", st)
+            assertEquals(id(p, code), w.pick?.id, "$code.w at $st"); assertEquals(id(p, code), l.pick?.id, "$place at $st")
+            assertFalse(w.pad); assertFalse(l.pad); assertNull(l.active, "$place at $st: a place is never a wish's")
             if (MeasureFlow.canRead(st)) {
-                assertEquals("FD2.w", w.active, "at $st"); assertNull(w.refused, "at $st"); assertNull(l.refused, "at $st")
+                assertEquals("$code.w", w.active, "at $st"); assertNull(w.refused, "at $st"); assertNull(l.refused, "at $st")
             } else {
                 assertNull(w.active, "at $st"); assertEquals(Refused.READ_ONLY, w.refused, "at $st"); assertEquals(Refused.READ_ONLY, l.refused, "at $st")
             }

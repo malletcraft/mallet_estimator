@@ -247,8 +247,9 @@ object SurveyPrepFile {
                 LinkedHashMap<String, Any?>().apply {
                     put("id", m.id); put("t", m.t); put("code", m.code)
                     put("x0", m.x0); put("x1", m.x1); put("y0", m.y0); put("y1", m.y1)
-                    // a wish type's name only as S5 takes it -- on a Client wish, one of the 24 -- or S5 refuses the
-                    // whole record (400 BAD_WISH_NAME); anything else under the key stays on the phone (WishTypes)
+                    // a wish type's name only as S5 takes it -- on a Client wish or a vendor's suggestion (`vadd`, S5
+                    // QUOTE stage since 5ea8ff7), one of the 24 -- or S5 refuses the whole record (400 BAD_WISH_NAME);
+                    // anything else under the key stays on the phone (WishTypes)
                     for ((k, v) in m.extra) if (k !in MARK_KEYS && (k != WishTypes.KEY || WishTypes.nameOf(m.extra) != null)) put(k, v)
                 }
             }

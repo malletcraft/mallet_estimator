@@ -162,9 +162,15 @@ object MarkDims {
      * its tied to"; "1: Typed or lasered"; DESIGN-imagemeter §33): a mark born a Client wish, not a Note, takes the
      * figures somebody GIVES for what is wished -- on the keypad, or by the meter -- and only its size
      * ([SurveyPrep.wishMeasures]), never a place. Never read off the photo: no estimate and no check stand by them. It
-     * stays out of the room's walk and counts, and out of [done]. A Vendor-added mark is neither [asked] nor wished.
+     * stays out of the room's walk and counts, and out of [done]. SINCE 18 DEC 2026 A VENDOR'S SUGGESTION TOO (the trade
+     * pictures Amit approved, "Yes, build this"; DESIGN-imagemeter §37): a mark born Vendor added has its own size the
+     * same way, drawn in the Vendor review's violet ([plate]'s `vendor`).
      */
-    fun wished(e: SurveyPrep.Mark): Boolean = !MarkLife.isNote(e) && e.extra[MarkLife.KEY_BORN] == MarkLife.WISH
+    fun wished(e: SurveyPrep.Mark): Boolean = !MarkLife.isNote(e) &&
+        (e.extra[MarkLife.KEY_BORN] == MarkLife.WISH || e.extra[MarkLife.KEY_BORN] == MarkLife.VADD)
+
+    /** Whether [wished] mark [e] is a VENDOR'S SUGGESTION: its figures are drawn violet, not teal. */
+    fun suggested(e: SurveyPrep.Mark): Boolean = e.extra[MarkLife.KEY_BORN] == MarkLife.VADD
 
     // ------------------------------------------------------------------ the one figure
 
@@ -421,18 +427,27 @@ object MarkDims {
      * [box]: the figure is an EMPTY BOX to type into ([boxed]; DESIGN-imagemeter §34) -- nothing written in it, a
      * SOLID outline, white (a wish's: its light teal), round a darker black than the `?` has: what a box to type into
      * looks like, where the dashed `?` read as a note.
+     *
+     * [vendor]: the [wish] figure is a VENDOR'S SUGGESTION's own size ([suggested]; DESIGN-imagemeter §37) -- the same
+     * plates in the Vendor review's violet ([Layers.VENDOR_COLOUR], [VENDOR_ASK_INK]) where a wish's are teal.
      */
-    fun plate(state: State, gold: Boolean, wish: Boolean = false, box: Boolean = false): Style = when {
-        gold -> Style(ACTIVE_INK, true, ACTIVE_COLOUR, 0xff, 0xffffff, false)
-        box -> Style(if (wish) WISH_ASK_INK else ASK_INK, false, 0x000000, 0xcc, if (wish) WISH_ASK_INK else 0xffffff, false)
-        wish && state == State.MEASURED -> Style(0xffffff, true, Layers.WISH_COLOUR, 0xff, 0xffffff, false)
-        wish -> Style(WISH_ASK_INK, false, 0x000000, 0x88, WISH_ASK_INK, true)
-        state == State.MEASURED -> Style(0xffffff, true, 0x000000, 0xdd, null, false)
-        else -> Style(ASK_INK, false, 0x000000, 0x88, ASK_INK, true)
+    fun plate(state: State, gold: Boolean, wish: Boolean = false, box: Boolean = false, vendor: Boolean = false): Style {
+        val ask = if (vendor) VENDOR_ASK_INK else WISH_ASK_INK
+        return when {
+            gold -> Style(ACTIVE_INK, true, ACTIVE_COLOUR, 0xff, 0xffffff, false)
+            box -> Style(if (wish) ask else ASK_INK, false, 0x000000, 0xcc, if (wish) ask else 0xffffff, false)
+            wish && state == State.MEASURED -> Style(0xffffff, true, if (vendor) Layers.VENDOR_COLOUR else Layers.WISH_COLOUR, 0xff, 0xffffff, false)
+            wish -> Style(ask, false, 0x000000, 0x88, ask, true)
+            state == State.MEASURED -> Style(0xffffff, true, 0x000000, 0xdd, null, false)
+            else -> Style(ASK_INK, false, 0x000000, 0x88, ASK_INK, true)
+        }
     }
 
     /** A Client wish's size not given yet: the `?` and its dashed outline in this light teal ([plate]). */
     const val WISH_ASK_INK = 0x8fe0d6
+
+    /** A vendor's suggested size not given yet: the same in this light violet ([plate]'s `vendor`). */
+    const val VENDOR_ASK_INK = 0xd0bfff
 
     /**
      * THE FIGURES OF A PICKED MARK THAT ARE EMPTY BOXES WHILE NOT READ (Amit, 16 Dec 2026, his phone test of 0.3.387:

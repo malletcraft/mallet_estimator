@@ -27,7 +27,7 @@ class RoomExportTest {
         const val NOTE_MARK = "ring twice, notemark"             // a Note: no file
         const val LATER_NOTE = "laterbuild"                      // a born this build does not know: no file
         const val SHOWN_NOTE = "frosted, visnote"                // a note with a `vis` key, whatever it says: no file
-        const val VADD_NOTE = "For the AC, vaddnote"             // a vendor-added mark's own note: the vendor's files only
+        const val VADD_NOTE = "For the AC, vaddnote"             // a vendor's suggestion's own note: every file of the wish round, the client's too (moved, DESIGN-imagemeter §37 choice 20)
         const val VADD_OFFICE = "wiring, vaddoffice"             // `vis` office: no file
         const val LINE_NOTE = "skirting, linenote"               // the note of a Line or a chain: no file
         const val ANS_NOTE = "Make it 1100 wide, to leave room for the curtain, ansnote."
@@ -56,8 +56,9 @@ class RoomExportTest {
 
         /** The feet of the wish round's files (DESIGN-imagemeter §36): what a size in them is. */
         const val CLIENT_FOOT = "Each wish is shown where it was marked on the photo. A wished size is the size asked for on site, in mm: it was not measured. Blank: no size given."
-        const val VENDOR_FOOT = "Sizes in mm. A surveyed thing's size, or a wall's, is as measured on site. A wish's size was given on site, not measured; blank: not given."
-        const val SCOPE_FOOT = "Sizes in mm. A surveyed thing's size, or a wall's, is as measured on site. A wish's size was given on site, not measured; blank: not given; –: does not apply (a mark the vendor added)."
+        // moved, DESIGN-imagemeter §37 choice 7: a suggestion has a size of its own, given as a wish's is -- so the scope's
+        // foot is the vendor's, and its "–: does not apply (a mark the vendor added)" goes
+        const val VENDOR_FOOT = "Sizes in mm. A surveyed thing's size, or a wall's, is as measured on site. A wish's or a suggestion's size was given on site, not measured; blank: not given."
 
         /** The heads of the vendor's table and the scope's, and of the client's (DESIGN-imagemeter §36). */
         val VENDOR_HEADS = listOf("Id", "Wish", "Width", "Height", "Depth", "Client's note", "Vendor's answer")
@@ -204,7 +205,7 @@ class RoomExportTest {
         assertFailsWith<IllegalArgumentException> { RoomExport.file(RoomExport.ALL, home(), room(), SET, null, textW) }
         // a frozen room with an estimate number: all four, in the documents' own order, each on its own surfaces
         val p = home()
-        val all = RoomExport.allOf(p, frozen, 3, L, W, H)
+        val all = RoomExport.allOf(p, frozen, 3, null, L, W, H)
         assertEquals(RoomExport.DOCS, all.map { it.first })
         // ...the surfaces its single choice opens with, so each file is the file that choice makes
         for ((d, on) in all) assertEquals(RoomExport.byDefault(d, p, null, L, W, H), on, d)
@@ -213,18 +214,18 @@ class RoomExportTest {
         assertEquals(listOf("front", "right"), all.first { it.first == RoomExport.CLIENT }.second)
         // an open room, and a room whose project has no estimate number: the scope of an estimate is left out
         val thawed = RoomFreeze.Freeze(2, false, 3, "2026-12-06T05:00:00.000Z", "pm-x", "", "", "")
-        assertEquals(listOf("mark", "client", "vendor"), RoomExport.allOf(p, thawed, 3, L, W, H).map { it.first })
-        assertEquals(listOf("mark", "client", "vendor"), RoomExport.allOf(p, frozen, 0, L, W, H).map { it.first })
-        assertEquals(listOf("mark", "client", "vendor"), RoomExport.allOf(p, RoomFreeze.NONE, 0, L, W, H).map { it.first })
+        assertEquals(listOf("mark", "client", "vendor"), RoomExport.allOf(p, thawed, 3, null, L, W, H).map { it.first })
+        assertEquals(listOf("mark", "client", "vendor"), RoomExport.allOf(p, frozen, 0, null, L, W, H).map { it.first })
+        assertEquals(listOf("mark", "client", "vendor"), RoomExport.allOf(p, RoomFreeze.NONE, 0, null, L, W, H).map { it.first })
         // a room with a surveyed mark and no wish: the client's and the vendor's files have nothing in them and are left out
         val bare = SurveyPrep.fresh(L, W, H)
         put(bare, "front", "D", "FD1", 100.0, 1000.0, 0.0, 2100.0)
         SurveyPrep.SLOTS.forEach { bare.surface("front").set[it] = true }
-        assertEquals(listOf("mark" to listOf("front")), RoomExport.allOf(bare, RoomFreeze.NONE, 0, L, W, H))
+        assertEquals(listOf("mark" to listOf("front")), RoomExport.allOf(bare, RoomFreeze.NONE, 0, null, L, W, H))
         // ...frozen, the scope of its estimate is in whatever the surfaces, as its own Preview is
-        assertEquals(listOf("mark" to listOf("front"), "estimate" to emptyList()), RoomExport.allOf(bare, frozen, 3, L, W, H))
+        assertEquals(listOf("mark" to listOf("front"), "estimate" to emptyList()), RoomExport.allOf(bare, frozen, 3, null, L, W, H))
         // nothing set: nothing to write while the room is open
-        assertEquals(emptyList(), RoomExport.allOf(SurveyPrep.fresh(L, W, H), RoomFreeze.NONE, 0, L, W, H))
+        assertEquals(emptyList(), RoomExport.allOf(SurveyPrep.fresh(L, W, H), RoomFreeze.NONE, 0, null, L, W, H))
     }
 
     @Test fun `the four documents are for the saved pictures audience, the client and the vendor and never for the office`() {
@@ -245,9 +246,13 @@ class RoomExportTest {
         for (frozen in listOf(true, false)) {
             val c = assertNotNull(RoomExport.look(RoomExport.CLIENT, frozen))
             assertEquals(Layers.WISH, c.view); assertEquals(frozen, c.frozen)
+            // the client's file alone is drawn strong (Amit, 18 Dec 2026: "client wish list is very dim on export";
+            // DESIGN-imagemeter §37)
+            assertTrue(c.strong)
             for (d in listOf(RoomExport.VENDOR, RoomExport.ESTIMATE)) {
                 val v = assertNotNull(RoomExport.look(d, frozen))
                 assertEquals(Layers.VENDOR, v.view); assertEquals(frozen, v.frozen)
+                assertFalse(v.strong)
             }
         }
     }
@@ -270,7 +275,11 @@ class RoomExportTest {
         val thawed = room(RoomFreeze.Freeze(2, false, 3, "2026-12-06T05:00:00.000Z", "pm-x", "", "", ""), 3)
         assertEquals("CA_BED_f4b_mark", RoomExport.name(RoomExport.MARK, room(), null))
         assertEquals("CA_BED_f4b_mark", RoomExport.name(RoomExport.MARK, open, null))
-        assertEquals("CA_BED_f4b_mark", RoomExport.name(RoomExport.MARK, room(), "carpentry"), "a trade is the vendor review's alone")
+        // moved, DESIGN-imagemeter §37: every file can be of one trade, and its name says which (a trade was the vendor review's alone)
+        assertEquals("CA_BED_f4b_mark_carpentry", RoomExport.name(RoomExport.MARK, room(), "carpentry"))
+        assertEquals("CA_BED_f4b_wish-list_carpentry_E3", RoomExport.name(RoomExport.CLIENT, room(), "carpentry"))
+        assertEquals("CA_BED_f4b_wish-list_carpentry", RoomExport.name(RoomExport.CLIENT, open, "carpentry"))
+        assertEquals("CA_BED_f4b_estimate-scope_carpentry_E3", RoomExport.name(RoomExport.ESTIMATE, room(), "carpentry"))
         assertEquals("CA_BED_f4b_wish-list_E3", RoomExport.name(RoomExport.CLIENT, room(), null))
         assertEquals("CA_BED_f4b_wish-list", RoomExport.name(RoomExport.CLIENT, open, null))
         assertEquals("CA_BED_f4b_wish-list", RoomExport.name(RoomExport.CLIENT, room(frozen, 0), null))
@@ -304,18 +313,31 @@ class RoomExportTest {
         fun n(doc: String, trade: String? = null) = RoomExport.counts(doc, p, trade)
         assertEquals(listOf("front", "right", "left", "back", "floor", "ceil"), n(RoomExport.MARK).keys.toList(), "the one order")
         assertEquals(listOf(2, 0, 0, 0, 1, 0), n(RoomExport.MARK).values.toList(), "the door and the surveyed Line; the floor's mark")
-        assertEquals(listOf(5, 1, 0, 0, 0, 0), n(RoomExport.CLIENT).values.toList(), "the wishes, never a vendor's mark")
+        // moved, DESIGN-imagemeter §37: the vendor's suggestions are in the client's file after the wishes (Amit, 18 Dec 2026: "Yes, after the wishes")
+        assertEquals(listOf(8, 1, 0, 0, 0, 1), n(RoomExport.CLIENT).values.toList(), "the wishes and the vendor's suggestions")
         assertEquals(listOf(8, 1, 0, 0, 0, 1), n(RoomExport.VENDOR).values.toList(), "the wishes and the vendor's marks")
         assertEquals(n(RoomExport.VENDOR), n(RoomExport.ESTIMATE))
-        assertEquals(n(RoomExport.CLIENT), n(RoomExport.CLIENT, "carpentry"), "a trade is the vendor review's alone")
+        // moved, DESIGN-imagemeter §37: a trade narrows every document's count (it was the vendor review's alone)
+        assertEquals(listOf(3, 0, 0, 0, 0, 0), n(RoomExport.CLIENT, Trades.CARPENTRY).values.toList(), "FX1 and FCRP1, the carpentry Line")
+        assertEquals(listOf(2, 0, 0, 0, 0, 1), n(RoomExport.CLIENT, Trades.ELECTRICAL).values.toList(), "the vendor's two points, and the ceiling's")
+        assertEquals(listOf(1, 0, 0, 0, 0, 0), n(RoomExport.MARK, Trades.DOORS_WINDOWS).values.toList(), "the door alone")
+        assertEquals(listOf(0, 0, 0, 0, 1, 0), n(RoomExport.MARK, Trades.CIVIL).values.toList(), "the floor's step")
+        assertEquals(listOf(3, 0, 0, 0, 0, 0), n(RoomExport.ESTIMATE, Trades.CARPENTRY).values.toList())
         assertEquals(listOf("front", "floor"), RoomExport.byDefault(RoomExport.MARK, p, null, L, W, H))
         assertEquals(listOf("front", "right"), RoomExport.byDefault(RoomExport.CLIENT, p, null, L, W, H))
         assertEquals(listOf("front", "right"), RoomExport.byDefault(RoomExport.VENDOR, p, null, L, W, H), "the ceiling's four lines are not set")
-        val trades = RoomExport.trades(p)
+        assertEquals(listOf("front"), RoomExport.byDefault(RoomExport.CLIENT, p, Trades.CARPENTRY, L, W, H), "a surface without the trade starts left out")
+        assertEquals(listOf("floor"), RoomExport.byDefault(RoomExport.MARK, p, Trades.CIVIL, L, W, H))
+        // moved, DESIGN-imagemeter §37: the trades marked in the room FOR THE DOCUMENT picked, every document's under All
+        val trades = RoomExport.trades(RoomExport.VENDOR, p)
         assertEquals(Trades.IDS.filter { it in trades }, trades, "in the trades' own order")
         assertTrue(Trades.of("front", mk(p, "front", "FX1")) in trades)
         assertTrue(Trades.of("front", mk(p, "front", "FE9")) in trades)
-        assertTrue(RoomExport.trades(SurveyPrep.fresh(L, W, H)).isEmpty())
+        assertEquals(listOf(Trades.DOORS_WINDOWS, Trades.ELECTRICAL, Trades.CARPENTRY, Trades.GENERAL), trades)
+        assertEquals(trades, RoomExport.trades(RoomExport.CLIENT, p), "the suggestions' trades are the client's too")
+        assertEquals(listOf(Trades.CIVIL, Trades.DOORS_WINDOWS, Trades.GENERAL), RoomExport.trades(RoomExport.MARK, p), "the surveyed marks' and Lines' alone")
+        assertEquals(listOf(Trades.CIVIL, Trades.DOORS_WINDOWS, Trades.ELECTRICAL, Trades.CARPENTRY, Trades.GENERAL), RoomExport.trades(RoomExport.ALL, p))
+        for (d in RoomExport.DOCS + RoomExport.ALL) assertTrue(RoomExport.trades(d, SurveyPrep.fresh(L, W, H)).isEmpty(), d)
     }
 
     @Test fun `a file has its surfaces in the one order whatever order they were asked in and leaves out one that is not set`() {
@@ -387,6 +409,19 @@ class RoomExportTest {
         assertFalse(text(m).contains("≈"))
     }
 
+    /**
+     * A FIGURE UNDER 300 MM IS PRINTED (DESIGN-imagemeter §37): a file prints any reading above 0, as the keypad takes
+     * it -- before, it printed only the room size's 300 to 30000 mm, and a door's reveal of 150 went blank.
+     */
+    @Test fun `a reading under 300 mm is printed -- any figure above 0 is a reading, the room size's range is not a figure's`() {
+        val p = home()
+        p.actual["FD1.p"] = 150.0
+        val door = id(p, "front", "FD1")
+        assertEquals("150 reveal depth", rowOf(pages(file(RoomExport.MARK, p), "front"), door)[4])
+        p.actual["FD1.p"] = 0.0
+        assertEquals("reveal depth", rowOf(pages(file(RoomExport.MARK, p), "front"), door)[4], "0 is no reading: blank, its name under it")
+    }
+
     @Test fun `the Mark photo holds the room as surveyed and none of the wish round's Lines and chains`() {
         val p = home()
         val q = RoomExport.photoPrep(RoomExport.MARK, p, room(), SET, null)
@@ -449,7 +484,7 @@ class RoomExportTest {
             "what a wish is tied to heads its group: its id, its name and the size it was read at, once")
         assertEquals(listOf(fcrp1, what(p, "front", "FCRP1"), QUAD_SIZE, "", "", "", Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(front, fcrp1),
             "a four-corner wish's own size is its SIDES (§34), never its box's; an Office only note is not the client's note")
-        assertEquals(listOf(fe9, what(p, "front", "FE9"), "", "", "", "", "“$VADD_NOTE”"), rowOf(front, fe9), "a mark the vendor added: no size, its own note where the answer stands")
+        assertEquals(listOf(fe9, what(p, "front", "FE9"), "", "", "", "", "“$VADD_NOTE”"), rowOf(front, fe9), "a suggested point asks no size of its own (§37 choice 7); its own note where the answer stands")
         assertEquals(listOf(fe8, what(p, "front", "FE8"), "", "", "", "", ""), rowOf(front, fe8))
         assertEquals(listOf(vline, SurveyMeas.typeName(Tx.EN, vendorLine) + trade(Trades.of("front", vendorLine)), "", "", "", "", ""), rowOf(front, vline))
         val right = pages(m, "right")
@@ -535,10 +570,10 @@ class RoomExportTest {
 
     // ------------------------------------------------------------------ Client wish list
 
-    @Test fun `the client's wish list numbers each wish under what it is tied to, by its id, its plain name, its wished size and the vendor's review`() {
+    @Test fun `the client's wish list numbers each wish under what it is tied to, by its id, its plain name, its wished size and the vendor's review -- then the vendor's suggestions, numbered on`() {
         val p = home()
         val sf = p.surface("front")
-        val wishLine = sf.meas[1]; val wishChain = sf.chains[1]
+        val wishLine = sf.meas[1]; val wishChain = sf.chains[1]; val vendorLine = sf.meas[2]
         val m = file(RoomExport.CLIENT, p)
         assertEquals("CA_BED_f4b_wish-list_E3", m.name)
         assertEquals(listOf("front", "front-2", "right", "floor"), m.pages.map { it.tag })
@@ -551,31 +586,40 @@ class RoomExportTest {
         assertEquals(CLIENT_FOOT, foot(front[0]))
         assertEquals(CLIENT_HEADS, heads(front[0]))
         assertEquals(listOf("1", "2", "3", "4"), firsts(listOf(front[0])))
-        assertEquals(listOf("5"), firsts(listOf(front[1])))
-        assertEquals(listOf("6"), firsts(right))
+        // moved, DESIGN-imagemeter §37 choice 20: the vendor's suggestions follow the wishes under "Suggested on review", numbered on
+        assertEquals(listOf("5", "Suggested on review", "6", "7", "8"), firsts(listOf(front[1])))
+        assertEquals(listOf("9"), firsts(right))
         val fx1 = id(p, "front", "FX1"); val fw7 = id(p, "front", "FW7"); val fcrp1 = id(p, "front", "FCRP1"); val door = id(p, "front", "FD1"); val rx1 = id(p, "right", "RX1")
-        val line = idOf(p, wishLine.id); val chain = idOf(p, wishChain.id)
+        val fe9 = id(p, "front", "FE9"); val fe8 = id(p, "front", "FE8")
+        val line = idOf(p, wishLine.id); val chain = idOf(p, wishChain.id); val vline = idOf(p, vendorLine.id)
         val agree = Layers.answerWord(Tx.EN, "agree")
         assertEquals(listOf("", "B-FR-1", "Front wall", "", "", "", "", ""), rowOf(front, "B-FR-1"), "the wall's heading: its id and its name, no number and no size")
-        assertEquals(listOf("1", fx1, named(p, "front", "FX1"), WISHED, "", "", "“$OWN_NOTE”", "Reviewed: $agree"), rowOf(front, "1"),
-            "her wish's own size under Width, its height not given blank")
-        assertEquals(listOf("2", fw7, named(p, "front", "FW7"), "", "", "", "", "Not reviewed"), rowOf(front, "2"))
-        assertEquals(listOf("3", line, SurveyMeas.typeName(Tx.EN, wishLine), "", "", "", "", "Reviewed: $agree"), rowOf(front, "3"))
-        assertEquals(listOf("4", chain, SurveyChain.listName(Tx.EN, "front", wishChain, false), "", "", "", "", "Not reviewed"), rowOf(front, "4"))
+        // moved, DESIGN-imagemeter §37 choice 19: the trade stands under each name in the client's table
+        assertEquals(listOf("1", fx1, what(p, "front", "FX1"), WISHED, "", "", "“$OWN_NOTE”", "Reviewed: $agree"), rowOf(front, "1"),
+            "the wish's own size under Width, its height not given blank")
+        assertEquals(listOf("2", fw7, what(p, "front", "FW7"), "", "", "", "", "Not reviewed"), rowOf(front, "2"))
+        assertEquals(listOf("3", line, SurveyMeas.typeName(Tx.EN, wishLine) + trade(Trades.of("front", wishLine)), "", "", "", "", "Reviewed: $agree"), rowOf(front, "3"))
+        assertEquals(listOf("4", chain, SurveyChain.listName(Tx.EN, "front", wishChain, false), "", "", "", "", "Not reviewed"), rowOf(front, "4"), "a chain has no trade")
         assertEquals(listOf("", door, named(p, "front", "FD1"), "", "", "", "", ""), rowOf(front, door), "what a wish is tied to: its id and its name, never its measured size")
-        assertEquals(listOf("5", fcrp1, "Carpentry unit · Kitchen base", QUAD_SIZE, "", "", "", "Reviewed: " + Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(front, "5"),
+        assertEquals(listOf("5", fcrp1, "Carpentry unit · Kitchen base" + trade(Trades.of("front", mk(p, "front", "FCRP1"))), QUAD_SIZE, "", "", "",
+            "Reviewed: " + Layers.answerWord(Tx.EN, "change") + " “" + ANS_NOTE + "”"), rowOf(front, "5"),
             "a four-corner wish's own size is its sides (§34), never its box's")
-        assertEquals(listOf("6", rx1, named(p, "right", "RX1"), "", "", "", "", "Not reviewed"), rowOf(right, "6"))
-        assertTrue(read(front[1]).contains("Wish 6 is on the Right wall, page 3."), read(front[1]))
-        assertTrue(read(right[0]).contains("Wishes 1 to 5 are on the Front wall, page 1."), read(right[0]))
+        // the suggestions: each its id, what it is with its trade, its own size (none asked of a suggested point, §37
+        // choice 7), its own note where one may reach the client -- an Office only one never -- and "Suggested"
+        assertEquals(listOf("6", fe9, what(p, "front", "FE9"), "", "", "", "“$VADD_NOTE”", "Suggested"), rowOf(front, "6"))
+        assertEquals(listOf("7", fe8, what(p, "front", "FE8"), "", "", "", "", "Suggested"), rowOf(front, "7"))
+        assertEquals(listOf("8", vline, SurveyMeas.typeName(Tx.EN, vendorLine) + trade(Trades.of("front", vendorLine)), "", "", "", "", "Suggested"), rowOf(front, "8"))
+        assertEquals(listOf("9", rx1, what(p, "right", "RX1"), "", "", "", "", "Not reviewed"), rowOf(right, "9"))
+        assertTrue(read(front[1]).contains("Wish 9 is on the Right wall, page 3."), read(front[1]))
+        assertTrue(read(right[0]).contains("Wishes 1 to 8 are on the Front wall, page 1."), read(right[0]))
         assertTrue(read(floor[0]).contains("No wish on this surface."))
-        assertTrue(read(floor[0]).contains("Wishes 1 to 5 are on the Front wall, page 1.") && read(floor[0]).contains("Wish 6 is on the Right wall, page 3."), read(floor[0]))
+        assertTrue(read(floor[0]).contains("Wishes 1 to 8 are on the Front wall, page 1.") && read(floor[0]).contains("Wish 9 is on the Right wall, page 3."), read(floor[0]))
         val said = text(m)
         assertFalse(Regex("\\d mm").containsMatchIn(said) || said.contains("×") || "898" in said, "no measured size: what a wish is tied to by its id and its name alone")
         assertFalse(said.contains("R2"), "no revision number")
-        for (c in listOf("FE9", "FE8", "CE1", "FD1", "FX1", "FW7", "FCRP1", "RX1", wishLine.code, wishChain.code)) assertFalse(c in words(m), "$c: a record's code is not printed, its id is")
-        for (no in listOf("ELECTRIC", idOf(p, sf.meas[2].id), "Added by the vendor", "Client's note", "Vendor's answer", "Layer", "Tied to", "Code", "V+"))
-            assertFalse(said.contains(no), "$no: no mark the vendor added, no column of the vendor's file, and no Tied to or Code column")
+        for (c in listOf("FE9", "FE8", "CE1", "FD1", "FX1", "FW7", "FCRP1", "RX1", wishLine.code, wishChain.code, vendorLine.code)) assertFalse(c in words(m), "$c: a record's code is not printed, its id is")
+        for (no in listOf("Added by the vendor", "Client's note", "Vendor's answer", "Layer", "Tied to", "Code", "V+"))
+            assertFalse(said.contains(no), "$no: no column of the vendor's file, no vendor named, and no Tied to or Code column")
     }
 
     @Test fun `the client's file of an open room says Not frozen and carries no number of the room`() {
@@ -589,18 +633,20 @@ class RoomExportTest {
         assertFalse(text(two).contains("Right wall"), "a surface that is not in the file is not spoken of")
         val p = home()
         put(p, "right", "X", "RX2", 200.0, 1200.0, 0.0, 2100.0, "born" to "wish")
-        assertTrue(pages(file(RoomExport.CLIENT, p), "front").joinToString(" ") { read(it) }.contains("Wishes 6 and 7 are on the Right wall, page 3."))
+        // moved, DESIGN-imagemeter §37 choice 20: the front's three suggestions are numbered on after its five wishes
+        assertTrue(pages(file(RoomExport.CLIENT, p), "front").joinToString(" ") { read(it) }.contains("Wishes 9 and 10 are on the Right wall, page 3."))
     }
 
     @Test fun `the client's photo carries the wish numbers in the place of the codes and nothing else of a wish`() {
         val p = home()
         val q = RoomExport.photoPrep(RoomExport.CLIENT, p, room(), SET, null)
         val sf = q.surface("front")
-        assertEquals(listOf("1" to "id-FX1", "5" to "id-FCRP1", "2" to "id-FW7"), sf.marks.map { it.code to it.id },
-            "numbered in the list's own order -- the wall's wishes first, then those tied to the door -- and kept in the room's")
-        assertEquals(listOf("3" to p.surface("front").meas[1].id), sf.meas.map { it.code to it.id })
+        // moved, DESIGN-imagemeter §37 choice 20: the vendor's suggestions are on the client's photo too, numbered on after the wishes
+        assertEquals(listOf("1" to "id-FX1", "5" to "id-FCRP1", "6" to "id-FE9", "7" to "id-FE8", "2" to "id-FW7"), sf.marks.map { it.code to it.id },
+            "numbered in the list's own order -- the wall's wishes first, then those tied to the door, then the suggestions -- and kept in the room's")
+        assertEquals(listOf("3" to p.surface("front").meas[1].id, "8" to p.surface("front").meas[2].id), sf.meas.map { it.code to it.id })
         assertEquals(listOf("4" to p.surface("front").chains[1].id), sf.chains.map { it.code to it.id })
-        assertEquals(listOf("6"), q.surface("right").marks.map { it.code })
+        assertEquals(listOf("9"), q.surface("right").marks.map { it.code })
         for (s in q.surfaces.values) {
             assertTrue(s.extra.isEmpty(), "no answer, no reference, no lock")
             for (x in s.marks.map { it.extra } + s.meas.map { it.extra } + s.chains.map { it.extra }) assertTrue(setOf("born", "sub", "quad").containsAll(x.keys), x.keys.toString())
@@ -678,7 +724,7 @@ class RoomExportTest {
         assertEquals("For the office · R2 is in Estimate E3.", under(scope[0]))
         assertEquals("CA · f4b", lead(scope[0]))
         assertEquals("$day · page 1 of ${m.pages.size}", state(scope[0]))
-        assertEquals(SCOPE_FOOT, foot(scope[0]))
+        assertEquals(VENDOR_FOOT, foot(scope[0]))         // moved, DESIGN-imagemeter §37 choice 7: no "–" left to explain
         assertEquals(VENDOR_HEADS, heads(scope[0]))
         val fx1 = id(p, "front", "FX1"); val fw7 = id(p, "front", "FW7"); val fcrp1 = id(p, "front", "FCRP1"); val door = id(p, "front", "FD1")
         val fe9 = id(p, "front", "FE9"); val fe8 = id(p, "front", "FE8"); val rx1 = id(p, "right", "RX1"); val ce1 = id(p, "ceil", "CE1")
@@ -690,14 +736,9 @@ class RoomExportTest {
             "CEILING — its four lines are not set", added, ce1, "Wishes 6 · vendor answered 3 of 6 · Vendor marks 4"), firsts(scope))
         assertTrue(text(m).contains("No amounts in this file. It is the frozen scope the priced estimate is made from, in S5 QUOTE."))
         val vendor = pages(file(RoomExport.VENDOR, p), "front")
-        for (c in listOf("B-FR-1", fx1, fw7, door, fcrp1, fe9)) {
-            val v = rowOf(vendor, c)
-            if (c == fe9) {
-                // a mark the vendor added: every cell the vendor's, but its size -- blank in the review (b2), "–" in the scope (b3)
-                assertEquals(listOf("", "", "") to listOf("–", "–", "–"), v.subList(2, 5) to rowOf(scope, c).subList(2, 5), c)
-                assertEquals(v.filterIndexed { i, _ -> i !in 2..4 }, rowOf(scope, c).filterIndexed { i, _ -> i !in 2..4 }, c)
-            } else assertEquals(v, rowOf(scope, c), c)
-        }
+        // moved, DESIGN-imagemeter §37 choice 7: a suggestion's row is the vendor's in the scope too -- its own size, given
+        // as a wish's is, where the scope printed "–" for a mark the vendor added
+        for (c in listOf("B-FR-1", fx1, fw7, door, fcrp1, fe9, fe8, vline)) assertEquals(rowOf(vendor, c), rowOf(scope, c), c)
         assertEquals(WISHED, rowOf(scope, fx1)[2], "the frozen wish's own size, under Width")
         for (pg in m.pages.filter { it.photo != null })
             assertTrue(heads(pg).isEmpty() && firsts(listOf(pg)).isEmpty(), "${pg.tag}: the table is printed once, in the scope; a photo page keeps its photo alone")
@@ -708,18 +749,61 @@ class RoomExportTest {
         assertEquals("B-FR-1 · Front wall · 2678 × 2677 mm", under(front))
         assertTrue(state(front).startsWith("R2 · $day · page "), state(front))
         assertEquals(VENDOR_FOOT, foot(front))
-        assertEquals("CA_BED_f4b_estimate-scope_E3", file(RoomExport.ESTIMATE, p, trade = "carpentry").name, "a trade is the vendor review's alone")
-        assertEquals(text(m), text(file(RoomExport.ESTIMATE, p, trade = "carpentry")))
     }
 
-    @Test fun `a mark the vendor added has no size -- blank in a vendor's review, a dash in the scope alone`() {
+    /**
+     * A TRADE PICKED for the scope of an estimate (Amit, 18 Dec 2026, asked why the wish list's export has no trade
+     * filter: "why wish list export does not have trade filter?"; DESIGN-imagemeter §37 choice 18 -- moved from "a trade
+     * is the vendor review's alone"): its rows alone, every surface still named, the tally of those rows, the trade in
+     * the lead line of every page and in the file's name; a photo shows that trade's marks, Lines and areas alone.
+     */
+    @Test fun `a trade picked keeps that trade's rows alone in the scope -- every surface still named, the tally of them, the trade in the lead line and the name`() {
         val p = home()
         val sf = p.surface("front")
+        val carp = Trades.name(Tx.EN, "carpentry")
+        val m = file(RoomExport.ESTIMATE, p, trade = "carpentry")
+        assertEquals("CA_BED_f4b_estimate-scope_carpentry_E3", m.name)
+        val scope = pages(m, RoomExport.SCOPE)
+        assertEquals("$carp · CA · f4b", lead(scope[0]))
+        val fx1 = id(p, "front", "FX1"); val fcrp1 = id(p, "front", "FCRP1"); val door = id(p, "front", "FD1"); val line = idOf(p, sf.meas[1].id)
+        assertEquals(listOf("FRONT WALL", "B-FR-1", fx1, line, door, fcrp1, "RIGHT WALL — nothing in this scope", "LEFT WALL — its four lines are not set",
+            "BACK WALL — its four lines are not set", "FLOOR — nothing in this scope", "CEILING — its four lines are not set",
+            "Wishes 3 · vendor answered 3 of 3 · Vendor marks 0"), firsts(scope))
+        val all = pages(file(RoomExport.ESTIMATE, p), RoomExport.SCOPE)
+        for (c in listOf(fx1, line, fcrp1)) assertEquals(rowOf(all, c), rowOf(scope, c), "$c: the row itself is the same")
+        for (pg in pages(m, "front") + pages(m, "right")) assertEquals("For the office · $carp · CA · f4b", lead(pg), pg.tag)
+        val q = RoomExport.photoPrep(RoomExport.ESTIMATE, p, room(), SET, "carpentry")
+        assertEquals(listOf("FX1", "FCRP1"), q.surface("front").marks.map { it.code })
+        assertEquals(listOf(sf.meas[1].id), q.surface("front").meas.map { it.id }, "the carpentry Line alone")
+        assertTrue(q.surface("front").chains.isEmpty() && q.surface("right").marks.isEmpty(), "a chain has no trade, and the right wall's wish is General")
+    }
+
+    /**
+     * A VENDOR'S SUGGESTION HAS A SIZE OF ITS OWN (Amit, 18 Dec 2026: "a welder can suggest that we should have a
+     * taller grill rather than having a shorter grill from safety point of view"; DESIGN-imagemeter §37 choice 7 --
+     * moved from "a mark the vendor added has no size -- blank in a vendor's review, a dash in the scope alone"): given
+     * as a wish's is, typed or lasered, and printed the same way in the vendor's review, the scope and the client's
+     * file. A suggested point asks none and stays blank; so does a wish given no size.
+     */
+    @Test fun `a suggestion's own size is printed as a wish's is -- in the vendor's review, the scope and the client's file -- and a suggested point stays blank`() {
+        val p = home()
+        put(p, "front", "GRL", "FGRL2", 1500.0, 2000.0, 900.0, 2100.0, "born" to "vadd", "wishName" to "Window grill", "tied" to "@surface")
+        p.actual["FGRL2.w"] = 1100.0; p.actual["FGRL2.h"] = 1300.0; p.actual["FGRL2.p"] = 100.0
+        val sf = p.surface("front")
+        // the 100 mm projection prints too: a file prints any figure above 0, not the room size's 300 to 30000 (§37);
+        // its name, small under it, may wrap inside the narrow Depth column, so the cells are compared without spaces
+        fun bare(cells: List<String>) = cells.map { it.replace(" ", "") }
+        val size = bare(listOf("1100", "1300", "100 projection from wall"))
+        val grl = id(p, "front", "FGRL2")
         val vendor = pages(file(RoomExport.VENDOR, p), "front")
         val scope = pages(file(RoomExport.ESTIMATE, p), RoomExport.SCOPE)
+        assertEquals(size, bare(rowOf(vendor, grl).subList(2, 5)), "the vendor's review")
+        assertEquals(size, bare(rowOf(scope, grl).subList(2, 5)), "the scope")
+        val row = rowOf(pages(file(RoomExport.CLIENT, p), "front"), "8")
+        assertEquals(listOf(grl) + size + "Suggested", bare(listOf(row[1]) + row.subList(3, 6) + row.last()), "the client's: numbered on after FE9 and FE8")
         for (c in listOf(id(p, "front", "FE9"), id(p, "front", "FE8"), idOf(p, sf.meas[2].id))) {
-            assertEquals(listOf("", "", ""), rowOf(vendor, c).subList(2, 5), "$c: blank in a vendor's review, as the b2 picture has it")
-            assertEquals(listOf("–", "–", "–"), rowOf(scope, c).subList(2, 5), "$c: “–” under Width, Height and Depth in the scope, whose foot says what it means (b3)")
+            assertEquals(listOf("", "", ""), rowOf(vendor, c).subList(2, 5), "$c: a suggested point, or a suggested Line, asks no size of its own")
+            assertEquals(listOf("", "", ""), rowOf(scope, c).subList(2, 5), "$c: blank in the scope too, no “–” any more")
         }
         for (c in listOf(id(p, "front", "FW7"), idOf(p, sf.meas[1].id))) assertEquals(listOf("", "", ""), rowOf(scope, c).subList(2, 5), "$c: a wish given no size is blank in the scope too")
     }
@@ -739,16 +823,19 @@ class RoomExportTest {
             assertEquals(CLIENT_HEADS, heads(pg), pg.tag)
             assertEquals("Wish list · Bedroom", head(pg)); assertEquals("B-FR-1 · Front wall", under(pg)); assertEquals("For the client · CA · f4b", lead(pg))
         }
-        assertEquals((1..45).map { it.toString() }, firsts(front), "numbered down the groups: the wall's 44 wishes, then the one tied to the door")
+        // moved, DESIGN-imagemeter §37 choice 20: the front's three suggestions follow the wishes under "Suggested on review", numbered on
+        assertEquals((1..45).map { it.toString() } + "Suggested on review" + listOf("46", "47", "48"), firsts(front),
+            "numbered down the groups: the wall's 44 wishes, then the one tied to the door, then the suggestions")
         val door = id(p, "front", "FD1")
         assertTrue(front.any { pg -> cells(pg, null).any { it.second == door } && cells(pg).any { it.second == "45" } }, "the door's heading stands on the page of its wish")
-        assertEquals(listOf("46"), firsts(pages(m, "right")))
+        assertEquals(listOf("49"), firsts(pages(m, "right")))
         m.pages.forEachIndexed { i, pg -> assertEquals("Estimate E3 · $day · page ${i + 1} of ${m.pages.size}", state(pg)) }
-        assertTrue(read(front.last()).contains("Wish 46 is on the Right wall, page ${front.size + 1}."), read(front.last()))
-        assertTrue(read(pages(m, "right")[0]).contains("Wishes 1 to 45 are on the Front wall, page 1."))
+        assertTrue(read(front.last()).contains("Wish 49 is on the Right wall, page ${front.size + 1}."), read(front.last()))
+        assertTrue(read(pages(m, "right")[0]).contains("Wishes 1 to 48 are on the Front wall, page 1."))
         assertEquals("CA_BED_f4b_wish-list_E3_front-2", RoomExport.pictureName(m, front[1]))
         val q = RoomExport.photoPrep(RoomExport.CLIENT, p, room(), SET, null)
-        assertEquals(listOf("1", "45", "2") + (3..42).map { it.toString() }, q.surface("front").marks.map { it.code }, "the photo's numbers are the list's, in its grouped order")
+        assertEquals(listOf("1", "45", "46", "47", "2") + (3..42).map { it.toString() }, q.surface("front").marks.map { it.code },
+            "the photo's numbers are the list's, in its grouped order, the suggestions' too")
     }
 
     @Test fun `a note longer than a page is cut line by line and loses no word`() {
@@ -800,7 +887,7 @@ class RoomExportTest {
             file(RoomExport.CLIENT, p).pages[0] to CLIENT_FOOT,
             file(RoomExport.VENDOR, p).pages[0] to VENDOR_FOOT,
             pages(m, "front")[0] to VENDOR_FOOT,
-            pages(m, RoomExport.SCOPE)[0] to SCOPE_FOOT,
+            pages(m, RoomExport.SCOPE)[0] to VENDOR_FOOT,   // moved, DESIGN-imagemeter §37 choice 7: no “–” left for the scope's foot to explain
         )) assertEquals(whole, foot(pg), "${pg.tag}: kept whole, word for word, on two lines")
     }
 
@@ -867,8 +954,9 @@ class RoomExportTest {
                 }
                 RoomExport.CLIENT -> {
                     assertTrue(said.contains("ownwish") && said.contains("ansnote"), "the wish's own note and the answer's note, as typed")
-                    assertFalse(said.contains("vaddnote") || held.any { it.contains("vaddnote") }, "a vendor's own mark is not the client's")
-                    assertFalse(held.any { it.contains("ownwish") || it.contains("ansnote") }, "the photo carries no note")
+                    // moved, DESIGN-imagemeter §37 choice 20: a vendor's suggestion is in the client's file, after the wishes, with its own note
+                    assertTrue(said.contains("vaddnote"), "a suggestion's own note, one that may reach the client")
+                    assertFalse(held.any { it.contains("ownwish") || it.contains("ansnote") || it.contains("vaddnote") }, "the photo carries no note")
                     assertTrue(prep.actual.isEmpty())
                 }
                 else -> {

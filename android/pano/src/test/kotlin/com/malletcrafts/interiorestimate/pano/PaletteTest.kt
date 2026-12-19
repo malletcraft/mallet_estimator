@@ -541,8 +541,9 @@ class PaletteTest {
             assertEquals(1, count6(src, "SurveyPrepPalette.rememberSub(spKinds, tool, tab, id); kindOpen.value = false }"))
             assertTrue(Regex("""val first = awaitFirstDown\(\)\n\s+first\.consume\(\)\n\s+kindOpenS\.value = false\n""").containsMatchIn(src), "any press on the photo shuts the list of kinds")
         }
-        // the + strip is drawn from the rule's two rows of groups; 700 dp at the right in landscape
-        assertTrue(tools.contains("val rows = PlusBar.strip(tx, s)"))
+        // the + strip is drawn from the rule's trade blocks (PlusBar.groups, since DESIGN-imagemeter §37; the rule's two
+        // rows of groups, PlusBar.strip, before it); 700 dp at the right in landscape
+        assertTrue(tools.contains("val groups = PlusBar.groups(tx, s)"))
         assertTrue(screen.contains("SpPlusStrip(tab, tool, PlusBar.last(spLastTool, tab),\n                    if (land) Modifier.align(Alignment.BottomEnd).padding(end = cardEnd).widthIn(max = 700.dp).fillMaxWidth()\n                    else Modifier.align(Alignment.BottomCenter).padding(bottom = cardFoot).fillMaxWidth(),"))
         assertFalse(tools.contains("chunked(5)"), "v52's grid of five is gone")
         // the row of pinned slots went with the + (Amit, 1 Dec 2026): the sheet is its panel, and the toolbar's last-type

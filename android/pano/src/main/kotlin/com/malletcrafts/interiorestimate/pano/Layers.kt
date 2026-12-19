@@ -89,15 +89,22 @@ object Layers {
     }
 
     /**
+     * WHETHER A MARK OF [layer] HAS ITS OWN SIZE, A TIE AND A WISH TYPE'S NAME: the Wish list (a client's wish) and,
+     * since mark types go by trade (Amit, 18 Dec 2026: "while reviewing vendor also can suggest … a taller grill";
+     * DESIGN-imagemeter §37), Vendor review (a vendor's suggestion, `V+`). A Survey mark has measured figures alone.
+     */
+    fun sized(layer: String): Boolean = layer == WISH || layer == VENDOR
+
+    /**
      * [extra] with the layer changed to [layer], as a NEW map: Survey removes `born`; the Wish list writes `wish`;
-     * Vendor review writes `vadd`. `tied` and a wish type's name ([WishTypes.KEY]) are a wish's keys and leave with
-     * the Wish list -- S5 refuses the name on any other mark. Nothing else is touched -- a layered item carries NO
+     * Vendor review writes `vadd`. `tied` and a wish type's name ([WishTypes.KEY]) are the keys of a [sized] layer and
+     * leave with it -- S5 refuses the name on a survey mark. Nothing else is touched -- a layered item carries NO
      * `life`, `lifeAt` or `lifeAs` (those are the old stage's keys, and stay on a record that has them).
      */
     fun stamp(extra: Map<String, Any?>, layer: String): Map<String, Any?> {
         val x = LinkedHashMap(extra)
         if (layer == SURVEY) x.remove(KEY_BORN) else x[KEY_BORN] = bornFor(layer)
-        if (layer != WISH) { x.remove(KEY_TIED); x.remove(WishTypes.KEY) }
+        if (!sized(layer)) { x.remove(KEY_TIED); x.remove(WishTypes.KEY) }
         return x
     }
 
@@ -124,7 +131,7 @@ object Layers {
     /**
      * Whether the switch on [view] shows an item of [layer]: All shows all; Survey and the Wish list show their own
      * and HIDE the others; the Vendor view shows the wishes too -- they are what the vendor answers -- and they cannot
-     * be moved or deleted there ([hold]).
+     * be moved there ([hold]); since §37 they ARE deleted there, any mark until Freeze ([PhaseTools.delOk]).
      */
     fun shows(view: String, layer: String): Boolean = when (view) {
         SURVEY -> layer == SURVEY
@@ -246,17 +253,17 @@ object Layers {
 
     /**
      * MOVE TO LAYER: the item [id] joins [layer]. A wish that leaves the Wish list loses its vendor answer and its
-     * tie (both are a wish's); a surveyed mark that leaves Survey unties the wishes tied to it. A MARK THAT MOVES INTO
-     * OR OUT OF THE WISH LIST DROPS ITS FIGURES, in this same step (DESIGN-imagemeter §33, wish-size choice 3): a
-     * measured figure never becomes a wished one, nor a wished one measured. A Line, an area and a chain keep theirs.
-     * False, with nothing changed, when there is no such item or it is in [layer] already.
+     * tie when it leaves for Survey; a surveyed mark that leaves Survey unties the wishes tied to it. A MARK THAT MOVES
+     * INTO OR OUT OF A [sized] LAYER DROPS ITS FIGURES, in this same step (DESIGN-imagemeter §33, wish-size choice 3;
+     * §37): a measured figure never becomes a wished or a suggested one, nor a wished one suggested. A Line, an area
+     * and a chain keep theirs. False, with nothing changed, when there is no such item or it is in [layer] already.
      */
     fun moveTo(p: SurveyPrep.Prep, id: String, layer: String): Boolean {
         if (layer !in LAYERS) return false
         val e = entry(p, id) ?: return false
         if (e.layer == layer) return false
         setExtra(p, id) { stamp(it, layer) }
-        if (e.list == ELS && (e.layer == WISH || layer == WISH)) p.actual.keys.removeAll { it.startsWith(e.code + ".") }
+        if (e.list == ELS && (sized(e.layer) || sized(layer))) p.actual.keys.removeAll { it.startsWith(e.code + ".") }
         if (e.layer == WISH) p.surfaces[e.surface]?.let { clearAnswer(it, id) }
         prune(p)
         return true
@@ -267,10 +274,11 @@ object Layers {
     /**
      * The surveyed marks of the wish's own surface it may be tied to: marks of the Survey layer, never a Note. The
      * SURFACE ITSELF is offered before them ([TIE_SURFACE]): it is there for every wish mark, so it is not in this list.
+     * A vendor's suggestion is tied as a wish is ([sized]; DESIGN-imagemeter §37); a survey mark is tied to nothing.
      */
     fun tieable(p: SurveyPrep.Prep, wishId: String): List<SurveyPrep.Mark> {
         val (s, e) = p.markById(wishId) ?: return emptyList()
-        if (of(e.extra) != WISH) return emptyList()
+        if (!sized(of(e.extra))) return emptyList()
         return p.surfaces[s]?.marks.orEmpty().filter { it.id != wishId && of(it.extra) == SURVEY && !MarkLife.isNote(it) }
     }
 
@@ -283,7 +291,7 @@ object Layers {
 
     /** True when the wish [wishId] is tied to the surface it is on ([TIE_SURFACE]). */
     fun tiedToSurface(p: SurveyPrep.Prep, wishId: String): Boolean =
-        p.markById(wishId)?.second?.let { of(it.extra) == WISH && it.extra[KEY_TIED] == TIE_SURFACE } == true
+        p.markById(wishId)?.second?.let { sized(of(it.extra)) && it.extra[KEY_TIED] == TIE_SURFACE } == true
 
     /**
      * WHAT THE WISH [wishId] IS TIED TO, AS A PERSON READS IT: the surface's name in the language ("Front wall",
@@ -305,7 +313,7 @@ object Layers {
      */
     fun tie(p: SurveyPrep.Prep, wishId: String, toId: String): Boolean {
         val e = p.markById(wishId)?.second ?: return false
-        if (if (toId == TIE_SURFACE) of(e.extra) != WISH else tieable(p, wishId).none { it.id == toId }) return false
+        if (if (toId == TIE_SURFACE) !sized(of(e.extra)) else tieable(p, wishId).none { it.id == toId }) return false
         e.extra = SurveyPrep.withKey(e.extra, KEY_TIED, toId)
         return true
     }
@@ -328,7 +336,7 @@ object Layers {
             val surveyed = sf.marks.filter { of(it.extra) == SURVEY }.map { it.id }.toSet()
             for (e in sf.marks) {
                 val to = e.extra[KEY_TIED] ?: continue
-                if (of(e.extra) != WISH || to != TIE_SURFACE && to !in surveyed) e.extra = LinkedHashMap(e.extra).apply { remove(KEY_TIED) }
+                if (!sized(of(e.extra)) || to != TIE_SURFACE && to !in surveyed) e.extra = LinkedHashMap(e.extra).apply { remove(KEY_TIED) }
             }
             val list = sf.extra[KEY_ANSWERS] as? List<*> ?: continue
             val wishes = (sf.marks.filter { of(it.extra) == WISH }.map { it.id } + sf.meas.filter { of(it.extra) == WISH }.map { it.id } +
@@ -359,11 +367,11 @@ object Layers {
      * RECORD the vendor's answer [ans] (one of [ANSWERS]) with its [note] on the wish [wishId] of [sf]: the entry
      * `on` it is rewritten, keeping its id and every key it has; else a new `{id, on, ans, note}` with the id [newId]
      * joins the list. Nothing is ever ADDED to an entry -- S5's frozen lock compares an answer whole. False, with
-     * nothing written, for an answer that is none of the three and for a stored `answers` that is no list (kept as
-     * it is; S5 reads it as one entry).
+     * nothing written, for an answer that is none of the three, for a Change or a Cannot with no note ([needsNote]),
+     * and for a stored `answers` that is no list (kept as it is; S5 reads it as one entry).
      */
     fun setAnswer(sf: SurveyPrep.Surface, wishId: String, ans: String, note: String, newId: String): Boolean {
-        if (ans !in ANSWERS) return false
+        if (ans !in ANSWERS || needsNote(ans, note)) return false
         val stored = sf.extra[KEY_ANSWERS]
         if (stored != null && stored !is List<*>) return false
         val list = ArrayList<Any?>((stored as? List<*>).orEmpty())
@@ -393,6 +401,14 @@ object Layers {
         CHANGE -> tx.layer_ans_change
         else -> tx.layer_ans_cannot
     }
+
+    /**
+     * WHETHER THE ANSWER [ans] MAY NOT BE KEPT WITH THE NOTE [note] (Amit, 18 Dec 2026: "if vendor is not agree, he must
+     * comment with his notes there"; DESIGN-imagemeter §37): Change and Cannot need a note, Agree none. S5 QUOTE stage
+     * keeps an answer with an empty note (5ea8ff7, 19 Dec 2026), so the phone is the only guard: the screen asks this
+     * first, to say why, and [setAnswer] refuses what it says. An answer S5 sends back is read as it is ([answerOn]).
+     */
+    fun needsNote(ans: String, note: String): Boolean = (ans == CHANGE || ans == CANNOT) && note.isBlank()
 
     // ------------------------------------------------------------------ a changed wish loses its answer
 
@@ -497,7 +513,8 @@ object Layers {
 
     /**
      * Whether an item with these keys is READ-ONLY at the gate [stage], and why: a Wish-list or Vendor item while
-     * the room is frozen; a wish while the Vendor view is shown (it is answered there, never moved or deleted).
+     * the room is frozen; a wish while the Vendor view is shown (it is answered there, never moved -- but since
+     * DESIGN-imagemeter §37, "Any mark until Freeze", it is DELETED there: [PhaseTools.delOk] asks only [Hold.FROZEN]).
      * SURVEY IS NEVER HELD. Null for anything that is no gate.
      */
     fun hold(extra: Map<String, Any?>, stage: Int?): Hold? {
@@ -517,9 +534,10 @@ object Layers {
     /**
      * THE VENDOR VIEW'S "No answer yet" LEADS TO THE ANSWER (Amit, 16 Dec 2026: "I am not sure how vendor is answering
      * to wish list ?" -- staff key it in on the phone; DESIGN-imagemeter §34): whether PICKING the item [id] at the
-     * gate [stage] opens the vendor's answer to it at once. True for a wish seen in the Vendor view of an OPEN room --
-     * the one place where nothing else of a wish can be changed -- that has no answer yet. An answered wish is picked
-     * as ever (its named cell changes the answer), and a frozen room holds the answer itself.
+     * gate [stage] opens its ONE sheet at once, laid out for the vendor -- the wish's size and tie, the client's note,
+     * the answer (DESIGN-imagemeter §37). True for a wish seen in the Vendor view of an OPEN room -- the one place
+     * where nothing else of a wish can be changed -- that has no answer yet. An answered wish is picked as ever (its
+     * gold box opens the same sheet, where the answer is changed), and a frozen room holds the answer itself.
      */
     fun answerWaits(p: SurveyPrep.Prep, id: String, stage: Int?): Boolean {
         val e = entry(p, id) ?: return false
@@ -617,9 +635,39 @@ object Layers {
     /**
      * What the painter needs beside the room: the layer [view] shown, whether the room is [frozen], the revision
      * [tags] by item id ([TAG_NEW] / [TAG_CHANGED]; empty unless a revision is open and S5's last frozen one was
-     * read), and the ids of the wishes whose answer was [cleared] and not given again.
+     * read), the ids of the wishes whose answer was [cleared] and not given again, and whether its wishes and
+     * suggestions are drawn [strong] -- the client's file alone (RoomExport.look; [STRONG_W]).
      */
-    class Look(val view: String, val frozen: Boolean, val tags: Map<String, String> = emptyMap(), val cleared: Set<String> = emptySet())
+    class Look(val view: String, val frozen: Boolean, val tags: Map<String, String> = emptyMap(), val cleared: Set<String> = emptySet(),
+               val strong: Boolean = false)
+
+    /**
+     * THE CLIENT'S FILE DRAWS ITS WISHES STRONG (Amit, 18 Dec 2026: "client wish list is very dim on export. it should
+     * be visible."; docs/s2-proposals/2026-12-18-trades/ choice 19 and its picture `t12`; DESIGN-imagemeter §37): a
+     * wish's or a suggestion's line [STRONG_W] u wide -- twice a mark's -- in its type's colour over a dark casing
+     * ([STRONG_CASE] at [STRONG_CASE_ALPHA], [STRONG_CASE_W] u), a fill of about a fifth ([STRONG_FILL_ALPHA]), and
+     * its number on a disc of that colour ([STRONG_DISC_R] u, edged white [STRONG_DISC_EDGE] u and ringed dark
+     * [STRONG_RING_W] u), the number bold in [STRONG_FS] u, in [discInk]. A wish is solid; a vendor's suggestion keeps
+     * its dots ([STRONG_DOT], round, each one cased); in a frozen room both are solid.
+     */
+    const val STRONG_W = 5.0
+    const val STRONG_CASE = 0x1b1c19
+    const val STRONG_CASE_ALPHA = 0xb3
+    const val STRONG_CASE_W = 8.75
+    const val STRONG_FILL_ALPHA = 0x38
+    val STRONG_DOT: List<Double> = listOf(0.2, 9.2)
+    const val STRONG_DISC_R = 18.0
+    const val STRONG_DISC_EDGE = 3.6
+    const val STRONG_RING_W = 2.0
+    const val STRONG_FS = 24.0
+    /** How far a number's disc reaches from its centre, u: its dark ring's outer edge. */
+    const val STRONG_DISC_REACH = STRONG_DISC_R + STRONG_DISC_EDGE / 2 + STRONG_RING_W
+
+    /** The ink of a number on a disc of [rgb]: dark on a light colour (its luma over .6, as `t12` reads it), else white. */
+    fun discInk(rgb: Int): Int {
+        val r = (rgb shr 16) and 0xff; val g = (rgb shr 8) and 0xff; val b = rgb and 0xff
+        return if ((.299 * r + .587 * g + .114 * b) / 255 > .6) STRONG_CASE else 0xffffff
+    }
 
     /** The colour of a layer's outline; null for Survey, which keeps the colour it always had. */
     fun colour(layer: String): Int? = when (layer) {
@@ -631,11 +679,13 @@ object Layers {
     /**
      * The stroke of a layered item's outline: the Wish list dashed, the Vendor dotted, and BOTH SOLID while the room
      * is frozen (the snowflake says the rest). Null for Survey, and for a mark that carries an old `life` past
-     * Existing -- that one is drawn by its state, as before.
+     * Existing -- that one is drawn by its state, as before. [strong], the client's file: [STRONG_W] wide, a wish
+     * solid and a suggestion in [STRONG_DOT]'s round dots (both solid while frozen).
      */
-    fun stroke(extra: Map<String, Any?>, frozen: Boolean): MarkLife.Stroke? {
+    fun stroke(extra: Map<String, Any?>, frozen: Boolean, strong: Boolean = false): MarkLife.Stroke? {
         val l = of(extra)
         if (l == SURVEY) return null
+        if (strong) return if (frozen || l == WISH) MarkLife.Stroke(emptyList(), STRONG_W) else MarkLife.Stroke(STRONG_DOT, STRONG_W, round = true)
         if (frozen) return MarkLife.Stroke(emptyList(), null)
         return MarkLife.stroke(if (l == WISH) MarkLife.WISH else MarkLife.VADD)
     }
@@ -643,26 +693,29 @@ object Layers {
     /**
      * THE TAG AFTER A LAYERED MARK'S CODE, with [look]: null -- nothing beyond what [MarkLife.tag] draws -- for a
      * Survey mark, a Note, and a mark with an old `life` past Existing. Else: in the glyph slot the snowflake of a
-     * frozen room and the tie ("→FD1"; "→Front wall" for a wish tied to its surface); the ✎ of a note; the Vendor
-     * badge; and ONE pill, the first that applies --
+     * frozen room and the tie ("→FD1"; "→Front wall" for a wish or a suggestion tied to its surface); the ✎ of a
+     * note; the Vendor badge; and ONE pill, the first that applies --
      * the revision tag (+ new, ~ changed), the vendor's answer, "Vendor answer cleared", and, in the Vendor view
-     * only, "No answer yet". In All an unanswered wish carries no pill. [crowded] keeps a pill's first word.
+     * only, "No answer yet". In All an unanswered wish carries no pill. THE WISH LIST VIEW SHOWS NO VENDOR ANSWER
+     * (Amit, 18 Dec 2026; DESIGN-imagemeter §37): neither the answer nor "cleared" there. [crowded] keeps a pill's
+     * first word.
      */
     fun tag(tx: Tx, p: SurveyPrep.Prep, s: String, e: SurveyPrep.Mark, crowded: Boolean, look: Look): MarkLife.Tag? {
         if (MarkLife.isNote(e) || MarkLife.lifeOf(e) != MarkLife.EXIST) return null
         val l = of(e.extra)
         if (l == SURVEY) return null
         val sf = p.surfaces[s]
-        val tied = if (l == WISH) tiedName(tx, p, e.id) else null
+        val tied = if (sized(l)) tiedName(tx, p, e.id) else null
         val act = listOfNotNull(if (look.frozen) FROZEN_GLYPH else null, tied?.let { TIE_GLYPH + it }).joinToString(" ").ifEmpty { null }
         val note = MarkLife.noteOf(e.extra).trim().isNotEmpty()
-        val answer = if (l == WISH && sf != null) answerOn(sf, e.id) else null
+        val answers = look.view != WISH
+        val answer = if (l == WISH && answers && sf != null) answerOn(sf, e.id) else null
         var colour = colour(l)!!
         val pill: String? = when {
             look.tags[e.id] == TAG_NEW -> { colour = NEW_COLOUR; tx.layer_tag_new }
             look.tags[e.id] == TAG_CHANGED -> { colour = CHANGED_COLOUR; tx.layer_tag_changed }
             answer != null -> { colour = VENDOR_COLOUR; answerWord(tx, answer.ans) }
-            l == WISH && e.id in look.cleared -> { colour = VENDOR_COLOUR; tx.layer_ans_cleared }
+            l == WISH && answers && e.id in look.cleared -> { colour = VENDOR_COLOUR; tx.layer_ans_cleared }
             l == WISH && look.view == VENDOR -> { colour = VENDOR_COLOUR; tx.layer_ans_none }
             else -> null
         }

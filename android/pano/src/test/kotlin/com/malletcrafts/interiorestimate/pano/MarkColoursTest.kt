@@ -254,13 +254,13 @@ class MarkColoursTest {
             SurveyPrepPalette.chipColour("front", "CRP"), SurveyPrepPalette.chipColour("floor", "CRP"),     // the tool chip
             PlusBar.colour("front", "CRP"),                                                                 // the last-type cell
             SurveyPrepPalette.kindList(en, "front", "CRP", null)!!.colour,                                  // the kinds list
-            PlusBar.strip(en, "front").flatten().flatMap { it.tiles }.single { it.letter == "CRP" }.colour, // the + strip's tile
+            PlusBar.groups(en, "front").flatMap { it.tiles }.single { it.key == "CRP" }.type.colour,      // the + strip's tile (§37)
             SurveyPrepPalette.paletteFor("wall").all.single { it.letter == "CRP" }.colour,                  // the palette
             SurveyPrep.typeOf("left", "CRP").colour)                                                        // the painters' look-up
         fun stay() = listOf<Any?>(
             SurveyPrepPalette.toolColour(SurveyPrepPalette.LINE), SurveyPrepPalette.toolColour(SurveyPrepPalette.TAPE),
             SurveyPrepPalette.toolColour(SurveyPrepPalette.CHAIN), SurveyPrepPalette.chipColour("front", SurveyPrepPalette.LINE),
-            SurveyPrep.SURFACES.map { s -> PlusBar.rows(en, s).map { it.colour } },                         // the trades' dots
+            SurveyPrep.SURFACES.map { s -> PlusBar.groups(en, s).map { it.dot } },                          // the trades' dots (§37: the tabs')
             Layers.colour(Layers.SURVEY), Layers.colour(Layers.WISH), Layers.colour(Layers.VENDOR), MarkDims.ACTIVE_COLOUR)
         val before = stay()
         assertEquals(List(7) { 0xa0522d }, shown())

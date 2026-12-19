@@ -306,10 +306,10 @@ object MarkSheet {
 
     private fun stateBlock(tx: Tx, it: Item, e: SurveyPrep.Mark, st: State, stage: Int?): StateBlock? {
         val label = tx.common_state.uppercase()
-        // LAYERS ON A PHOTO (Features.LAYERS): no STATE block at all on a mark that has no state -- its layer is on the
-        // photo and in the row over it; a mark an older build moved past Existing keeps its one line, and no move
-        if (Layers.isGate(stage))
-            return if (MarkLife.pastExisting(e)) StateBlock(label, now(tx, e), null, emptyList(), emptyList(), null, null, emptyList()) else null
+        // LAYERS ON A PHOTO (Features.LAYERS): NO STATE BLOCK AT ALL -- STATE GOES FROM THE SCREEN (Amit, 18 Dec 2026, his
+        // phone test of 0.3.396: "we are operating on layers only. so what is existing state?"; DESIGN-imagemeter §37):
+        // a mark's layer is on the photo and in the gold box; a state an older build stored stays in the record, unseen
+        if (Layers.isGate(stage)) return null
         val gate = PhaseTools.gate(stage)
         if (gate != null) return StateBlock(label, now(tx, e), PhaseTools.gateText(tx, gate), emptyList(), emptyList(), null, null, emptyList())
         val life = MarkLife.lifeOf(e); val ro = readOnly(it)
@@ -586,7 +586,10 @@ object MarkSheet {
         val rows = SurveyPrepEdit.menuItemsOf(tx, p, id, stage, picked, chains, shape, tapes)
         fun said(k: String): String? = rows.firstOrNull { it.first == k }?.second
         val mark = p.markById(id)?.second
-        val past = mark != null && MarkLife.deleteWord(mark) != MarkLife.DeleteWord.DELETE
+        // UNDER LAYERS A MARK PAST EXISTING KEEPS ITS DELETE CELL, and it reads Delete (DESIGN-imagemeter §37: "Any mark
+        // until Freeze") -- Drop and Restore were STATE's moves, and STATE is gone from the screen ([stateBlock])
+        val gate = Layers.isGate(stage)
+        val past = !gate && mark != null && MarkLife.deleteWord(mark) != MarkLife.DeleteWord.DELETE
         val lock = said(SurveyPrepEdit.LOCK)?.let { Cell(SurveyPrepEdit.LOCK, it, if (o.locked) tx.sp_aria_unlock_x(o.code) else tx.sp_aria_lock_x(o.code)) }
         val dup = said(SurveyPrepEdit.DUPLICATE)?.let { Cell(SurveyPrepEdit.DUPLICATE, it, it) }
         val fine = if (fineOk(p, id, stage)) Cell(FINE, tx.sp_sheet_fine_move, tx.sp_sheet_fine_move) else null
@@ -595,7 +598,8 @@ object MarkSheet {
             val unlock = SurveyPrepEdit.lockGroupOf(p, id)?.second?.all == true
             Cell(SurveyPrepEdit.LOCK_ALL, if (unlock) tx.sp_sheet_unlock_all else tx.common_lock_all, whole)
         }
-        val del = if (past) null else said(SurveyPrepEdit.DELETE)?.let { Cell(SurveyPrepEdit.DELETE, it, SurveyPrepEdit.deleteLabel(tx, p, id) ?: it, delete = true) }
+        val del = if (past) null else said(SurveyPrepEdit.DELETE)?.let { w -> val word = if (gate) tx.common_delete else w
+            Cell(SurveyPrepEdit.DELETE, word, SurveyPrepEdit.deleteLabel(tx, p, id, stage) ?: word, delete = true) }
         return Acts(listOfNotNull(lock, dup, fine), DeleteGuard.last(listOfNotNull(shaped, all, del)) { it.delete })
     }
 

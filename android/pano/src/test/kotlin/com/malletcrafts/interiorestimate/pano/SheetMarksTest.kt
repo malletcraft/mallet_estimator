@@ -445,15 +445,17 @@ class SheetMarksTest {
         return p
     }
 
-    @Test fun `the two files of the wish round -- the client's holds her wishes alone, the vendor's the wishes and what a vendor added, neither the room as surveyed`() {
+    // moved, DESIGN-imagemeter §37 (its name said the client's file holds the client's wishes alone and the vendor's
+    // file the wishes and what a vendor added): what a vendor suggested on review is in the client's file too, after the wishes
+    @Test fun `the two files of the wish round -- both hold the wishes and what a vendor added, neither the room as surveyed`() {
         val w = wall(); val by = w.associateBy { it.code }
-        assertEquals(listOf("FX1"), SheetMarks.marks(w, Audience.CLIENT).map { it.code })
+        assertEquals(listOf("FX1", "FX2"), SheetMarks.marks(w, Audience.CLIENT).map { it.code })
         assertEquals(listOf("FX1", "FX2"), SheetMarks.marks(w, Audience.VENDOR).map { it.code })
         // mark by mark: a surveyed mark never, whatever state a wish gave it; a Note never; a `born` this build does not write, never
         for (c in listOf("FW1", "FD1", "FW2", "FW3", "FNOTE1", "FNOTE2", "FE1", "FW9", "FW8")) for (a in ROUND)
             assertFalse(SheetMarks.leaves(by.getValue(c), a), "$c is in the file for $a")
         assertEquals(listOf(false, false, true, true), Audience.values().map { SheetMarks.leaves(by.getValue("FX1"), it) }, "a wish: both files, and those two alone")
-        assertEquals(listOf(false, false, true, false), Audience.values().map { SheetMarks.leaves(by.getValue("FX2"), it) }, "what a vendor added is the vendor's file's alone")
+        assertEquals(listOf(false, false, true, true), Audience.values().map { SheetMarks.leaves(by.getValue("FX2"), it) }, "what a vendor added: both files, and those two alone")
         for (born in listOf<Any?>("exist", "later", "WISH", "wish ", "", 1, true, listOf("wish"))) for (a in Audience.values())
             assertFalse(SheetMarks.leaves(mark("q", "X", "FX7", "born" to born), a), "born=$born: $a")
         for (a in Audience.values()) {
@@ -491,8 +493,8 @@ class SheetMarksTest {
         val before = shape(room)
         for (a in ROUND) {
             val o = SheetMarks.prep(room, a)
-            assertEquals(if (a == Audience.CLIENT) listOf("FX1", "FCRP1", "FW7") else listOf("FX1", "FCRP1", "FE9", "FE8", "FW7"),
-                o.surface("front").marks.map { it.code }, "$a: the live wishes, and not FX9")
+            // moved, DESIGN-imagemeter §37: what a vendor added (FE9, FE8) is in the client's file too
+            assertEquals(listOf("FX1", "FCRP1", "FE9", "FE8", "FW7"), o.surface("front").marks.map { it.code }, "$a: the live wishes, and not FX9")
             assertTrue(o.surface("left").marks.isEmpty(), "$a")
             assertFalse(SheetMarks.any(room.surface("left"), a), "$a: a surface whose only wish was Dropped has nothing for the file")
             assertTrue(SheetMarks.any(front, a), "$a")
@@ -508,12 +510,15 @@ class SheetMarksTest {
         assertEquals(setOf("id", "on", "ans", "note"), SheetMarks.ANSWER_KEPT)
         val marks = roundRoom().surface("front").marks; val src = marks.associateBy { it.code }
         val c = SheetMarks.marks(marks, Audience.CLIENT); val v = SheetMarks.marks(marks, Audience.VENDOR)
-        assertEquals(listOf("FX1", "FCRP1", "FW7"), c.map { it.code }); assertEquals(listOf("FX1", "FCRP1", "FE9", "FE8", "FW7"), v.map { it.code })
+        // moved, DESIGN-imagemeter §37: the client's file holds what a vendor added too (it read FX1, FCRP1, FW7)
+        assertEquals(listOf("FX1", "FCRP1", "FE9", "FE8", "FW7"), c.map { it.code }); assertEquals(listOf("FX1", "FCRP1", "FE9", "FE8", "FW7"), v.map { it.code })
         val cx = c.associate { it.code to it.extra }; val vx = v.associate { it.code to it.extra }
         // the client's: her own note where it is for everyone -- never the trade, the state, the act, the why, the lock
         assertEquals(mapOf("born" to "wish", "note" to BORN_NOTE), cx["FX1"])
         assertEquals(mapOf("born" to "wish", "sub" to "kbase", "tied" to "id-FD1", "quad" to QUAD), cx["FCRP1"], "an office-only note stays in the office")
         assertEquals(mapOf("born" to "wish"), cx["FW7"], "a `vis` this build does not write keeps the note in the office too")
+        // ... and a vendor's suggestion with its note for everyone; an office-only one stays in the office (§37)
+        assertEquals(mapOf("born" to "vadd", "note" to VADD_NOTE), cx["FE9"]); assertEquals(mapOf("born" to "vadd"), cx["FE8"])
         // the vendor's: the trade, and a note only on what the vendor added
         assertEquals(mapOf("born" to "wish", "cat" to "carpentry"), vx["FX1"], "a wish's own note is not in the vendor's file")
         assertEquals(mapOf("born" to "wish", "sub" to "kbase", "quad" to QUAD), vx["FCRP1"], "nor what it is tied to")
@@ -560,7 +565,8 @@ class SheetMarksTest {
                 assertTrue(y.extra.keys.all { it == "answers" }, "$a $s: of a surface's own keys only the answers: ${y.extra.keys}")
             }
             val y = o.surface("front")
-            assertEquals(if (a == Audience.CLIENT) listOf(wishLine.id to mapOf("born" to "wish"))
+            // moved, DESIGN-imagemeter §37: the Line the vendor added is in the client's file too (without a trade)
+            assertEquals(if (a == Audience.CLIENT) listOf(wishLine.id to mapOf("born" to "wish"), vendorLine.id to mapOf("born" to "vadd"))
                 else listOf(wishLine.id to mapOf("born" to "wish", "cat" to "carpentry"), vendorLine.id to mapOf("born" to "vadd")),
                 y.meas.map { it.id to it.extra }, "$a: a Line only when it is itself a wish (or the vendor's), and never its note")
             assertEquals(listOf(wishChain.id to mapOf("born" to "wish")), y.chains.map { it.id to it.extra }, "$a")
@@ -573,13 +579,16 @@ class SheetMarksTest {
             assertEquals("agree", Layers.answerOn(y, "id-FX1")?.ans); assertNull(Layers.answerOn(y, "id-FW7"), "no answer yet")
             assertNull(Layers.answerOn(y, "id-FD1"), "an answer on something surveyed is not a wish's"); assertNull(Layers.answerOn(y, "id-FE9"))
             assertEquals(listOf("RX1"), o.surface("right").marks.map { it.code }); assertTrue(o.surface("floor").marks.isEmpty())
-            assertEquals(if (a == Audience.VENDOR) listOf("CE1") else emptyList(), o.surface("ceil").marks.map { it.code }, "$a")
+            // moved, DESIGN-imagemeter §37: CE1, a point the vendor added, is in the client's file too
+            assertEquals(listOf("CE1"), o.surface("ceil").marks.map { it.code }, "$a")
             assertTrue(o.surface("floor").extra.isEmpty() && o.surface("right").extra.isEmpty())
         }
         assertEquals(before, shape(room), "the prep the files were made from is not changed")
     }
 
-    @Test fun `not a word of the office reaches either file -- and no figure, no surveyed mark and no vendor-added mark the client's`() {
+    // moved, DESIGN-imagemeter §37 (its name ended "and no vendor-added mark the client's"): what a vendor suggested on
+    // review is in the client's file too, after the wishes, with its note for everyone and its own size
+    @Test fun `not a word of the office reaches either file -- and no figure of the room and no surveyed mark`() {
         val room = roundRoom()
         for (a in ROUND) {
             val o = SheetMarks.prep(room, a)
@@ -591,22 +600,26 @@ class SheetMarksTest {
                 assertTrue(words.none { word in it }, "$a: '$word' is in the file: $words")
             assertTrue(words.any { ANS_NOTE in it }, "$a: the vendor's answer and its note are in both files")
             assertEquals(a == Audience.CLIENT, words.any { BORN_NOTE in it }, "$a: a wish's own note for everyone is the client's file's")
-            assertEquals(a == Audience.VENDOR, words.any { VADD_NOTE in it }, "$a: a vendor mark's note is the vendor's file's")
+            // moved, DESIGN-imagemeter §37: the three pins below read "the vendor's file alone"
+            assertTrue(words.any { VADD_NOTE in it }, "$a: a vendor's suggestion's note for everyone is in both files")
             assertEquals(a == Audience.VENDOR, words.any { "carpentry" in it }, "$a: the trade")
-            assertEquals(a == Audience.VENDOR, words.any { it == "vadd" }, "$a: what a vendor added")
+            assertTrue(words.any { it == "vadd" }, "$a: what a vendor added")
             val codes = o.surfaces.values.flatMap { sf -> sf.marks.map { it.code } }.toSet()
-            assertEquals(if (a == Audience.CLIENT) setOf("FX1", "FCRP1", "FW7", "RX1") else setOf("FX1", "FCRP1", "FE9", "FE8", "FW7", "RX1", "CE1"), codes, "$a")
-            for (sf in o.surfaces.values) {
+            assertEquals(setOf("FX1", "FCRP1", "FE9", "FE8", "FW7", "RX1", "CE1"), codes, "$a")
+            for ((s, sf) in o.surfaces) {
                 for (e in sf.marks) {
                     assertFalse(MarkDims.asked(e), "$a ${e.code}: a wish is not asked the room's figures"); assertFalse(SheetMarks.surveyed(e), "$a ${e.code}")
-                    assertEquals(e.extra["born"] == "wish", MarkDims.wished(e), "$a ${e.code}: a wish, and only a wish, is asked its own size -- a vendor's mark is not")
+                    // moved, DESIGN-imagemeter §37 (it read "a wish, and only a wish, is asked its own size -- a vendor's mark is not")
+                    assertTrue(MarkDims.wished(e), "$a ${e.code}: a wish or a vendor's suggestion is asked its own size")
+                    if (e.t == "E") assertTrue(o.keysOf(s, e, W, H).isEmpty(), "$a ${e.code}: a suggested point is asked no figure")
                 }
                 assertTrue(SheetMarks.marks(sf.marks, Audience.OTHERS).isEmpty(), "$a: nothing in the file is the room as surveyed")
             }
         }
     }
 
-    @Test fun `whether a surface has anything for a file of the wish round -- a wish for both, a vendor's mark for the vendor alone, the room as surveyed for neither`() {
+    // moved, DESIGN-imagemeter §37 (its name read "a vendor's mark for the vendor alone"): a vendor's suggestion is in both files
+    @Test fun `whether a surface has anything for a file of the wish round -- a wish or a vendor's suggestion for both, the room as surveyed for neither`() {
         fun surface(vararg m: SurveyPrep.Mark) = SurveyPrep.fresh(L, W, H).surface("front").also { it.marks.addAll(m) }
         val w = wall().associateBy { it.code }
         for (a in ROUND) {
@@ -615,15 +628,16 @@ class SheetMarksTest {
             assertTrue(SheetMarks.any(surface(w.getValue("FW1"), w.getValue("FX1")), a), "$a: one wish among them")
         }
         val added = surface(w.getValue("FX2"))
-        assertTrue(SheetMarks.any(added, Audience.VENDOR)); assertFalse(SheetMarks.any(added, Audience.CLIENT), "what a vendor added is not in the client's file")
-        // a surveyed Line or chain is on neither; one the vendor added on the vendor's alone; one that is itself a wish on both
+        // moved, DESIGN-imagemeter §37: the second pin read assertFalse, "what a vendor added is not in the client's file"
+        assertTrue(SheetMarks.any(added, Audience.VENDOR)); assertTrue(SheetMarks.any(added, Audience.CLIENT), "what a vendor added is in the client's file too")
+        // a surveyed Line or chain is on neither; one the vendor added on both (§37; the vendor's alone before); one that is itself a wish on both
         val p = SurveyPrep.fresh(L, W, H)
         p.addMeas("front", SurveyMeas.LINE, listOf(doubleArrayOf(100.0, 200.0), doubleArrayOf(900.0, 200.0)), "m1")
         p.addChain("front", "x", listOf(doubleArrayOf(0.0, 500.0), doubleArrayOf(900.0, 500.0)), listOf(null, null), "k1")
         val sf = p.surface("front")
         assertTrue(SheetMarks.any(sf, Audience.OTHERS)); assertFalse(SheetMarks.any(sf, Audience.CLIENT)); assertFalse(SheetMarks.any(sf, Audience.VENDOR))
         sf.meas[0].extra = mapOf("born" to "vadd")
-        assertTrue(SheetMarks.any(sf, Audience.VENDOR)); assertFalse(SheetMarks.any(sf, Audience.CLIENT))
+        assertTrue(SheetMarks.any(sf, Audience.VENDOR)); assertTrue(SheetMarks.any(sf, Audience.CLIENT)) // moved, DESIGN-imagemeter §37 (assertFalse)
         sf.chains[0].extra = mapOf("born" to "wish")
         assertTrue(SheetMarks.any(sf, Audience.VENDOR)); assertTrue(SheetMarks.any(sf, Audience.CLIENT))
         // ... and it is the prep's own answer: any() of a surface says whether prep() left it anything
@@ -634,7 +648,9 @@ class SheetMarksTest {
         }
     }
 
-    @Test fun `a room nobody has wished in gives both files nothing, and still a new prep -- an older wish round's room, the marks born in it alone and of their readings a wish's own size only`() {
+    // moved, DESIGN-imagemeter §37 (its name ended "a wish's own size only"): a vendor's suggestion is in the client's
+    // file too, and its own size travels as a wish's does
+    @Test fun `a room nobody has wished in gives both files nothing, and still a new prep -- an older wish round's room, the marks born in it alone and of their readings a wish's or a suggestion's own size only`() {
         val v52 = surveyedRoom(); val before = shape(v52)
         for (a in ROUND) {
             val o = SheetMarks.prep(v52, a)
@@ -644,15 +660,19 @@ class SheetMarksTest {
         assertEquals(before, shape(v52), "the room keeps its marks and its readings")
         val w = wishedRoom()
         fun codes(a: Audience) = SheetMarks.prep(w, a).surfaces.values.flatMap { sf -> sf.marks.map { it.code } }.toSet()
-        assertEquals(setOf("FO1", "BX1", "LD1", "GX1", "CX1"), codes(Audience.CLIENT), "FW1, wished to be replaced, is the surveyed window: not a wish mark")
+        // moved, DESIGN-imagemeter §37: the client's read FO1, BX1, LD1, GX1, CX1 -- without RW1 and CE1, the vendor's
+        assertEquals((BORN - "FNOTE1").toSet(), codes(Audience.CLIENT), "FW1, wished to be replaced, is the surveyed window: not a wish mark")
         assertEquals((BORN - "FNOTE1").toSet(), codes(Audience.VENDOR))
-        for (a in ROUND) assertEquals(mapOf("LD1.w" to 905.0, "GX1.w" to 600.0), SheetMarks.prep(w, a).actual,
-            "$a: a wish's own size travels -- the surveyed window's, the dropped door's and a vendor's mark's readings stay behind")
+        // moved, DESIGN-imagemeter §37: RW1.w, the suggested window's own size, travels (it stayed behind)
+        for (a in ROUND) assertEquals(mapOf("LD1.w" to 905.0, "RW1.w" to 1210.0, "GX1.w" to 600.0), SheetMarks.prep(w, a).actual,
+            "$a: a wish's or a suggestion's own size travels -- the surveyed window's, the dropped door's and a suggested point's place stay behind")
     }
 
     // DESIGN-imagemeter §34 MOVED THIS PIN and its name (they read "a four-corner wish's of its box, never ... a side",
     // §33 w20): a four-corner wish is asked its FOUR SIDES, so its sides travel and its box's old width does not.
-    @Test fun `a file of the wish round carries a wish's own size alone -- the keys its type asks, a four-corner wish's sides and depth, never a place, its box's old width, a diagonal, a vendor's mark's or a wished Line's`() {
+    // moved, DESIGN-imagemeter §37 (its name ended "a vendor's mark's or a wished Line's"): a suggestion's own size
+    // travels as a wish's does; FE9, a suggested point, is asked none
+    @Test fun `a file of the wish round carries a wish's own size alone -- the keys its type asks, a four-corner wish's sides and depth, never a place, its box's old width, a diagonal, a suggested point's place or a wished Line's`() {
         val room = roundRoom(); val line = SurveyMeas.key(room.surface("front").meas[1])!!
         room.actual["FX1.h"] = 500.0; room.actual["FX1.l"] = 0.0; room.actual["FX1.t"] = 100.0; room.actual["FX1.p"] = 600.0
         room.actual["RX1.w"] = 1000.0; room.actual[line] = 777.0
@@ -660,7 +680,7 @@ class SheetMarksTest {
         room.actual["FCRP1." + Quad.DIAG] = 1234.0; room.actual["FCRP1.l"] = 300.0
         val before = shape(room)
         for (a in ROUND) assertEquals(mapOf("FX1.w" to 2600.0, "FX1.h" to 500.0, "FCRP1.bottom" to 1111.0, "FCRP1.left" to 640.0, "FCRP1.p" to 560.0, "RX1.w" to 1000.0), SheetMarks.prep(room, a).actual,
-            "$a: an Other is asked its width and height -- not its place, not a depth its type has not got; a four-corner wish its sides and its depth (§34), never its box's width (FCRP1.w, given under 0.3.387), a diagonal or a place; not FD1's (surveyed), FE9's (a vendor's) or the wished Line's")
+            "$a: an Other is asked its width and height -- not its place, not a depth its type has not got; a four-corner wish its sides and its depth (§34), never its box's width (FCRP1.w, given under 0.3.387), a diagonal or a place; not FD1's (surveyed), FE9's (a suggested point, asked nothing) or the wished Line's")
         assertEquals(before, shape(room), "the room keeps every reading")
     }
 

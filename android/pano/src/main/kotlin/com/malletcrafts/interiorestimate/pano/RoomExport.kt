@@ -19,7 +19,12 @@ import java.time.LocalDate
  *
  * mm only, and only figures that were READ: a figure nobody measured is a blank cell with the figure's name under it,
  * a dash where the mark does not ask for it. A wish's own size is a figure somebody GAVE on site, never measured,
- * under Wished size alone (DESIGN-imagemeter §33); a vendor-added mark has none. No amount is ever printed.
+ * under Wished size alone (DESIGN-imagemeter §33), and since §37 a vendor's suggestion's own size the same way. No
+ * amount is ever printed.
+ *
+ * EVERY FILE CAN BE OF ONE TRADE (Amit, 18 Dec 2026: "why wish list export does not have trade filter?";
+ * DESIGN-imagemeter §37): a row's trade is read from the office's record of that very thing ([tradeOf]) -- the
+ * client's copy keeps no `cat` -- and a file of one trade holds that trade's rows alone, on its photos too.
  *
  * Like the drawing ([SurveyExport]) the file IS the document: its words are English for good (decision 4), so every
  * one of them is a marked constant below, and a name comes from the tables in their pinned English.
@@ -50,10 +55,12 @@ object RoomExport {
     /**
      * How the painter draws the layers on a document's photos: the wish list as the Wish list is seen, the vendor
      * review and the scope as the Vendor review is seen -- solid with the snowflake while the room is [frozen], dashed
-     * and dotted while it is open; null for the room as surveyed, which is drawn as a saved picture is.
+     * and dotted while it is open; null for the room as surveyed, which is drawn as a saved picture is. THE CLIENT'S
+     * FILE IS DRAWN STRONG (Amit, 18 Dec 2026: "client wish list is very dim on export. it should be visible.";
+     * Layers.STRONG_W; DESIGN-imagemeter §37): each wish solid over a dark casing, filled, and numbered on a disc.
      */
     fun look(doc: String, frozen: Boolean): Layers.Look? = when (doc) {
-        CLIENT -> Layers.Look(Layers.WISH, frozen)
+        CLIENT -> Layers.Look(Layers.WISH, frozen, strong = true)
         VENDOR, ESTIMATE -> Layers.Look(Layers.VENDOR, frozen)
         else -> null
     }
@@ -69,20 +76,21 @@ object RoomExport {
     /**
      * The export sheet's `All` (Amit, 16 Dec 2026: "why all layers are not exportable in one go?" -- "One tap, separate
      * files"; DESIGN-imagemeter §34). It is NOT a fifth document, so it is not in [DOCS]: no file, name or audience is
-     * of it, and [name], [file], [counts] and [audience] refuse it like any word they do not know.
+     * of it, and [name], [file], [counts] and [audience] refuse it like any word they do not know; [trades] alone
+     * reads it, as every document at once.
      */
     const val ALL = "all"
 
     /**
      * What `All` writes: every document that can be made of the room as it stands, in [DOCS]' order, each with the
-     * surfaces its own choice in the sheet starts with ([byDefault], every trade) -- so each file is the file that
-     * choice makes. A document is in by the rule its own Preview button goes by: it [canMake], and it has a surface to
-     * show (the scope of an estimate has its page whatever the surfaces). What is not in is LEFT OUT, and the sheet
-     * names it.
+     * surfaces its own choice in the sheet starts with ([byDefault], of the one [trade] picked or of every trade --
+     * DESIGN-imagemeter §37) -- so each file is the file that choice makes. A document is in by the rule its own
+     * Preview button goes by: it [canMake], and it has a surface to show (the scope of an estimate has its page
+     * whatever the surfaces). What is not in is LEFT OUT, and the sheet names it.
      */
-    fun allOf(prep: SurveyPrep.Prep, freeze: RoomFreeze.Freeze, estimate: Int, l: Double, w: Double, h: Double): List<Pair<String, List<String>>> =
+    fun allOf(prep: SurveyPrep.Prep, freeze: RoomFreeze.Freeze, estimate: Int, trade: String?, l: Double, w: Double, h: Double): List<Pair<String, List<String>>> =
         DOCS.mapNotNull { d ->
-            val on = byDefault(d, prep, null, l, w, h)
+            val on = byDefault(d, prep, trade, l, w, h)
             if (canMake(d, freeze, estimate) && (on.isNotEmpty() || d == ESTIMATE)) d to on else null
         }
 
@@ -127,8 +135,9 @@ object RoomExport {
     private const val T_ADDED = "Added by the vendor" // text:value the file IS the document: English for good (decision 4)
     private const val T_FOOT_MARK = "Sizes in mm, as measured on site. Blank = not measured. – = does not apply." // text:value the file IS the document: English for good (decision 4)
     private const val T_FOOT_CLIENT = "Each wish is shown where it was marked on the photo. A wished size is the size asked for on site, in mm: it was not measured. Blank: no size given." // text:value the file IS the document: English for good (decision 4)
-    private const val T_FOOT_VENDOR = "Sizes in mm. A surveyed thing's size, or a wall's, is as measured on site. A wish's size was given on site, not measured; blank: not given." // text:value the file IS the document: English for good (decision 4)
-    private const val T_FOOT_SCOPE = "Sizes in mm. A surveyed thing's size, or a wall's, is as measured on site. A wish's size was given on site, not measured; blank: not given; –: does not apply (a mark the vendor added)." // text:value the file IS the document: English for good (decision 4)
+    private const val T_FOOT_VENDOR = "Sizes in mm. A surveyed thing's size, or a wall's, is as measured on site. A wish's or a suggestion's size was given on site, not measured; blank: not given." // text:value the file IS the document: English for good (decision 4)
+    private const val T_SUGGESTED = "Suggested on review" // text:value the file IS the document: English for good (decision 4)
+    private const val T_SUGGESTED_WORD = "Suggested" // text:value the file IS the document: English for good (decision 4)
     private const val T_NO_AMOUNTS = "No amounts in this file. It is the frozen scope the priced estimate is made from, in S5 QUOTE." // text:value the file IS the document: English for good (decision 4)
     private const val T_NOTHING = " — nothing in this scope" // text:value the file IS the document: English for good (decision 4)
     private const val T_NOT_SET = " — its four lines are not set" // text:value the file IS the document: English for good (decision 4)
@@ -457,36 +466,47 @@ object RoomExport {
         surfacesOf(prep).filter { !isSet(prep, it, l, w, h) }
 
     /**
-     * How many rows each surface has in a document, for the six surfaces: the surveyed marks with every surveyed Line
-     * and area that takes a reading, read or not (DESIGN-imagemeter §33.2, m4); the wishes; the wishes and
-     * vendor-added marks, of one [trade] where one is picked.
+     * The trade of each row surface [s] has in document [doc], [p] being the prep of that document's audience: the
+     * surveyed marks with every surveyed Line and area that takes a reading, read or not (DESIGN-imagemeter §33.2,
+     * m4), in the Mark file; the rows of the wish round in the other three. Each trade is read from the office's
+     * record ([prep], [tradeOf]); a chain has none.
+     */
+    private fun rowTrades(doc: String, prep: SurveyPrep.Prep, p: SurveyPrep.Prep, s: String): List<String?> {
+        val sf = p.surfaces[s] ?: return emptyList()
+        return if (doc == MARK) sf.marks.map { tradeOf(prep, s, it) } +
+            sf.meas.filter { surveyed(it.extra) && SurveyMeas.key(it) != null }.map { tradeOf(prep, s, it) }
+        else items(p, s, prep).map { it.trade }
+    }
+
+    /**
+     * How many rows each surface has in a document, for the six surfaces ([rowTrades]): the surveyed marks with every
+     * surveyed Line and area that takes a reading; the wishes, with the vendor's suggestions since DESIGN-imagemeter
+     * §37; the wishes and vendor-added marks -- of one [trade] where one is picked, in EVERY document since §37.
      */
     fun counts(doc: String, prep: SurveyPrep.Prep, trade: String?): Map<String, Int> {
         val out = LinkedHashMap<String, Int>()
         val p = SheetMarks.prep(prep, audience(doc))
-        val tr = if (doc == VENDOR) trade else null
-        for (s in SurfaceOrder.DISPLAY) {
-            val sf = p.surfaces[s]
-            out[s] = when {
-                sf == null -> 0
-                doc == MARK -> sf.marks.size + sf.meas.count { surveyed(it.extra) && SurveyMeas.key(it) != null }
-                else -> items(p, s).count { tr == null || it.trade == tr }
-            }
-        }
+        for (s in SurfaceOrder.DISPLAY) out[s] = rowTrades(doc, prep, p, s).count { trade == null || it == trade }
         return out
     }
 
-    /** The surfaces a document starts with: those that are set and have a row of it. */
+    /** The surfaces a document starts with: those that are set and have a row of it, of [trade] where one is picked. */
     fun byDefault(doc: String, prep: SurveyPrep.Prep, trade: String?, l: Double, w: Double, h: Double): List<String> {
         val n = counts(doc, prep, trade)
         return SurfaceOrder.DISPLAY.filter { isSet(prep, it, l, w, h) && (n[it] ?: 0) > 0 }
     }
 
-    /** The trades that have a wish or a vendor-added mark in the room, in the trades' own order. */
-    fun trades(prep: SurveyPrep.Prep): List<String> {
-        val p = SheetMarks.prep(prep, SheetMarks.Audience.VENDOR)
+    /**
+     * THE TRADES MARKED IN THE ROOM for document [doc] -- for every document at once under [ALL] -- in the trades' own
+     * order: the trades of its rows ([rowTrades]), and the sheet's Trade row offers these alone (Amit, 18 Dec 2026:
+     * "why wish list export does not have trade filter?"; DESIGN-imagemeter §37).
+     */
+    fun trades(doc: String, prep: SurveyPrep.Prep): List<String> {
         val seen = HashSet<String>()
-        for (s in SurfaceOrder.DISPLAY) for (r in items(p, s)) r.trade?.let { seen.add(it) }
+        for (d in if (doc == ALL) DOCS else listOf(doc)) {
+            val p = SheetMarks.prep(prep, audience(d))
+            for (s in SurfaceOrder.DISPLAY) rowTrades(d, prep, p, s).filterNotNullTo(seen)
+        }
         return Trades.IDS.filter { it in seen }
     }
 
@@ -494,8 +514,9 @@ object RoomExport {
 
     /**
      * A file's name without its extension: the client's initials, the room and the project as a drawing's name has
-     * them, then the document -- with the estimate's number where the room is frozen under one, the revision for the
-     * vendor review of a frozen room, and the [trade] where one is picked ("CA_BED_f4b_vendor-review_R2").
+     * them, then the document -- with the [trade] where one is picked, in every document since DESIGN-imagemeter §37,
+     * the estimate's number where the room is frozen under one, and the revision for the vendor review of a frozen
+     * room ("CA_BED_f4b_vendor-review_carpentry_R2", "CA_BED_f4b_wish-list_carpentry_E3").
      */
     fun name(doc: String, room: Room, trade: String?): String {
         val f = room.freeze
@@ -505,11 +526,12 @@ object RoomExport {
             SurveyExport.safePart(room.project),
         ).filter { it.isNotEmpty() }.joinToString(JOIN)
         val e = if (f.frozen && room.estimate > 0) N_E + room.estimate else ""
+        val t = trade?.let { JOIN + SurveyExport.safePart(it) } ?: ""
         return stem + when (doc) {
-            MARK -> N_MARK
-            CLIENT -> N_WISH + e
-            VENDOR -> N_VENDOR + (trade?.let { JOIN + SurveyExport.safePart(it) } ?: "") + (if (f.frozen) N_R + f.revision else "")
-            ESTIMATE -> N_SCOPE + e
+            MARK -> N_MARK + t
+            CLIENT -> N_WISH + t + e
+            VENDOR -> N_VENDOR + t + (if (f.frozen) N_R + f.revision else "")
+            ESTIMATE -> N_SCOPE + t + e
             else -> throw IllegalArgumentException(doc)
         }
     }
@@ -536,38 +558,48 @@ object RoomExport {
      * the size of a surface are still taken from that one). It is [SheetMarks.prep] for the document's [audience],
      * and then:
      *  - the room as surveyed loses the Lines, areas and chains of the wish round, which that prep keeps;
-     *  - the vendor review of one [trade] keeps that trade's wishes and vendor-added marks only;
+     *  - a file of one [trade] keeps that trade's marks, Lines and areas only (each trade read by [tradeOf]): the
+     *    vendor review's since §32, every document's since DESIGN-imagemeter §37 -- a Tape and a chain have no trade
+     *    and stay off such a photo;
      *  - the client's wish list carries, in the place of each code, the wish's NUMBER as its list has it -- running
-     *    through the [surfaces] of the file in the one order, on each in the order of its groups ([groups]) -- and
-     *    nothing of a wish but where it is and its shape:
-     *    no note, no tie, no answer, no reading (its own size is in her list), and nothing at all on a surface that
-     *    is not in the file.
+     *    through the [surfaces] of the file in the one order, on each in the order of its list ([clientOrder]: the
+     *    wishes by their groups, then the vendor's suggestions) -- and nothing of a wish but where it is and its shape:
+     *    no note, no tie, no answer, no reading (its own size is in the client's list), and nothing at all on a
+     *    surface that is not in the file.
      * The vendor review's and the scope's photos are handed the wishes' own size readings with the rest of that prep;
      * a saved picture draws none of them ([PhotoFigures.saved]: a wish shows no figure there).
      */
     fun photoPrep(doc: String, prep: SurveyPrep.Prep, room: Room, surfaces: Collection<String>, trade: String?): SurveyPrep.Prep {
         val p = SheetMarks.prep(prep, audience(doc))
         return when (doc) {
-            MARK -> rebuilt(p) { _, sf -> Kept(sf.marks, sf.meas.filter { surveyed(it.extra) }, sf.chains.filter { surveyed(it.extra) }) }
-            CLIENT -> numbered(prep, p, on(prep, room, surfaces))
-            else -> if (doc != VENDOR || trade == null) p else rebuilt(p) { s, sf ->
-                Kept(sf.marks.filter { Trades.of(s, it) == trade }, sf.meas.filter { Trades.of(s, it) == trade }, emptyList())
+            MARK -> rebuilt(p) { s, sf ->
+                Kept(sf.marks.filter { trade == null || tradeOf(prep, s, it) == trade },
+                    sf.meas.filter { surveyed(it.extra) && (trade == null || tradeOf(prep, s, it) == trade) },
+                    sf.chains.filter { surveyed(it.extra) && trade == null })
+            }
+            CLIENT -> numbered(prep, p, on(prep, room, surfaces), trade)
+            else -> if (trade == null) p else rebuilt(p) { s, sf ->
+                Kept(sf.marks.filter { tradeOf(prep, s, it) == trade }, sf.meas.filter { tradeOf(prep, s, it) == trade }, emptyList())
             }
         }
     }
 
-    /** [p], the client's prep, with each wish's code replaced by its number in the client's list -- the order of [clientPages]: the surfaces [on], and on each its groups ([groups], read from the office's [prep]). */
-    private fun numbered(prep: SurveyPrep.Prep, p: SurveyPrep.Prep, on: List<String>): SurveyPrep.Prep {
+    /**
+     * [p], the client's prep, with each wish's code replaced by its number in the client's list -- the order of
+     * [clientPages]: the surfaces [on], and on each its rows of [trade] (all where none is picked) as [clientOrder]
+     * lists them, read from the office's [prep]. A row of another trade is not on the photo.
+     */
+    private fun numbered(prep: SurveyPrep.Prep, p: SurveyPrep.Prep, on: List<String>, trade: String?): SurveyPrep.Prep {
         var n = 0
         val no = HashMap<String, String>()
-        for (s in on) for ((_, rows) in groups(prep, s, items(p, s))) for (r in rows) { n += 1; no[r.id] = n.toString() }
+        for (s in on) for (r in clientOrder(prep, s, clientRows(prep, p, s, trade))) { n += 1; no[r.id] = n.toString() }
         val got = HashMap<String, Kept>()
         for (s in on) {
             val sf = p.surfaces[s] ?: continue
             got[s] = Kept(
-                sf.marks.map { SurveyPrep.Mark(it.id, it.t, no[it.id].orEmpty(), it.x0, it.x1, it.y0, it.y1, it.extra.filterKeys { k -> k in PHOTO_KEPT }) },
-                sf.meas.map { SurveyPrep.Meas(it.id, it.kind, no[it.id].orEmpty(), it.pts, it.extra.filterKeys { k -> k in PHOTO_KEPT }) },
-                sf.chains.map { SurveyPrep.Chain(it.id, no[it.id].orEmpty(), it.axis, it.nodes, it.snaps, it.extra.filterKeys { k -> k in PHOTO_KEPT }) },
+                sf.marks.filter { it.id in no }.map { SurveyPrep.Mark(it.id, it.t, no.getValue(it.id), it.x0, it.x1, it.y0, it.y1, it.extra.filterKeys { k -> k in PHOTO_KEPT }) },
+                sf.meas.filter { it.id in no }.map { SurveyPrep.Meas(it.id, it.kind, no.getValue(it.id), it.pts, it.extra.filterKeys { k -> k in PHOTO_KEPT }) },
+                sf.chains.filter { it.id in no }.map { SurveyPrep.Chain(it.id, no.getValue(it.id), it.axis, it.nodes, it.snaps, it.extra.filterKeys { k -> k in PHOTO_KEPT }) },
             )
         }
         val out = rebuilt(p) { s, _ -> got[s] ?: Kept(emptyList(), emptyList(), emptyList()) }
@@ -585,32 +617,36 @@ object RoomExport {
 
     /**
      * THE FILE of document [doc] for the room as it stands: [prep] as the office holds it, the [surfaces] picked (one
-     * that is not set is left out), and for the vendor review one [trade] or null for all. Throws for a document
-     * that cannot be made ([canMake]). A file with no surface in it has no page -- but the scope of an estimate, whose
-     * first page names all six surfaces.
+     * that is not set is left out), and one [trade] or null for all -- in every document since DESIGN-imagemeter §37,
+     * the vendor review's alone before. Throws for a document that cannot be made ([canMake]). A file with no surface
+     * in it has no page -- but the scope of an estimate, whose first page names all six surfaces.
      */
     fun file(doc: String, prep: SurveyPrep.Prep, room: Room, surfaces: Collection<String>, trade: String?, textW: (String, Double, Boolean) -> Double): Made {
         if (doc !in DOCS || !canMake(doc, room.freeze, room.estimate)) throw IllegalArgumentException(doc)
-        val tr = if (doc == VENDOR) trade else null
         val on = on(prep, room, surfaces)
         val flow = Flow(textW)
         val roomName = SurveyPlan.roomName(room.title)
         when (doc) {
-            MARK -> markPages(flow, prep, room, on, roomName)
-            CLIENT -> clientPages(flow, prep, room, on, roomName)
-            VENDOR -> vendorPages(flow, prep, room, on, tr, T_VENDOR_REVIEW + SEP + roomName, who(room, tr?.let { Trades.name(Tx.EN, it) } ?: T_ALL_TRADES))
+            MARK -> markPages(flow, prep, room, on, roomName, trade)
+            CLIENT -> clientPages(flow, prep, room, on, roomName, trade)
+            VENDOR -> vendorPages(flow, prep, room, on, trade, T_VENDOR_REVIEW + SEP + roomName, who(room, trade?.let { Trades.name(Tx.EN, it) } ?: T_ALL_TRADES))
             else -> {
                 val left = T_SCOPE_FOR + room.estimate + SEP + roomName
-                scopePage(flow, prep, room, left)
+                scopePage(flow, prep, room, left, trade)
                 // the scope's table is printed ONCE (Amit, 17 Dec 2026): each surface's page is its photo alone
-                for (s in on) flow.open(s, Head(left, under(prep, s, room), who(room, T_FOR_OFFICE), revision(room.freeze), T_FOOT_VENDOR), s)
+                for (s in on) flow.open(s, Head(left, under(prep, s, room), who(room, T_FOR_OFFICE, trade), revision(room.freeze), T_FOOT_VENDOR), s)
             }
         }
-        return Made(name(doc, room, tr), flow.close())
+        return Made(name(doc, room, trade), flow.close())
     }
 
-    private fun who(room: Room, lead: String?): String =
-        listOf(lead.orEmpty(), room.initials.orEmpty().trim(), room.project.orEmpty().trim()).filter { it.isNotEmpty() }.joinToString(SEP)
+    /**
+     * A page's lead line: [lead], then the one [trade] picked, by its name (DESIGN-imagemeter §37: a file of one trade
+     * says which), the client's initials and the project's code.
+     */
+    private fun who(room: Room, lead: String?, trade: String? = null): String =
+        listOf(lead.orEmpty(), trade?.let { Trades.name(Tx.EN, it) }.orEmpty(), room.initials.orEmpty().trim(), room.project.orEmpty().trim())
+            .filter { it.isNotEmpty() }.joinToString(SEP)
 
     private fun capturedDay(room: Room): String =
         runCatching { SurveyExport.drawn(LocalDate.parse(room.captured.take(10))) }.getOrDefault(room.captured)
@@ -644,9 +680,14 @@ object RoomExport {
     private fun under(prep: SurveyPrep.Prep, s: String, room: Room): String =
         faceName(prep, s, room) + (measured(prep, s, room)?.let { SEP + Math.round(it[0]) + TIMES + Math.round(it[1]) + T_MM } ?: "")
 
+    /**
+     * A reading as a file prints it: any figure above 0, as the keypad takes it ([MmBox.commit]) -- not the room
+     * size's 300 to 30000 mm ([SurveyPrep.valid]), which left a reveal of 150 or a projection of 100 blank in every
+     * file until DESIGN-imagemeter §37.
+     */
     private fun read(p: SurveyPrep.Prep, key: String): String {
         val v = p.actual[key]
-        return if (v != null && SurveyPrep.valid(v)) Math.round(v).toString() else ""
+        return if (v != null && v > 0) Math.round(v).toString() else ""
     }
 
     /** One row of the wish round: a mark, a Line or an area, or a chain, from the prep of its audience. */
@@ -654,14 +695,33 @@ object RoomExport {
 
     private fun vadd(extra: Map<String, Any?>): Boolean = extra[MarkLife.KEY_BORN] == MarkLife.VADD
 
-    private fun items(p: SurveyPrep.Prep, s: String): List<Item> {
+    /** A mark's trade as the OFFICE's record of it ([prep]) has it -- the client's copy keeps no `cat` -- or its own where that record has none. */
+    private fun tradeOf(prep: SurveyPrep.Prep, s: String, e: SurveyPrep.Mark): String = Trades.of(s, prep.markById(e.id)?.second ?: e)
+
+    /** A Line's or an area's trade as the office's record of it has it; null for a Tape ([Trades.of]). */
+    private fun tradeOf(prep: SurveyPrep.Prep, s: String, m: SurveyPrep.Meas): String? = Trades.of(s, prep.measById(m.id)?.second ?: m)
+
+    /** The rows of surface [s] in [p], the prep of an audience of the wish round, each with its trade from the office's [prep] ([tradeOf]). */
+    private fun items(p: SurveyPrep.Prep, s: String, prep: SurveyPrep.Prep): List<Item> {
         val sf = p.surfaces[s] ?: return emptyList()
         val out = ArrayList<Item>()
-        for (e in sf.marks) out.add(Item(e.id, e.code, MarkTypes.displayName(Tx.EN, s, e), Trades.of(s, e), vadd(e.extra), MarkLife.noteOf(e.extra).trim().ifEmpty { null }, e))
-        for (m in sf.meas) out.add(Item(m.id, m.code, SurveyMeas.typeName(Tx.EN, m), Trades.of(s, m), vadd(m.extra), null, null))
+        for (e in sf.marks) out.add(Item(e.id, e.code, MarkTypes.displayName(Tx.EN, s, e), tradeOf(prep, s, e), vadd(e.extra), MarkLife.noteOf(e.extra).trim().ifEmpty { null }, e))
+        for (m in sf.meas) out.add(Item(m.id, m.code, SurveyMeas.typeName(Tx.EN, m), tradeOf(prep, s, m), vadd(m.extra), null, null))
         for (c in sf.chains) out.add(Item(c.id, c.code, SurveyChain.listName(Tx.EN, s, c, false), null, vadd(c.extra), null, null))
         return out
     }
+
+    /** The client's rows of surface [s] ([items] of the client's prep [p]): of the one [trade] picked, or all. */
+    private fun clientRows(prep: SurveyPrep.Prep, p: SurveyPrep.Prep, s: String, trade: String?): List<Item> =
+        items(p, s, prep).filter { trade == null || it.trade == trade }
+
+    /**
+     * THE ORDER OF THE CLIENT'S LIST on surface [s]: the wishes under what each is tied to ([groups]), then the
+     * vendor's SUGGESTIONS, numbered on (asked whether a vendor's suggestion goes into the client's file, Amit, 18 Dec
+     * 2026: "Yes, after the wishes"; DESIGN-imagemeter §37).
+     */
+    private fun clientOrder(prep: SurveyPrep.Prep, s: String, rows: List<Item>): List<Item> =
+        groups(prep, s, rows.filter { !it.vadd }).flatMap { it.second } + rows.filter { it.vadd }
 
     /**
      * The heads of a Mark page's table of marks: a wall's, and a floor's or a ceiling's ([SurveyPrep.isPlan]) -- the
@@ -723,14 +783,15 @@ object RoomExport {
      * mark asks for and nobody read is BLANK with its name still under it; "–" where the mark asks nothing of the
      * column. A floor or a ceiling has the plan's heads. Then the Lines and the areas, each with what it measures
      * (length, perimeter -- never square metres), its reading, blank where unread, its trade and its note. A chain and
-     * a Tape are on the photo only. Never a figure from the photo.
+     * a Tape are on the photo only. Never a figure from the photo. Of one [trade] where one is picked ([photoPrep];
+     * DESIGN-imagemeter §37): its marks, Lines and areas alone, and the trade named in the lead line ([who]).
      */
-    private fun markPages(flow: Flow, prep: SurveyPrep.Prep, room: Room, on: List<String>, roomName: String) {
-        val p = photoPrep(MARK, prep, room, on, null)
+    private fun markPages(flow: Flow, prep: SurveyPrep.Prep, room: Room, on: List<String>, roomName: String, trade: String?) {
+        val p = photoPrep(MARK, prep, room, on, trade)
         val ids = MarkIds.of(prep, room.code, room.photo)
         for (s in on) {
             val f = SurveyPrep.frameOf(s, prep, room.l, room.w, room.h) ?: continue
-            flow.open(s, Head(T_MARK + SEP + roomName, under(prep, s, room), who(room, null), T_CAPTURED + capturedDay(room), T_FOOT_MARK), s)
+            flow.open(s, Head(T_MARK + SEP + roomName, under(prep, s, room), who(room, null, trade), T_CAPTURED + capturedDay(room), T_FOOT_MARK), s)
             val sf = p.surface(s)
             val lines = sf.meas.filter { SurveyMeas.key(it) != null }
             if (sf.marks.isEmpty() && lines.isEmpty()) {
@@ -810,14 +871,13 @@ object RoomExport {
 
     /**
      * A wish's own size, as it was given on site -- the figures its round ([SheetMarks.wishRound]) carries, in its
-     * three cells ([sizes]), blank where none was given. A mark the vendor added has none: "–" in each in the [scope]
-     * alone, whose foot says what it means, blank in the vendor's review (wish-size §3, the b2 and b3 pictures); a
-     * wished Line, area or chain has none either. Never a reading of the room.
+     * three cells ([sizes]), blank where none was given -- and since DESIGN-imagemeter §37 a vendor's SUGGESTION'S own
+     * size the same way (the trade pictures: "FGRL2's own size ... is on violet plates"; before, a mark the vendor added
+     * had none, "–" in the scope and blank in the vendor's review). A wished Line, area or chain has none. Never a
+     * reading of the room.
      */
-    private fun wished(p: SurveyPrep.Prep, s: String, ab: DoubleArray, r: Item, scope: Boolean = false): List<List<Part>> = when {
-        r.vadd -> List(SIZE_HEADS.size) { if (scope) listOf(Part(DASH)) else emptyList() }
-        else -> r.mark?.let { sizes(p, s, ab, it) } ?: List(SIZE_HEADS.size) { emptyList() }
-    }
+    private fun wished(p: SurveyPrep.Prep, s: String, ab: DoubleArray, r: Item): List<List<Part>> =
+        r.mark?.let { sizes(p, s, ab, it) } ?: List(SIZE_HEADS.size) { emptyList() }
 
     /**
      * WHAT EACH WISH IS TIED TO (Amit, 17 Dec 2026: "Wish list will also have unique ids which must tie to some survey
@@ -852,15 +912,15 @@ object RoomExport {
     }
 
     /**
-     * A row of the vendor's table and of the scope's ([scope]): the id ([MarkIds.of]); what it is, its trade small
-     * under it; its own size ([wished]); the CLIENT'S NOTE as the client's own file has it ([client], the client's prep --
-     * Amit, 17 Dec 2026: "Client note"), so no note reaches the vendor that does not reach the client; the answer ([answer]).
+     * A row of the vendor's table and of the scope's: the id ([MarkIds.of]); what it is, its trade small under it; its
+     * own size ([wished]); the CLIENT'S NOTE as the client's own file has it ([client], the client's prep -- Amit, 17
+     * Dec 2026: "Client note"), so no note reaches the vendor that does not reach the client; the answer ([answer]).
      */
-    private fun vendorRow(p: SurveyPrep.Prep, client: SurveyPrep.Prep, s: String, ab: DoubleArray, ids: Map<String, String>, r: Item, scope: Boolean): List<List<Part>> =
+    private fun vendorRow(p: SurveyPrep.Prep, client: SurveyPrep.Prep, s: String, ab: DoubleArray, ids: Map<String, String>, r: Item): List<List<Part>> =
         listOf(
             listOf(Part(ids[r.id] ?: r.code, small = true, bold = true)),
             listOf(Part(r.name)) + r.trade?.let { listOf(Part(Trades.name(Tx.EN, it), small = true)) }.orEmpty(),
-        ) + wished(p, s, ab, r, scope) + listOf(
+        ) + wished(p, s, ab, r) + listOf(
             if (r.vadd) emptyList() else quoted(client.markById(r.id)?.second?.let { MarkLife.noteOf(it.extra) }),
             answer(p.surface(s), r),
         )
@@ -872,13 +932,13 @@ object RoomExport {
      * the surface, what the vendor ADDED (Amit, 17 Dec 2026: "added marks last"). The scope's [title], the surface's
      * name, stands over it all. A heading is kept on its page with the first row under it.
      */
-    private fun review(flow: Flow, prep: SurveyPrep.Prep, p: SurveyPrep.Prep, client: SurveyPrep.Prep, room: Room, ids: Map<String, String>, s: String, rows: List<Item>, scope: Boolean, title: String? = null) {
+    private fun review(flow: Flow, prep: SurveyPrep.Prep, p: SurveyPrep.Prep, client: SurveyPrep.Prep, room: Room, ids: Map<String, String>, s: String, rows: List<Item>, title: String? = null) {
         val ab = SurveyPrep.sizeOf(s, prep, room.l, room.w, room.h)
         val tied = groups(prep, s, rows.filter { !it.vadd }).map { (anchor, list) ->
             val cells = if (anchor == null) faceSizes(prep, s, room) else sizes(prep, s, ab, anchor)
-            groupHead(prep, s, room, ids, anchor) + cells + listOf(emptyList(), emptyList()) to list.map { vendorRow(p, client, s, ab, ids, it, scope) }
+            groupHead(prep, s, room, ids, anchor) + cells + listOf(emptyList(), emptyList()) to list.map { vendorRow(p, client, s, ab, ids, it) }
         }
-        val added = rows.filter { it.vadd }.map { vendorRow(p, client, s, ab, ids, it, scope) }
+        val added = rows.filter { it.vadd }.map { vendorRow(p, client, s, ab, ids, it) }
         val next = tied.firstOrNull()?.let { (head, list) -> flow.tall(head) + flow.tall(list.first()) }
             ?: added.firstOrNull()?.let { LEAD + 2.0 + flow.tall(it) } ?: LEAD
         title?.let { flow.heading(it, next) }
@@ -893,8 +953,9 @@ object RoomExport {
 
     /**
      * THE VENDOR REVIEW (`t3`), a page per surface: its wishes under what each is tied to, and what the vendor added
-     * last ([review]) -- each with its id, what it is and its trade, its own size as given on site, the client's note
-     * and the vendor's answer with the answer's note, or that it is not reviewed. No vendor is named.
+     * last ([review]) -- each with its id, what it is and its trade, its own size as given on site (a suggestion's too,
+     * since DESIGN-imagemeter §37), the client's note and the vendor's answer with the answer's note, or that it is
+     * not reviewed. Of one [trade] where one is picked. No vendor is named.
      */
     private fun vendorPages(flow: Flow, prep: SurveyPrep.Prep, room: Room, on: List<String>, trade: String?, left: String, lead: String) {
         val p = SheetMarks.prep(prep, SheetMarks.Audience.VENDOR)
@@ -902,13 +963,13 @@ object RoomExport {
         val ids = MarkIds.of(prep, room.code, room.photo)
         for (s in on) {
             flow.open(s, Head(left, under(prep, s, room), lead, revision(room.freeze), T_FOOT_VENDOR), s)
-            val rows = items(p, s).filter { trade == null || it.trade == trade }
+            val rows = items(p, s, prep).filter { trade == null || it.trade == trade }
             if (rows.isEmpty()) {
                 flow.para(T_NONE_VENDOR, MAIN, false, SurveyExport.MUTED)
                 continue
             }
             flow.table(VENDOR_HEADS, VENDOR_COLS)
-            review(flow, prep, p, client, room, ids, s, rows, false)
+            review(flow, prep, p, client, room, ids, s, rows)
             flow.end()
         }
     }
@@ -930,16 +991,19 @@ object RoomExport {
     }
 
     /**
-     * THE CLIENT'S WISH LIST (`b1`), a page per surface: the client's wishes UNDER WHAT EACH IS TIED TO ([groups]) -- a heading
-     * row with the face's or the surveyed thing's id and name, never its size (Amit, 17 Dec 2026; DESIGN-imagemeter
-     * §36) -- each wish NUMBERED as on its photo, the numbers running through the surfaces of the file in the one
-     * order and on each in the order of its groups ([numbered]); its id ([MarkIds.of]); named in plain words
-     * ([clientWhat]); its own size as given on site ([wished]); its own note where one may reach the client; and
-     * whether the vendor has reviewed it, "Reviewed: " with the answer and the answer's note, or "Not reviewed". Never
-     * a vendor's name, a measured size, a revision number or an office note, and no vendor-added mark; the estimate's
-     * number is the only number of the room it carries.
+     * THE CLIENT'S WISH LIST (`b1`, drawn strong since DESIGN-imagemeter §37, `t12`), a page per surface: the client's
+     * wishes UNDER WHAT EACH IS TIED TO ([groups]) -- a heading row with the face's or the surveyed thing's id and
+     * name, never its size (Amit, 17 Dec 2026; DESIGN-imagemeter §36) -- then, under "Suggested on review", the
+     * vendor's SUGGESTIONS, numbered on (asked whether they go into the client's file, Amit, 18 Dec 2026: "Yes, after
+     * the wishes"), no vendor named. Each NUMBERED as on its photo, the numbers running through the surfaces of the
+     * file in the one order and on each in that order ([clientOrder], [numbered]); its id ([MarkIds.of]); named in
+     * plain words ([clientWhat]), bold, with its trade small under it; its own size as given on site ([wished]); its
+     * own note where one may reach the client; and whether the vendor has reviewed a wish, "Reviewed: " with the
+     * answer and the answer's note, or "Not reviewed" -- a suggestion says "Suggested". Of one [trade] where one is
+     * picked, named in the lead line ([who]). Never a vendor's name, a measured size, a revision number or an office
+     * note; the estimate's number is the only number of the room it carries.
      */
-    private fun clientPages(flow: Flow, prep: SurveyPrep.Prep, room: Room, on: List<String>, roomName: String) {
+    private fun clientPages(flow: Flow, prep: SurveyPrep.Prep, room: Room, on: List<String>, roomName: String, trade: String?) {
         val p = SheetMarks.prep(prep, SheetMarks.Audience.CLIENT)
         val ids = MarkIds.of(prep, room.code, room.photo)
         val f = room.freeze
@@ -948,30 +1012,34 @@ object RoomExport {
         val count = LinkedHashMap<String, Int>()
         var n = 0
         for (s in on) {
-            val c = items(p, s).size
+            val c = clientRows(prep, p, s, trade).size
             first[s] = n + 1
             count[s] = c
             n += c
         }
         for (s in on) {
-            flow.open(s, Head(T_WISH_LIST + SEP + roomName, faceName(prep, s, room), who(room, T_FOR_CLIENT), state, T_FOOT_CLIENT), s)
-            val rows = items(p, s)
+            flow.open(s, Head(T_WISH_LIST + SEP + roomName, faceName(prep, s, room), who(room, T_FOR_CLIENT, trade), state, T_FOOT_CLIENT), s)
+            val rows = clientRows(prep, p, s, trade)
             if (rows.isEmpty()) flow.para(T_NONE_WISH, MAIN, false, SurveyExport.MUTED)
             else {
                 val sf = p.surface(s)
                 val ab = SurveyPrep.sizeOf(s, prep, room.l, room.w, room.h)
                 var no = first.getValue(s)
+                fun cells(r: Item): List<List<Part>> = listOf(
+                    listOf(Part((no++).toString(), bold = true)),
+                    listOf(Part(ids[r.id] ?: r.code, small = true)),
+                    listOf(Part(clientWhat(s, r), bold = true)) + r.trade?.let { listOf(Part(Trades.name(Tx.EN, it), small = true)) }.orEmpty(),
+                ) + wished(p, s, ab, r) + listOf(quoted(r.own), if (r.vadd) listOf(Part(T_SUGGESTED_WORD, bold = true)) else answer(sf, r, T_REVIEWED))
                 flow.table(CLIENT_HEADS, CLIENT_COLS)
-                for ((anchor, list) in groups(prep, s, rows)) {
-                    val wishes = list.map { r ->
-                        listOf(
-                            listOf(Part((no++).toString(), bold = true)),
-                            listOf(Part(ids[r.id] ?: r.code, small = true)),
-                            listOf(Part(clientWhat(s, r))),
-                        ) + wished(p, s, ab, r) + listOf(quoted(r.own), answer(sf, r, T_REVIEWED))
-                    }
+                for ((anchor, list) in groups(prep, s, rows.filter { !it.vadd })) {
+                    val wishes = list.map { cells(it) }
                     flow.row(listOf<List<Part>>(emptyList()) + groupHead(prep, s, room, ids, anchor) + List(CLIENT_HEADS.size - 3) { emptyList() }, flow.tall(wishes.first()))
                     for (w in wishes) flow.row(w)
+                }
+                val suggested = rows.filter { it.vadd }.map { cells(it) }
+                if (suggested.isNotEmpty()) {
+                    flow.heading(T_SUGGESTED, flow.tall(suggested.first()))
+                    for (w in suggested) flow.row(w)
                 }
                 flow.end()
             }
@@ -990,22 +1058,23 @@ object RoomExport {
      * each is tied to and what the vendor added last ([review]) -- or that nothing of it is in this scope, or that its
      * four lines are not set (what it holds is listed all the same: it is in the scope, only its photo cannot be
      * squared); the tally; and, boxed, that there are NO AMOUNTS in the file. The photo pages follow it, each its
-     * face's photo under the head alone.
+     * face's photo under the head alone. Of one [trade] where one is picked (DESIGN-imagemeter §37): its rows alone,
+     * the tally of them, and the trade named in the lead line ([who]); a vendor's suggestion carries its own size.
      */
-    private fun scopePage(flow: Flow, prep: SurveyPrep.Prep, room: Room, left: String) {
+    private fun scopePage(flow: Flow, prep: SurveyPrep.Prep, room: Room, left: String, trade: String?) {
         val p = SheetMarks.prep(prep, SheetMarks.Audience.VENDOR)
         val client = SheetMarks.prep(prep, SheetMarks.Audience.CLIENT)
         val ids = MarkIds.of(prep, room.code, room.photo)
         val f = room.freeze
-        flow.open(SCOPE, Head(left, T_FOR_OFFICE + SEP + T_R + f.revision + T_IS_IN + room.estimate + STOP, who(room, null), frozenDay(f), T_FOOT_SCOPE), null)
+        flow.open(SCOPE, Head(left, T_FOR_OFFICE + SEP + T_R + f.revision + T_IS_IN + room.estimate + STOP, who(room, null, trade), frozenDay(f), T_FOOT_VENDOR), null)
         flow.table(VENDOR_HEADS, VENDOR_COLS)
         var wishes = 0
         var answered = 0
         var vmarks = 0
         for (s in surfacesOf(prep)) {
-            val rows = items(p, s)
+            val rows = items(p, s, prep).filter { trade == null || it.trade == trade }
             val set = isSet(prep, s, room.l, room.w, room.h)
-            review(flow, prep, p, client, room, ids, s, rows, true, surfaceName(prep, s).uppercase() + if (!set) T_NOT_SET else if (rows.isEmpty()) T_NOTHING else "")
+            review(flow, prep, p, client, room, ids, s, rows, surfaceName(prep, s).uppercase() + if (!set) T_NOT_SET else if (rows.isEmpty()) T_NOTHING else "")
             val sf = p.surfaces[s] ?: continue
             for (r in rows) {
                 if (r.vadd) vmarks += 1 else {

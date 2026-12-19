@@ -95,6 +95,22 @@ internal object SurveyPrepDraw {
         c.drawText(text, x, y, p)
     }
 
+    /**
+     * A WISH'S NUMBER ON A DISC OF ITS TYPE'S [colour], centred on ([x], [y]) -- the client's file (Layers.Look.strong;
+     * Amit, 18 Dec 2026: "client wish list is very dim on export. it should be visible."; DESIGN-imagemeter §37, `t12`):
+     * the disc edged white and ringed dark, [Layers.STRONG_DISC_REACH] u across from its centre, the number bold in the
+     * ink that reads on it (Layers.discInk).
+     */
+    private fun numberDisc(c: Canvas, text: String, x: Float, y: Float, colour: Int, u: Float) {
+        val r = Layers.STRONG_DISC_R.toFloat() * u
+        c.drawCircle(x, y, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb(colour) })
+        c.drawCircle(x, y, r, stroke(argb(0xffffff), Layers.STRONG_DISC_EDGE.toFloat() * u))
+        c.drawCircle(x, y, r + ((Layers.STRONG_DISC_EDGE + Layers.STRONG_RING_W) / 2).toFloat() * u, stroke(argb(Layers.STRONG_CASE), Layers.STRONG_RING_W.toFloat() * u))
+        val fs = Layers.STRONG_FS.toFloat() * u
+        c.drawText(text, x, y + fs * .35f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = fs; isFakeBoldText = true; textAlign = Paint.Align.CENTER; color = argb(Layers.discInk(colour)) })
+    }
+
     private fun diamond(c: Canvas, x: Float, y: Float, colour: Int, r: Float, u: Float) {
         val path = Path().apply { moveTo(x, y - r); lineTo(x + r, y); lineTo(x, y + r); lineTo(x - r, y); close() }
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -276,8 +292,9 @@ internal object SurveyPrepDraw {
          *  mm (PhotoFigures.saved has no such switch). */
         val inch: Boolean = false,
         /** LAYERS ON A PHOTO (Features.LAYERS; Layers.Look): the layer shown, the room frozen or not, the revision tags
-         *  and the cleared answers -- a Wish-list item dashed in teal, a Vendor one dotted in violet, both solid while
-         *  frozen, and the tag after the code (Layers.tag). Null: no layers, every mark as it always was (a saved picture). */
+         *  and the cleared answers -- a Wish-list item dashed, a Vendor one dotted, both solid while frozen and each in
+         *  its type's colour (DESIGN-imagemeter §37), and the tag after the code (Layers.tag); the client's file draws
+         *  them strong (Layers.Look.strong). Null: no layers, every mark as it always was (a saved picture). */
         val look: Layers.Look? = null,
     )
 
@@ -431,23 +448,32 @@ internal object SurveyPrepDraw {
     private fun lifeOutline(c: Canvas, e: SurveyPrep.Mark, p: FloatArray, q: FloatArray, col: Int, u: Float, sel: Boolean, thin: Boolean,
                             shape: List<FloatArray>? = null, look: Layers.Look? = null): Boolean {
         val life = MarkLife.lifeOf(e)
-        // a layered item that is no Survey and carries no old state past Existing: its layer's line, in its layer's colour
-        val layered = if (look != null && life == MarkLife.EXIST && !MarkLife.isNote(e)) Layers.stroke(e.extra, look.frozen) else null
+        // a layered item that is no Survey and carries no old state past Existing: its layer's line -- dashed a client's
+        // wish, dotted a vendor's suggestion, solid in a frozen room -- IN ITS TYPE'S COLOUR, as a survey mark is (Amit,
+        // 18 Dec 2026: "why bed or wardrobe or study wish type look exactly same ?"; docs/s2-proposals/2026-12-18-trades/
+        // choice 5; DESIGN-imagemeter §37). Until then every wish was the Wish list's teal and every suggestion violet.
+        val layered = if (look != null && life == MarkLife.EXIST && !MarkLife.isNote(e)) Layers.stroke(e.extra, look.frozen, look.strong) else null
         val st = layered ?: MarkLife.stroke(life) ?: return false
-        val ink = st.grey ?: (if (layered != null) Layers.colour(Layers.of(e.extra)) else null) ?: col
+        val ink = st.grey ?: col
         fun al(base: Int) = (base * st.alpha).roundToInt()
-        val fill = Paint().apply { color = argb(ink, al(MarkLife.FILL_ALPHA)) }
+        // THE CLIENT'S FILE DRAWS IT STRONG (Layers.Look.strong; Amit, 18 Dec 2026: "client wish list is very dim on
+        // export. it should be visible."; DESIGN-imagemeter §37, `t12`): a fill of about a fifth, and the line over a
+        // dark casing, dotted with it for a suggestion
+        val strong = layered != null && look?.strong == true
+        val fill = Paint().apply { color = argb(ink, al(if (strong) Layers.STRONG_FILL_ALPHA else MarkLife.FILL_ALPHA)) }
+        val case = if (strong) lifeLine(stroke(argb(Layers.STRONG_CASE, Layers.STRONG_CASE_ALPHA), Layers.STRONG_CASE_W.toFloat() * u), st, u) else null
         val line = lifeLine(stroke(argb(ink, al(255)), MarkLife.outlineWidth(st, sel, thin).toFloat() * u), st, u)
         val slash = stroke(argb(MarkLife.SLASH, al(255)), MarkLife.SLASH_W.toFloat() * u)
         if (shape != null) {
             // A FOUR-CORNER MARK (port 63 slice Q2; DESIGN-quad §3.4): its state's fill and line ROUND THE SHAPE, and a
             // Dropped one's red stroke from its bottom-left corner to its top-right, q0 to q2
             val path = polyPath(shape)
-            c.drawPath(path, fill); c.drawPath(path, line)
+            c.drawPath(path, fill); case?.let { c.drawPath(path, it) }; c.drawPath(path, line)
             if (life == MarkLife.DROP) c.drawLine(shape[0][0], shape[0][1], shape[2][0], shape[2][1], slash)
             return true
         }
         c.drawRect(p[0], p[1], q[0], q[1], fill)
+        case?.let { c.drawRect(p[0], p[1], q[0], q[1], it) }
         c.drawRect(p[0], p[1], q[0], q[1], line)
         if (life == MarkLife.DROP) c.drawLine(p[0], q[1], q[0], p[1], slash)
         return true
@@ -482,11 +508,15 @@ internal object SurveyPrepDraw {
      */
     private fun lifeRing(c: Canvas, e: SurveyPrep.Mark, x: Float, y: Float, r: Float, col: Int, u: Float, look: Layers.Look? = null) {
         val life = MarkLife.lifeOf(e)
-        val layered = if (look != null && life == MarkLife.EXIST && !MarkLife.isNote(e)) Layers.stroke(e.extra, look.frozen) else null
+        // a layered spot's ring is its layer's line in its type's colour, as a layered mark's outline (§37)
+        val layered = if (look != null && life == MarkLife.EXIST && !MarkLife.isNote(e)) Layers.stroke(e.extra, look.frozen, look.strong) else null
         val st = layered ?: MarkLife.stroke(life) ?: return
-        val ink = (if (layered != null) Layers.colour(Layers.of(e.extra)) else null) ?: col
-        val a = (255 * st.alpha).roundToInt(); val rr = r + MarkLife.RING_GAP.toFloat() * u
-        c.drawCircle(x, y, rr, lifeLine(stroke(argb(st.grey ?: ink, a), MarkLife.ringWidth(st).toFloat() * u), st, u))
+        // the client's file (Layers.Look.strong; §37): the ring over a dark casing, which keeps the ring's usual gap
+        // from the dot
+        val strong = layered != null && look?.strong == true
+        val a = (255 * st.alpha).roundToInt(); val rr = r + (MarkLife.RING_GAP + if (strong) Layers.STRONG_CASE_W / 2 else 0.0).toFloat() * u
+        if (strong) c.drawCircle(x, y, rr, lifeLine(stroke(argb(Layers.STRONG_CASE, Layers.STRONG_CASE_ALPHA), Layers.STRONG_CASE_W.toFloat() * u), st, u))
+        c.drawCircle(x, y, rr, lifeLine(stroke(argb(st.grey ?: col, a), MarkLife.ringWidth(st).toFloat() * u), st, u))
         if (life == MarkLife.DROP) c.drawLine(x - rr, y + rr, x + rr, y - rr, stroke(argb(MarkLife.SLASH, a), MarkLife.SLASH_W.toFloat() * u))
     }
 
@@ -602,6 +632,15 @@ internal object SurveyPrepDraw {
             codePen.textSize = size
             codes.add(SurveyPrepTouch.Box(x.toDouble(), (y - size).toDouble(), (x + codePen.measureText(text)).toDouble(), (y + size * .25f).toDouble()))
         }
+        // THE CLIENT'S FILE NUMBERS EACH WISH AND SUGGESTION ON A DISC OF ITS TYPE'S COLOUR, in its code's place
+        // (Layers.Look.strong; DESIGN-imagemeter §37): its left edge where the code would start and centred on the code's
+        // middle -- so the tag after it (❄, V+) stays on its line -- and the figures keep clear of it as of a code
+        val reach = Layers.STRONG_DISC_REACH.toFloat() * u
+        fun discAt(text: String, x: Float, y: Float, size: Float, colour: Int) {
+            val cy = y - size * .36f
+            numberDisc(c, text, x + reach, cy, colour, u)
+            if (PhotoFigures.laysOut(o.mode)) codes.add(SurveyPrepTouch.Box(x.toDouble(), (cy - reach).toDouble(), (x + 2 * reach).toDouble(), (cy + reach).toDouble()))
+        }
         // THE PICKED ITEM'S CODE IS A CHIP (port 63 slice I2b; DESIGN-imagemeter §2.2; SurveyPrepTouch.codeChip): the code
         // and `▾`, outside the item -- above its top-left corner, below its bottom-left where it touches the photo's top
         // -- its tap box 16 dp clear of every tab, corner and end, so nothing else takes its press first. A HELD mark's
@@ -613,6 +652,11 @@ internal object SurveyPrepDraw {
         var chipSays = ""
         var chipInk = 0
         val chipFs = DimLayout.textSize(true, o.dp.toDouble())
+        // UNDER LAYERS THE PICKED ITEM CARRIES NO CODE, NO TAG AND NO ID ON THE PHOTO (Amit, 18 Dec 2026: "do not show any
+        // id on picture when a measurement is selected on screen"; docs/s2-proposals/2026-12-18-trades/ choice 9;
+        // DESIGN-imagemeter §37): no chip -- every operation on it starts at the gold box at the top (SpLayerRow) -- and
+        // no code or tag on it below; the other marks keep theirs, faded with them (his "Kept, dimmed")
+        val bare = o.look != null
         if (o.mode == "main" && o.selId != null) {
             val cw = o.width.toDouble(); val ch = o.height.toDouble(); val dpx = o.dp.toDouble()
             val name = PhotoFigures.nameOf(o.prep, o.pick ?: Pick.State(o.selId, false, o.active))
@@ -624,7 +668,7 @@ internal object SurveyPrepDraw {
                     else { val p0 = m(sq.x(sm.x0), sq.y(sm.y1)); val q0 = m(sq.x(sm.x1), sq.y(sm.y0))
                         SurveyPrepTouch.Box(min(p0[0], q0[0]).toDouble(), min(p0[1], q0[1]).toDouble(), max(p0[0], q0[0]).toDouble(), max(p0[1], q0[1]).toDouble()) }
                 itemBox = bb
-                if (o.chip && name != null) {
+                if (o.chip && !bare && name != null) {
                     // its code -- a wish's with its name beside it (WishTypes.codeOf; DESIGN-imagemeter §35) -- and ✓ once
                     // everything it asks is measured -- as on its box
                     val said = WishTypes.codeOf(tx, sm)
@@ -648,7 +692,7 @@ internal object SurveyPrepDraw {
                 if (pts != null) {
                     val scr = pts.map { pq -> m(sq.x(pq[0]), sq.y(pq[1])).let { at -> doubleArrayOf(at[0].toDouble(), at[1].toDouble()) } }
                     itemBox = SurveyPrepTouch.Box(scr.minOf { it[0] }, scr.minOf { it[1] }, scr.maxOf { it[0] }, scr.maxOf { it[1] })
-                    if (o.chip && name != null) {
+                    if (o.chip && !bare && name != null) {
                         chipSays = SurveyPrepTouch.chipText(name)
                         chipInk = if (pk != null) SurveyChain.COLOUR else if (pm?.kind == SurveyMeas.TAPE) TAPE_C else LINE_C
                         chipOf = SurveyPrepTouch.codeChipOfLine(scr, pen(chipFs, true).measureText(chipSays).toDouble(), cw, ch, dpx, o.keep)
@@ -691,6 +735,8 @@ internal object SurveyPrepDraw {
             // name"; WishTypes.codeOf; DESIGN-imagemeter §35); the client's file draws its number alone (RoomExport.numbered)
             val named = WishTypes.codeOf(tx, e)
             val code = if (o.mode == "main" && MarkDims.done(o.prep, s, e, o.a, o.b)) named + MarkDims.DONE_GLYPH else named
+            // the client's file: a wish or a suggestion carries its number on a disc in its code's place (§37)
+            val disc = o.look?.strong == true && Layers.of(e.extra) != Layers.SURVEY
             // a locked mark (v52 slice 8): a padlock beside its code on the editing photo, and no resize tabs
             val locked = SurveyPrep.isLocked(e)
             // A NOTE IS ITS PIN (port 62 slice L6; sp.js 5087): no box, no figures, no tabs, and never dimmed -- the pin and
@@ -716,13 +762,20 @@ internal object SurveyPrepDraw {
                 if (!thin) {
                     // its state (port 62 slice L2): the ring round the dot, then the tag after its code
                     lifeRing(c, e, d[0], d[1], d[2], col, u, o.look)
-                    // the picked item's code is its chip (slice I2b): not drawn here as well; its state's tag stays
+                    // the picked item's code is its chip (slice I2b): not drawn here as well; its state's tag stays --
+                    // under layers neither its code nor its tag (§37)
                     val chipped = sel && chipOf != null
-                    if (!chipped) {
-                        label(c, code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, col, (if (o.all) 26f else 13f) * u, u)
-                        if (PhotoFigures.laysOut(o.mode)) codeAt(code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, (if (o.all) 26f else 13f) * u)
+                    if (disc) {
+                        // the client's file: its number on a disc, the tag after the disc (§37)
+                        discAt(code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, (if (o.all) 26f else 13f) * u, col)
+                        lifeTagOf(c, tx, e, "", d[0] + d[2] + 4f * u + 2 * reach, d[1] - d[2] - 2f * u, (if (o.all) 26f else 13f) * u, u, false, faded, o, s)
+                    } else {
+                        if (!chipped && !(sel && bare)) {
+                            label(c, code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, col, (if (o.all) 26f else 13f) * u, u)
+                            if (PhotoFigures.laysOut(o.mode)) codeAt(code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, (if (o.all) 26f else 13f) * u)
+                        }
+                        if (!(sel && bare)) lifeTagOf(c, tx, e, if (chipped) "" else code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, (if (o.all) 26f else 13f) * u, u, false, faded, o, s)
                     }
-                    lifeTagOf(c, tx, e, if (chipped) "" else code, d[0] + d[2] + 4f * u, d[1] - d[2] - 2f * u, (if (o.all) 26f else 13f) * u, u, false, faded, o, s)
                     if (locked && o.mode == "main") padPill(c, d[0] + d[2] + 30f * u, d[1] - d[2] - 16f * u, col, u)
                 }
                 if (faded) c.restore()
@@ -751,12 +804,19 @@ internal object SurveyPrepDraw {
                 // the picked item's code is its chip, outside the box (slice I2b): not drawn inside it as well -- inside,
                 // at the top-left, it lay in the `lt` tab's reach. Its state's tag stays where it was, from the corner.
                 val chipped = sel && chipOf != null
-                if (!chipped) {
-                    label(c, code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, col, (if (o.all) 26f else 13f) * u, u)
-                    if (PhotoFigures.laysOut(o.mode)) codeAt(code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, (if (o.all) 26f else 13f) * u)
+                if (disc) {
+                    // the client's file: its number on a disc, the tag after the disc (§37)
+                    discAt(code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, (if (o.all) 26f else 13f) * u, col)
+                    lifeTagOf(c, tx, e, "", p[0] + 6f * u + 2 * reach, p[1] + (if (o.all) 30f else 16f) * u, (if (o.all) 26f else 13f) * u, u, q[0] - p[0] < 90f * u, faded, o, s)
+                } else {
+                    // under layers the picked mark has neither its code nor its tag on the photo (§37)
+                    if (!chipped && !(sel && bare)) {
+                        label(c, code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, col, (if (o.all) 26f else 13f) * u, u)
+                        if (PhotoFigures.laysOut(o.mode)) codeAt(code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, (if (o.all) 26f else 13f) * u)
+                    }
+                    // ... and after its code its act, ✎, V+ and pill; the pill is its first word on a box under 90 u wide
+                    if (!(sel && bare)) lifeTagOf(c, tx, e, if (chipped) "" else code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, (if (o.all) 26f else 13f) * u, u, q[0] - p[0] < 90f * u, faded, o, s)
                 }
-                // ... and after its code its act, ✎, V+ and pill; the pill is its first word on a box under 90 u wide
-                lifeTagOf(c, tx, e, if (chipped) "" else code, p[0] + 6f * u, p[1] + (if (o.all) 30f else 16f) * u, (if (o.all) 26f else 13f) * u, u, q[0] - p[0] < 90f * u, faded, o, s)
                 if (locked && o.mode == "main") padPill(c, q[0] - 3f * u, p[1] + 3f * u, col, u)
                 // WHICH HANDLES IT SHOWS is Quad.handles' (port 63 slice Q2; DESIGN-quad §3.1): none unless it is the picked
                 // mark, held, on the editing photo and not locked; its FOUR CORNERS where they are free; else its eight tabs
@@ -1271,7 +1331,7 @@ internal object SurveyPrepDraw {
      * plate alone: a solid outline round a dark fill and no text, for its text is none.
      */
     private fun plate(c: Canvas, p: DimLayout.Plate, dp: Double, times: Double, ringed: Boolean) {
-        val f = p.fig; val st = MarkDims.plate(f.state, f.active, f.wish, f.box); val b = p.box
+        val f = p.fig; val st = MarkDims.plate(f.state, f.active, f.wish, f.box, f.vendor); val b = p.box
         val cx = ((b.l + b.r) / 2).toFloat(); val cy = ((b.t + b.b) / 2).toFloat()
         val turned = p.how != DimLayout.How.COMPACT && p.angle != 0.0
         val w = if (p.how == DimLayout.How.COMPACT) b.w else p.pw; val h = if (p.how == DimLayout.How.COMPACT) b.h else p.ph

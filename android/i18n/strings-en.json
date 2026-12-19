@@ -6532,6 +6532,26 @@
    "phone-text"
   ]
  },
+ "export.room.none": {
+  "en": "none",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpExportSheet (the trades build, 18 Dec 2026) · Survey prep · the room export sheet, its trade filter on every file (DESIGN-imagemeter §37): under a surface's name when the file picked has nothing on it, of the trade picked · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "export.room.trades_marked": {
+  "en": "trades marked in this room",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpExportSheet (the trades build, 18 Dec 2026) · Survey prep · the room export sheet, its trade filter on every file (DESIGN-imagemeter §37): small, beside the Trade head: the chips are the trades the room has marks of · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "fb.aria.remove_screenshot_x": {
   "en": "Remove screenshot {n}",
   "where": [
@@ -7779,12 +7799,136 @@
    "phone-text"
   ]
  },
+ "layer.ans.change_hint": {
+  "en": "What does the vendor suggest instead?",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpItemSheet (the trades build, 18 Dec 2026) · Survey prep · the vendor's answer in the one sheet the gold id box opens (DESIGN-imagemeter §37): the hint in the note box while Change is picked and no note is typed (Amit, 18 Dec 2026: \"if vendor is not agree, he must comment with his notes there\") · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.ans.cannot_hint": {
+  "en": "Why can it not be done?",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpItemSheet (the trades build, 18 Dec 2026) · Survey prep · the vendor's answer in the one sheet the gold id box opens (DESIGN-imagemeter §37): the hint in the note box while Cannot is picked and no note is typed (Amit, 18 Dec 2026: \"if vendor is not agree, he must comment with his notes there\") · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.ans.needs_note_x_x": {
+  "en": "{answer} needs a note. Close keeps “{kept}”.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpItemSheet (the trades build, 18 Dec 2026) · Survey prep · the vendor's answer in the one sheet the gold id box opens (DESIGN-imagemeter §37): the amber line under the red-edged note box while Change or Cannot has no note · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "answer": "the answer picked, Change or Cannot, as its chip says it (data)",
+   "kept": "the answer that stays if the sheet is closed now: the one given before, or No answer yet (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
  "layer.vendor_answer": {
   "en": "Vendor's answer",
   "where": [
    "S2 APK phone text · LayerViews.kt (the seven fixes, 16 Dec 2026) · Survey prep · the layer row: the named cell of a picked wish: it opens the vendor's answer to it, which staff key in · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.sheet.wished_size": {
+  "en": "Wished size",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpItemSheet (the trades build, 18 Dec 2026) · Survey prep · the one sheet the gold id box opens (DESIGN-imagemeter §37): the head over a wish's own size cells · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.sheet.suggested_size": {
+  "en": "Suggested size",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpItemSheet (the trades build, 18 Dec 2026) · Survey prep · the one sheet the gold id box opens (DESIGN-imagemeter §37): the head over a vendor suggestion's own size cells · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.sheet.typed_lasered": {
+  "en": "Typed or lasered; a tap on a figure changes it.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpItemSheet (the trades build, 18 Dec 2026) · Survey prep · the one sheet the gold id box opens (DESIGN-imagemeter §37): the line under the size cells · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.sheet.tied_to": {
+  "en": "Tied to",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpItemSheet (the trades build, 18 Dec 2026) · Survey prep · the one sheet the gold id box opens (DESIGN-imagemeter §37): the head over the tie's chips · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.sheet.answer_in_vendor": {
+  "en": "The vendor's answer is shown in Vendor review.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpItemSheet (the trades build, 18 Dec 2026) · Survey prep · the one sheet the gold id box opens (DESIGN-imagemeter §37): the line at a wish's foot in the Wish list view, which shows no answer · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.sheet.client_note_x": {
+  "en": "Client's note: “{note}”",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpItemSheet (the trades build, 18 Dec 2026) · Survey prep · the one sheet the gold id box opens (DESIGN-imagemeter §37): a wish's own note, read only, in the Vendor review view · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "note": "the note on the wish, as it was typed (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.sheet.wished_x_x": {
+  "en": "Wished {size} · tied to {to}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpItemSheet (the trades build, 18 Dec 2026) · Survey prep · the one sheet the gold id box opens (DESIGN-imagemeter §37): a wish's size and tie on one line, read only, in the Vendor review view · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "size": "the wished size, its figures joined by a times sign, its depth after the depth sign (data)",
+   "to": "what the wish is tied to: a surface by its name, or a mark by its code and type (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "layer.sheet.unsized_x": {
+  "en": "No size given · tied to {to}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpItemSheet (the trades build, 18 Dec 2026) · Survey prep · the one sheet the gold id box opens (DESIGN-imagemeter §37): the same line for a wish no size was given for · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "to": "what the wish is tied to: a surface by its name, or a mark by its code and type (data)"
+  },
   "flags": [
    "phone-text"
   ]
@@ -14247,26 +14391,6 @@
    "phone-text"
   ]
  },
- "sp.plus.survey_types": {
-  "en": "Survey types",
-  "where": [
-   "S2 APK phone text · SurveyPrepTools.kt SpPlusStrip · Survey prep · 2 · Mark, the + strip in the Wish list layer (Amit, 16 Dec 2026: \"Wish types, with switch\"; DESIGN-imagemeter §35): the switch's lower cell, which turns the strip to today's mark types and lines · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
-  ],
-  "kind": "static",
-  "flags": [
-   "phone-text"
-  ]
- },
- "sp.plus.wish_types": {
-  "en": "Wish types",
-  "where": [
-   "S2 APK phone text · SurveyPrepTools.kt SpPlusStrip · Survey prep · 2 · Mark, the + strip in the Wish list layer (Amit, 16 Dec 2026: \"Wish types, with switch\"; DESIGN-imagemeter §35): the switch's upper cell, lit while the strip shows the 24 wish types · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
-  ],
-  "kind": "static",
-  "flags": [
-   "phone-text"
-  ]
- },
  "sp.point": {
   "en": " point",
   "where": "v53build/sp.js:1454 · kn",
@@ -14388,6 +14512,128 @@
   "flags": [
    "aria-label",
    "html"
+  ]
+ },
+ "sp.save.held": {
+  "en": "Not saved · on this phone",
+  "where": [
+   "S2 APK phone text · SurveyPrepScreen.kt (the trades build, 18 Dec 2026) · Survey prep · ✓ Save held while a mark lacks a figure its type asks for (Amit, 18 Dec 2026: \"Block Save, list them\"; DESIGN-imagemeter §37): the top bar's line in the place of the time it was saved, amber, while the room is held · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.save.missing_one": {
+  "en": "One mark has figures missing",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpMissingSheet (the trades build, 18 Dec 2026) · Survey prep · the list of what is missing, opened by a tap on the amber ✓ Save (Amit, 18 Dec 2026: \"Block Save, list them\"; DESIGN-imagemeter §37): its head when one mark lacks a figure · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.save.missing_x": {
+  "en": "{n} marks have figures missing",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpMissingSheet (the trades build, 18 Dec 2026) · Survey prep · the list of what is missing, opened by a tap on the amber ✓ Save (Amit, 18 Dec 2026: \"Block Save, list them\"; DESIGN-imagemeter §37): its head when several marks lack a figure · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "how many marks lack a figure their type asks for (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.save.waits": {
+  "en": "✓ Save waits until every mark has the figures its type asks for.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpMissingSheet (the trades build, 18 Dec 2026) · Survey prep · the list of what is missing, opened by a tap on the amber ✓ Save (Amit, 18 Dec 2026: \"Block Save, list them\"; DESIGN-imagemeter §37): the line under its head · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.save.measure_go": {
+  "en": "Measure ▸",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpMissingSheet (the trades build, 18 Dec 2026) · Survey prep · the list of what is missing, opened by a tap on the amber ✓ Save (Amit, 18 Dec 2026: \"Block Save, list them\"; DESIGN-imagemeter §37): the button at the end of a surveyed mark's row, which closes the list and makes its first missing figure gold · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.save.size_go": {
+  "en": "Size ▸",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpMissingSheet (the trades build, 18 Dec 2026) · Survey prep · the list of what is missing, opened by a tap on the amber ✓ Save (Amit, 18 Dec 2026: \"Block Save, list them\"; DESIGN-imagemeter §37): the button at the end of a wish's or a vendor suggestion's row, which closes the list and makes its first missing size gold · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.save.measure_x": {
+  "en": "Measure {code}",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpMissingSheet (the trades build, 18 Dec 2026) · Survey prep · the list of what is missing, opened by a tap on the amber ✓ Save (Amit, 18 Dec 2026: \"Block Save, list them\"; DESIGN-imagemeter §37): the gold button at its foot, which goes to the first mark of the list · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "the first mark's code, as the photo shows it (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.save.wished_x": {
+  "en": "{what}: the wished size",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpMissingSheet (the trades build, 18 Dec 2026) · Survey prep · the list of what is missing, opened by a tap on the amber ✓ Save (Amit, 18 Dec 2026: \"Block Save, list them\"; DESIGN-imagemeter §37): the line under a wish's row, naming the sizes not given yet · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "what": "the sizes not given, each as the checklist names it, joined with a middle dot (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.save.suggested_x": {
+  "en": "{what}: the suggested size",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpMissingSheet (the trades build, 18 Dec 2026) · Survey prep · the list of what is missing, opened by a tap on the amber ✓ Save (Amit, 18 Dec 2026: \"Block Save, list them\"; DESIGN-imagemeter §37): the line under a vendor suggestion's row, naming the sizes not given yet · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "what": "the sizes not given, each as the checklist names it, joined with a middle dot (data)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.save.not_asked": {
+  "en": "Not asked: a Note, a Tape, a vendor's suggested point.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpMissingSheet (the trades build, 18 Dec 2026) · Survey prep · the list of what is missing, opened by a tap on the amber ✓ Save (Amit, 18 Dec 2026: \"Block Save, list them\"; DESIGN-imagemeter §37): the line after the rows: what never holds ✓ Save · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "sp.save.kept_phone": {
+  "en": "The room stays on this phone; the web and the pictures get it at the next ✓ Save.",
+  "where": [
+   "S2 APK phone text · LayerViews.kt SpMissingSheet (the trades build, 18 Dec 2026) · Survey prep · the list of what is missing, opened by a tap on the amber ✓ Save (Amit, 18 Dec 2026: \"Block Save, list them\"; DESIGN-imagemeter §37): the last line: where the room is while it is held · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
   ]
  },
  "sp.segment": {

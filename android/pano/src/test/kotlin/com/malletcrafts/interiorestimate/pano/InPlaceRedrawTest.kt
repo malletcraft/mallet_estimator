@@ -35,7 +35,8 @@ class InPlaceRedrawTest {
         val p = room(); val f = p.surface("front"); val w1 = p.markById("w1")!!.second
         // Agree, Change, Cannot: the chip lit is the one just tapped
         for (ans in Layers.ANSWERS) {
-            assertTrue(Layers.setAnswer(f, "w1", ans, "", "a1"), ans)
+            // moved, DESIGN-imagemeter §37: a Change and a Cannot are kept only with a note (Layers.needsNote)
+            assertTrue(Layers.setAnswer(f, "w1", ans, "450 deep", "a1"), ans)
             assertEquals(ans, Layers.answerOn(f, "w1")?.ans, "the chip lit after $ans")
         }
         assertTrue(Layers.clearAnswer(f, "w1")); assertNull(Layers.answerOn(f, "w1"), "Clear lights none")

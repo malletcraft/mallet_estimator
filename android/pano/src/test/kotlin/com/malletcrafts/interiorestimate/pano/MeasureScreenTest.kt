@@ -171,7 +171,8 @@ class MeasureScreenTest {
         for (gone in listOf("Row(", "Text(", "SpButton(", "SpPadlock(", "SpToolBar(", "selNow()", "openPanel(", "toggleLock(", "sm.code", "PhotoFigures.nameOf", "Pick."))
             assertEquals(0, count(panel, gone), "under the photo: $gone")
         // the toolbar is drawn ONCE, by the one lambda, which each layout calls where barUp says it stands
-        assertEquals(1, count(c, "SpToolBar(tab, tool, land,")); assertEquals(2, count(c, "if (barUp) toolBar()"), "portrait's foot and landscape's far right")
+        // (its first argument is the tile on since §37: an armed wish type's own, else the tool's -- PlusBar.keyOf)
+        assertEquals(1, count(c, "SpToolBar(tab, PlusBar.keyOf(tool, wishOn), land,")); assertEquals(2, count(c, "if (barUp) toolBar()"), "portrait's foot and landscape's far right")
         assertEquals(1, count(c, "StepRoute.underMark(keypad = padOpen && pick.gold != null) == StepRoute.Under.TOOLS"), "barUp: not while the keypad is up")
         // none of it reads a reading, a figure or an estimate
         for (figure in listOf("prep.actual", "rowValue", "MarkDims", "MeasurePad.live", "SurveyChain.vals", "SurveyMeas.plen", "MeasureText",
@@ -363,7 +364,9 @@ class MeasureScreenTest {
         // (the layer sheets hold a reading back as the panel does: Layers on a photo; and so does the colour sheet -- it
         //  names the picked mark's type, so the gold must not move on beneath it: DESIGN-imagemeter §29, choice 8; and
         //  so does the room export's sheet, which covers the photo: DESIGN-imagemeter §32)
-        assertEquals(1, count(c, "fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet || colourOf != null || expOpen\n"), "the pad holds no reading back: it is no sheet")
+        // moved, DESIGN-imagemeter §37: and so does the list of the marks with figures missing that a held ✓ Save opens
+        //  -- it covers the photo too
+        assertEquals(1, count(c, "fun sheetOrFinger(): Boolean = photoBusy || panel != null || moreOpen || itemSheet != null || roomSheet || colourOf != null || expOpen || missingOpen\n"), "the pad holds no reading back: it is no sheet")
         // the pure half: the wall's window, long-pressed, then lifted over a half-open panel
         val p = wall(); val o = Pick.longPress(sc(p), Pick.NONE, "d1")
         assertTrue(o.options && o.state.held); assertTrue(MarkSheet.openPanel(p, "d1", 0L, longPress = true) != null)
@@ -452,9 +455,10 @@ class MeasureScreenTest {
         val c = code(sps); val d = code(spd); val p3 = code(s360); val t = code(tools)
         // THE ROW IS THE RULE'S, and the rule offers no Tape: Line, three types, More and the next figure
         // (since 1 Dec 2026 the + panel lists them: its tools are PlusBar.tools(), and that list has no Tape either;
-        // since 3 Dec 2026 the panel is the strip, whose first group carries those tools and no other)
-        assertEquals(1, count(t, "for (key in group.tools) {"), "the strip leads with what the rule gives")
-        assertEquals(PlusBar.tools(), PlusBar.strip(Tx.EN, "front").flatten().flatMap { it.tools })
+        // since 3 Dec 2026 the panel is the strip, whose first group carries those tools and no other; since 18 Dec 2026,
+        // DESIGN-imagemeter §37, its trade blocks, PlusBar.groups, whose keys are each block's tools and then its tiles)
+        assertEquals(1, count(t, "for (key in group.keys.drop(r * cols).take(cols)) SpStripKey(s, key, on, last, onPick)"), "the strip leads with what the rule gives")
+        for (s in SurveyPrep.SURFACES) assertEquals(PlusBar.tools(), PlusBar.groups(Tx.EN, s).flatMap { it.tools }, s)
         assertFalse(SurveyPrepPalette.TAPE in PlusBar.tools()); for (s in SurveyPrep.SURFACES) assertFalse(SurveyPrepPalette.TAPE in PlusBar.keys(s), s)
         for (kind in listOf("wall", "floor", "ceil")) {
             val row = SurveyPrepPalette.row(kind)
@@ -621,9 +625,10 @@ class MeasureScreenTest {
         assertEquals(1, count(figs, "DimLayout.placeShown(laid, o.width.toDouble(), o.height.toDouble(), codes + o.keep, du, dp, times)"))
         assertEquals(0, count(c, "DimLayout.mark("), "the old builder printed estimates"); assertEquals(0, count(c, "OldPlace"))
         // (the wish-size build moved this pin, DESIGN-imagemeter §33: a Client wish's own size is drawn teal, by the same call;
-        // and §34 moved it again: an empty box to type into -- a four-corner mark's unread side -- is that call's too)
-        assertEquals(1, count(c, "MarkDims.plate(f.state, f.active, f.wish, f.box)"),
-            "a plate's look is READ, ASK or GOLD -- teal for a wish, an empty box for a four-corner mark's unread side")
+        // and §34 moved it again: an empty box to type into -- a four-corner mark's unread side -- is that call's too;
+        // and §37 moved it again: a vendor's suggested size is violet, by the same call)
+        assertEquals(1, count(c, "MarkDims.plate(f.state, f.active, f.wish, f.box, f.vendor)"),
+            "a plate's look is READ, ASK or GOLD -- teal for a wish, violet for a suggestion, an empty box for a four-corner mark's unread side")
         // a Line's, area's, Tape's and chain's own tag is not drawn on the editing photo: their figures are placed with the rest
         // (the review of F3, finding 1, moved this pin: which painter is the screen's is SurveyMeas.onScreen -- every mode
         //  but a saved picture's -- where the painter said `o.mode == "main"`, which left the magnifier out; FeaturesTest holds why)

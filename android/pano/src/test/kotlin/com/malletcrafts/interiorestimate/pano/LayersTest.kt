@@ -65,7 +65,8 @@ class LayersTest {
         assertEquals("wish", x["born"])
         val v = Layers.stamp(x, Layers.VENDOR)
         assertEquals("vadd", v["born"])
-        assertFalse(v.containsKey("tied"), "a tie is a wish's and leaves with the Wish list")
+        // moved, DESIGN-imagemeter §37: a vendor's suggestion is tied as a wish is, so the tie stays in Vendor review
+        assertEquals("s1", v["tied"], "a tie is a wish's and a suggestion's, and leaves with them for Survey")
         val s = Layers.stamp(v, Layers.SURVEY)
         assertEquals(listOf("note"), s.keys.toList())
         assertFalse(x.containsKey("life") || x.containsKey("lifeAt") || x.containsKey("lifeAs"), "a layered mark carries no state keys")
@@ -169,7 +170,9 @@ class LayersTest {
 
     // ------------------------------------------------------------------ move to layer, the tie
 
-    @Test fun `moving a wish out of the Wish list takes its answer and its tie with it`() {
+    // moved, DESIGN-imagemeter §37 (the name read "takes its answer and its tie with it"): a vendor's suggestion is
+    // tied as a wish is, so to Vendor review the tie stays and the answer goes; to Survey the tie goes too
+    @Test fun `moving a wish out of the Wish list takes its answer with it, and its tie when it goes to Survey`() {
         val p = room()
         assertTrue(Layers.tie(p, "w1", "s1"))
         assertTrue(Layers.setAnswer(p.surface("front"), "w1", "agree", "", "a1"))
@@ -177,8 +180,10 @@ class LayersTest {
         assertTrue(Layers.moveTo(p, "w1", Layers.VENDOR))
         val e = p.markById("w1")!!.second
         assertEquals("vadd", e.extra["born"])
-        assertFalse(e.extra.containsKey("tied"))
+        assertEquals("s1", e.extra["tied"], "a suggestion keeps the tie")
         assertNull(Layers.answerOn(p.surface("front"), "w1"))
+        assertTrue(Layers.moveTo(p, "w1", Layers.SURVEY))
+        assertFalse(p.markById("w1")!!.second.extra.containsKey("tied"), "a survey mark is tied to nothing")
         assertTrue(Layers.moveTo(p, "l1", Layers.SURVEY), "a Line moves as a mark does")
         assertFalse(p.measById("l1")!!.second.extra.containsKey("born"))
         assertFalse(Layers.moveTo(p, "nobody", Layers.WISH))
@@ -226,7 +231,8 @@ class LayersTest {
         val p = room()
         assertEquals("@surface", Layers.TIE_SURFACE)
         assertFalse(Layers.tie(p, "s1", Layers.TIE_SURFACE), "only a wish is tied")
-        assertFalse(Layers.tie(p, "v1", Layers.TIE_SURFACE), "never a vendor mark")
+        // moved, DESIGN-imagemeter §37 (it read "never a vendor mark"): a vendor's suggestion is tied as a wish is
+        assertTrue(Layers.tie(p, "v1", Layers.TIE_SURFACE), "a vendor's suggestion is tied as a wish is")
         assertFalse(Layers.tie(p, "l1", Layers.TIE_SURFACE), "a wished Line has no tie")
         assertNull(Layers.tiedName(tx, p, "w1"))
         assertTrue(Layers.tie(p, "w2", Layers.TIE_SURFACE), "a wall with no surveyed mark on it is still a tie")
@@ -247,8 +253,13 @@ class LayersTest {
         p.surface("front").marks.removeAll { it.id == "s1" }
         Layers.prune(p)
         assertEquals(Layers.TIE_SURFACE, w1.extra["tied"], "the wall cannot leave: its tie is kept")
+        // moved, DESIGN-imagemeter §37 (it read "out of the Wish list, the tie goes with it"): a suggestion keeps its
+        // tie, and it goes with the mark to Survey
         assertTrue(Layers.moveTo(p, "w1", Layers.VENDOR))
-        assertFalse(p.markById("w1")!!.second.extra.containsKey("tied"), "out of the Wish list, the tie goes with it")
+        assertEquals(Layers.TIE_SURFACE, p.markById("w1")!!.second.extra["tied"], "a suggestion keeps the wall as its tie")
+        assertTrue(Layers.tiedToSurface(p, "w1"))
+        assertTrue(Layers.moveTo(p, "w1", Layers.SURVEY))
+        assertFalse(p.markById("w1")!!.second.extra.containsKey("tied"), "out of the sized layers, the tie goes with it")
         assertFalse(Layers.tiedToSurface(p, "w1"))
         assertTrue(Layers.untie(p, "w2"))
         assertNull(Layers.tiedName(tx, p, "w2"))
@@ -279,6 +290,26 @@ class LayersTest {
         assertEquals(emptyList<Any?>(), f.extra["answers"])
     }
 
+    // Amit, 18 Dec 2026: "if vendor is not agree, he must comment with his notes there" (DESIGN-imagemeter §37). S5 QUOTE
+    // stage keeps an answer with an empty note (5ea8ff7, 19 Dec 2026), so what the phone writes is the only guard.
+    @Test fun `a new or changed Change or Cannot is kept only with a note, an Agree with none -- the phone is the only guard`() {
+        val f = room().surface("front")
+        for (ans in listOf(Layers.CHANGE, Layers.CANNOT)) for (blank in listOf("", "   ")) {
+            assertTrue(Layers.needsNote(ans, blank), ans)
+            assertFalse(Layers.setAnswer(f, "w1", ans, blank, "a1"), "$ans with no note")
+        }
+        assertNull(Layers.answerOn(f, "w1"), "nothing written")
+        assertFalse(Layers.needsNote(Layers.AGREE, ""))
+        assertTrue(Layers.setAnswer(f, "w1", Layers.AGREE, "", "a1"), "Agree needs none")
+        assertFalse(Layers.setAnswer(f, "w1", Layers.CANNOT, " ", "a2"), "a changed answer needs it too")
+        assertEquals(Layers.AGREE, Layers.answerOn(f, "w1")?.ans, "the answer stands as it was")
+        assertTrue(Layers.setAnswer(f, "w1", Layers.CANNOT, "no room", "a2"))
+        assertEquals(listOf(Layers.CANNOT, "no room"), Layers.answerOn(f, "w1")?.let { listOf(it.ans, it.note) })
+        // an answer S5 sends back with no note is read as it stands: the guard is on what the phone writes
+        f.extra = SurveyPrep.withKey(f.extra, "answers", listOf(mapOf("id" to "a1", "on" to "w1", "ans" to "change", "note" to "")))
+        assertEquals(Layers.CHANGE, Layers.answerOn(f, "w1")?.ans)
+    }
+
     @Test fun `an answer with a word that is none of the three is no answer, and a stored value that is no list is kept`() {
         val f = room().surface("front")
         f.extra = SurveyPrep.withKey(f.extra, "answers", listOf(mapOf("id" to "a1", "on" to "w1", "ans" to "later", "note" to "")))
@@ -304,7 +335,8 @@ class LayersTest {
     @Test fun `a wish that changes in place, size, type or figures loses its vendor answer, on the phone`() {
         val p = room(); val f = p.surface("front"); val sigs = HashMap<String, String>()
         Layers.setAnswer(f, "w1", "agree", "", "a1")
-        Layers.setAnswer(f, "l1", "change", "", "a2")
+        // moved, DESIGN-imagemeter §37: a Change is kept only with its note (Layers.needsNote)
+        assertTrue(Layers.setAnswer(f, "l1", "change", "450 deep", "a2"))
         assertEquals(emptyList(), Layers.afterChange(p, sigs), "the first look clears nothing")
         assertEquals(emptyList(), Layers.afterChange(p, sigs))
         p.markById("w1")!!.second.x0 = 0.45
@@ -516,6 +548,24 @@ class LayersTest {
         assertTrue(Layers.stroke(VADD, true)!!.dash.isEmpty())
         assertNull(Layers.colour(Layers.SURVEY))
         assertEquals(0x0F766E, Layers.colour(Layers.WISH))
+    }
+
+    @Test fun `the client's file draws a wish solid and wide, a suggestion in wide dots, and numbers in an ink that reads`() {
+        // Amit, 18 Dec 2026: "client wish list is very dim on export. it should be visible." (DESIGN-imagemeter §37)
+        assertNull(Layers.stroke(emptyMap(), false, strong = true))
+        val w = Layers.stroke(WISH, false, strong = true)!!; val v = Layers.stroke(VADD, false, strong = true)!!
+        assertTrue(w.dash.isEmpty()); assertEquals(Layers.STRONG_W, w.width)
+        assertEquals(Layers.STRONG_DOT, v.dash); assertTrue(v.round); assertEquals(Layers.STRONG_W, v.width)
+        // a round cap adds half the width at each end: the gap between two dots must stay open
+        assertTrue(v.dash[1] > Layers.STRONG_W)
+        assertTrue(Layers.stroke(VADD, true, strong = true)!!.dash.isEmpty())
+        // twice a mark's line, and wider than a mark's widest when picked, so the casing shows both sides of it
+        assertEquals(2 * 2.5, Layers.STRONG_W)
+        assertTrue(Layers.STRONG_CASE_W > Layers.STRONG_W)
+        // a light colour takes the dark ink and a deep one white: the electric yellow, the sanitary blue and the grill's
+        // green dark; the carpentry brown and the curtains' red white
+        for (light in listOf(0xffd43b, 0xd0ebff, 0x82c91e)) assertEquals(Layers.STRONG_CASE, Layers.discInk(light))
+        for (deep in listOf(0xa0522d, 0xc2255c, 0x0F766E)) assertEquals(0xffffff, Layers.discInk(deep))
     }
 
     @Test fun `in All an unanswered wish carries no pill, an answered one its answer, a cleared one says so`() {

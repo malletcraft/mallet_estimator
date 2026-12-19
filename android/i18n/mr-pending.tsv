@@ -71,6 +71,10 @@
 # The ids (17 Dec 2026) added three (DESIGN-imagemeter §36): the room's code on the room's screen -- its chip, the line under
 # its box and the refusal of a code another room of the project already has (app.room_code_x, app.room_code_ids_x,
 # app.room_code_taken_x). 261 rows in all.
+# The trades build (18 Dec 2026) deleted two (sp.plus.wish_types, sp.plus.survey_types: the + strip has no switch now) and added 24 (DESIGN-imagemeter §37):
+# the amber ✓ Save and the list of what is missing (sp.save.*), the hints and the line of a Change or a Cannot with no note
+# (layer.ans.change_hint / cannot_hint / needs_note_x_x), the one sheet the gold id box opens (layer.sheet.*), and the
+# export sheet's "none" and "trades marked in this room" (export.room.none / trades_marked). 283 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -290,8 +294,6 @@ export.room.all_left_out_x	Left out: {docs}
 export.room.saved_files_x_x	Saved {n} files of {name} to Downloads
 app.photo_not_done_yet_tap	Not done yet · tap to set its four lines and mark it
 app.photo_x_marks_x_read	{marks} marks · {read} read · tap to open
-sp.plus.survey_types	Survey types
-sp.plus.wish_types	Wish types
 wishtype.air_conditioner	Air conditioner
 wishtype.balcony_cover	Balcony cover
 wishtype.bed	Bed
@@ -333,3 +335,27 @@ wishtype.window_grill	Window grill
 app.room_code_ids_x	Ids read {face}, DOOR-1-{face} … Empty gives back the initials. Kept on this phone only.
 app.room_code_taken_x	{code} is another room's code in this project
 app.room_code_x	Code {code}
+sp.save.held	Not saved · on this phone
+sp.save.missing_one	One mark has figures missing
+sp.save.missing_x	{n} marks have figures missing
+sp.save.waits	✓ Save waits until every mark has the figures its type asks for.
+sp.save.measure_go	Measure ▸
+sp.save.size_go	Size ▸
+sp.save.measure_x	Measure {code}
+sp.save.wished_x	{what}: the wished size
+sp.save.suggested_x	{what}: the suggested size
+sp.save.not_asked	Not asked: a Note, a Tape, a vendor's suggested point.
+sp.save.kept_phone	The room stays on this phone; the web and the pictures get it at the next ✓ Save.
+layer.ans.change_hint	What does the vendor suggest instead?
+layer.ans.cannot_hint	Why can it not be done?
+layer.ans.needs_note_x_x	{answer} needs a note. Close keeps “{kept}”.
+layer.sheet.wished_size	Wished size
+layer.sheet.suggested_size	Suggested size
+layer.sheet.typed_lasered	Typed or lasered; a tap on a figure changes it.
+layer.sheet.tied_to	Tied to
+layer.sheet.answer_in_vendor	The vendor's answer is shown in Vendor review.
+layer.sheet.client_note_x	Client's note: “{note}”
+layer.sheet.wished_x_x	Wished {size} · tied to {to}
+layer.sheet.unsized_x	No size given · tied to {to}
+export.room.none	none
+export.room.trades_marked	trades marked in this room

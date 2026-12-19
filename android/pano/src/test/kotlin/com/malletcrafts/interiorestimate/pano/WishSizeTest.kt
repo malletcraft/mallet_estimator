@@ -60,15 +60,35 @@ class WishSizeTest {
         assertEquals(listOf("FCTR1.w"), keys(p, "front", "id-front-CTR1"))
         assertEquals(listOf("FAC1.w", "FAC1.h", "FAC1.p"), keys(p, "front", "id-front-AC1"))
         assertEquals(listOf("CAC1.w", "CAC1.h"), keys(p, "ceil", "id-ceil-AC1"))
-        // a vendor's mark, and a mark born of anything else, is asked nothing
+        // moved, DESIGN-imagemeter §37: a vendor's suggestion has its own size as a wish has (choice 7) -- the same
+        // keys, never a place; a mark born of anything else is asked nothing
+        assertTrue(MarkDims.wished(mark(p, "id-front-W2"))); assertFalse(MarkDims.asked(mark(p, "id-front-W2")))
+        assertEquals(listOf("FW2.w", "FW2.h", "FW2.p"), keys(p, "front", "id-front-W2"))
+        assertTrue(MeasureFlow.takes(p, "FW2.w", PhaseTools.SURVEY, ::ab))
+        assertFalse(MeasureFlow.takes(p, "FW2.l", PhaseTools.SURVEY, ::ab), "a place is never asked of a suggestion")
         p.put("front", "W", 3, 2450.0, 2650.0, 1000.0, 1400.0, mapOf(MarkLife.KEY_BORN to "later"))
-        for (id in listOf("id-front-W2", "id-front-W3")) { assertFalse(MarkDims.wished(mark(p, id)), id); assertFalse(MarkDims.asked(mark(p, id)), id) }
-        assertFalse(MeasureFlow.takes(p, "FW2.w", PhaseTools.SURVEY, ::ab)); assertFalse(MeasureFlow.takes(p, "FW3.w", PhaseTools.SURVEY, ::ab))
+        assertFalse(MarkDims.wished(mark(p, "id-front-W3"))); assertFalse(MarkDims.asked(mark(p, "id-front-W3")))
+        assertFalse(MeasureFlow.takes(p, "FW3.w", PhaseTools.SURVEY, ::ab))
         // at every gate of the layers it is asked; a frozen room or the Vendor view holds it
         assertTrue(MeasureFlow.takes(p, "FD2.w", Layers.gate(Layers.WISH, false), ::ab))
         assertNull(Layers.heldKey(p, "FD2.w", Layers.gate(Layers.WISH, false)))
         assertEquals(Layers.Hold.FROZEN, Layers.heldKey(p, "FD2.w", Layers.gate(Layers.ALL, true)))
         assertEquals(Layers.Hold.VENDOR_VIEW, Layers.heldKey(p, "FD2.w", Layers.gate(Layers.VENDOR, false)))
+    }
+
+    // DESIGN-imagemeter §37 choice 7: "a suggested point (electric, light, switch, LV, plumbing) asks no figure"
+    @Test fun `a suggested point asks no figure -- a wall's Switch too, while a wished Switch keeps its width and height`() {
+        val p = wall()
+        p.put("front", "E", 1, 900.0, 980.0, 300.0, 380.0, vadd)
+        p.put("front", "S", 1, 150.0, 350.0, 1100.0, 1190.0, vadd)
+        p.put("front", "S", 2, 400.0, 600.0, 1100.0, 1190.0, wish)
+        assertEquals(emptyList<String>(), keys(p, "front", "id-front-E1"))
+        assertEquals(emptyList<String>(), keys(p, "front", "id-front-S1"))
+        assertFalse(MeasureFlow.takes(p, "FS1.w", PhaseTools.SURVEY, ::ab))
+        assertEquals(listOf("FS2.w", "FS2.h"), keys(p, "front", "id-front-S2"))
+        // the floor's S is a Step, no point: a suggested step keeps its size
+        p.put("floor", "S", 1, 500.0, 1300.0, 0.0, 300.0, vadd)
+        assertEquals(listOf("GS1.w", "GS1.h", "GS1.p"), keys(p, "floor", "id-floor-S1"))
     }
 
     @Test fun `a wish is in no walk and no count, and no figure of it is ever checked`() {
@@ -84,7 +104,9 @@ class WishSizeTest {
         assertFalse(MeasureFlow.flagged(p, "FD2.w", ::ab), "a size somebody gave is never checked against the photo")
     }
 
-    @Test fun `a mark moved into or out of the Wish list drops its figures in that step -- a Line and a vendor move keep theirs`() {
+    // moved, DESIGN-imagemeter §37: a move into the Vendor review drops a mark's figures too -- a suggestion's size
+    // is its own (choice 7); a Line keeps its own
+    @Test fun `a mark moved into or out of the Wish list or into the Vendor review drops its figures in that step -- a Line keeps its own`() {
         val p = wall()
         p.actual["FD1.w"] = 900.0; p.actual["FD1.h"] = 2100.0; p.actual["FW1.w"] = 905.0; p.actual["F-M1.len"] = 1000.0
         assertTrue(Layers.moveTo(p, D1, Layers.WISH))
@@ -95,7 +117,8 @@ class WishSizeTest {
         assertTrue(Layers.moveTo(p, D2, Layers.SURVEY))
         assertTrue(p.actual.keys.none { it.startsWith("FD2.") }, "nor a wished one measured")
         assertTrue(Layers.moveTo(p, "m1", Layers.WISH)); assertEquals(1000.0, p.actual["F-M1.len"])
-        assertTrue(Layers.moveTo(p, W1, Layers.VENDOR)); assertEquals(905.0, p.actual["FW1.w"])
+        // moved, DESIGN-imagemeter §37: a measured figure never becomes a suggested one
+        assertTrue(Layers.moveTo(p, W1, Layers.VENDOR)); assertTrue(p.actual.keys.none { it.startsWith("FW1.") })
     }
 
     @Test fun `undo and redo of that move never hand a measured figure to the wish, nor a wished one to the survey`() {

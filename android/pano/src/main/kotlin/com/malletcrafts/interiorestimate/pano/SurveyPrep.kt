@@ -1056,8 +1056,14 @@ object SurveyPrep {
      * ([Quad.SIDES]), and its depth where its type has one -- as [Quad.asked] asks a Survey mark, without the diagonal
      * (how a surveyed shape is closed, no part of a wished size) and without a place. A width or a height its box was
      * given before stays in the record and is asked again when it is made a Rectangle.
+     *
+     * A VENDOR'S SUGGESTION ([MarkDims.suggested]) is asked as a wish is, and A SUGGESTED POINT ASKS NO FIGURE
+     * (DESIGN-imagemeter §37 choice 7: "a suggested point (electric, light, switch, LV, plumbing) asks no figure"): a
+     * point's checklist holds offsets alone, so it is asked nothing already; a wall's Switch (S), drawn as a box, is
+     * asked nothing when suggested. A wished S keeps its width and height, as before.
      */
     fun wishMeasures(s: String, e: Mark, a: Double, b: Double): List<Measure> {
+        if (e.t == "S" && MarkTypes.kindOf(s) == MarkTypes.WALL && MarkDims.suggested(e)) return emptyList()
         val size = rect0(s, e, a, b).filter { m ->
             m.key == "w" || e.t != "CTR" && (m.key == "h" || m.key == "p" && MarkTypes.kindOf(s) != MarkTypes.CEIL)
         }
@@ -1347,13 +1353,16 @@ object SurveyPrep {
          *  takes F-M1.len and nothing else. A LOCKED one is not deleted (v52 slice 8): false, nothing changed. NOR IS A
          *  MARK PAST EXISTING, EVER (port 62 slice L2; the prototype's interceptDelete, index61c2.html 2940-2946): a wish
          *  is dropped through its sheet, with its why, and a Dropped mark is restored -- [MarkLife.deleteAct] says which,
-         *  and no path through here takes one away. A Note has no state and is deleted like an Existing mark. */
-        fun deleteMark(id: String): Boolean {
+         *  and no path through here takes one away. A Note has no state and is deleted like an Existing mark. UNDER
+         *  LAYERS ([stage] a gate, [Layers.isGate]) A MARK IS DELETED UNTIL FREEZE, whatever state an older build
+         *  stored (Amit, 18 Dec 2026: "Any mark until Freeze"; DESIGN-imagemeter §37): only the lock refuses here, a
+         *  frozen room is refused before the call ([PhaseTools.delOk]). */
+        fun deleteMark(id: String, stage: Int? = null): Boolean {
             for (s in SURFACES) {
                 val sf = surfaces[s] ?: continue
                 val m = sf.marks.firstOrNull { it.id == id }
                 if (m != null) {
-                    if (isLocked(m) || MarkLife.pastExisting(m)) return false
+                    if (isLocked(m) || (!Layers.isGate(stage) && MarkLife.pastExisting(m))) return false
                     recordCodes(s, listOf(m))
                     sf.marks.remove(m)
                     actual.keys.removeAll { it.startsWith(m.code + ".") }

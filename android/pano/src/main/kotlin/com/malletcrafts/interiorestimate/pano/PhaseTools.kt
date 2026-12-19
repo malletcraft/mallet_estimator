@@ -463,8 +463,10 @@ object PhaseTools {
      * review's moves there; the L1 review, DESIGN-port62 section 3.1.)
      */
     fun delOk(e: SurveyPrep.Mark, stage: Int?): Boolean {
-        // LAYERS ON A PHOTO: what can be changed can be deleted -- one undo step brings it back
-        if (Layers.isGate(stage)) return editable(e, stage)
+        // LAYERS ON A PHOTO: ANY MARK UNTIL FREEZE (Amit, 18 Dec 2026: "Any mark until Freeze"; DESIGN-imagemeter §37)
+        // -- only a frozen room holds a Delete; a wish shown in the Vendor view, which is not MOVED there, is still
+        // deleted, and one undo step brings it back
+        if (Layers.isGate(stage)) return Layers.hold(e.extra, stage) != Layers.Hold.FROZEN
         val ph = phaseOf(stage)
         if (ph == null || ph == SURVEY) return true
         if (ph == ESTIMATION) return false
@@ -472,8 +474,10 @@ object PhaseTools {
         return editable(e, stage)
     }
 
-    fun delOk(m: SurveyPrep.Meas, stage: Int?): Boolean = editable(m, stage)
-    fun delOk(c: SurveyPrep.Chain, stage: Int?): Boolean = editable(c, stage)
+    fun delOk(m: SurveyPrep.Meas, stage: Int?): Boolean =
+        if (Layers.isGate(stage)) Layers.hold(m.extra, stage) != Layers.Hold.FROZEN else editable(m, stage)
+    fun delOk(c: SurveyPrep.Chain, stage: Int?): Boolean =
+        if (Layers.isGate(stage)) Layers.hold(c.extra, stage) != Layers.Hold.FROZEN else editable(c, stage)
 
     /**
      * Whether the mark's PADLOCK shows at [stage] -- the picked row's, and the menu's Lock / Unlock: as [editable],
