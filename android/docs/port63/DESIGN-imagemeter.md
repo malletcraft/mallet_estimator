@@ -4701,3 +4701,238 @@ row; a picked door reads `DOOR-1-MB-FR-1 ▸`. (3) Agree, Change, Cannot and Cle
 a wish not tied: its wall is lit; tie it to a window, then Untie. (5) The room's screen: `Code MB` beside `Export`;
 retype it — another room's code is refused. (6) Export the four files and `All`: the Id column, Width · Height ·
 Depth, the wishes under what they are tied to, the scope printed once. (7) The title has no " · survey prep".
+
+## 37. Mark types by trade; ✓ Save waits for every figure; the gold box; Delete until Freeze; suggestions (18–19 Dec 2026)
+
+Written 19 Dec 2026 (IST) with the build it describes. **Phone side only; `:app` not yet compiled** (CI compiles
+it). Two commits on `batch-next` after `e24a9b9` (Play 0.3.396) — `b1fe1df` (the build) and `7a5eec2` (the Plan
+shows the layer the chip shows) — and this note's, for ONE Play build on the S5 QUOTE slice `5ea8ff7`, on stage
+since 02:10 IST, 19 Dec 2026, which keeps a vendor's suggestion as it keeps a wish.
+
+Amit's words of 18 Dec 2026, from the phone test of 0.3.396: "if a mark type is added it must have relevant
+dimensions added otherwise that mark type must be deleted or user should not be allowed to save"; "why wish list
+export does not have trade filter?"; "do not show any id on picture when a measurement is selected on screen.  rule
+is if any operation needs to be done agains a mark type id, user should use top golden box of id being displayed and
+can use it to do any further operations."; "When filtered using survey, why wish list mark type is also shown? why
+vendor review answer is visible when filtred by wish list? if vendor is not agree, he must comment with his notes
+there"; "when grey delete is clicked for any mark type,  it says delete is off, change its state under details .
+but when details is clicked, no option to change its state."; "client wish list is very dim on export. it should
+be visible."; "the mark type is mark type, which layer it belongs should make it whether it was mark at the time of
+survey or whether client wished it or while reviewing vendor also can suggest"; "so mark type should be classified
+by trade and not by layer. but it should be available to user to draw on foto very user friendly without hindering
+foto space." Amit's answers that followed: "Block Save, list them (Recommended)"; "Any mark until Freeze
+(Recommended)"; "Trade tabs on + strip (Recommended)"; "One build after pictures"; and on the pictures
+(`mcft-workspace` `docs/s2-proposals/2026-12-18-trades/`): "Yes, build this (Recommended)"; "Every figure, every
+layer (Recommended)"; vendor suggestions in the client's file, "Yes, after the wishes (Recommended)"; the other
+marks' codes while one is picked, "Kept, dimmed (Recommended)" (`mcft-workspace` `docs/history/s2-phone.md` § Phone
+test of 0.3.396 and mark types by trade, 18 Dec; § Answers on the trade pictures, 18 Dec; § The S5 QUOTE
+vendor-suggestion slice on stage, 19 Dec). Everything beyond those words is Claude's choice, numbered below.
+
+**What the phone SENDS differently** — the reviewer's first look; matched to `5ea8ff7` (`mcft-interior-estimate`
+`docs/layers-revisions.md` § A vendor's suggestion (18 Dec 2026)); no route, key or upload is new:
+
+- A VENDOR'S SUGGESTION GOES UP AS A WISH DOES. A mark born `vadd` in `prep.w.<surface>.els[]` carries `tied`,
+  `wishName` where it is one of the 24, and `quad` for four corners, as in
+  `{"id":"v1","t":"GRL","code":"FGRL2",…,"born":"vadd","wishName":"Window grill","tied":"@surface"}`. Its size goes
+  by the readings PATCH in mm, `{"set":{"FGRL2.w":1200,"FGRL2.h":1500,"FGRL2.p":100}}`, four-corner sides as
+  `.bottom` `.right` `.top` `.left`. Its figures are `SurveyPrep.wishMeasures`' — a wish's, save that a suggested
+  point or a suggested wall Switch asks none (choice 7). In 0.3.396 a suggestion had no name and no tie
+  (`Layers.stamp` kept them for the Wish list), and its figures were a surveyed mark's (`MarkDims.wished` read a
+  born wish only).
+- `wishName` ONLY ON A MARK BORN `wish` OR `vadd`, as the FULL name (`Window grill`, never the tile's `Grill`), and
+  no key where there is no name: else S5 refuses the whole room upload with a 400. `SurveyPrepFile.encode` writes it
+  only where `WishTypes.nameOf` reads one (born `wish` or `vadd`, one of the 24); a Move into the Survey drops the
+  name and the tie (`Layers.stamp`); a wish tile used in the Survey places today's type unnamed
+  (`WishTypes.stampName`); the seven of the 24 that ARE today's types take a name only in the Wish list or Vendor
+  review (`PlusBar.wishFor`) — a Window placed there goes up as `New window`, in the Survey with none. Pinned:
+  `WishTypesTest` "the upload never carries a wish name on a mark that is neither a wish nor a suggestion, nor an
+  empty or short one".
+- A CHANGE OR A CANNOT IS NOT KEPT WITHOUT A NOTE (`Layers.setAnswer` by `Layers.needsNote`; the vendor's sheet
+  only PICKS it until a note is typed, choice 15). S5 does not refuse an empty note, so the phone is the only guard.
+  An answer kept before this build goes up as it was — S5: "A phone that has sent such an answer re-sends it with
+  every record".
+- A MOVE BETWEEN THE WISH LIST AND VENDOR REVIEW KEEPS THE TIE AND THE NAME; a Move into or out of either drops a
+  mark's figures — a Line, an area and a chain keep theirs (`Layers.moveTo`). In 0.3.396 only the Wish list dropped
+  them, and a Move into Vendor review dropped the tie and the name. Leaving the Wish list drops the answer, as before.
+- NOTHING ELSE IS NEW ON THE WIRE: the trades, the icons, the line styles, the gold box, the views, the trade filter
+  and the strong file are the phone's alone. A held ✓ Save or Freeze sends nothing of itself, yet the room still goes
+  up by other paths (finding A).
+
+**What S5 QUOTE does with them today** (read 19 Dec 2026 in that note; nothing was changed there): a vendor's or a
+client's login gets a typed, non-Note, non-Dropped suggestion as a Client wish, `born` included, with its size only
+— its state, `note` and `sub` stay in the office; a Line, Tape, area or chain born `vadd` is left out; `/projects`
+lists the suggestions LAST under `Suggested on review` for every login, no vendor named, with the pill
+`Vendor added`, a dotted outline and `FGRL2 · Window grill`; a frozen room answers 409 to a changed name or tie and
+to a size PATCH; every vendor sees every suggestion whatever its trade.
+
+**Claude's choices — every numbered item below is Claude's choice, and Amit's to turn round.** 1–21 follow the trade
+pictures' `NOTES.md` §4 in its own numbers, each with what the build did beyond or short of it (the code cites the
+pictures t1–t12); 22 on are the build's own.
+
+*The one list by trade (`b1fe1df`; `PlusBar`, `SpPlusStrip`)*
+
+1. ONE STRIP IN EVERY LAYER; the layer, not the type, says survey, client wish or vendor suggestion. §35's strip
+   that opened on the wish types and its `Wish types` / `Survey types` switch are gone.
+2. TRADE TABS over two rows of tiles that swipe together, a divider between two trades: a tab brings its block in
+   24 dp short of the left edge (`PlusBar.PEEK_DP`), so the block before it shows; a swipe moves the lit tab
+   (`PlusBar.tabAt`); the strip opens on the last type's block, whose tile alone is tinted and outlined; a tap arms
+   the type and closes the strip.
+3. GENERAL FIRST — on a wall the Line, Note, Other and Photo frame — then the trades in today's order, each with the
+   types its surface takes: a wall 39 tiles in 11 trades, a floor 25 in 6, a ceiling 16 in 8. No Tiling tab, no
+   Chain, no Tape. A wish's tile stands only where its type goes: a Ceiling drop on a ceiling, a Wardrobe on a wall
+   or the floor.
+4. AN ICON PER TYPE, by the wish's name where it has one (`drawMarkIcon(tile.wish ?: tile.type.name, …)`,
+   `drawNewIcon`), as placeholders. The Carpentry wishes share CRP's brown `0xa0522d`; Loft keeps its orange
+   `0xff922b`.
+
+*The photo*
+
+5. THE TYPE'S COLOUR, THE LAYER'S LINE (`Layers.stroke`, in Mark's `lifeOutline`): survey solid, wish dashed,
+   suggestion dotted, every line solid in a frozen room (the ❄ says the rest). Until this build every wish was teal
+   and every suggestion violet. A mark with an old life past Existing keeps its old outline; the Colour cell stays;
+   the 360 keeps solid lines in the type's colour.
+6. THE PLATES: a measured figure on black, a wished one teal (`Figure.wish`), a suggested one violet
+   (`Figure.vendor`).
+7. A VENDOR'S SUGGESTION is any type placed in Vendor review: tagged `V+` with its tie after the code
+   (`Layers.tag`), its own size typed or lasered, and a tie as a wish's (`Layers.tieable`). In the pictures' words,
+   "a suggested point (electric, light, switch, LV, plumbing) asks no figure" — nor does a suggested wall Switch,
+   drawn as a box (`SurveyPrep.wishMeasures`).
+8. THE FULL NAME, `FGRL2 · Window grill` (`WishTypes.codeOf`), where the pictures drew `FGRL2 · Grill`; a survey
+   mark and an unnamed mark keep the code alone.
+9. THE PICKED MARK IS BARE in Mark — no chip, code, tag or id on the photo (`bare`); the others keep their codes,
+   dimmed by the dim that was there ("Kept, dimmed"). The 360 keeps the picked mark's code.
+
+*The gold box and its one sheet (`LayerViews`)*
+
+10. GOLD ON BLACK with a 1.5 dp edge, in the middle of the row: the id and `▸` over `code · name`, or the code and
+    `▸` where there is no id; the chip shrinks to `● 3 ▾`. It replaces §34's `Tie to` and `Vendor's answer`, opens
+    the sheet and fires nothing.
+11. ONE SHEET: the id and the layer, and what holds the mark, in amber; `code · type · trade` (→ Details where
+    `MarkSheet.opens`); Move to; the `Wished size` / `Suggested size` / `Measured` chips with `?` — in Mark a tap
+    closes the sheet with that figure gold and the keypad up ("Typed or lasered; a tap on a figure changes it.");
+    the tie, the surface first and then each surveyed mark, and Untie; the note and who sees it; with All shown, a
+    wish's answer. In the Wish list a wish says "The vendor's answer is shown in Vendor review."; in Vendor review
+    the sheet is the vendor's: "Wished {size} · tied to {to}", the client's note and the answer — and a pick of a
+    wish with no answer there opens it at once (`Layers.answerWaits`). DETAILS LEAVES ROW 2 under Layers — seven
+    cells, six in landscape; an old stage keeps its eight; Colour and More stay. No type change from the sheet.
+12. NO STATE (`MarkSheet`: "NO STATE BLOCK AT ALL"): under Layers the old life is not shown; its key stays in the
+    record, unseen.
+
+*Delete*
+
+13. DELETE UNTIL FREEZE, for every login: any mark — a survey mark, or a wish in the Vendor view — while its room is
+    not frozen (`PhaseTools.delOk` asks FROZEN only); one undo step, no confirm. Grey with nothing picked, on the
+    survey reference, on a LOCKED mark (unlock it first; `ToolBar.delete`) and on a frozen room's wishes and
+    suggestions; "Delete is off: …" stands over the bar, as in §34. An old life greys it only with Layers off. A
+    frozen room's survey mark is still deleted (finding C).
+
+*Views (`7a5eec2`)*
+
+14. Survey shows survey marks only; the Wish list shows no answer pill; Vendor review shows the wishes with their
+    pills and the suggestions; then All. The Plan follows the chip, as the photo does; Lines draws no mark
+    (finding H).
+
+*The answer*
+
+15. AGREE IS KEPT AT ITS TAP. A Change or a Cannot with no note is only picked — the box red-edged and the amber line
+    "{answer} needs a note. Close keeps “{kept}”." — until a note is typed; Close sends what is kept, Clear clears.
+
+*✓ Save*
+
+16. AMBER ✓ SAVE while a mark has a figure missing, with the top bar's line "Not saved · on this phone". A tap
+    opens the list: "{n} marks have figures missing" ("One mark has figures missing" for one) over "✓ Save waits
+    until every mark has the figures its type asks for.", face by face in the one order, each with `Measure ▸` or
+    `Size ▸`, "{what}: the wished size" or "{what}: the suggested size", "Not asked: a Note, a Tape, a vendor's
+    suggested point.", "The room stays on this phone; …", Close and the gold `Measure <first code>`. A row
+    (`goMissing`) switches the layer, opens Mark and picks the mark with its first unread figure gold. Freeze is
+    held the same way. It holds the PRESS only (finding A).
+17. NEVER ASKED: a Note, a Tape, a suggested point or wall Switch, a chain, and a frozen room's wishes and
+    suggestions (`MeasureWalk.missing` skips FROZEN).
+
+*The export*
+
+18. A TRADE ROW for every document and `All`, offering only the trades marked in the room for the document picked
+    ("trades marked in this room"): the trade goes in the file's name and its lead line, and "none" stands under a
+    surface without it; `All` writes each file of that trade (supersedes §34.30). A Tape and a chain have no trade
+    and stay off a file of one trade. The pictures' "1 of 3 wishes" is NOT built.
+19. THE STRONG CLIENT FILE: a wish's line solid and a suggestion's in round dots, over a dark casing, a fill of
+    about a fifth, a numbered disc where the code stood, and the trade small under each name in the table. The
+    table's No. is bold text, not a disc; Lines and areas are not made strong.
+20. "SUGGESTED ON REVIEW" after the wishes, numbered on, the answer cell "Suggested", no vendor named; a
+    suggestion's note prints unless Office only (finding D).
+
+*Ids (`MarkIds` unchanged)*
+
+21. §36's rule, unchanged: a named wish or suggestion counts by its FULL name. So a wished Grill is
+    `WINDOW-GRILL-1-MB-FR-1` (the pictures drew `GRILL-2-MB-FR-1`), and a wished Window, AC unit or Other is
+    `NEW-WINDOW-1-…`, `AIR-CONDITIONER-1-…` or `OTHER-WISH-1-…`, each counted apart from the surveyed ones; a wished
+    Door, Loft or Ceiling drop shares its word's count, as before. Nothing of it goes to S5.
+
+*The build's own*
+
+22. THE TILES are 52 × 48 dp, six whole across the phone and a seventh in part; the strip stays 134 dp high.
+23. THE SEVEN of the 24 that ARE today's types stand once, as today's tile (`PlusBar.MERGED`), named only in the
+    Wish list and Vendor review; seventeen tiles of their own make the 24. The Curtains tile stands beside CTR. A
+    wish's tile used in the Survey places its type unnamed.
+24. GONE: `PlusBar.split`, `WishTypes.rows` and `WishTypes.shown`, and the two texts `sp.plus.wish_types` and
+    `sp.plus.survey_types`.
+25. THE LAST-TYPE CELL may hold a wish type (supersedes §35.20), kept per kind of surface for the app's run
+    (`spLastTool`) and lit by `PlusBar.keyOf`.
+26. THE SCOPE'S AND THE VENDOR FILE'S FOOT is `T_FOOT_VENDOR` ("… A wish's or a suggestion's size was given on site,
+    not measured; blank: not given."); §36.33's "–" is gone, and a suggestion's size prints in both files.
+
+**A figure under 300 mm prints (`RoomExport.read`).** Any figure over 0 prints now; under 0.3.396 a figure under
+300 mm — a reveal of 150, a projection of 100 — printed blank.
+
+**Found while building, left as they are — each Amit's to turn round.**
+
+- A. ✓ SAVE AND FREEZE HOLD THE PRESS ONLY. The record still goes up by paths that never asked ✓ Save: the
+  conversion when the room opens, the readings' pull, ← (`SaveStay.leave`), Unfreeze
+  (`LayerSync.requeueFrozenRefused`), `takeFrozen` and the sync worker (`SyncWorker`). So "The room stays on this
+  phone; …" (`sp.save.kept_phone`) is not strictly true; it is left as written.
+- B. + AND THE LAST-TYPE CELL STAY LIT IN A FROZEN ROOM: `canAdd` reads the old stage only
+  (`PhaseTools.can(PhaseTools.Tool.PALETTE, quoteStage)`).
+- C. A SURVEY MARK STAYS DELETABLE AND EDITABLE IN A FROZEN ROOM ("SURVEY IS NEVER HELD"), as before this build.
+- D. THE CLIENT'S FILE PRINTS A SUGGESTION'S NOTE (the option chosen read "with size and note"), where S5 keeps a
+  suggestion's note in the office.
+- E. THE CLIENT'S FILE'S LINE FOR WISHES ON ANOTHER PAGE says "Wish" / "Wishes" for counts that take in suggestions
+  (`RoomExport.elsewhere`).
+- F. THE BROWN of the Carpentry tiles and lines is not tried in daylight against the photo.
+- G. "KEPT, DIMMED" IS MET BY THE DIM THAT WAS THERE: nothing new dims the other codes.
+- H. THE PLAN WAS THE ONLY VIEW THAT DID NOT FOLLOW THE CHIP (`7a5eec2`); Lines draws no mark, so has nothing to hide.
+- I. A MOVE BETWEEN THE WISH LIST AND VENDOR REVIEW drops the size but keeps the tie and the name.
+- J. AN ARMED WISH TILE CAN LAND AS OTHER on another face of the 360 where its type does not go (the fallback of
+  `WishTypes.typeOn`).
+
+**Superseded by this note.** §34's choices 11 (in part: a Move into Vendor review keeps the tie), 15 (the two
+named cells), 16, 17, 19 (in part: such a pick opens the one sheet, the vendor's) and 30 (`All` of every trade),
+and its build notes (3), (5) in part (a wish in the Vendor view is deleted) and (7); §35's SENDS bullet 2 (a born
+wish only, and `Survey types`), choices 12 (in part: the strip offers a wish only where its type goes), 14 (the
+teal tiles and the placed type's icon; the short names stay), 15–18, 20, 25 (in part: the switch's two words are
+gone), 26 (in part: a Move into Vendor review keeps the name and the tie), 28 (in part: the picked mark is bare,
+the chip is the gold box) and 33 (the outline is now in the type's colour, dashed), and its build notes (3) and
+(5) (a Ceiling drop's tile stands on a ceiling only); §36's choices 6 (the `Survey types` half), 7 (in part: a
+wished Window, AC unit, Grill or Other placed from today's tile is named now, so it counts apart), 33 (the "–"),
+37 (the cells stand right: the gold box stands in the middle), 38 (the id under `Vendor's answer`) and 42 (in part:
+the picked tag is off the photo), and its build notes (2) and (4); §27's `PlusBar.split`; §29's "eight cells"; and
+the trade pictures' `GRILL-…` ids and `· Grill`. `DESIGN-port63.md`'s "Progress never gates ✓ Save." (its line
+384) gives way for a mark's own figures; that file is left as written.
+
+**Tests and pins.** 1,995 tests before, 2,014 after, 0 failed, 0 skipped (`:pano:cleanTest :pano:test`, 136 suites,
+no new test file); the literal ratchet holds. New: `MeasureWalkTest` (5), `PlusBarTest` (6), `LayersTest` (2),
+`RoomExportTest` (2), `ToolBarTest` (2), `WishSizeTest` (1) and `WishTypesTest` (1, the wire pin). Pins MOVED WITH
+THE RULE across 18 test files; none loosened or removed.
+
+**Not tried on a phone, and not compiled here.** Every `:app` change — `SpPlusStrip`, the gold box, `SpItemSheet`
+and `LvAnswer`, `SpMissingSheet`, the amber ✓ Save and the held Freeze, the bare picked mark, the strong file's
+lines and discs, the export's Trade row, the Plan, row 2's cells. `:app:compileDebugKotlin` cannot run here (no
+Android SDK); CI's `android-app.yml` builds it.
+
+**Build note for Amit:** eleven places to test. (1) + opens the trade tabs; a tab and a swipe move together.
+(2) A wish's tile in each layer: named in the Wish list and Vendor review, unnamed in the Survey. (3) Pick a mark:
+it is bare, the others' codes dimmed. (4) The gold box opens the one sheet; a figure's chip goes gold with the
+keypad. (5) In Vendor review, Change with no note: red edge, amber line, Close keeps the old answer. (6) ✓ Save
+amber, its list and its jump to the first missing figure. (7) Delete a survey mark and a wish in the Vendor view;
+Freeze, and Delete greys on a wish. (8) A suggestion: `V+`, dotted, a violet size, a tie. (9) Export with a trade
+picked, and the client's file strong with "Suggested on review". (10) A figure under 300 mm prints. (11) The Plan
+under the Survey chip shows survey marks only.

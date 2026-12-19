@@ -605,7 +605,7 @@ object RoomExport {
         val out = rebuilt(p) { s, _ -> got[s] ?: Kept(emptyList(), emptyList(), emptyList()) }
         for (sf in out.surfaces.values) sf.extra = emptyMap()
         // no reading either: a number stands where the code its readings are filed under stood, and a wish's own size
-        // is in her list, never on the photo
+        // is in the client's list, never on the photo
         return SurveyPrep.Prep(out.surfaces, LinkedHashMap(), out.extra, out.extraSurfaces)
     }
 

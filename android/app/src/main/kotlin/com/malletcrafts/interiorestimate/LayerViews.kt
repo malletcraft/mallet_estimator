@@ -256,7 +256,7 @@ private fun LvMove(e: Layers.Entry, can: Boolean, onMove: (String) -> Unit) {
 /**
  * THE PICKED ITEM'S ONE SHEET (Amit, 18 Dec 2026, his phone test of 0.3.396: "rule is if any operation needs to be
  * done agains a mark type id, user should use top golden box of id being displayed and can use it to do any further
- * operations."; docs/s2-proposals/2026-12-18-trades/ t4, S5, S8; DESIGN-imagemeter §37), opened from the gold box:
+ * operations."; docs/s2-proposals/2026-12-18-trades/ t4, t5, t8; DESIGN-imagemeter §37), opened from the gold box:
  * its id and layer; `code · type · trade`, whose tap opens Details (the sub-kind, the note, who sees it); Move to;
  * its figures -- a survey mark's readings, a wish's or a suggestion's own size -- each a chip whose tap turns that
  * figure gold with the keypad up; the tie of a wish or a suggestion; the note and who sees it; and, for a wish, the
@@ -265,8 +265,8 @@ private fun LvMove(e: Layers.Entry, can: Boolean, onMove: (String) -> Unit) {
  * and size, never its answer. While the room is frozen nothing moves between layers, Survey included.
  *
  * WHAT THE VIEW SHOWS (choice 14): in Vendor review a wish's sheet is the vendor's -- its wished size and tie on one
- * line, the client's note, the answer (S8); in the Wish list a wish's sheet says the answer is shown in Vendor review
- * (S5); with All shown it carries the answer under the rest, as it always did.
+ * line, the client's note, the answer (t8); in the Wish list a wish's sheet says the answer is shown in Vendor review
+ * (t5); with All shown it carries the answer under the rest, as it always did.
  *
  * A NOTE FOR CHANGE OR CANNOT (Amit, 18 Dec 2026: "if vendor is not agree, he must comment with his notes there";
  * choice 15): Agree is sent at its tap; Change and Cannot are picked here first, the box edged red until a note is
@@ -315,7 +315,7 @@ internal fun SpItemSheet(
         ?: Layers.surfaceName(tx, prep, e.surface)
     val note = MarkLife.noteOf(e.extra)
     val vis = if (MarkLife.isOffice(e.extra)) tx.common_office_only else tx.common_client_vendors
-    // a wish seen in Vendor review: its sheet is the vendor's (S8)
+    // a wish seen in Vendor review: its sheet is the vendor's (t8)
     val vendors = wish && view == Layers.VENDOR
     LvSheet(modifier, 520) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -328,7 +328,7 @@ internal fun SpItemSheet(
         hold?.takeUnless { vendors && it == Layers.Hold.VENDOR_VIEW }?.let { LvLine(Layers.refuse(tx, e.code, it), LV_AMB) }
 
         if (vendors) {
-            // S8: the wished size and the tie on ONE line, "Wished 1000 × 600 · ⊥ 100 · tied to FW1 · Window" -- a
+            // t8: the wished size and the tie on ONE line, "Wished 1000 × 600 · ⊥ 100 · tied to FW1 · Window" -- a
             // figure nobody gave is left out (no estimate, 16 Nov 2026)
             val keys = figs.map { it.key }
             val wh = if ("w" in keys && "h" in keys) given("w")?.let { a -> given("h")?.let { b -> RoomFreeze.mm(a) + " × " + RoomFreeze.mm(b) } } else null
