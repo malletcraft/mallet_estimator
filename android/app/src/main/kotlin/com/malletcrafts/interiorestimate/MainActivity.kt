@@ -1042,7 +1042,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
 
     // One ingest path for BOTH capture routes: gallery-pick and the direct
     // X3 connection hand the same equirect JPG to the same split + queue.
-    fun ingest(uri: Uri, kind: String = "360") {
+    // `rest` is a gallery pick of SEVERAL flat photographs (kind "Photo" only): they are filed after `uri`, one after
+    // another and in the order they were picked, each as one photo picked alone is.
+    fun ingest(uri: Uri, kind: String = "360", rest: List<Uri> = emptyList()) {
         val p = newSite?.let { ProjectRow("", it.second, it.first) } ?: project
         val r = room
         if (p == null || r == null) return
@@ -1076,8 +1078,6 @@ private fun AppScreenBody(onLang: () -> Unit) {
             // review, finding 4); every other capture here as before
             var toAlbum = false
             val outcome = runCatching {
-                val id = Handover.mintDeviceId(
-                    ByteArray(6).also { SecureRandom().nextBytes(it) })
                 val today = LocalDate.now().toString()
                 // Measured room first; the office default only when he has
                 // not given one, so a blank pair degrades to what the bench
@@ -1096,6 +1096,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     ?: masters?.optDouble("default_fov", Panorama.DEFAULT_FOV)
                     ?: Panorama.DEFAULT_FOV
                 if (kind != "Photo") {
+                    val id = Handover.mintDeviceId(
+                        ByteArray(6).also { SecureRandom().nextBytes(it) })
                     // RENDER ONLY. Nothing reaches device photos or the upload
                     // queue until he has seen the six faces and said yes --
                     // Amit, 2026-09-22: "save to device photos should happen
@@ -1120,40 +1122,50 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     }
                     null
                 } else {
-                    val (result, pano) = FaceWriter.single(
-                        context = context, source = uri, deviceId = id,
-                        customerName = p.customer, projectTitle = p.title,
-                        room = r, captureDate = today, stage = "",
-                        panoDir = File(context.filesDir, "panos"))
-                    val shotAt = System.currentTimeMillis()
-                    store.insert(CaptureStore.Capture(
-                        deviceId = id, project = p.name, projectTitle = p.title,
-                        customerName = p.customer, room = r, stage = "",
-                        captureDate = today, panoPath = pano.path,
-                        createdAt = shotAt, state = "LOCAL",
-                        serverName = null, error = null, kind = kind,
-                        // A flat Photo is not projected: no angle, no room.
-                        fov = 0.0,
-                        // Filed by WORK from the shutter (FW2): 0 the Quote journey, else the pick.
-                        work = workNow))
-                    // A SINGLE PHOTO AFTER CLIENT APPROVED GOES TO S5'S ALBUM TOO (port 61c slice K5; Amit's answer 3 of
-                    // 28 Oct 2026: "as a staff photo of its work through the progress shot's route (record first, then the
-                    // JPEG)"), under its capture's own album id (Album.photoIdOf), for a project S5 lists, signed in to S5:
-                    // its shot written from the kept file and its op queued on the process's scope (AlbumShots.single).
-                    // The row stays the phone's item. Before approval it stays the phone's alone: answer 3 is "after
-                    // approval" (S5's record would take it at 0 -- the reason is the answer, not S5).
-                    val albumKey = fileKey
-                    val login = S5Session.loginKey(context)
-                    // The op is filed from the row as stored when it is added, after the encode (AlbumOutbox.addSingle;
-                    // the K5 review, finding 1), and this photo's sync runs after that add (finding 4).
-                    if (fileApproved && albumKey != null && login.isNotEmpty() && S5Session.signedIn(context)) {
-                        val op = AlbumWrite.single(id, workNow, r, shotAt)
-                        if (op != null) {
-                            AlbumShots.single(context, albumKey, login, op, pano)
-                            toAlbum = true
+                    // SEVERAL PHOTOS AT ONCE (the gallery button beside the 360's): the batch is filed ONE AFTER ANOTHER,
+                    // in the order it was picked, never together. Each photo is filed exactly as one picked alone is (its
+                    // own device id, its own row, its own album op), so the room's photo-1, photo-2 ... (photoNo counts by
+                    // createdAt) follow the pick, two decodes never hold a small phone's memory at once and one banner
+                    // stays true. A failure stops the batch at that photo: the ones before it stay filed, and the hourly
+                    // sync carries them.
+                    (listOf(uri) + rest).map { shot ->
+                        val id = Handover.mintDeviceId(
+                            ByteArray(6).also { SecureRandom().nextBytes(it) })
+                        val (result, pano) = FaceWriter.single(
+                            context = context, source = shot, deviceId = id,
+                            customerName = p.customer, projectTitle = p.title,
+                            room = r, captureDate = today, stage = "",
+                            panoDir = File(context.filesDir, "panos"))
+                        val shotAt = System.currentTimeMillis()
+                        store.insert(CaptureStore.Capture(
+                            deviceId = id, project = p.name, projectTitle = p.title,
+                            customerName = p.customer, room = r, stage = "",
+                            captureDate = today, panoPath = pano.path,
+                            createdAt = shotAt, state = "LOCAL",
+                            serverName = null, error = null, kind = kind,
+                            // A flat Photo is not projected: no angle, no room.
+                            fov = 0.0,
+                            // Filed by WORK from the shutter (FW2): 0 the Quote journey, else the pick.
+                            work = workNow))
+                        // A SINGLE PHOTO AFTER CLIENT APPROVED GOES TO S5'S ALBUM TOO (port 61c slice K5; Amit's answer 3 of
+                        // 28 Oct 2026: "as a staff photo of its work through the progress shot's route (record first, then the
+                        // JPEG)"), under its capture's own album id (Album.photoIdOf), for a project S5 lists, signed in to S5:
+                        // its shot written from the kept file and its op queued on the process's scope (AlbumShots.single).
+                        // The row stays the phone's item. Before approval it stays the phone's alone: answer 3 is "after
+                        // approval" (S5's record would take it at 0 -- the reason is the answer, not S5).
+                        val albumKey = fileKey
+                        val login = S5Session.loginKey(context)
+                        // The op is filed from the row as stored when it is added, after the encode (AlbumOutbox.addSingle;
+                        // the K5 review, finding 1), and this photo's sync runs after that add (finding 4).
+                        if (fileApproved && albumKey != null && login.isNotEmpty() && S5Session.signedIn(context)) {
+                            val op = AlbumWrite.single(id, workNow, r, shotAt)
+                            if (op != null) {
+                                AlbumShots.single(context, albumKey, login, op, pano)
+                                toAlbum = true
+                            }
                         }
+                        result
                     }
-                    result
                 }
             }
             withContext(Dispatchers.Main) {
@@ -1166,8 +1178,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     if (filed != null) {
                         // a photo handed to the album: AlbumShots.single runs its sync after the add (finding 4)
                         if (!toAlbum) SyncWorker.syncNow(context)
-                        val path = filed.relativePath
-                        lastResult = { tx -> tx.app_msg_photo_filed_x(path) }
+                        // one photo says it as ever; two or more say how many went in, and where the last one did
+                        val path = filed.last().relativePath
+                        val n = filed.size
+                        lastResult = { tx -> if (n == 1) tx.app_msg_photo_filed_x(path) else tx.app_msg_photos_filed_x(n = n.toString(), v = path) }
                     }
                 }.onFailure { e -> lastResult = { tx -> tx.app_msg_could_not_split_x(why = FaceNote.line(tx, e)) } }
                 refreshQueue()
@@ -1184,9 +1198,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
     // of them; forcing those through the 360 splitter is nonsense, and having
     // no route at all is why people fall back to the phone's camera app and
     // lose the client, site, room and stage along with the picture.
+    // The gallery pick takes SEVERAL at once, filed into this room one after another in the order picked.
     val photoPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? -> if (uri != null) ingest(uri, kind = "Photo") }
+        ActivityResultContracts.PickMultipleVisualMedia()
+    ) { uris: List<Uri> -> if (uris.isNotEmpty()) ingest(uris.first(), kind = "Photo", rest = uris.drop(1)) }
 
     // A gallery read this app is ALLOWED to do. Requested rather than
     // assumed: without it MediaStore hides every image another app wrote, so

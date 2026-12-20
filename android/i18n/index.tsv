@@ -234,6 +234,7 @@ app.msg.moved_to_x	app_msg_moved_to_x	template	site: String
 app.msg.no_camera_app_x	app_msg_no_camera_app_x	template	why: String
 app.msg.no_photos_gallery	app_msg_no_photos_gallery	static	-
 app.msg.photo_filed_x	app_msg_photo_filed_x	template	v: String
+app.msg.photos_filed_x	app_msg_photos_filed_x	template	n: String · v: String
 app.msg.removed_phone_x_never	app_msg_removed_phone_x_never	template	name: String
 app.msg.removed_phone_x_s5_gone	app_msg_removed_phone_x_s5_gone	template	name: String
 app.msg.renamed_x	app_msg_renamed_x	template	n: String
@@ -332,6 +333,7 @@ app.photo_not_done_yet_tap	app_photo_not_done_yet_tap	static	-
 app.photo_x_marks_x_read	app_photo_x_marks_x_read	template	marks: String · read: String
 app.photos	app_photos	static	-
 app.pick_360_gallery	app_pick_360_gallery	static	-
+app.pick_photos_gallery	app_pick_photos_gallery	static	-
 app.pinch_zoom_double_tap	app_pinch_zoom_double_tap	static	-
 app.project_capture_on_way_not_moved	app_project_capture_on_way_not_moved	static	-
 app.project_exists_opened	app_project_exists_opened	static	-

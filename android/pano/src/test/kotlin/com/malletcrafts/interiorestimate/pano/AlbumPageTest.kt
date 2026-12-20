@@ -1127,8 +1127,9 @@ class AlbumPageTest {
         assertTrue(shots.contains("ExifInterface(source.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)"))
         assertTrue(shots.contains("b.compress(Bitmap.CompressFormat.JPEG, q, out)"))
         assertTrue(shots.contains("if (!tmp.renameTo(dest))"), "a temp file renamed into place")
-        // ingest queues the single photo's album op only after approval, for a project S5 lists, signed in
-        assertTrue(main.contains("if (fileApproved && albumKey != null && login.isNotEmpty() && S5Session.signedIn(context)) {\n                        val op = AlbumWrite.single(id, workNow, r, shotAt)"))
+        // ingest queues the single photo's album op only after approval, for a project S5 lists, signed in (inside the batch's map: one
+        // level deeper than before the gallery upload took several photos at once)
+        assertTrue(main.contains("if (fileApproved && albumKey != null && login.isNotEmpty() && S5Session.signedIn(context)) {\n                            val op = AlbumWrite.single(id, workNow, r, shotAt)"))
         // the re-file of a single photo goes through the outbox's lock in tap order; the delete unqueues it
         assertTrue(main.contains("AlbumOutbox.refileSingle(context, key, login, cap.deviceId, from, work, landed)"))
         assertTrue(main.contains("scope.launch(Dispatchers.IO) { AlbumOutbox.unqueuePhoto(context, photoId) }"))

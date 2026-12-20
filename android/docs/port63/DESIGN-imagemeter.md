@@ -5026,3 +5026,90 @@ lines, mark it, go back to the room — the `Export` chip stands under the crumb
 (2) Its tile says "{marks} marks · {read} read · tap to open", and not "tap to say what this wall needs". (3) Export
 two photos of one room: the files read `…_photo-1_…` and `…_photo-2_…`. (4) A room with a 360 is as before: its chip
 opens the 360. (5) A photo filed to a work keeps its viewer and has no line.
+
+## 39. A single-photo upload beside the 360's: several photos from the gallery at once, filed into the room one after another (20 Dec 2026)
+
+Written 20 Dec 2026 (IST) with the build it describes. **Phone side only; `:app` not yet compiled** (CI compiles
+it). One commit on `batch-next` after `7a759e1` (the single-photo parity build, §38), for the next phone-only Play
+build, with no S5 QUOTE slice.
+
+The request reached this build through the coordinating chat, which recorded it as "Need a single foto upload
+facility as well for single foto like upload 360 foto", with two selector answers: where — "Beside 360 upload in
+survey prep (Recommended)"; how many — "Several at once (Recommended)". Those are that chat's record, not words
+checked against Amit's own message. Everything beyond them is Claude's choice, numbered below.
+
+**What was there.** The Capture 360 sheet already held a gallery pick of ONE flat photograph — `Gallery`, under "A
+SINGLE PHOTO", beside Camera — filed through `ingest(kind = "Photo")`; the 360's pick, `Pick a 360 from the
+gallery`, stood alone above it, full width. The new upload is that same path: `ingest` is the one function and its
+Photo branch the one body.
+
+**What the phone SENDS differently** — the reviewer's first look: NOTHING. N photos picked together are N captures,
+each exactly what one picked alone is (§35, §38): its own device id, ONE surface `photo`, no room size, its own room
+name on S5 (`<room> · photo <the last six characters of its capture id>`), its ids `MB-PH-n` and, after the client's
+approval, for a project S5 lists, signed in, its own album op. No key, route or upload is new. Two phone texts are
+new (choice 9).
+
+**Claude's choices — every numbered item below is Claude's choice, and Amit's to turn round.**
+
+*Where it stands*
+
+1. "Survey prep's 360 upload" is read as the Capture 360 sheet's `Pick a 360 from the gallery` — the only 360 upload
+   there is; survey prep's own screens (Room size, the Plan, face prep) have no picker.
+2. THE NEW BUTTON, `Pick photos from the gallery`, stands in the SAME ROW, beside the 360's: two equal buttons, the
+   row as tall as the taller one (`IntrinsicSize.Min`), 8 dp of padding on each side and a centred label, so that at
+   360 dp (156 dp a button) both labels wrap to two lines — a reading of the layout, not a render. Its gate is
+   `!busy && !noWork`: no room size is needed (§35), where the 360's stays on `sizesOk`.
+3. THE OLD ONE-PHOTO `Gallery` BUTTON under "A SINGLE PHOTO" IS GONE — one gallery path for photographs, not two that
+   differ only in how many they take; `Camera` stays there, full width. Its key `common.gallery` stays in the tables,
+   unused for now (a later clean-up). To give Amit the old button back as well, it is one `Button(onClick =
+   onPickPhoto …) { Text(tx.common_gallery) }` beside Camera.
+
+*What a pick does*
+
+4. SEVERAL AT ONCE: the system's photo picker with more than one pick (`PickMultipleVisualMedia`, the same
+   images-only request). No cap of Claude's: the picker's own. One photo picked behaves as before.
+5. FILED ONE AFTER ANOTHER, IN THE ORDER THE PICKER HANDS THEM OVER, in ONE coroutine — never together. The room's
+   photo-1, photo-2 … (`photoNo` counts by `createdAt`, taken after each photo's own decode) follow that order; two
+   decodes never hold a small phone's memory at once; one "Filing the photo…" and one banner serve the whole batch.
+   Nothing guards two photos taking the same millisecond (a decode takes far longer than one), and whether the
+   system's picker hands them over in the order they were tapped is the platform's: not tried.
+6. EACH PHOTO IS FILED EXACTLY AS ONE PICKED ALONE IS: the old body of `ingest`'s Photo branch, run once per photo.
+   `ingest` gained one defaulted parameter (`rest`, the other photos); the camera's call and X3's call are untouched,
+   and the 360's branch is too, but for its device id being minted inside that branch now.
+7. THE BANNER: one photo says "Photo filed in {v}" as ever; two or more say "{n} photos filed in {v}", n in digits
+   and v the room's folder. Digits and no plural noun, so that Marathi has no English noun to inherit.
+8. A FAILURE STOPS THE BATCH AT THAT PHOTO. The photos before it stay filed (their rows are stored, and the hourly
+   sync (`SyncWorker`), or an album photo's own sync, carries them); the banner is the existing "Could not split: …"
+   with the reason; the photos after it are not tried; nothing is rolled back.
+
+*Texts*
+
+9. ENGLISH FIRST: two new texts, `app.pick_photos_gallery` ("Pick photos from the gallery") and
+   `app.msg.photos_filed_x` ("{n} photos filed in {v}"), keyed in `android/i18n/` with English as their Marathi value
+   and listed in `mr-pending.tsv` (318 rows now). No Marathi is composed; none that stood is touched.
+
+*What this build does not close*
+
+10. NOT CLOSED — no progress while a batch is filed (a batch of twenty shows one "Filing the photo…", no count) and
+    no way to cancel it.
+11. NOT CLOSED — nothing ties the photos of one pick together afterwards: they are the room's photos like any other,
+    each with its own number and id. No batch id is kept.
+
+**Tests and pins.** 2,045 tests before, 2,048 after, 0 failed, 0 skipped (`:pano:cleanTest :pano:test`, 138 suites
+both times). New: three in `SinglePhotoParityTest` (12 → 15) — the sheet's two buttons side by side with their gates,
+the photo pick on `PickMultipleVisualMedia` and the 360's on the single pick, the batch's order and its per-photo
+body, the banner's two texts. One existing pin moved: `AlbumPageTest`'s K5 pin on the single photo's album op, whose
+text now sits one level deeper (the batch's `map`), four spaces more; its intent — the op is queued only after
+approval, for a project S5 lists, signed in — is unchanged. The literal ratchet holds.
+
+**Not tried on a phone, and not compiled here.** Every `:app` change — the sheet's row, the picker's contract,
+`ingest`'s batch and its banner. `:app:compileDebugKotlin` cannot run here (no Android SDK); CI's `android-app.yml`
+builds it. If the two-up row looks wrong on the phone, the fallback is the new button full width, directly under the
+360's.
+
+**Build note for Amit:** five places to test. (1) The Capture 360 sheet: two buttons side by side, `Pick a 360 from
+the gallery` and `Pick photos from the gallery`, both readable; the photos button works before any room size is
+typed, the 360's still waits for it. (2) Pick three photos in one go: the banner says "3 photos filed in …" and the
+room holds photo-1, photo-2 and photo-3. (3) Pick one: "Photo filed in …", as before. (4) Under "A SINGLE PHOTO" only
+`Camera` is left. (5) After the client's approval, signed in to S5: each of the three photos reaches S5, as one
+picked alone does.

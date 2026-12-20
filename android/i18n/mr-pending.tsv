@@ -75,6 +75,9 @@
 # the amber ✓ Save and the list of what is missing (sp.save.*), the hints and the line of a Change or a Cannot with no note
 # (layer.ans.change_hint / cannot_hint / needs_note_x_x), the one sheet the gold id box opens (layer.sheet.*), and the
 # export sheet's "none" and "trades marked in this room" (export.room.none / trades_marked). 283 rows in all.
+# The single-photo upload (20 Dec 2026) added two (DESIGN-imagemeter §39): the gallery button beside the 360's in the Capture 360
+# sheet (app.pick_photos_gallery) and the banner after two or more photos are picked at once (app.msg.photos_filed_x).
+# The count above was not kept up by the slices after it (316 rows stood before this one): 318 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -392,3 +395,5 @@ signin.err.refused_x	Mallet Crafts answered {code}. Try again later.
 signin.drawer.sign_in	Sign in with Google
 signin.drawer.sign_out	Sign out of Google
 signin.stage	STAGE
+app.msg.photos_filed_x	{n} photos filed in {v}
+app.pick_photos_gallery	Pick photos from the gallery

@@ -1802,6 +1802,20 @@
    "v": "relPath(p.client,p.title,r)"
   }
  },
+ "app.msg.photos_filed_x": {
+  "en": "{n} photos filed in {v}",
+  "where": [
+   "S2 APK phone text · MainActivity.kt ingest (several photos picked at once from the gallery, 20 Dec 2026; DESIGN-imagemeter §39) · Shell · the banner after a gallery pick of two or more photos: the twin of app.msg.photo_filed_x, which says it for one · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "the count of photos filed together, as digits (text)",
+   "v": "relPath(p.client,p.title,r)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
  "app.msg.removed_phone_x_never": {
   "en": "Removed from this phone — {name} had never reached the office system.",
   "where": [
@@ -2655,6 +2669,16 @@
   "en": "Pick a 360 from the gallery",
   "where": "v53build/app.js:352 · h",
   "kind": "static"
+ },
+ "app.pick_photos_gallery": {
+  "en": "Pick photos from the gallery",
+  "where": [
+   "S2 APK phone text · TreeShell.kt CaptureSheet (the button beside Pick a 360 from the gallery, 20 Dec 2026; DESIGN-imagemeter §39) · Shell · Capture 360 sheet · the gallery upload of flat photographs, several at once, filed into this room · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
  },
  "app.pinch_zoom_double_tap": {
   "en": "Pinch to zoom  ·  double-tap to magnify",

@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -437,7 +438,7 @@ fun CaptureSheet(
     onShoot: () -> Unit,
     /** A flat photograph, straight off the phone camera. */
     onTakePhoto: () -> Unit,
-    /** A flat photograph from the gallery. */
+    /** Flat photographs from the gallery, several at once, filed in this room one after another. */
     onPickPhoto: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -640,11 +641,23 @@ fun CaptureSheet(
                 ) { Text(tx.app_shoot_360_x3) }
                 Spacer(Modifier.height(8.dp))
             }
-            OutlinedButton(
-                onClick = onPick,
-                enabled = !busy && sizesOk && !noWork,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-            ) { Text(tx.app_pick_360_gallery) }
+            // The two gallery uploads stand side by side: the 360 (it waits for the room's size) and flat photographs,
+            // SEVERAL at once (a photo needs no size, so it never waits for one).
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onPick,
+                    enabled = !busy && sizesOk && !noWork,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) { Text(tx.app_pick_360_gallery, textAlign = TextAlign.Center) }
+                OutlinedButton(
+                    onClick = onPickPhoto,
+                    enabled = !busy && !noWork,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) { Text(tx.app_pick_photos_gallery, textAlign = TextAlign.Center) }
+            }
 
             // Not every capture is a 360. A repair is a close-up of one
             // hinge; a snag list is a dozen of them. These file a single
@@ -655,13 +668,9 @@ fun CaptureSheet(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 6.dp))
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onTakePhoto, enabled = !busy && !noWork,
-                    modifier = Modifier.weight(1f)) { Text(tx.common_camera) }
-                OutlinedButton(onClick = onPickPhoto, enabled = !busy && !noWork,
-                    modifier = Modifier.weight(1f)) { Text(tx.common_gallery) }
-            }
+            // the gallery pick of a single photo is the button beside the 360's, above
+            Button(onClick = onTakePhoto, enabled = !busy && !noWork,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { Text(tx.common_camera) }
             Spacer(Modifier.height(24.dp))
         }
     }

@@ -723,6 +723,10 @@
  "app.msg.photo_filed_x": {
   "mr": "फोटो {v} मध्ये ठेवला"
  },
+ "app.msg.photos_filed_x": {
+  "mr": "{n} photos filed in {v}",
+  "note": "several photos picked at once from the gallery, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "app.msg.removed_phone_x_never": {
   "mr": "या फोनवरून काढले — {name} कधीच ऑफिस सिस्टमवर पोहोचले नव्हते."
  },
@@ -1026,6 +1030,10 @@
  },
  "app.pick_360_gallery": {
   "mr": "गॅलरीतून 360 निवडा"
+ },
+ "app.pick_photos_gallery": {
+  "mr": "Pick photos from the gallery",
+  "note": "several photos picked at once from the gallery, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "app.pinch_zoom_double_tap": {
   "mr": "दोन बोटांनी झूम करा  ·  मोठे करण्यासाठी डबल टॅप करा"

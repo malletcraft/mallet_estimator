@@ -358,4 +358,61 @@ class SinglePhotoParityTest {
             "a marked photo is not told to say what its wall needs")
         assertTrue(screens.contains("Text(c.survey.ifBlank { tx.app_tap_bound_square_mark },"), "a 360's own line is unchanged")
     }
+
+    // ------------------------------------------------ the gallery upload of SEVERAL photos at once (DESIGN-imagemeter §39)
+
+    /** The phone's `ingest`, whitespace collapsed: from its signature to the 360's gallery launcher that follows it. */
+    private fun ingestBody(): String {
+        val main = app("MainActivity.kt")
+        return main.substring(main.indexOf("fun ingest("), main.indexOf("val picker = rememberLauncherForActivityResult("))
+    }
+
+    @Test fun `the gallery upload of photos stands beside the 360's, needs no room size and takes several at once`() {
+        val tree = app("TreeShell.kt")
+        val sheet = tree.substring(tree.indexOf("fun CaptureSheet("), tree.indexOf("fun WorkSheet("))
+        // the two uploads are ONE row: the 360's (it waits for the room's size) and the photos' (a photo has no size to wait for)
+        val beside = sheet.substringAfter("onClick = onPick,").substringBefore("onClick = onPickPhoto,")
+        assertTrue(beside.contains("tx.app_pick_360_gallery"), "the 360's button is the one the photos' stands beside")
+        assertFalse(beside.contains("Row(") || beside.contains("Column("), "nothing between them: the same row")
+        assertTrue(sheet.contains("OutlinedButton( onClick = onPick, enabled = !busy && sizesOk && !noWork,"), "the 360 still waits for its size")
+        assertTrue(sheet.contains("OutlinedButton( onClick = onPickPhoto, enabled = !busy && !noWork,"), "a photo never waits for one")
+        assertTrue(sheet.contains("{ Text(tx.app_pick_photos_gallery, textAlign = TextAlign.Center) }"))
+        // the old single "Gallery" under "A SINGLE PHOTO" was the same route: one gallery path for photos, not two
+        assertFalse(sheet.contains("tx.common_gallery"))
+        assertEquals(1, Regex("onClick = onPickPhoto").findAll(sheet).count())
+        assertTrue(sheet.contains("Button(onClick = onTakePhoto, enabled = !busy && !noWork, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) { Text(tx.common_camera) }"),
+            "the camera stays, full width")
+        // the launcher takes several; a 360 is one panorama, so its launcher stays single; the camera files one photo
+        val main = app("MainActivity.kt")
+        assertTrue(main.contains("val photoPicker = rememberLauncherForActivityResult( ActivityResultContracts.PickMultipleVisualMedia() ) { uris: List<Uri> -> if (uris.isNotEmpty()) ingest(uris.first(), kind = \"Photo\", rest = uris.drop(1)) }"))
+        assertTrue(main.contains("val picker = rememberLauncherForActivityResult( ActivityResultContracts.PickVisualMedia() ) { uri: Uri? -> if (uri != null) ingest(uri) }"))
+        assertTrue(main.contains("onPickPhoto = { showCaptureSheet = false photoPicker.launch(PickVisualMediaRequest( ActivityResultContracts.PickVisualMedia.ImageOnly)) }"))
+        assertTrue(main.contains("shotUri?.let { ingest(it, kind = \"Photo\") }"))
+    }
+
+    @Test fun `photos picked together are filed one after another in the order picked, each as one photo alone is`() {
+        val ingest = ingestBody()
+        assertTrue(ingest.contains("fun ingest(uri: Uri, kind: String = \"360\", rest: List<Uri> = emptyList()) {"))
+        // ONE pass in ONE coroutine: each photo its own device id, its own decode, its own row and its own album op
+        assertTrue(ingest.contains("(listOf(uri) + rest).map { shot -> val id = Handover.mintDeviceId( ByteArray(6).also { SecureRandom().nextBytes(it) }) val (result, pano) = FaceWriter.single( context = context, source = shot, deviceId = id,"))
+        assertFalse(ingest.substringAfter("val outcome = runCatching {").substringBefore("if (kind != \"Photo\") {").contains("mintDeviceId"),
+            "no id is minted before the branch: the batch would share it")
+        assertEquals(2, Regex("Handover.mintDeviceId\\(").findAll(ingest).count(), "one for the 360, one for each photo")
+        assertTrue(ingest.contains("if (kind != \"Photo\") { val id = Handover.mintDeviceId("), "the 360's branch mints its own, as it did")
+        assertTrue(ingest.contains("val shotAt = System.currentTimeMillis() store.insert(CaptureStore.Capture("), "each row's own time, after its own encode")
+        assertTrue(ingest.contains("createdAt = shotAt, state = \"LOCAL\","))
+        assertTrue(ingest.contains("val op = AlbumWrite.single(id, workNow, r, shotAt)"), "each photo its own album op")
+        // the room's photo numbers count by when each was filed, so the order of the pick is the order of photo-1, photo-2 ...
+        assertTrue(app("MainActivity.kt").contains(".sortedBy { it.createdAt }.indexOfFirst { it.deviceId == row.deviceId } + 1"))
+        // a failure stops the batch there (the photos before it stay filed), through the one failure line there already was
+        assertTrue(ingest.contains(".onFailure { e -> lastResult = { tx -> tx.app_msg_could_not_split_x(why = FaceNote.line(tx, e)) } }"))
+    }
+
+    @Test fun `the banner says how many photos went in and where, and one photo keeps its own words`() {
+        assertTrue(ingestBody().contains("val path = filed.last().relativePath val n = filed.size lastResult = { tx -> if (n == 1) tx.app_msg_photo_filed_x(path) else tx.app_msg_photos_filed_x(n = n.toString(), v = path) }"))
+        assertEquals("Photo filed in CA/BED/Bedroom", Tx.EN.app_msg_photo_filed_x("CA/BED/Bedroom"))
+        assertEquals("3 photos filed in CA/BED/Bedroom", Tx.EN.app_msg_photos_filed_x(n = "3", v = "CA/BED/Bedroom"))
+        assertEquals("Pick photos from the gallery", Tx.EN.app_pick_photos_gallery)
+        assertEquals("Pick a 360 from the gallery", Tx.EN.app_pick_360_gallery)
+    }
 }
