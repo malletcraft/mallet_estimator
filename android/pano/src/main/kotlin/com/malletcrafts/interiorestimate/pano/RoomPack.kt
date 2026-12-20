@@ -4,6 +4,7 @@ import com.malletcrafts.interiorestimate.pano.i18n.Msg
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -29,6 +30,13 @@ import java.util.zip.ZipOutputStream
  * A PACK COMES FROM OUTSIDE, so [open] treats it as untrusted: entry names are checked (no path, no `..`, nothing
  * but the manifest and `.jpg` pictures), every size is counted WHILE it is read, the manifest's nesting is bounded
  * before it is parsed, and a refusal leaves nothing behind.
+ *
+ * A PROJECT PACK AND A CLIENT PACK (Amit, 20 Dec 2026: "project level / client level import / export pack") are the same
+ * file with `scope` "project" or "client" and, in place of the one room, `rooms`: a list of ordinary room packs, each
+ * with its own id, back flag and names, whose pictures are re-keyed `r1_p1.jpg` ... so that no two entries meet. It is
+ * still version 1 (a room pack is written exactly as before and never carries `scope`); a phone of 0.3.404 reads a
+ * project or client pack as "not a pack". The limits are raised only for a file whose FIRST entry, `pack.json`, says it
+ * is one of these ([MULTI_ENTRIES] .. [MULTI_MANIFEST]); every other file keeps the room limits.
  */
 object RoomPack {
     const val EXT = "mcftpack"
@@ -63,6 +71,22 @@ object RoomPack {
     const val MIN_UNITS = 100L
     const val MAX_FIGURE_MM = 1e6
 
+    /** The manifest keys of a project or client pack: [SCOPE] (absent on a room pack) and [ROOMS], a list of room packs. */
+    const val SCOPE = "scope"
+    const val ROOMS = "rooms"
+    const val SCOPE_ROOM = "room"
+    const val SCOPE_PROJECT = "project"
+    const val SCOPE_CLIENT = "client"
+
+    /** The limits of a project or client pack, raised from the room's: rooms and pictures in all, entries (the pictures
+     *  and `pack.json`), bytes in all and the manifest. The room pack's own caps on one picture, one room's photos, one
+     *  picture's marks and the nesting still hold for every picture and every room inside. */
+    const val MULTI_ROOMS = 120
+    const val MULTI_PICTURES = 600
+    const val MULTI_ENTRIES = MULTI_PICTURES + 1
+    const val MULTI_TOTAL = 256L * 1024 * 1024
+    const val MULTI_MANIFEST = 8 * 1024 * 1024
+
     // ---- the shape of a pack ------------------------------------------------------------------------------------
 
     /** A mark: its box and its four-corner shape as fractions of the face, [own] when it came in the pack. */
@@ -80,7 +104,15 @@ object RoomPack {
     /** One picture: its entry in the zip, the capture it comes from ([src], the sender's id), its [face], its marks. */
     class PPhoto(val entry: String, val src: String, val face: String, val marks: List<PMark>)
 
-    class Pack(val id: String, val back: Boolean, val room: String, val customer: String, val title: String, val photos: List<PPhoto>)
+    /** A pack. A room pack has [photos] and no [rooms]; a project or client pack ([scope]) has [rooms], each a room pack,
+     *  and its own [photos] are empty -- its [customer] and [title] are the first room's (the title only for a project). */
+    class Pack(
+        val id: String, val back: Boolean, val room: String, val customer: String, val title: String, val photos: List<PPhoto>,
+        val scope: String = SCOPE_ROOM, val rooms: List<Pack> = emptyList(),
+    )
+
+    /** A pack too big for the file's limits; thrown while it is WRITTEN, so no file is left half made. */
+    class TooBig : Exception()
 
     /** Where a pack's picture came to this phone from; kept beside the capture so a return pack can say so. */
     class Origin(val pack: String, val src: String, val face: String, val room: String, val customer: String, val title: String) {
@@ -248,16 +280,31 @@ object RoomPack {
         return m
     }
 
-    /** The pack as plain maps and lists, ready for the JSON text. */
-    fun manifest(pack: Pack): Map<String, Any?> {
+    /** One room pack as plain maps: what a room pack's manifest holds after `format` and `v`, and what each of `rooms` is. */
+    private fun roomMap(pack: Pack): Map<String, Any?> {
         val photos = pack.photos.map { ph ->
             linkedMapOf<String, Any?>("entry" to ph.entry, "src" to ph.src, "face" to ph.face, "marks" to ph.marks.map { markMap(it) })
         }
         return linkedMapOf<String, Any?>(
-            "format" to FORMAT, "v" to VERSION, "pack" to pack.id, "back" to pack.back,
+            "pack" to pack.id, "back" to pack.back,
             "room" to pack.room, "customer" to pack.customer, "title" to pack.title, "photos" to photos,
         )
     }
+
+    /** The pack as plain maps and lists, ready for the JSON text. A project or client pack names its [SCOPE] and lists its [ROOMS]. */
+    fun manifest(pack: Pack): Map<String, Any?> {
+        val m = linkedMapOf<String, Any?>("format" to FORMAT, "v" to VERSION)
+        if (pack.rooms.isEmpty()) {
+            m.putAll(roomMap(pack))
+        } else {
+            m[SCOPE] = pack.scope
+            m[ROOMS] = pack.rooms.map { roomMap(it) }
+        }
+        return m
+    }
+
+    /** The pictures of [pack], in order: a room pack's own, a project or client pack's across its rooms. */
+    fun photosOf(pack: Pack): List<PPhoto> = if (pack.rooms.isEmpty()) pack.photos else pack.rooms.flatMap { it.photos }
 
     private fun markOf(v: Any?): PMark? {
         val m = asMap(v) ?: return null
@@ -319,21 +366,60 @@ object RoomPack {
         return Pack(id, m["back"] == true, room, customer, title, photos)
     }
 
+    /**
+     * The project or client pack a manifest map describes ([scope] says which), or null when it is not one: `rooms` is a
+     * list of room packs (at least one, at most [MULTI_ROOMS]), no two with the same id or the same picture entry, and
+     * [MULTI_PICTURES] pictures at most in all. The container's customer is the first room's; its title too, for a project.
+     */
+    private fun multi(m: Map<String, Any?>, scope: String): Pack? {
+        val raw = m[ROOMS] as? List<*> ?: return null
+        if (raw.isEmpty() || raw.size > MULTI_ROOMS) return null
+        val rooms = ArrayList<Pack>()
+        val ids = HashSet<String>()
+        val entries = HashSet<String>()
+        for (x in raw) {
+            val r = pack(asMap(x) ?: return null) ?: return null
+            if (!ids.add(r.id)) return null
+            for (ph in r.photos) if (!entries.add(ph.entry.lowercase())) return null
+            rooms.add(r)
+        }
+        if (entries.size > MULTI_PICTURES) return null
+        val first = rooms[0]
+        return Pack("", false, "", first.customer, if (scope == SCOPE_PROJECT) first.title else "", emptyList(), scope, rooms)
+    }
+
     // ---- the zip --------------------------------------------------------------------------------------------------
+
+    /**
+     * The file, written to [out]: `pack.json` first, then each picture named in [pack], got one at a time from [picture]
+     * (one it cannot give is a bug of the caller's). A project or client pack is held to its limits as it is written --
+     * the manifest, one picture, the total -- and [TooBig] is thrown when one is passed; a room pack is written as it
+     * always was, with no check.
+     */
+    fun writeTo(out: OutputStream, pack: Pack, encode: (Map<String, Any?>) -> String, picture: (String) -> ByteArray) {
+        val many = pack.rooms.isNotEmpty()
+        val head = encode(manifest(pack)).toByteArray(Charsets.UTF_8)
+        if (many && head.size > MULTI_MANIFEST) throw TooBig()
+        var total = head.size.toLong()
+        ZipOutputStream(out).use { z ->
+            z.putNextEntry(ZipEntry(MANIFEST))
+            z.write(head)
+            z.closeEntry()
+            for (ph in photosOf(pack)) {
+                val bytes = picture(ph.entry)
+                total += bytes.size
+                if (many && (bytes.size > MAX_PICTURE || total > MULTI_TOTAL)) throw TooBig()
+                z.putNextEntry(ZipEntry(ph.entry))
+                z.write(bytes)
+                z.closeEntry()
+            }
+        }
+    }
 
     /** The file: `pack.json` first, then each picture named in [pack] (a picture missing from [pictures] is a bug of the caller's). */
     fun write(pack: Pack, pictures: Map<String, ByteArray>, encode: (Map<String, Any?>) -> String): ByteArray {
         val out = ByteArrayOutputStream()
-        ZipOutputStream(out).use { z ->
-            z.putNextEntry(ZipEntry(MANIFEST))
-            z.write(encode(manifest(pack)).toByteArray(Charsets.UTF_8))
-            z.closeEntry()
-            for (ph in pack.photos) {
-                z.putNextEntry(ZipEntry(ph.entry))
-                z.write(pictures.getValue(ph.entry))
-                z.closeEntry()
-            }
-        }
+        writeTo(out, pack, encode) { pictures.getValue(it) }
         return out.toByteArray()
     }
 
@@ -357,6 +443,15 @@ object RoomPack {
         return Opened.Refused(why)
     }
 
+    /** Whether a manifest map says its file is a project or client pack of a version this phone reads; only that raises the limits. */
+    private fun manyOf(map: Map<String, Any?>?): Boolean {
+        if (map == null || map["format"] != FORMAT) return false
+        val v = map["v"]
+        val version = if (v is Int) v.toLong() else if (v is Long) v else return false
+        if (version < 1 || version > VERSION) return false
+        return (map[SCOPE] == SCOPE_PROJECT || map[SCOPE] == SCOPE_CLIENT) && map[ROOMS] is List<*>
+    }
+
     /**
      * Opens a pack from [input], writing its pictures into [dir] (a new, empty folder of the caller's) and reading
      * its manifest through [parse] (JSON text to a map, null when it is not JSON). Any refusal leaves [dir] as it was.
@@ -365,17 +460,30 @@ object RoomPack {
         val made = ArrayList<File>()
         try {
             var manifest: ByteArray? = null
+            var parsed: Map<String, Any?>? = null
             val seen = HashSet<String>()
             val budget = Budget(MAX_TOTAL)
+            var maxEntries = MAX_ENTRIES
             var count = 0
             ZipInputStream(input).use { zin ->
                 while (true) {
                     val e = zin.nextEntry ?: break
                     count++
                     val n = e.name
-                    if (count > MAX_ENTRIES || e.isDirectory || !entryOk(n) || !seen.add(n.lowercase())) throw Refusal(UNSAFE)
+                    if (count > maxEntries || e.isDirectory || !entryOk(n) || !seen.add(n.lowercase())) throw Refusal(UNSAFE)
                     if (n == MANIFEST) {
-                        manifest = readBounded(zin, MAX_MANIFEST, budget)
+                        // Read at the project pack's bound, looked at once (its nesting first, then the reader, once): only
+                        // a manifest that says it is a project or client pack lifts the entry and byte limits for the rest.
+                        val data = readBounded(zin, MULTI_MANIFEST, budget)
+                        val text = String(data, Charsets.UTF_8)
+                        if (!shallow(text)) throw Refusal(UNSAFE)
+                        val map = parse(text)
+                        if (manyOf(map)) {
+                            maxEntries = MULTI_ENTRIES
+                            budget.left += MULTI_TOTAL - MAX_TOTAL
+                        } else if (data.size > MAX_MANIFEST) throw Refusal(UNSAFE)
+                        manifest = data
+                        parsed = map
                     } else if (n.endsWith(".jpg")) {
                         val bytes = readBounded(zin, MAX_PICTURE, budget)
                         if (!jpeg(bytes)) throw Refusal(UNSAFE)
@@ -385,18 +493,21 @@ object RoomPack {
                     } else throw Refusal(UNSAFE)
                 }
             }
-            val data = manifest ?: throw Refusal(NOT_A_PACK)
-            val text = String(data, Charsets.UTF_8)
-            if (!shallow(text)) throw Refusal(UNSAFE)
-            val map = parse(text) ?: throw Refusal(NOT_A_PACK)
+            if (manifest == null) throw Refusal(NOT_A_PACK)
+            val map = parsed ?: throw Refusal(NOT_A_PACK)
             if (map["format"] != FORMAT) throw Refusal(NOT_A_PACK)
             val v = map["v"]
             val version = if (v is Int) v.toLong() else if (v is Long) v else throw Refusal(NOT_A_PACK)
             if (version > VERSION) throw Refusal(NEWER)
             if (version < 1) throw Refusal(NOT_A_PACK)
-            val pack = pack(map) ?: throw Refusal(NOT_A_PACK)
+            val scope = map[SCOPE]
+            val pack = (
+                if (scope == null || scope == SCOPE_ROOM) pack(map)
+                else if (scope == SCOPE_PROJECT || scope == SCOPE_CLIENT) multi(map, scope as String)
+                else null
+                ) ?: throw Refusal(NOT_A_PACK)
             val files = LinkedHashMap<String, File>()
-            for (ph in pack.photos) files[ph.entry] = made.firstOrNull { it.name == ph.entry } ?: throw Refusal(NOT_A_PACK)
+            for (ph in photosOf(pack)) files[ph.entry] = made.firstOrNull { it.name == ph.entry } ?: throw Refusal(NOT_A_PACK)
             made.filter { it.name !in files.keys }.forEach { runCatching { it.delete() } }
             return Opened.Ok(pack, files)
         } catch (r: Refusal) {
@@ -511,6 +622,45 @@ object RoomPack {
         return if (origin != null) rebuild(origin, captures) else fresh(room, customer, title, captures, packId)
     }
 
+    /**
+     * Every pack of one room, for a project or client pack. A room of the phone's own is one pack under [packId]; a
+     * room that holds pictures taken in from packs is one pack sent BACK for each pack they came from -- two when two
+     * packs were merged into one room -- in the order the packs first appear. Empty when there is nothing to pack.
+     */
+    fun buildAll(room: String, customer: String, title: String, captures: List<Capt>, packId: String): List<Built> {
+        val origins = captures.mapNotNull { it.origin }.distinctBy { it.pack }
+        if (origins.isNotEmpty()) return origins.mapNotNull { rebuild(it, captures) }
+        return listOfNotNull(fresh(room, customer, title, captures, packId))
+    }
+
+    /** Whether the packs of these rooms fit one project or client pack: [MULTI_ROOMS] rooms and [MULTI_PICTURES] pictures at most. */
+    fun fits(builts: List<Built>): Boolean = builts.size <= MULTI_ROOMS && builts.sumOf { it.pack.photos.size } <= MULTI_PICTURES
+
+    /**
+     * One project or client pack ([scope]) from the room packs [builts], in the order they are to travel. Each room
+     * keeps its own pack, id and names; its pictures are re-keyed `r1_p1.jpg` ... so that no two rooms' entries meet,
+     * and the picks follow. A room pack whose id is already in is left out (the same pack twice would be one). Null when
+     * [scope] is neither project nor client, nothing is left, or the rooms do not [fits].
+     */
+    fun assemble(scope: String, builts: List<Built>): Built? {
+        if (scope != SCOPE_PROJECT && scope != SCOPE_CLIENT) return null
+        if (!fits(builts)) return null
+        val ids = HashSet<String>()
+        val rooms = ArrayList<Pack>()
+        val picks = LinkedHashMap<String, Pick>()
+        for (b in builts) {
+            if (!ids.add(b.pack.id)) continue
+            val prefix = "r" + (rooms.size + 1) + "_"
+            val photos = b.pack.photos.map { ph -> PPhoto(prefix + ph.entry, ph.src, ph.face, ph.marks) }
+            for (i in photos.indices) picks[photos[i].entry] = b.picks.getValue(b.pack.photos[i].entry)
+            rooms.add(Pack(b.pack.id, b.pack.back, b.pack.room, b.pack.customer, b.pack.title, photos))
+        }
+        if (rooms.isEmpty()) return null
+        val first = rooms[0]
+        val title = if (scope == SCOPE_PROJECT) first.title else ""
+        return Built(Pack("", false, "", first.customer, title, emptyList(), scope, rooms), picks)
+    }
+
     // ---- taking a pack in ----------------------------------------------------------------------------------------
 
     /** Puts a mark in its place on the face: a spot is re-centred to the usual spot size, any other box is the fractions times the face. */
@@ -563,6 +713,20 @@ object RoomPack {
         if (original != null) Act.Merge(ph, original.id)
         else if (held.any { it.origin?.matches(pack.id, ph) == true }) Act.Skip(ph)
         else Act.New(ph)
+    }
+
+    /**
+     * [plan] for a room pack inside a project or client pack, which asks nothing and makes no copy: a picture already
+     * on this phone -- one of its own captures the pack was made from, or one taken in from a pack of ANY id with the
+     * same sender id and face -- is a [Act.Skip], not made twice; a pack sent back still merges into its original.
+     */
+    fun planIn(pack: Pack, held: List<Held>): List<Act> = plan(pack, held).map { act ->
+        if (act is Act.New && held.any { h -> here(h, act.photo) }) Act.Skip(act.photo) else act
+    }
+
+    private fun here(h: Held, ph: PPhoto): Boolean {
+        val o = h.origin
+        return if (o == null) h.id == ph.src else o.src == ph.src && o.face == ph.face
     }
 
     /** Fills [e] with what [k] carries and the mark has not got: a figure or note it holds already is KEPT, whatever [k] says. */
@@ -670,5 +834,32 @@ object RoomPack {
         if (imported > 0) return { tx -> tx.app_msg_pack_imported_x_x(room = room, n = imported.toString()) }
         if (skipped > 0) return ALREADY
         return NOTHING
+    }
+
+    /**
+     * The banner shown when a project or client pack is done, up to two lines. Line one: what was NEW (projects, rooms,
+     * photos added) and what was already here; it is left out when nothing was new and nothing was skipped. Line two,
+     * the room pack's own merged line: figures and notes filled in, marks added, and what was KEPT as it stood because
+     * it differed; it is left out when nothing merged. Nothing is asked: a conflict is kept and counted on line two.
+     * Neither line: the room pack's "already here" or "nothing new" line.
+     */
+    fun saidMany(projects: Int, rooms: Int, photos: Int, merged: Merged, skipped: Int): Msg {
+        val fresh = projects + rooms + photos > 0
+        if (!fresh && !merged.any()) return if (skipped > 0) ALREADY else NOTHING
+        return { tx ->
+            val lines = ArrayList<String>(2)
+            if (fresh || skipped > 0) {
+                lines.add(
+                    tx.app_msg_pack_many_x_x_x_x(
+                        projects = projects.toString(), rooms = rooms.toString(), photos = photos.toString(),
+                        skipped = skipped.toString(),
+                    ),
+                )
+            }
+            if (merged.any()) {
+                lines.add(tx.app_msg_pack_merged_x_x_x(filled = merged.filled.toString(), added = merged.added.toString(), kept = merged.kept.toString()))
+            }
+            lines.joinToString("\n")
+        }
     }
 }

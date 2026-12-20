@@ -1067,6 +1067,9 @@ class Catalogue(context: Context) {
         fun projectsOf(client: String, site: String): List<Project> =
             bySite[k(client) + "\u0000" + k(site)] ?: emptyList()
         fun projectCount(client: String): Int = counts[k(client)] ?: 0
+        /** Every project of one client, at any site (the client pack, DESIGN-imagemeter section 41): the client is
+         *  matched by the same key as [projectCount], so the chip's "more than one project" and the pack agree. */
+        fun projectsOfClient(client: String): List<Project> = projects.filter { k(it.client) == k(client) }
         fun siteCount(client: String): Int = sitesOf(client).size
 
         private companion object {

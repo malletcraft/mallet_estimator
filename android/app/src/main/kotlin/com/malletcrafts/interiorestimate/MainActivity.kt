@@ -1246,6 +1246,31 @@ private fun AppScreenBody(onLang: () -> Unit) {
             }
         }
     }
+    // THE PROJECT PACK AND THE CLIENT PACK (DESIGN-imagemeter section 41; Amit, 20 Dec 2026: "i want project level /
+    // client level import / export pack"): the same file as a room's pack, holding every room of one project or of every
+    // project of one client. The rooms are the ones this phone has pictures in (a 360, or a photo with marks), grouped by
+    // the room's own name; RoomPackIo writes the ONE file and the share sheet takes it. Nothing is sent from here, and an
+    // imported photo is an ordinary photo of the phone, which a signed-in phone's own sync may send like any other.
+    fun exportMany(level: String, name: String, projects: List<Catalogue.Project>) {
+        busy = RoomPackIo.building
+        lastResult = null
+        val rooms = ArrayList<RoomPackIo.Room>()
+        projects.distinctBy { p -> p.title.trim().lowercase() }.forEach { p ->
+            queue.filter { c -> c.projectTitle.equals(p.title, true) && (c.kind == "360" || photoMarks(c)) }
+                .groupBy { c -> c.room }
+                .forEach { (r, rs) -> rooms.add(RoomPackIo.Room(r, p.client, p.title, rs)) }
+        }
+        scope.launch(Dispatchers.IO) {
+            val made = runCatching { RoomPackIo.exportMany(context, level, name, rooms) }
+            withContext(Dispatchers.Main) {
+                busy = null
+                made.onSuccess { many ->
+                    val saved = many.saved
+                    lastResult = if (saved == null) many.said else RoomPackIo.share(context, saved, tx)
+                }.onFailure { e -> lastResult = RoomPackIo.failed(e) }
+            }
+        }
+    }
     val packOpener = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? -> if (uri != null) importPack(uri) }
@@ -2886,6 +2911,14 @@ private fun AppScreenBody(onLang: () -> Unit) {
                                     WishList.keyOf(proj.serverId, proj.client, proj.title)))
                             },
                             onDetail = { showDetail = true },
+                            // THE PROJECT PACK AND THE CLIENT PACK (section 41): two visible chips that write every room
+                            // of this project, or of every project of this client, into one file for the share sheet.
+                            // The client chip is drawn only when the client has a second project: with one, the client
+                            // pack would be the project pack under another name.
+                            onExportProject = { exportMany(RoomPackIo.PROJECT, proj.title, listOf(proj)) },
+                            onExportClient = if (cs.projectCount(proj.client) > 1) ({
+                                exportMany(RoomPackIo.CLIENT, proj.client, cs.projectsOfClient(proj.client))
+                            }) else null,
                             // THE VISIBLE WAY TO THE PROJECT'S DIALOG FROM INSIDE THE PROJECT (the review of F4): the
                             // Site chip opens the SAME dialog the list's long press builds -- Rename, Site, Delete.
                             // Since F4d a one-project site opens its project directly, so that list is not seen.

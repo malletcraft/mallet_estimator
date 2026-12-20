@@ -137,9 +137,24 @@ internal object PlanExport {
         return Saved(keep(context, deviceId, display, bytes), display, mimeOf(ext))
     }
 
+    /**
+     * A file too big to hold as one byte array (a project's or a client's pack, which carries every room's pictures) as
+     * the private copy only, for Share: [write] is given the stream of the part file and writes straight into it, so the
+     * pack is never whole in memory. The same part-then-rename rule as [keepOnly]: a write that fails leaves the earlier
+     * copy (or none) and never a truncated one.
+     */
+    fun keepStream(context: Context, deviceId: String, name: String, ext: String, write: (java.io.OutputStream) -> Unit): Saved {
+        val display = "$name.$ext"
+        val file = keepWith(context, deviceId, display) { part -> part.outputStream().buffered().use(write) }
+        return Saved(file, display, mimeOf(ext))
+    }
+
+    private fun keep(context: Context, deviceId: String, display: String, bytes: ByteArray): File =
+        keepWith(context, deviceId, display) { part -> part.writeBytes(bytes) }
+
     /** The private copy: written whole to "<display>.part", then renamed over "<display>" -- a write that fails leaves
-     *  the earlier copy (or none) and never a truncated one. */
-    private fun keep(context: Context, deviceId: String, display: String, bytes: ByteArray): File {
+     *  the earlier copy (or none) and never a truncated one. [write] fills the part file. */
+    private fun keepWith(context: Context, deviceId: String, display: String, write: (File) -> Unit): File {
         val dir = File(File(context.filesDir, "drawings"), SurveyExport.keepDir(deviceId))
         // a refusal travels as DATA (PlanSave.Refused, port 61c slice M3c): this file builds what other parties
         // read, so it holds no words -- the screen renders the kind with the live tx, the exception's own message
@@ -147,7 +162,7 @@ internal object PlanExport {
         if (!dir.isDirectory && !dir.mkdirs()) throw PlanSave.Refused(PlanSave.Kind.FOLDER, display)
         val file = File(dir, display); val part = File(dir, "$display.part")
         try {
-            part.writeBytes(bytes)
+            write(part)
             if (!part.renameTo(file)) throw PlanSave.Refused(PlanSave.Kind.KEEP, display)
         } catch (e: Exception) {
             part.delete()

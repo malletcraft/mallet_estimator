@@ -237,11 +237,13 @@ app.msg.pack_already_here	app_msg_pack_already_here	static	-
 app.msg.pack_building	app_msg_pack_building	static	-
 app.msg.pack_empty	app_msg_pack_empty	static	-
 app.msg.pack_imported_x_x	app_msg_pack_imported_x_x	template	room: String · n: String
+app.msg.pack_many_x_x_x_x	app_msg_pack_many_x_x_x_x	template	projects: String · rooms: String · photos: String · skipped: String
 app.msg.pack_merged_x_x_x	app_msg_pack_merged_x_x_x	template	filled: String · added: String · kept: String
 app.msg.pack_newer	app_msg_pack_newer	static	-
 app.msg.pack_not_a_pack	app_msg_pack_not_a_pack	static	-
 app.msg.pack_nothing_new	app_msg_pack_nothing_new	static	-
 app.msg.pack_opening	app_msg_pack_opening	static	-
+app.msg.pack_too_big	app_msg_pack_too_big	static	-
 app.msg.pack_unsafe	app_msg_pack_unsafe	static	-
 app.msg.photo_filed_x	app_msg_photo_filed_x	template	v: String
 app.msg.photos_filed_x	app_msg_photos_filed_x	template	n: String · v: String
@@ -336,6 +338,8 @@ app.original_360	app_original_360	static	-
 app.original_360_survey_prep	app_original_360_survey_prep	static	-
 app.over_x	app_over_x	template	plN: Int
 app.pack_export	app_pack_export	static	-
+app.pack_export_client	app_pack_export_client	static	-
+app.pack_export_project	app_pack_export_project	static	-
 app.pack_import	app_pack_import	static	-
 app.pack_room_x_copy	app_pack_room_x_copy	template	room: String
 app.password	app_password	static	-

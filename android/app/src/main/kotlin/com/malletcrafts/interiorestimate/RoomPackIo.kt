@@ -18,6 +18,7 @@ import com.malletcrafts.interiorestimate.pano.RoomPack
 import com.malletcrafts.interiorestimate.pano.SurveyExport
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
 import com.malletcrafts.interiorestimate.pano.SurveyPrepFile
+import com.malletcrafts.interiorestimate.pano.TreeNav
 import com.malletcrafts.interiorestimate.pano.i18n.Msg
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import org.json.JSONObject
@@ -52,9 +53,10 @@ internal object PackInbox {
 }
 
 /**
- * The phone's side of the room pack. The rules (what a pack holds, what is locked, how a returned pack merges, what is
- * refused) are [RoomPack]'s in :pano, where they are tested; this reads and writes the phone's own stores and pictures.
- * No sign-in is needed and nothing is sent anywhere by this file.
+ * The phone's side of the room, project and client packs. The rules (what a pack holds, what is locked, how a returned
+ * pack merges, what is refused) are [RoomPack]'s in :pano, where they are tested; this reads and writes the phone's own
+ * stores and pictures. This file makes no network call and needs no sign-in. A photo it takes in is an ordinary photo of
+ * this phone, which a signed-in phone's own sync may send like any other.
  */
 internal object RoomPackIo {
     /** An export made: the file's bytes, the capture whose folder keeps the private copy, and the file's name without its extension. */
@@ -95,6 +97,80 @@ internal object RoomPackIo {
             .filter { it.isNotEmpty() }
             .joinToString("_") + "_pack"
         return Made(bytes, first.captureId, file)
+    }
+
+    /** The two scopes [exportMany] takes, named here so that the screen does not repeat the manifest's words. */
+    const val PROJECT = RoomPack.SCOPE_PROJECT
+    const val CLIENT = RoomPack.SCOPE_CLIENT
+
+    /** What the banner says while a project's or a client's pack is being built (the room pack's own banner is MainActivity's). */
+    val building: Msg = { tx -> tx.app_msg_pack_building }
+
+    /** What the banner says when a project or a client has nothing that can be packed: no 360, no marked photo, or no picture file left. */
+    val nothingToPack: Msg = { tx -> tx.app_msg_pack_empty }
+
+    /** What the banner says when the rooms do not fit one pack (more than [RoomPack.MULTI_ROOMS] rooms, [RoomPack.MULTI_PICTURES] pictures or [RoomPack.MULTI_TOTAL] bytes). */
+    val tooBig: Msg = { tx -> tx.app_msg_pack_too_big }
+
+    /** One room of a project or client pack: its name, the client and project it belongs to, and its captures, newest first. */
+    class Room(val room: String, val customer: String, val title: String, val rows: List<CaptureStore.Capture>)
+
+    /** A project or client export: the file kept for Share, or the banner that says why there is none. */
+    class Many(val saved: PlanExport.Saved?, val said: Msg?)
+
+    /** A picture that could not be made while the file was being written: the half-written part is deleted and the export is given up. */
+    private class Unreadable : Exception()
+
+    /**
+     * The pack of a whole project ([RoomPack.SCOPE_PROJECT]) or client ([RoomPack.SCOPE_CLIENT]): one room pack for each
+     * room (or for each pack a room's pictures came from) inside ONE file, each with its own id and names, so that
+     * importing it can treat every room as it treats a room pack. [name] is the project's title or the client's name, for
+     * the file's name. The file is written straight into the private copy one picture at a time, so that a pack of
+     * hundreds of pictures is never held whole in memory. A banner [Many.said] says why there is no file; any other
+     * failure (a folder or a disk that will not take it) is thrown for the caller to say.
+     */
+    fun exportMany(context: Context, scope: String, name: String, rooms: List<Room>): Many {
+        val prepStore = SurveyPrepStore(context)
+        val rowOf = HashMap<String, CaptureStore.Capture>()
+        val captured = HashMap<String, RoomPack.Capt>()
+        val builts = ArrayList<RoomPack.Built>()
+        for (r in rooms) {
+            val here = r.rows.filter { c -> File(c.panoPath).isFile }
+            val capts = here.mapNotNull { c -> captOf(prepStore, c) }
+            for (c in here) rowOf[c.deviceId] = c
+            for (c in capts) captured[c.id] = c
+            builts.addAll(RoomPack.buildAll(r.room, r.customer, r.title, capts, newPackId()))
+        }
+        if (builts.isEmpty()) return Many(null, nothingToPack)
+        if (!RoomPack.fits(builts)) return Many(null, tooBig)
+        val built = RoomPack.assemble(scope, builts) ?: return Many(null, nothingToPack)
+        val keeper = built.picks.values.firstOrNull()?.captureId ?: return Many(null, nothingToPack)
+        val panos = HashMap<String, Panorama.Image>()
+        val file = listOf(SurveyExport.safePart(name).ifEmpty { scope }, scope + "_pack").joinToString("_")
+        return try {
+            val saved = PlanExport.keepStream(context, keeper, file, PlanExport.PACK) { out ->
+                RoomPack.writeTo(out, built.pack, { m -> SurveyPrepStore.toJson(m).toString() }) { entry ->
+                    val pick = built.picks.getValue(entry)
+                    val row = rowOf[pick.captureId] ?: throw Unreadable()
+                    val capt = captured[pick.captureId] ?: throw Unreadable()
+                    pictureOf(row, capt, pick, panos) ?: throw Unreadable()
+                }
+            }
+            Many(saved, null)
+        } catch (e: RoomPack.TooBig) {
+            Many(null, tooBig)
+        } catch (e: Unreadable) {
+            Many(null, nothingToPack)
+        }
+    }
+
+    /** The banner for a pack that could not be built or kept: the survey screen's own words for the reason. */
+    fun failed(e: Throwable): Msg = { tx -> tx.app_msg_could_not_save_x(why = whyOf(tx, e)) }
+
+    /** Opens the chooser for a kept file. Null when it opened; the banner when it could not. */
+    fun share(context: Context, saved: PlanExport.Saved, tx: Tx): Msg? {
+        val e = runCatching { PlanExport.share(context, saved, tx.export_share_x(saved.file.name)) }.exceptionOrNull() ?: return null
+        return { t -> t.sp_msg_could_not_share_x_x(file = saved.shown, why = whyOf(t, e)) }
     }
 
     /** A new pack's id: three of the six-character ids the marks use, so it is long enough never to meet another. */
@@ -182,8 +258,12 @@ internal object RoomPackIo {
         }
     }
 
-    /** Carries out what [RoomPack.plan] decided, picture by picture, and says what came of it. */
+    /**
+     * Carries out what [RoomPack.plan] decided, picture by picture, and says what came of it. A project or client pack
+     * (the rooms inside it) is [bringMany]'s.
+     */
     private fun bring(context: Context, store: CaptureStore, cat: Catalogue, pack: RoomPack.Pack, files: Map<String, File>, tx: Tx): Msg {
+        if (pack.rooms.isNotEmpty()) return bringMany(context, store, cat, pack, files)
         val prepStore = SurveyPrepStore(context)
         val all = store.all()
         val held = all.map { RoomPack.Held(it.deviceId, originOf(prepStore, it.deviceId)) }
@@ -195,6 +275,23 @@ internal object RoomPackIo {
         val today = LocalDate.now().toString()
         val panoDir = File(context.filesDir, "panos").also { it.mkdirs() }
         if (acts.any { it is RoomPack.Act.New }) runCatching { cat.addLocal(pack.customer, Catalogue.DEFAULT_SITE, pack.title) }
+        val tally = carryOut(context, store, prepStore, pack, files, acts, byId, room, today, base, panoDir)
+        return RoomPack.said(room, tally.imported, tally.merged, tally.skipped)
+    }
+
+    /** What [carryOut] did: pictures made new, pictures left as they were (already here, or not kept), and what merged into pictures already here. */
+    private class Tally(val imported: Int, val skipped: Int, val merged: RoomPack.Merged)
+
+    /**
+     * Carries out [acts] -- what [RoomPack.plan] or [RoomPack.planIn] decided for the pictures of [pack] -- one picture at
+     * a time. A new picture is filed in [room] of the pack's project, its time counted up from [base] so that the room
+     * lists the pack in its own order; a returned picture is merged into the capture it was made from ([byId] holds the
+     * phone's captures); one that is already here, or cannot be kept, is only counted. Nothing already here is replaced.
+     */
+    private fun carryOut(
+        context: Context, store: CaptureStore, prepStore: SurveyPrepStore, pack: RoomPack.Pack, files: Map<String, File>,
+        acts: List<RoomPack.Act>, byId: Map<String, CaptureStore.Capture>, room: String, today: String, base: Long, panoDir: File,
+    ): Tally {
         var imported = 0
         var skipped = 0
         var merged = RoomPack.Merged()
@@ -221,7 +318,66 @@ internal object RoomPackIo {
                 }
             }
         }
-        return RoomPack.said(room, imported, merged, skipped)
+        return Tally(imported, skipped, merged)
+    }
+
+    /** A project or a room as the phone tells them apart: its two names, trimmed and in lower case (the app's own rule for a project's title and a room). */
+    private fun nameKey(first: String, second: String): String = first.trim().lowercase() + "|" + second.trim().lowercase()
+
+    /**
+     * A project or client pack: each room pack inside it is taken in as a room pack is, except that nothing is asked and
+     * nothing is made twice. A project this phone has -- a catalogue row or a capture of that client and title -- is
+     * filled in, not made again; a room of the same name (any letter case) takes the pack's new pictures, with no
+     * "(pack)" copy; a pack sent back merges into the captures it was made from (a figure fills only where none is read, a
+     * differing figure or note is KEPT and counted, never replaced), and a picture already here is left. A project this
+     * phone has not got is made under the pack's client name, with its rooms. One banner says what came of it. Runs
+     * under [takeIn]'s lock and folder.
+     */
+    private fun bringMany(context: Context, store: CaptureStore, cat: Catalogue, pack: RoomPack.Pack, files: Map<String, File>): Msg {
+        val prepStore = SurveyPrepStore(context)
+        val tree = cat.projects(null).map { p -> TreeNav.P(p.key, p.client, p.site, p.title) }
+        val heldOf = HashMap<String, RoomPack.Held>()
+        val projectsHere = HashSet<String>()
+        val roomNames = HashMap<String, String>()
+        for (c in store.all()) {
+            projectsHere.add(nameKey(c.customerName, c.projectTitle))
+            roomNames.putIfAbsent(nameKey(c.projectTitle, c.room), c.room)
+        }
+        val base = System.currentTimeMillis()
+        val today = LocalDate.now().toString()
+        val panoDir = File(context.filesDir, "panos").also { it.mkdirs() }
+        var newProjects = 0
+        var newRooms = 0
+        var photos = 0
+        var left = 0
+        var merges = RoomPack.Merged()
+        var made = 0L
+        for (rp in pack.rooms) {
+            val all = store.all()
+            val held = all.map { c -> heldOf.getOrPut(c.deviceId) { RoomPack.Held(c.deviceId, originOf(prepStore, c.deviceId)) } }
+            val acts = RoomPack.planIn(rp, held)
+            val projectKey = nameKey(rp.customer, rp.title)
+            val projectIsHere = projectKey in projectsHere || TreeNav.existing(rp.customer, rp.title, tree) != null
+            val roomKey = nameKey(rp.title, rp.room)
+            val room = roomNames[roomKey] ?: rp.room
+            val done = carryOut(context, store, prepStore, rp, files, acts, all.associateBy { c -> c.deviceId }, room, today, base + made, panoDir)
+            made += acts.size
+            photos += done.imported
+            left += done.skipped
+            merges += done.merged
+            if (done.imported > 0) {
+                if (!projectIsHere) {
+                    runCatching { cat.addLocal(rp.customer, Catalogue.DEFAULT_SITE, rp.title) }
+                    newProjects += 1
+                }
+                projectsHere.add(projectKey)
+                if (roomKey !in roomNames) {
+                    roomNames[roomKey] = rp.room
+                    newRooms += 1
+                }
+            }
+        }
+        return RoomPack.saidMany(newProjects, newRooms, photos, merges, left)
     }
 
     /**

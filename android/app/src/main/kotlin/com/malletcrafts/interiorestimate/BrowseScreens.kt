@@ -351,6 +351,14 @@ fun RoomsScreen(
     /** THE PROJECT ALBUM's tile (port 61c slice K3): the grid's LAST child, after the shot rooms, the `+N` / Hide
      *  tile and, with the full list open, the other rooms and + Room (index61c2.html 8137). Null draws none. */
     album: AlbumTileArgs? = null,
+    /** THE PROJECT PACK (port 63, §41; Amit, 20 Dec 2026: "i want project level / client level import / export pack"):
+     *  a chip after "rooms shot" that writes every room of this project, with its pictures and marks, into ONE
+     *  `.mcftpack` and offers it to the share sheet. A visible chip, not a long press. Null draws no chip. */
+    onExportProject: (() -> Unit)? = null,
+    /** THE CLIENT PACK (§41): the same, for every project of this project's client. The caller hands null unless the
+     *  client has more than this one project, because with one project the client pack would be the project pack
+     *  under another name. Null draws no chip. */
+    onExportClient: (() -> Unit)? = null,
     /** THE PROJECT'S DIALOG, FROM INSIDE THE PROJECT (port 63, the review of F4): the first chip names the site the
      *  project is listed under and opens the dialog that renames the project, gives it another site and deletes it.
      *  Until it that dialog opened only by a long press on the site's project list -- which a site with one project
@@ -389,6 +397,14 @@ fun RoomsScreen(
                 // "3 rooms shot": the WHOLE template app.x_shot (v57), never pl_room + the fragment app.shot,
                 // which glued "3 खोल्या फोटो" -- the form v57 rejected for "फोटो झाले: 3 खोल्या"
                 label = { Text(tx.app_x_shot(shot.size)) })
+            // The packs of the whole project and of the whole client (§41): visible chips, after the facts and before
+            // the wish list, so they are on the first screenful of a phone's chip row without a long press.
+            onExportProject?.let {
+                AssistChip(onClick = it, label = { Text(tx.app_pack_export_project) })
+            }
+            onExportClient?.let {
+                AssistChip(onClick = it, label = { Text(tx.app_pack_export_client) })
+            }
             // The wish list (v52 item 16; Amit, 14 Oct 06:36 IST: "the wishlist should never get
             // mixed with survey as this wishlist comes after survey"): reached from the PROJECT
             // only, never from a room, a capture or survey prep. Teal so it reads as the

@@ -736,6 +736,10 @@
   "mr": "Pack imported as {room}. Photos: {n}.",
   "note": "a photo pack filed as a room, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "app.msg.pack_many_x_x_x_x": {
+  "mr": "Pack imported — new projects: {projects}, new rooms: {rooms}, photos added: {photos}, already here: {skipped}",
+  "note": "a project or client pack taken in, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "app.msg.pack_merged_x_x_x": {
   "mr": "Pack merged — figures and notes filled in: {filled}, marks added: {added}, kept as they were: {kept}",
   "note": "a filled pack merged into its room, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
@@ -755,6 +759,10 @@
  "app.msg.pack_opening": {
   "mr": "Opening the pack…",
   "note": "a photo pack being read, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.msg.pack_too_big": {
+  "mr": "This is too big for one pack. Export a smaller part instead: one project, or one room.",
+  "note": "a project or client with more photos than one pack holds, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "app.msg.pack_unsafe": {
   "mr": "This pack could not be opened safely, so nothing was imported.",
@@ -1048,6 +1056,14 @@
  "app.pack_export": {
   "mr": "Export pack",
   "note": "the room's Export pack chip, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.pack_export_client": {
+  "mr": "Export client pack",
+  "note": "the project screen's Export client pack chip, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.pack_export_project": {
+  "mr": "Export project pack",
+  "note": "the project screen's Export project pack chip, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "app.pack_import": {
   "mr": "Import pack",

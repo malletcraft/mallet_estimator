@@ -1838,6 +1838,22 @@
    "phone-text"
   ]
  },
+ "app.msg.pack_many_x_x_x_x": {
+  "en": "Pack imported — new projects: {projects}, new rooms: {rooms}, photos added: {photos}, already here: {skipped}",
+  "where": [
+   "S2 APK phone text · MainActivity.kt importPack (a project or client pack opened, 20 Dec 2026; DESIGN-imagemeter §41) · Shell · the banner's first line after a project or client pack was taken in: what was new and how many of its photos were already on the phone; the room pack's own merged line follows it when figures or notes were merged · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "projects": "the count of projects made new from the pack, as digits (text)",
+   "rooms": "the count of rooms made new from the pack, as digits (text)",
+   "photos": "the count of photos filed new from the pack, as digits (text)",
+   "skipped": "the count of the pack's photos that were already on the phone, as digits (text)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
  "app.msg.pack_merged_x_x_x": {
   "en": "Pack merged — figures and notes filled in: {filled}, marks added: {added}, kept as they were: {kept}",
   "where": [
@@ -1887,6 +1903,16 @@
   "en": "Opening the pack…",
   "where": [
    "S2 APK phone text · MainActivity.kt importPack (a photo pack opened, 20 Dec 2026; DESIGN-imagemeter §40) · Shell · the busy line while a pack is read and its photos are filed · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.msg.pack_too_big": {
+  "en": "This is too big for one pack. Export a smaller part instead: one project, or one room.",
+  "where": [
+   "S2 APK phone text · MainActivity.kt exportMany (a project or client pack made, 20 Dec 2026; DESIGN-imagemeter §41) · Shell · the banner when a project's or a client's photos are more than one pack holds: nothing is written · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [
@@ -2721,6 +2747,26 @@
   "en": "Export pack",
   "where": [
    "S2 APK phone text · MainActivity.kt the room's Export pack chip (a room's photos with blank marks for a client, 20 Dec 2026; DESIGN-imagemeter §40) · the room screen · the chip beside Export · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.pack_export_client": {
+  "en": "Export client pack",
+  "where": [
+   "S2 APK phone text · BrowseScreens.kt RoomsScreen's Export client pack chip (every project and room of the client in one pack, shown when the client has more than one project, 20 Dec 2026; DESIGN-imagemeter §41) · the project's rooms screen · the chip row under the top bar · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.pack_export_project": {
+  "en": "Export project pack",
+  "where": [
+   "S2 APK phone text · BrowseScreens.kt RoomsScreen's Export project pack chip (every room of the project in one pack, 20 Dec 2026; DESIGN-imagemeter §41) · the project's rooms screen · the chip row under the top bar · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [

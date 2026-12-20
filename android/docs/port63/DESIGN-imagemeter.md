@@ -5307,3 +5307,187 @@ Amit already had is not overwritten; the same file again says "Nothing new in th
 through `Import pack`: "This is not a Mallet Crafts photo pack.". (8) Signed in to S5, an imported photo is synced as
 any single photo is. (9) On ONE phone: `Export pack`, `Import pack` of that file (a `(pack)` copy appears), fill the
 copy, `Export pack` from the copy, `Import pack` — it merges into the original.
+
+## 41. The project pack and the client pack: every room of a project, or of a client's projects, in one file (20 Dec 2026)
+
+Written 20 Dec 2026 (IST) with the build it describes. **Phone side only; `:app` not yet compiled** (CI compiles
+it). One commit on `batch-next` after `c36bf40` (the room pack, §40, 0.3.404), for the next phone-only Play build,
+with no S5 QUOTE slice.
+
+The request reached this build through the coordinating chat, which recorded it as "i want project level / client level
+import / export pack. import export should work locally on android fone. How import will work for an existing client /
+project / room / single foto?", with these answers: a project's pack holds ALL THE ROOMS of the project in one pack; a
+pack with no match on the phone goes to a NEW PROJECT UNDER THE PACK'S CLIENT NAME; a pack that matches an existing
+project or room is MERGED INTO IT, asking only on a conflict; and "Now, before you test", with no static pictures
+first. Those are that chat's record, not words checked against Amit's own message. His question — what an import does
+for an existing client, project, room and single photo — is answered in item 8; everything beyond the four answers is
+Claude's choice, numbered below.
+
+**What was there.** §40's room pack: ONE room in a `.mcftpack` — a zip of `pack.json` and one `pN.jpg` to a picture,
+at most 64 entries, 48 MiB, 6 MiB to a picture and a manifest of 2 MiB — made by a room's `Export pack` and taken in by
+tapping the file or by the drawer's `Import pack`. To send a whole flat, or all of a client's work, Amit would have had
+to share, and the other phone import, one file for each room; and a room pack of a room the phone already had made a
+`(pack)` copy room, unless it was a pack that phone had sent out and was now sent back.
+
+**What the phone SENDS differently** — the reviewer's first look: nothing of this build's own. A project or client pack
+leaves the phone only through the Android share sheet, when someone taps `Export project pack` or `Export client
+pack`; `RoomPackIo` makes no network call for it, needs no sign-in, and reading one in starts no sync. The file is a
+plain zip, neither encrypted nor signed (§40 item 1), and holds for each room what that room's pack holds, by §40's own
+filters — so a client pack is the whole of a client's survey work in one file, and staff choose who gets it. An imported
+photo is an ordinary single photo, as in §40: on a phone signed in to S5 the hourly sync treats it as it treats any
+photo with a saved prep (read in code, not run). THIS BUILD THEREFORE CLAIMS NOTHING LIKE "NEVER SENT ANYWHERE"; signed
+out, nothing goes. The manifest gains two keys, `scope` and `rooms`; S5 reads neither, and S5's side was not checked
+(the S5 repository is not in this session).
+
+**Claude's choices — every numbered item below is Claude's choice, and Amit's to turn round.**
+
+*Where it stands*
+
+1. ONE FILE, A SCOPE AND A LIST OF ROOMS. A project or client pack's manifest is `format`, `v` 1, `scope` (`project` or
+   `client`) and `rooms`, a list of what a room pack's manifest holds (`pack`, `back`, `room`, `customer`, `title`,
+   `photos`). Every room inside keeps its own pack id, its own "sent back" mark and its own names, so importing the file
+   is importing each room as a room pack is imported. The version stays 1. A ROOM PACK IS WRITTEN AS 0.3.404 WROTE IT
+   (the same keys in the same order, no `scope`, no `rooms`); a 0.3.404 pack, or one that names `scope` `room`, still
+   opens; a file of a LATER version is still "made by a newer version", whatever its scope. A 0.3.404 phone cannot read
+   a project or client pack: with no `pack` key at the top it says "This is not a Mallet Crafts photo pack.", and a
+   pack past 64 entries or 48 MiB is refused there as unsafe. It takes nothing in either way.
+2. THE LIMITS are raised for a file of many rooms, and for nothing else: 120 rooms, 600 pictures (601 entries with
+   `pack.json`), 256 MiB in all and a manifest of 8 MiB. A room pack stays at 64 entries, 48 MiB and 2 MiB, and in every
+   pack a picture stays at 6 MiB, a room at 40 pictures and a picture at 400 marks. The raise is given only once the
+   manifest — which must be the FIRST entry, as the writer always makes it — says `project` or `client` of a version
+   this phone reads; a manifest that comes later gets no raise, and a manifest past 2 MiB that is not such a pack is
+   refused as unsafe. The numbers are Claude's guess at a large honest client, not measured on one. On the way out,
+   `RoomPack.fits` refuses more than 120 rooms or 600 pictures before anything is written, and the writer stops and
+   keeps nothing when the manifest passes 8 MiB, a picture 6 MiB or the file 256 MiB: "This is too big for one pack.
+   Export a smaller part instead: one project, or one room."
+3. THE PICTURES keep §40's zip rules — no directory, no odd entry name, no two names that differ only in case, JPEG
+   only, a running total against the limit, an unnamed picture deleted, everything made so far deleted on a refusal —
+   and are named `rN_pM.jpg`, N the room's place in the file and M the picture's in its room, so two rooms never meet
+   on a name. Two rooms with one pack id, a name two rooms both claim, or a named picture the file lacks make the whole
+   file "not a pack".
+4. THE FILE is `<name>_project_pack.mcftpack` or `<name>_client_pack.mcftpack`, `<name>` being the project's title or
+   the client's name made safe for a file name. It is written straight into the app's private copy, one picture at a
+   time (`PlanExport.keepStream`, which `keep` now shares its part-then-rename with), so hundreds of pictures are never
+   held in memory at once and a failed write leaves no half file. It goes to the share sheet only, never to Downloads,
+   as §40's does.
+5. WHICH ROOMS. A project pack holds every room of the project that has a finished 360 or a photo with a mark (the
+   rule a room's own `Export pack` uses): the project's captures grouped by room name, each room built as §40 builds
+   one, so a room taken in from two packs is two packs sent back. A client pack holds every project of that client in
+   the phone's catalogue, in any site (a title counts once; the client is matched by the app's own lower-case key),
+   each with its rooms. A room or a project with nothing to pack is left out; a file with no room at all is not made:
+   "Nothing to pack yet. Set the room size and a wall's four lines, then try again."
+
+*Where it is*
+
+6. TWO CHIPS on a project's rooms screen, after the site chip and the `rooms shot` count and before the wish list:
+   `Export project pack`, and `Export client pack` only when the client has more than one project on the phone (with
+   one it would be the same file). Both are visible chips like their neighbours, not a long press, and the rooms
+   screen has no Undo or Delete for them to sit beside. No row on the Clients or Sites lists: the tree skips a list of
+   one, and a project's own screen is the one place every project reaches. Lightest placement — nothing is added to
+   the drawer or the header.
+
+*Importing*
+
+7. NOTHING IS ASKED. His recorded answer is "merge into it, ask only on a conflict". This build keeps a conflict and
+   counts it, and never asks: a figure that differs by more than 0.5 mm, or a different note, stays as the phone had it
+   and is counted under "kept as they were" on the banner's second line (§40's rule, unchanged), and a figure fills
+   only where none was read. A dialog for every conflicting figure of a pack of hundreds of pictures would be a wall of
+   questions; if he wants one, the count is where it hangs.
+8. HIS QUESTION, ANSWERED. For what a pack names, an import does this.
+   - A CLIENT is not a record of its own on the phone; it exists where one of its projects does. A client pack imports
+     each of its projects by the project rule; a client name the phone has not got appears with its first new project.
+   - A PROJECT is "here" when the catalogue has a row of that client and title in ANY site, or a capture of that client
+     and title is on the phone (case and spaces ignored). Here: nothing is made again, and the pack's rooms fill into
+     it. Not here: a NEW PROJECT UNDER THE PACK'S CLIENT NAME, in `Main site` (the catalogue's default site), with the
+     rooms, made only when at least one photo came in — a pack that brings nothing makes nothing.
+   - A ROOM matches by project and room name (case and spaces ignored) and keeps the phone's own spelling. A match
+     takes the pack's new pictures into that room, with no `(pack)` copy (only the room pack's own import makes one);
+     a pack sent back fills the figures and notes of the captures it was made from, as §40 does. No match makes a new
+     room under the project, named as the pack names it.
+   - A SINGLE PHOTO is the surface `photo` of a room of its own (§35, §38), so it travels in a pack as any room does and
+     comes in as any picture does: one the phone already has — the same capture, or the same source and face taken in
+     from an earlier pack — is "already here" and skipped; a new one is added as a single photo of the matching room, or
+     of a new room.
+9. THE BANNER is one or two lines. Line 1, when anything is new or already here: "Pack imported — new projects: p, new
+   rooms: r, photos added: n, already here: s". Line 2, when a merge filled, added or kept anything: "Pack merged —
+   figures and notes filled in: f, marks added: a, kept as they were: k". A file that brings nothing says "This pack is
+   already on this phone." when something was already here, else "Nothing new in this pack.". The refusals are §40's:
+   not a pack, unsafe, newer.
+10. ALREADY HERE is a new step of the planner (`RoomPack.planIn`): a picture the room pack's planner would call new,
+    whose capture is already on the phone (the same id for the phone's own, the same source and face for one taken in
+    earlier, whatever the pack's id), is a skip. The same file twice, or a re-sent pack with a fresh id, adds nothing; a
+    pack sent back still merges into its own captures. The room pack's own import is untouched.
+11. TEXTS. ENGLISH FIRST: four new keys — `app.pack_export_project`, `app.pack_export_client`,
+    `app.msg.pack_many_x_x_x_x`, `app.msg.pack_too_big` — with English as their Marathi value, all listed in
+    `mr-pending.tsv` (332 → 336 rows), no Marathi composed; the second line of the banner is §40's own text. The Tx
+    tables are regenerated by `:pano:i18nGen`. No prose literal is new (`literal-counts.tsv` is unchanged).
+
+*What this build does not close*
+
+12. NOT CLOSED — a pack of a wall the phone already holds that has MORE marks (the sender added some and sent it again
+    as a new pack) adds none of them: its picture is "already here", not merged mark by mark. Only a pack sent back,
+    made from the phone's own capture, merges.
+13. NOT CLOSED — a project that the phone has only in ERP, with no catalogue row and no capture, is not "here": the
+    import looks at no ERP list, so its pack makes a local `Main site` project and counts it as new, and the phone's
+    list and ERP's may then show two.
+14. NOT CLOSED — the phone files a capture under its project's TITLE alone (the rooms screen and §40's export do the
+    same), so a project pack of a title that two clients share holds the rooms of both, where the import's "here" test
+    uses the client and the title.
+15. NOT CLOSED — the room pack's own import still makes a `(pack)` copy of a room of the same name; only the project
+    and client packs merge by name. A one-room pack and a one-room project pack of the same room therefore import
+    differently. Which he wants is his to say.
+16. NOT CLOSED — a second room pack with a pack id already in the file is left out of the file silently (`assemble`:
+    the same pack twice is one pack); a picture that cannot be made while the file is written stops the whole export,
+    with "Nothing to pack yet…", and deletes the half file, rather than leaving a room out.
+17. NOT CLOSED — a room that holds pictures taken in from a pack AND pictures of the phone's own exports the packs sent
+    back and none of its own, as §40's room export does; a project pack inherits that.
+18. NOT CLOSED — the import unzips the whole file into the app's private cache before it files anything, so a 256 MiB
+    pack needs that much free room, and more while it files its copies (the folder is removed afterwards, as §40's
+    is). How a phone with little storage answers was not tried, nor the size limits of WhatsApp and of the share sheet:
+    a pack past them has to go another way.
+19. NOT CLOSED — for a new project the catalogue row is added AFTER the photos are filed (the room pack's path does it
+    before). A pack whose import failed part way leaves what it filed, and imported again it picks up where it
+    stopped, because what is filed is "already here"; if the phone is stopped between the photos and the row, a
+    second import finds the captures, calls the project "here" and adds no row.
+20. NOT CLOSED — a signed-in phone queues an imported photo like any single photo, and a pack sent back can queue an
+    upload for a room that is already queued, as in §40; with a client pack that can be many photos at once. Whether a
+    pack from outside should reach S5 at all is his to turn round, and S5's reading of `scope` and `rooms` is not
+    checked.
+21. NOT CLOSED — the client chip stands only on a project's rooms screen and only when the client has more than one
+    project; there is no "all my projects" pack, and a client whose projects are on another phone cannot be packed from
+    this one.
+
+**Tests and pins.** 2,110 tests before, 2,152 after, 0 failed, 0 skipped (`:pano:cleanTest :pano:test`, 141 suites
+before, 143 after). New: `RoomPackManyTest` (35) — a project and a client pack written and opened again, a room
+pack's manifest unchanged and a 0.3.404 pack still opening, a newer version, a bad scope, no rooms, a repeated pack id
+or picture name, a missing picture and an unnamed one, the zip rules, the limits written down (601 entries, 120 rooms,
+600 pictures, a room's 40, the manifest's 8 MiB against a room pack's 2 MiB, 256 MiB against 48), the raise given only
+after the manifest and only to a version this phone reads, `TooBig`, `fits`, `assemble`, the planner's already-here
+and merge-into-origin steps, the banners, and a conflict kept and counted; `RoomPackManyAppPinsTest` (7) — the `:app`
+side read as source: the two chips and their order, `MainActivity.exportMany` (no sync, no server call, no
+`MediaStore`), `RoomPackIo.exportMany` and `bringMany`, `PlanExport.keepStream`, `Snapshot.projectsOfClient`. No
+existing pin was edited; §40's 32 safety tests and 14 app pins still hold. The literal ratchet holds.
+
+**Not tried on a phone, and not compiled here.** Every `:app` change — `PlanExport.keepStream`,
+`RoomPackIo.exportMany` and `bringMany`, `MainActivity.exportMany` and the two chip handles, `RoomsScreen`'s two chips
+and `Snapshot.projectsOfClient`. `:app:compileDebugKotlin` cannot run here (no Android SDK); CI's `android-app.yml`
+builds it. The pure part — `RoomPack` in `:pano`: the file, its limits, the planner, the banner — runs under the unit
+tests, not on a phone. How two more chips sit on a 360 dp phone, and whether a pack of hundreds of pictures is written
+and read in reasonable time without running short of memory, was not tried. If the chips crowd the room's screen, the
+fallback is a row of their own under the crumb rail.
+
+**Build note for Amit:** ten places to test, and §40's nine stand beside them. (1) Open a project's rooms screen: after
+the site chip stand `Export project pack` and, when the client has more than one project, `Export client pack`. (2)
+Tap `Export project pack`: "Making the pack…", then the share sheet with `<project>_project_pack.mcftpack`; a project
+with nothing finished says "Nothing to pack yet. …". (3) On a second phone with no sign-in, tap that file in WhatsApp
+or email, or use `Import pack` in the drawer: "Pack imported — new projects: 1, new rooms: n, photos added: m, already
+here: 0", and the project stands under the pack's client name in `Main site` with its rooms, marks locked and blank.
+(4) The same file again: "This pack is already on this phone.". (5) Fill a figure and a note on the second phone,
+`Export project pack` there, and import it on Amit's phone: a figure he already had is not overwritten, and the banner
+counts "Pack merged — figures and notes filled in: …, marks added: …, kept as they were: …"; nothing is asked. (6) A
+room that holds a single photo: it travels in the pack, and on a phone that already has it, it is "already here".
+(7) `Export client pack` for a client with two projects: both come in, each by the rule of item 8. (8) A project pack of
+a project the phone does not have, under a client the phone does not have: the client and the project both appear. (9)
+`Import pack` of a ROOM pack, and of a 0.3.404 pack, still behave as §40 says (a `(pack)` copy for a room of the same
+name); a project pack on a phone of the older build says it is not a Mallet Crafts photo pack. (10) Signed in to S5: an
+imported photo is synced as any single photo is — that is not new, and the build does not hide it.
