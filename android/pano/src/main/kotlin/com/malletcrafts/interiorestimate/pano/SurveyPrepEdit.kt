@@ -206,7 +206,7 @@ object SurveyPrepEdit {
      * Asked BEFORE or after the [lockAll]: a Scope mark's lock does not move.
      */
     fun scopeKept(p: SurveyPrep.Prep, s: String, t: String?, on: Boolean, kind: String? = null): Int =
-        if (on) 0 else lockMarks(p.surface(s), t, kind).count { SurveyPrep.isLocked(it) && !MarkLife.unlockable(it) }
+        if (on) 0 else lockMarks(p.surface(s), t, kind).count { SurveyPrep.isLocked(it) && MarkLife.lifeOf(it) == MarkLife.SCOPE }
 
     /** The group a long press can lock at once: every mark of [e]'s type on [s] (sp.js lockGroup) -- or, for a Tape,
      *  every tape there ([kind] [KIND_TAPE], "tapes"), for a Line every Line and area ([KIND_LINE], "Line marks").

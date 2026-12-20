@@ -88,6 +88,44 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- A ROOM PACK tapped in WhatsApp, Gmail or Files (DESIGN-imagemeter
+                 section 40). Only content addresses: another app hands over a file
+                 through a content address it grants for that one read, and a plain
+                 file address is not something this app asks for or opens. No
+                 BROWSABLE, so a web page cannot start it.
+
+                 The pack's own type comes first. WhatsApp and Gmail often hand an
+                 unknown extension over as a generic binary, and some phones call a
+                 zip file a zip, so those two are listed as well: the app may then be
+                 offered for another binary file, and the importer refuses whatever
+                 is not a pack with its own message. The Import pack row in the
+                 drawer is the way in when a phone offers neither. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/x-mcftpack" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
+
+            <!-- The same file when its name is all the phone can go by. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="*"
+                    android:mimeType="*/*" android:pathPattern=".*\\.mcftpack" />
+            </intent-filter>
+
+            <!-- Share to this app from a mail or a file manager. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-mcftpack" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

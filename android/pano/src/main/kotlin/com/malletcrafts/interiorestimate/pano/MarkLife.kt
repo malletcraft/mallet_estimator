@@ -526,12 +526,18 @@ object MarkLife {
     /** "FW1 restored to Client wish": said after a [restore] that moved; the state is the one the mark is in NOW. */
     fun restoredText(tx: Tx, e: SurveyPrep.Mark): String = tx.life_msg_x_restored_x(code = e.code, v = name(tx, lifeOf(e)))
 
-    /** Unlocking a Scope mark is refused with this (unlockRefusal); null: it may be unlocked. */
-    fun unlockRefusal(tx: Tx, e: SurveyPrep.Mark): String? =
-        if (lifeOf(e) == SCOPE) tx.refuse_life_x_scope_take_out(e.code) else null
+    /**
+     * Unlocking a Scope mark is refused with this (unlockRefusal), and so is unlocking a mark that came in a photo
+     * pack ([RoomPack.owns]: the pack's own marks stay locked, DESIGN-imagemeter §40); null: it may be unlocked.
+     */
+    fun unlockRefusal(tx: Tx, e: SurveyPrep.Mark): String? = when {
+        lifeOf(e) == SCOPE -> tx.refuse_life_x_scope_take_out(e.code)
+        RoomPack.owns(e) -> tx.refuse_life_x_pack_stays_locked(e.code)
+        else -> null
+    }
 
-    /** Unlock all marks skips Scope marks (unlockable) ... */
-    fun unlockable(e: SurveyPrep.Mark): Boolean = lifeOf(e) != SCOPE
+    /** Unlock all marks skips Scope marks and a pack's own marks (unlockable) ... */
+    fun unlockable(e: SurveyPrep.Mark): Boolean = lifeOf(e) != SCOPE && !RoomPack.owns(e)
 
     /** ... and says how many stayed: "2 Scope marks stay locked". */
     fun scopeKeptText(tx: Tx, n: Int): String = tx.life_x_scope_mark_x(n)

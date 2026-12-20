@@ -45,9 +45,21 @@ class SurveyPrepStore(context: Context) {
         // its readings baseline goes with it (ReadingsSync), and any copy set aside
         runCatching { File(dir, "$id.sync.json").delete() }
         runCatching { asFile(id).delete() }
+        runCatching { packFile(id).delete() }
         runCatching { dir.listFiles()?.filter { SurveyPrepFile.isAside(id, it.name) }?.forEach { it.delete() } }
         synchronized(held) { held.remove(id) }
     }
+
+    /**
+     * WHERE THIS CAPTURE'S PHOTO CAME FROM, WHEN IT CAME IN A PACK (20 Dec 2026; DESIGN-imagemeter section 40): the
+     * pack's id, the capture and face it was made from, and the room's name, kept as JSON text (RoomPack.originMap).
+     * A memory of this phone, like the placed-as file above: it lies beside the prep, is never part of it -- a single
+     * photo's whole prep goes to S5 (AsIsPath.photoPrep), and nothing new is to reach S5 -- and goes with the capture.
+     */
+    private fun packFile(id: String) = File(dir, "$id.pack.json")
+    fun packOrigin(id: String): String? =
+        runCatching { packFile(id).takeIf { it.exists() }?.readText() }.getOrNull()?.takeIf { it.isNotEmpty() }
+    fun setPackOrigin(id: String, text: String) { runCatching { packFile(id).writeText(text) } }
 
     /**
      * WHAT THIS CAPTURE'S "as Existing ▾" BUTTON WAS LAST CYCLED TO (port 62 slice L4; the prototype's asMem, kept per

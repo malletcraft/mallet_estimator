@@ -5113,3 +5113,197 @@ typed, the 360's still waits for it. (2) Pick three photos in one go: the banner
 room holds photo-1, photo-2 and photo-3. (3) Pick one: "Photo filed in …", as before. (4) Under "A SINGLE PHOTO" only
 `Camera` is left. (5) After the client's approval, signed in to S5: each of the three photos reaches S5, as one
 picked alone does.
+
+## 40. The room pack: a room's photos with blank, locked marks in one file, filled in by the client and sent back (20 Dec 2026)
+
+Written 20 Dec 2026 (IST) with the build it describes. **Phone side only; `:app` not yet compiled** (CI compiles
+it). One commit on `batch-next` after `c29f099` (the several-photos build, §39), for the next phone-only Play
+build — which carries §39's several-photos upload with it, as the coordinating chat recorded Amit asking ("in one
+build") — with no S5 QUOTE slice.
+
+The request reached this build through the coordinating chat, which recorded it as "I want to give client a option to
+import my custom format image on which i can give images with blank annotations and user will import those fotos and
+only fills annotations", with these answers: ONE pack file holding the photos and their empty marks; the client MAY
+ALSO ADD MARKS while the pack's own stay locked; the file travels out and back by share (WhatsApp, email), with no
+server and no sign-in; staff make it on the phone from a room; the client opens it by tapping the file in WhatsApp or
+email, or with an `Import pack` button, and sends back the FILLED PACK, the same file type, which Amit imports into the
+same room; "Build now and deploy", with no static pictures first ("I will test directly on fone"); and, with §39's
+upload, "Club single foto upload and import export functionality in one build and deploy. I will test it in one go".
+Those are that chat's record, not words checked against Amit's own message. Everything beyond them is Claude's choice,
+numbered below.
+
+**What was there.** The room's own `Export` handle (§32) writes a room as pictures and tables — a file to read, not one
+to fill in — and shares it or saves it to Downloads. A single photo is a capture of its own, with ONE surface `photo`
+(§35, §38, §39). Survey prep's padlock (v52) already refuses to move, resize, re-type or delete a locked mark while its
+figures and its note can still change, and Clear / Start over keep a locked mark (`MarkLife.spared`). Nothing took a
+room out of the phone as something to fill in, and nothing brought one in from a file.
+
+**What the phone SENDS differently** — the reviewer's first look: nothing of this build's own. A pack leaves the phone
+only through the Android share sheet, when someone taps `Export pack`; `RoomPackIo` makes no network call, needs no
+sign-in, and an import never starts a sync. An imported photo is a single photo like any other (a saved prep, state
+LOCAL, no project): on a phone signed in to S5 the hourly sync treats it as it treats any single photo with a saved
+prep — read in code, not run — and signed out nothing goes. Two keys are new in a mark's extras, `pack` (`own` or
+`client`) and `packFrom`; S5's reading of them was NOT checked (the S5 repository is not in this session).
+
+**Claude's choices — every numbered item below is Claude's choice, and Amit's to turn round.**
+
+*Where it stands*
+
+1. THE FILE is `<room>_<project>_pack.mcftpack`, mime `application/x-mcftpack`: a zip of `pack.json` and one `pN.jpg`
+   to a picture. The manifest holds the format name, version 1, a pack id, whether the pack is sent back, the room, the
+   customer, the project title and, for each picture, its entry, the capture it came from, its face and its marks. A
+   newer version is refused with "This pack was made by a newer version of the app. Update the app, then open it
+   again."; a file that is no pack, with "This is not a Mallet Crafts photo pack.". The file is neither encrypted nor
+   signed: whoever holds it can read the photos and the marks.
+2. THE PICTURE is the face squared the way the room export squares it (`SurveyPrep.Square.elevation`, a border of 0.06
+   of the face on every side, `FaceWriter.ELEV_MARGIN`), WITHOUT its marks, at 1,000 px on the long side
+   (`RoomExportWriter.FILE_SIDE`), JPEG 88, with one decoded 360 held in memory at a time. A photo that came from a
+   pack goes back as the picture it came in. A mark travels as fractions of its face, so the two phones agree whatever
+   the pixels; the picture's four lines sit at that border (`RoomPack.MARGIN_INSET`, 0.06 / 1.12) — read in code.
+3. WHAT GOES IN: the walls of the newest 360 (front, right, left, back) whose four lines are set, then the room's
+   single photos, oldest first, that this phone holds and that are not filed to a work — at most 40 pictures in all.
+   Floor and ceiling are not packed. A photo with no mark is packed too; a single photo whose lines were never saved
+   gets the default 10 % lines; a 360 with no saved prep is left out.
+4. WHICH MARKS: those of the survey layer in their first life (Existing), each BLANK — no figure and no note, for the
+   client to fill. Wish marks, vendor marks, marks moved on to Scope or beyond, and Notes stay home on the way out
+   (Notes come back, item 14); a first pack carries no note at all, so nothing office-only leaves the phone in it. At
+   most 400 marks to a picture. A mark keeps its code, its sub kind, its trade and its four corners.
+5. THE PACK'S OWN MARKS COME IN LOCKED, and so do the four lines of each picture. The client cannot move, resize,
+   re-type or delete one, and cannot unlock it: the single Unlock says "{code} came in the pack and stays locked", and
+   Clear / Start over keep it as they keep any locked mark. Figures and a note CAN be filled in, which is the point of
+   the pack; they reach a locked mark through the keypad or the laser, which check no lock (read in code, not tried).
+6. THE CLIENT'S OWN MARKS are ordinary marks: no pack key, unlocked, free to move, resize, re-type and delete. They
+   are the one thing a pack brings back that Amit did not send; on Amit's phone each is tagged `pack` = `client`, with
+   `packFrom` naming the pack and the mark it came as.
+7. SHARE ONLY: `Export pack` writes the file to the app's own folder (`PlanExport.keepOnly`, a file of the same name
+   replaced) and offers it to the Android share sheet through the FileProvider (`PlanExport.share`). Nothing goes to
+   Downloads and no copy lands in the gallery — a pack is not a picture to keep; the private copy stays in the app's
+   folder.
+8. THE TWO BUTTONS: `Export pack`, a chip beside `Export` on the room's own screen — under the same condition as
+   `Export`, and with a project open — in the row that also holds the room-code chip, which scrolls sideways; and
+   `Import pack`, the last row of the drawer's Capture group. A reading of the layout, not a render.
+9. THE PICKER LISTS EVERY FILE (`RoomPackIo.pickTypes`): a messenger may hand an unregistered extension over as
+   `application/octet-stream`, so a narrower filter could hide the pack. The filter's slash is written `\u002F`: the
+   comment-stripper in `AlbumPageTest` reads `"*/*"` as the start of a comment and swallows the next 1,900 lines of
+   `MainActivity`, and no existing pin was edited to make room for it.
+10. TAPPING THE FILE: three intent filters on the main activity, the DEFAULT category only (no BROWSABLE, no `file`
+    scheme) — VIEW by a content URI of type `application/x-mcftpack`, `application/octet-stream` or `application/zip`;
+    VIEW by a content URI whose path ends `.mcftpack`; and SEND of the same three types. The cost: the app is offered
+    for any zip or untyped file shared to it. The launch mode is unchanged. A tapped file waits in `PackInbox` while a
+    survey screen, face prep or a survey load is open, is taken once when none is, and a launch from the history is
+    ignored.
+
+*What a pick does*
+
+11. A PACK COMES FROM OUTSIDE, so it is read as untrusted. The limits: 64 entries; 6 MiB to a picture, 48 MiB in all
+    and 2 MiB for the manifest, counted while reading and not taken from the zip's own header; 40 photos; 400 marks to
+    a picture; 40 figures to a mark; nesting 12 deep; names of 120 characters. A picture must start with a JPEG's first
+    bytes; a folder, a `..`, an unsafe name or a repeated one (case ignored) is refused, and so is ANY entry besides
+    `pack.json` and the pictures. A refusal imports nothing and says "This pack could not be opened safely, so nothing
+    was imported."; faults of the manifest itself (no photo, more than 40, a malformed picture entry — a bad name,
+    source or face, a repeated picture, more than 400 marks — a name that would have to be cut, a picture with no file)
+    say "not a pack". A malformed MARK (a bad field, a box under 100 millionths of its face — a spot excepted — more
+    than 40 figures, a repeated id or code) is left out alone, and so is a bad FIGURE (a malformed key, zero or less,
+    over a million): the rest of the pack opens. A figure for a key the receiving mark does not ask is dropped.
+12. A PACK FROM ANOTHER PHONE BECOMES A NEW ROOM, named `<room>` when no room of the same project title has that name,
+    else `<room> (pack)`, `<room> (pack) 2`, `3` … (`RoomPack.copyName`, case ignored). The customer and the project
+    are added as local ones if the phone has none (`Catalogue.addLocal`). Each picture becomes one capture — a 360's
+    wall is a single photo on the client's phone — filed under the Quote journey (`Album.QUOTE_WORK`; no project key,
+    no stage, today's date), its four lines set and locked and its marks laid on. The banner: "Pack imported as {room}.
+    Photos: {n}."
+13. WHERE A ROOM CAME FROM IS KEPT in a small record beside its capture, `<id>.pack.json` — the pack id, the source
+    capture, the face, the room, the customer and the title (`SurveyPrepStore.setPackOrigin`). It goes when the capture
+    goes and is never part of the prep file; only the marks' own keys (items 5 and 6) travel with the prep.
+14. A ROOM THAT CAME FROM A PACK EXPORTS THAT PACK, FILLED IN: `Export pack` on it sends the same pack id with `back`
+    set — the pictures as they came in, the pack's own marks flagged own (locked) with the figures and notes now filled,
+    the client's own marks flagged client, and the Notes too. The client's own photos in the same room are not in it.
+15. A RETURNED PACK MERGES INTO THE ROOM IT CAME FROM, by capture and mark id. The pack's own marks are only FILLED: a
+    figure Amit has not read yet, a note that is empty. A figure Amit has read that differs by more than 0.5 mm, or a
+    different note, is KEPT as Amit has it and counted, never overwritten. A client's mark is added with a fresh id and
+    the room's next free code, tagged client-added, at the same fractions of the face, with its trade, its sub kind and
+    its corners; found again by its `packFrom` it is filled, not added twice. The figures and the note of an added mark
+    are not counted again. A merged capture that had been queued for upload is queued again, as the survey screen does
+    after a save.
+16. A SECOND IMPORT IS HARMLESS. A pack from another phone, imported again, finds its pictures already held (the origin
+    records) and says "This pack is already on this phone."; a returned pack that fills and adds nothing says "Nothing
+    new in this pack." and saves nothing. A merge that finds only figures kept as they were is reported, and not saved.
+17. A RETURNED PACK WITH NO SOURCE ON THIS PHONE (the room was deleted, or the pack went to a third phone) lands as a
+    new room, like a first pack. To try the whole loop on ONE phone: `Export pack` from a room; `Import pack` of that
+    file — it arrives as the copy `<room> (pack)`; fill the copy; `Export pack` from the copy; `Import pack` of that
+    file — it merges into the original room.
+18. THE BANNER SAYS ONE THING, in this order: what was merged ("Pack merged — figures and notes filled in: {filled},
+    marks added: {added}, kept as they were: {kept}"); else the room taken in ("Pack imported as {room}. Photos: {n}.");
+    else "This pack is already on this phone."; else "Nothing new in this pack." A pack that both imports a room and
+    merges into another shows the merged text only.
+19. ONE IMPORT AT A TIME (`@Synchronized`), under "Opening the pack…". The pack is unzipped into a folder of the app's
+    cache that is removed afterwards, whatever happens. A pack whose import failed part way and is imported again lands
+    its missing photos in a `(pack)` copy room, not in the half-made one.
+
+*Texts*
+
+20. ENGLISH FIRST: 14 new keys — 3 labels, 10 banners and 1 refusal — with English as their Marathi value, all listed
+    in `mr-pending.tsv` (318 → 332 rows), no Marathi composed. The Tx tables are regenerated by `:pano:i18nGen`. No
+    prose literal is new (`literal-counts.tsv` is unchanged): the pack's own code, `RoomPack` and `RoomPackIo`, holds
+    none.
+
+*What this build does not close*
+
+21. NOT CLOSED — a mark's place is a fraction of the face AS IT WAS WHEN THE PACK WAS MADE. If Amit moves a wall's four
+    lines after exporting, a client's added mark comes back by the same fractions into the NEW frame and may sit off; a
+    wall whose lines have been unset since merges nothing, and says nothing.
+22. NOT CLOSED — what a pack does not carry, either way: the reference rectangle (`SurveyRef`); Amit's wish and vendor
+    marks; floor and ceiling; the client's own new photos; a client's marks of another layer.
+23. NOT CLOSED — `Unlock all` leaves the pack's marks locked without saying so: its banner counts the Scope marks it
+    kept, not these (the single Unlock does say it, item 5).
+24. NOT CLOSED — no `Import pack` on the first screen, only in the drawer; a client who has not found the drawer taps
+    the file instead.
+25. NOT CLOSED — the limits are silent on the way OUT: past 40 pictures or 400 marks to a picture the export stops
+    without a word (the way in refuses them); one text, "Nothing to pack yet. Set the room size and a wall's four
+    lines, then try again.", covers every nothing-to-pack case, a picture that cannot be made too.
+26. NOT CLOSED — a client's note arrives as an ordinary note, not an Office-only one; a client's mark merged into
+    Amit's room goes out in Amit's NEXT pack as the pack's own (locked, blank), and an added mark takes the room's next
+    free code, not the one it had; an own mark Amit deleted after the export is skipped, silently.
+27. NOT CLOSED — a single photo whose lines were never saved is packed with the default 10 % lines; a 360 whose file is
+    gone is left out; a merge whose save is refused counts as skipped; an unreadable origin record makes its capture
+    count as the phone's own, so its room exports a fresh pack and not a returned one.
+28. NOT CLOSED — a future pack of version 2 with any entry beyond `pack.json` and the pictures says "unsafe", not
+    "newer": the entries are checked before the version is read.
+29. NOT CLOSED — a pack id is three `FacePrep.newId()` together, from `kotlin.random`: an id is a name, not a secret,
+    and the file is not signed (item 1).
+30. NOT CLOSED — a tapped file waits silently while a survey screen is open; the launch mode is unchanged, so a tapped
+    file may open a second instance of the app; how WhatsApp and other apps treat the `.mcftpack` extension and its mime
+    type was not tried.
+31. NOT CLOSED — a signed-in phone queues an imported photo like any single photo (see "What the phone SENDS"). Whether
+    a pack from outside should reach S5 at all is Amit's to turn round, and S5's reading of `pack` and `packFrom` is
+    not checked.
+32. NOT CLOSED — "needs no sign-in" is true of the pack's own code. Whether the rest of the app is usable by a client
+    with no sign-in at all was not tried on a phone: the default build opens its S5 sign-in dialog on the first start of
+    a phone not signed in (it can be dismissed); the public copy never opens it on its own.
+
+**Tests and pins.** 2,048 tests before, 2,110 after, 0 failed, 0 skipped (`:pano:cleanTest :pano:test`, 138 suites
+before, 141 after). New: `RoomPackTest` (16) — what is packed and in what order, what a mark carries, the file written
+and opened again, the lock, the merge and what it keeps, the room name, the banner, the origin record;
+`RoomPackSafetyTest` (32) — what the way in refuses and what it leaves out alone; `RoomPackAppPinsTest` (14) — the
+`:app` side read as source: the three manifest filters, the share-only export, the inbox and the one-at-a-time import,
+the two buttons, the single-photo import, the re-queue of a merged room. No existing pin was edited. The literal
+ratchet holds.
+
+**Not tried on a phone, and not compiled here.** Every `:app` change — the manifest's three filters, `PackInbox`,
+`RoomPackIo`, `MainActivity`'s glue (the picker, the one-at-a-time import, the two buttons), and the small additions to
+`PlanExport` and `SurveyPrepStore`. `:app:compileDebugKotlin` cannot run here (no Android SDK); CI's `android-app.yml`
+builds it. The pure part — `RoomPack`, in `:pano`: the file, its limits, the merge — runs under the unit tests, not on a
+phone. If the chip row crowds the room's header on the phone, the fallback is `Export pack` on a row of its own under
+the crumb rail.
+
+**Build note for Amit:** nine places to test, and §39's five stand beside them. (1) A room with a finished 360 or a
+single photo: `Export pack` stands beside `Export`, and the share sheet opens with `<room>_<project>_pack.mcftpack`.
+(2) On a second phone with no sign-in, tap that file in WhatsApp or email: the app opens and says "Pack imported as …
+Photos: n", and the room stands under the Quote journey with its marks locked and blank. (3) The same through `Import
+pack` in the drawer's Capture group. (4) On that phone, type or laser a figure and a note into a locked mark; try to
+move, resize, re-type, delete and unlock it (all refused, the last with "… came in the pack and stays locked"); add a
+mark of its own, which moves and deletes freely. (5) `Export pack` on that room sends the filled pack back. (6) On
+Amit's phone, import it: "Pack merged — figures and notes filled in: …, marks added: …, kept as they were: …"; a figure
+Amit already had is not overwritten; the same file again says "Nothing new in this pack.". (7) A file that is no pack,
+through `Import pack`: "This is not a Mallet Crafts photo pack.". (8) Signed in to S5, an imported photo is synced as
+any single photo is. (9) On ONE phone: `Export pack`, `Import pack` of that file (a `(pack)` copy appears), fill the
+copy, `Export pack` from the copy, `Import pack` — it merges into the original.

@@ -12,6 +12,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import com.malletcrafts.interiorestimate.pano.PlanSave
+import com.malletcrafts.interiorestimate.pano.RoomPack
 import com.malletcrafts.interiorestimate.pano.SurveyExport
 import com.malletcrafts.interiorestimate.pano.SurveyPlan
 import com.malletcrafts.interiorestimate.pano.SvgWriter
@@ -53,10 +54,13 @@ internal object PlanExport {
     const val PDF = "pdf"
     /** One page of a room's export saved as a picture (the room export, 14 Dec 2026). */
     const val JPG = "jpg"
+    /** A room's photo pack, to be filled in on another phone (the pack, 20 Dec 2026; DESIGN-imagemeter section 40). */
+    const val PACK = RoomPack.EXT
 
     fun mimeOf(ext: String): String = when (ext) {
         SVG -> "image/svg+xml"
         JPG -> "image/jpeg"
+        PACK -> RoomPack.MIME
         else -> "application/pdf"
     }
 

@@ -194,12 +194,14 @@ object SurveyPrep {
     /**
      * A single photo's first prep: the six surfaces of [fresh] -- five of them never shown, never set, never sent -- with
      * the ONE surface's four lines lying 10 % inside the photo as it lies in the view, none of them set, and the marker.
+     * [inset] is that 10 % -- a photo pack's picture (RoomPack, 20 Dec 2026) is a squared face with its own margin, so
+     * its lines lie where the face's corners are in the picture, not 10 % in.
      */
-    fun freshPhoto(w: Int, h: Int): Prep {
+    fun freshPhoto(w: Int, h: Int, inset: Double = 0.1): Prep {
         val base = fresh(Double.NaN, Double.NaN, Double.NaN)
         val r = photoRect(w, h)
-        val dx = (r[2] - r[0]) * 0.1
-        val dy = (r[3] - r[1]) * 0.1
+        val dx = (r[2] - r[0]) * inset
+        val dy = (r[3] - r[1]) * inset
         val x0 = r[0] + dx; val x1 = r[2] - dx; val y0 = r[1] + dy; val y1 = r[3] - dy
         fun at(ax: Double, ay: Double, bx: Double, by: Double, t: Double) = doubleArrayOf(ax + (bx - ax) * t, ay + (by - ay) * t)
         val lines = base.surface(PHOTO_SURFACE).lines

@@ -78,6 +78,10 @@
 # The single-photo upload (20 Dec 2026) added two (DESIGN-imagemeter §39): the gallery button beside the 360's in the Capture 360
 # sheet (app.pick_photos_gallery) and the banner after two or more photos are picked at once (app.msg.photos_filed_x).
 # The count above was not kept up by the slices after it (316 rows stood before this one): 318 rows in all.
+# The room pack (20 Dec 2026) added fourteen (DESIGN-imagemeter §40): the Export pack chip and the Import pack button (app.pack_export /
+# app.pack_import), the name a pack's room is given when the phone has a room of that name (app.pack_room_x_copy), the ten banners and
+# refusals of making, opening and merging a pack (app.msg.pack_*) and a pack's own mark's refusal to unlock (refuse.life.x_pack_stays_locked).
+# 332 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -397,3 +401,17 @@ signin.drawer.sign_out	Sign out of Google
 signin.stage	STAGE
 app.msg.photos_filed_x	{n} photos filed in {v}
 app.pick_photos_gallery	Pick photos from the gallery
+app.msg.pack_already_here	This pack is already on this phone.
+app.msg.pack_building	Making the pack…
+app.msg.pack_empty	Nothing to pack yet. Set the room size and a wall's four lines, then try again.
+app.msg.pack_imported_x_x	Pack imported as {room}. Photos: {n}.
+app.msg.pack_merged_x_x_x	Pack merged — figures and notes filled in: {filled}, marks added: {added}, kept as they were: {kept}
+app.msg.pack_newer	This pack was made by a newer version of the app. Update the app, then open it again.
+app.msg.pack_not_a_pack	This is not a Mallet Crafts photo pack.
+app.msg.pack_nothing_new	Nothing new in this pack.
+app.msg.pack_opening	Opening the pack…
+app.msg.pack_unsafe	This pack could not be opened safely, so nothing was imported.
+app.pack_export	Export pack
+app.pack_import	Import pack
+app.pack_room_x_copy	{room} (pack)
+refuse.life.x_pack_stays_locked	{code} came in the pack and stays locked

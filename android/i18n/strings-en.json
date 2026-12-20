@@ -1794,6 +1794,115 @@
    "phone-text"
   ]
  },
+ "app.msg.pack_already_here": {
+  "en": "This pack is already on this phone.",
+  "where": [
+   "S2 APK phone text · MainActivity.kt importPack (a photo pack opened again, 20 Dec 2026; DESIGN-imagemeter §40) · Shell · the banner after a pack whose photos this phone already holds · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.msg.pack_building": {
+  "en": "Making the pack…",
+  "where": [
+   "S2 APK phone text · MainActivity.kt exportPack (the photo pack, 20 Dec 2026; DESIGN-imagemeter §40) · Shell · the busy line while a room's pictures are written into the pack · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.msg.pack_empty": {
+  "en": "Nothing to pack yet. Set the room size and a wall's four lines, then try again.",
+  "where": [
+   "S2 APK phone text · MainActivity.kt exportPack (the photo pack, 20 Dec 2026; DESIGN-imagemeter §40) · Shell · the banner when a room has no wall with its four lines set to put in a pack · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.msg.pack_imported_x_x": {
+  "en": "Pack imported as {room}. Photos: {n}.",
+  "where": [
+   "S2 APK phone text · MainActivity.kt importPack (a photo pack opened, 20 Dec 2026; DESIGN-imagemeter §40) · Shell · the banner after a pack's photos were filed as a room of their own · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "room": "the room's name as the pack gave it (data)",
+   "n": "the count of photos filed from the pack, as digits (text)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.msg.pack_merged_x_x_x": {
+  "en": "Pack merged — figures and notes filled in: {filled}, marks added: {added}, kept as they were: {kept}",
+  "where": [
+   "S2 APK phone text · MainActivity.kt importPack (a filled pack opened, 20 Dec 2026; DESIGN-imagemeter §40) · Shell · the banner after a filled pack was merged into its room: what it filled in, what it added and what it left as the room had it · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "filled": "the count of figures and notes filled in, as digits (text)",
+   "added": "the count of marks the client added, as digits (text)",
+   "kept": "the count of figures and notes left as the room had them, as digits (text)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.msg.pack_newer": {
+  "en": "This pack was made by a newer version of the app. Update the app, then open it again.",
+  "where": [
+   "S2 APK phone text · MainActivity.kt importPack (a photo pack opened, 20 Dec 2026; DESIGN-imagemeter §40) · Shell · the banner when the pack's version is newer than this app reads · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.msg.pack_not_a_pack": {
+  "en": "This is not a Mallet Crafts photo pack.",
+  "where": [
+   "S2 APK phone text · MainActivity.kt importPack (a photo pack opened, 20 Dec 2026; DESIGN-imagemeter §40) · Shell · the banner when the file opened is no pack · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.msg.pack_nothing_new": {
+  "en": "Nothing new in this pack.",
+  "where": [
+   "S2 APK phone text · MainActivity.kt importPack (a filled pack opened, 20 Dec 2026; DESIGN-imagemeter §40) · Shell · the banner when a filled pack changed nothing in its room · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.msg.pack_opening": {
+  "en": "Opening the pack…",
+  "where": [
+   "S2 APK phone text · MainActivity.kt importPack (a photo pack opened, 20 Dec 2026; DESIGN-imagemeter §40) · Shell · the busy line while a pack is read and its photos are filed · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.msg.pack_unsafe": {
+  "en": "This pack could not be opened safely, so nothing was imported.",
+  "where": [
+   "S2 APK phone text · MainActivity.kt importPack (a photo pack opened, 20 Dec 2026; DESIGN-imagemeter §40) · Shell · the banner when a pack is damaged, too large or unreadable: nothing is filed · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "app.msg.photo_filed_x": {
   "en": "Photo filed in {v}",
   "where": "v53build/app.js:360 · c",
@@ -2606,6 +2715,39 @@
   "flags": [
    "fragment",
    "plural-by-suffix"
+  ]
+ },
+ "app.pack_export": {
+  "en": "Export pack",
+  "where": [
+   "S2 APK phone text · MainActivity.kt the room's Export pack chip (a room's photos with blank marks for a client, 20 Dec 2026; DESIGN-imagemeter §40) · the room screen · the chip beside Export · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.pack_import": {
+  "en": "Import pack",
+  "where": [
+   "S2 APK phone text · MainActivity.kt the Import pack row of the drawer (a photo pack sent by MCFT or a filled pack sent back, 20 Dec 2026; DESIGN-imagemeter §40) · the drawer · the Capture group · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.pack_room_x_copy": {
+  "en": "{room} (pack)",
+  "where": [
+   "S2 APK phone text · MainActivity.kt importPack (the name of a room made from a pack when the phone already has a room of that name, 20 Dec 2026; DESIGN-imagemeter §40) · the capture list · the room's name · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "room": "the room's name as the pack gave it (data)"
+  },
+  "flags": [
+   "phone-text"
   ]
  },
  "app.password": {
@@ -11617,6 +11759,19 @@
   "en": "A Note needs its words — type them, or delete the Note",
   "where": "v53build/life53.js:330 · note",
   "kind": "static"
+ },
+ "refuse.life.x_pack_stays_locked": {
+  "en": "{code} came in the pack and stays locked",
+  "where": [
+   "S2 APK phone text · MarkLife.kt unlockRefusal (a mark that came in a client pack cannot be unlocked, 20 Dec 2026; DESIGN-imagemeter §40) · the mark's sheet · the lock refusal · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "code": "e.code"
+  },
+  "flags": [
+   "phone-text"
+  ]
  },
  "refuse.life.x_scope_take_out": {
   "en": "{code} is in Scope — take it Out of scope in its sheet",

@@ -119,6 +119,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SyncWorker.schedule(this)
+        // A pack file tapped in another app arrives here as the intent, or later as a new one (DESIGN-imagemeter section 40).
+        if (savedInstanceState == null) PackInbox.offer(intent)
+        addOnNewIntentListener { PackInbox.offer(it) }
         setContent { MaterialTheme { AppScreen() } }
     }
 }
@@ -1203,6 +1206,60 @@ private fun AppScreenBody(onLang: () -> Unit) {
         ActivityResultContracts.PickMultipleVisualMedia()
     ) { uris: List<Uri> -> if (uris.isNotEmpty()) ingest(uris.first(), kind = "Photo", rest = uris.drop(1)) }
 
+    // THE ROOM PACK (Amit, 20 Dec 2026; DESIGN-imagemeter section 40): a room's photos with their locked blank marks in
+    // ONE file, sent to a client who fills the figures and sends it back. A pack comes in from the drawer's Import pack
+    // row or from a file tapped in another app (PackInbox, taken below once no survey screen is open) and goes out by
+    // the Export pack chip on a room's screen. The rules are RoomPack's in :pano; no sign-in is needed and no call is made.
+    fun importPack(uri: Uri) {
+        busy = { tx -> tx.app_msg_pack_opening }
+        lastResult = null
+        scope.launch(Dispatchers.IO) {
+            val said: Msg = runCatching { RoomPackIo.takeIn(context, store, cat, uri, tx) }.getOrElse { RoomPackIo.unsafe }
+            withContext(Dispatchers.Main) {
+                busy = null
+                lastResult = said
+                reload()
+            }
+        }
+    }
+    fun exportPack(project: Catalogue.Project, room: String) {
+        busy = { tx -> tx.app_msg_pack_building }
+        lastResult = null
+        val rows = queue.filter {
+            it.room == room && it.projectTitle.equals(project.title, true) && (it.kind == "360" || photoMarks(it))
+        }
+        scope.launch(Dispatchers.IO) {
+            val kept = runCatching {
+                RoomPackIo.exportPack(context, room, project.client, project.title, rows)
+                    ?.let { m -> PlanExport.keepOnly(context, m.deviceId, m.name, PlanExport.PACK, m.bytes) }
+            }
+            withContext(Dispatchers.Main) {
+                busy = null
+                kept.onSuccess { sv ->
+                    if (sv == null) {
+                        lastResult = { tx -> tx.app_msg_pack_empty }
+                    } else {
+                        runCatching { PlanExport.share(context, sv, tx.export_share_x(sv.file.name)) }
+                            .onFailure { e -> lastResult = { tx -> tx.sp_msg_could_not_share_x_x(file = sv.shown, why = RoomPackIo.whyOf(tx, e)) } }
+                    }
+                }.onFailure { e -> lastResult = { tx -> tx.app_msg_could_not_save_x(why = RoomPackIo.whyOf(tx, e)) } }
+            }
+        }
+    }
+    val packOpener = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? -> if (uri != null) importPack(uri) }
+    // A file tapped in another app waits in PackInbox until no survey screen is open, so a merge never lands under a
+    // screen that holds the same room's marks in memory.
+    val packIdle = surveyKept == null && !surveyLoading && facePrep == null
+    LaunchedEffect(PackInbox.waiting.value, packIdle) {
+        val waitingUri = PackInbox.waiting.value
+        if (waitingUri != null && packIdle) {
+            PackInbox.waiting.value = null
+            importPack(waitingUri)
+        }
+    }
+
     // A gallery read this app is ALLOWED to do. Requested rather than
     // assumed: without it MediaStore hides every image another app wrote, so
     // the annotation scan searches a set that cannot contain the answer.
@@ -2164,6 +2221,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     showSettings = true
                 },
                 onImageMeterSync = { importFromImageMeter() },
+                onImportPack = { packOpener.launch(RoomPackIo.pickTypes) },
                 onSyncNow = { SyncWorker.syncNow(context) },
                 onServer = { showSettings = true },
                 onLaserTest = { laserTest = true },
@@ -3954,11 +4012,18 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     (it.kind == "360" || photoMarks(it)) }.maxWithOrNull(compareBy({ it.kind == "360" }, { it.createdAt }))
                 val codeProject = navProject?.title ?: ""
                 val code = roomCode(capturePrefs, queue, codeProject, roomName)
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                // THE ROOM PACK'S HANDLE (20 Dec 2026; DESIGN-imagemeter section 40) stands beside Export, under the same
+                // condition: the room as one file for a client to fill in. Three chips can be wider than a narrow phone,
+                // so the row scrolls sideways rather than squeeze one of them.
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (exportOf != null) FilterChip(selected = false,
                         onClick = { openSurveyFor(exportOf.deviceId, export = true) },
                         label = { Text(tx.common_export) })
+                    if (exportOf != null) navProject?.let { p ->
+                        FilterChip(selected = false, onClick = { exportPack(p, roomName) },
+                            label = { Text(tx.app_pack_export) })
+                    }
                     FilterChip(selected = false, onClick = { codeEdit = true },
                         label = { Text(tx.app_room_code_x(code)) })
                 }
@@ -4358,6 +4423,8 @@ private fun drawerGroups(
     server: String,
     onSyncNow: () -> Unit,
     onImageMeterSync: () -> Unit,
+    /** Opens the file picker for a room pack (DESIGN-imagemeter section 40). */
+    onImportPack: () -> Unit,
     onToggle: (String) -> Unit,
     onServer: () -> Unit,
     onSignOut: () -> Unit,
@@ -4431,6 +4498,10 @@ private fun drawerGroups(
             icon = R.drawable.ic_mcft_folder, onClick = { onToggle("split_on_device") }),
         DrawerLine(tx.app_keep_original_360, toggled = prefs.keepOriginal,
             icon = R.drawable.ic_mcft_cube, onClick = { onToggle("keep_original") }),
+        // THE ROOM PACK (Amit, 20 Dec 2026; DESIGN-imagemeter section 40): the button that takes a pack file in, for a
+        // client who opens it from the app and for the office taking a filled one back. A pack tapped in another app
+        // needs no button: it arrives through PackInbox.
+        DrawerLine(tx.app_pack_import, icon = R.drawable.ic_mcft_folder, onClick = onImportPack),
     )),
     // Proving ground for the Leica DISTO D2 link (Amit, 2026-10-09: "Laser test
     // screen in APK"), until readings land on the Face Prep photo itself.

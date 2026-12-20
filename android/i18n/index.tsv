@@ -233,6 +233,16 @@ app.msg.looked_x_gallery_photos	app_msg_looked_x_gallery_photos	template	n: Stri
 app.msg.moved_to_x	app_msg_moved_to_x	template	site: String
 app.msg.no_camera_app_x	app_msg_no_camera_app_x	template	why: String
 app.msg.no_photos_gallery	app_msg_no_photos_gallery	static	-
+app.msg.pack_already_here	app_msg_pack_already_here	static	-
+app.msg.pack_building	app_msg_pack_building	static	-
+app.msg.pack_empty	app_msg_pack_empty	static	-
+app.msg.pack_imported_x_x	app_msg_pack_imported_x_x	template	room: String · n: String
+app.msg.pack_merged_x_x_x	app_msg_pack_merged_x_x_x	template	filled: String · added: String · kept: String
+app.msg.pack_newer	app_msg_pack_newer	static	-
+app.msg.pack_not_a_pack	app_msg_pack_not_a_pack	static	-
+app.msg.pack_nothing_new	app_msg_pack_nothing_new	static	-
+app.msg.pack_opening	app_msg_pack_opening	static	-
+app.msg.pack_unsafe	app_msg_pack_unsafe	static	-
 app.msg.photo_filed_x	app_msg_photo_filed_x	template	v: String
 app.msg.photos_filed_x	app_msg_photos_filed_x	template	n: String · v: String
 app.msg.removed_phone_x_never	app_msg_removed_phone_x_never	template	name: String
@@ -325,6 +335,9 @@ app.original	app_original	static	-
 app.original_360	app_original_360	static	-
 app.original_360_survey_prep	app_original_360_survey_prep	static	-
 app.over_x	app_over_x	template	plN: Int
+app.pack_export	app_pack_export	static	-
+app.pack_import	app_pack_import	static	-
+app.pack_room_x_copy	app_pack_room_x_copy	template	room: String
 app.password	app_password	static	-
 app.phase	app_phase	static	-
 app.phases	app_phases	static	-
@@ -1330,6 +1343,7 @@ refuse.fw.not_decodable	refuse_fw_not_decodable	static	-
 refuse.life.finish_survey_first_stage	refuse_life_finish_survey_first_stage	static	-
 refuse.life.no_move	refuse_life_no_move	static	-
 refuse.life.note_needs_words_type	refuse_life_note_needs_words_type	static	-
+refuse.life.x_pack_stays_locked	refuse_life_x_pack_stays_locked	template	code: String
 refuse.life.x_scope_take_out	refuse_life_x_scope_take_out	template	code: String
 refuse.life.x_x_cannot_move	refuse_life_x_x_cannot_move	template	code: String · v: String · v2: String
 refuse.lines_first	refuse_lines_first	static	-

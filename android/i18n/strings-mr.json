@@ -720,6 +720,46 @@
  "app.msg.no_photos_gallery": {
   "mr": "गॅलरीत पाहण्यासाठी फोटो नाहीत."
  },
+ "app.msg.pack_already_here": {
+  "mr": "This pack is already on this phone.",
+  "note": "a photo pack opened again, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.msg.pack_building": {
+  "mr": "Making the pack…",
+  "note": "a photo pack being made, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.msg.pack_empty": {
+  "mr": "Nothing to pack yet. Set the room size and a wall's four lines, then try again.",
+  "note": "a room with nothing to pack, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.msg.pack_imported_x_x": {
+  "mr": "Pack imported as {room}. Photos: {n}.",
+  "note": "a photo pack filed as a room, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.msg.pack_merged_x_x_x": {
+  "mr": "Pack merged — figures and notes filled in: {filled}, marks added: {added}, kept as they were: {kept}",
+  "note": "a filled pack merged into its room, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.msg.pack_newer": {
+  "mr": "This pack was made by a newer version of the app. Update the app, then open it again.",
+  "note": "a pack from a newer app, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.msg.pack_not_a_pack": {
+  "mr": "This is not a Mallet Crafts photo pack.",
+  "note": "a file that is no pack, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.msg.pack_nothing_new": {
+  "mr": "Nothing new in this pack.",
+  "note": "a filled pack that changed nothing, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.msg.pack_opening": {
+  "mr": "Opening the pack…",
+  "note": "a photo pack being read, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.msg.pack_unsafe": {
+  "mr": "This pack could not be opened safely, so nothing was imported.",
+  "note": "a pack that is damaged, too large or unreadable, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "app.msg.photo_filed_x": {
   "mr": "फोटो {v} मध्ये ठेवला"
  },
@@ -1004,6 +1044,18 @@
  "app.over_x": {
   "mr": " · {pl}",
   "note": "review: ' {pl} मध्ये' printed '3 दिवस मध्ये' (needs दिवसांत); ' · 3 दिवस' after the photo count says the same. {pl} = plural(n,'day') → noun.day"
+ },
+ "app.pack_export": {
+  "mr": "Export pack",
+  "note": "the room's Export pack chip, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.pack_import": {
+  "mr": "Import pack",
+  "note": "the Import pack button, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.pack_room_x_copy": {
+  "mr": "{room} (pack)",
+  "note": "the name of a room made from a pack when the phone has a room of that name, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "app.password": {
   "mr": "पासवर्ड"
@@ -4496,6 +4548,10 @@
  },
  "refuse.life.note_needs_words_type": {
   "mr": "नोंदीत शब्द हवेत — ते टाइप करा, किंवा नोंद हटवा"
+ },
+ "refuse.life.x_pack_stays_locked": {
+  "mr": "{code} came in the pack and stays locked",
+  "note": "a mark that came in a client pack cannot be unlocked, 20 Dec 2026: NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "refuse.life.x_scope_take_out": {
   "mr": "{code} स्कोपमध्ये आहे — त्याच्या तपशीलात \"स्कोपबाहेर\" करा"
