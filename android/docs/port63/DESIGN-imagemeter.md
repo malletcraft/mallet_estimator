@@ -4940,3 +4940,89 @@ amber, its list and its jump to the first missing figure. (7) Delete a survey ma
 Freeze, and Delete greys on a wish. (8) A suggestion: `V+`, dotted, a violet size, a tie. (9) Export with a trade
 picked, and the client's file strong with "Suggested on review". (10) A figure under 300 mm prints. (11) The Plan
 under the Survey chip shows survey marks only.
+
+## 38. A single photo works exactly as one face of a 360: the room's Export chip, its tile's line, its files' names (20 Dec 2026)
+
+Written 20 Dec 2026 (IST) with the build it describes. **Phone side only; `:app` not yet compiled** (CI compiles
+it). One commit on `batch-next` after `20bed7f` (the stage sign-in slice), for the next phone-only Play build, with
+no S5 QUOTE slice. It is the priority build; the points of Amit's 0.3.398 phone test (no move in the 360 view, no
+jump to another face, "Scope of estimate", the wishes' shapes) are NOT in it — they are the build after, on Fable.
+
+Amit's words of 20 Dec 2026: "Make sure single foto works exactly as each face lf 360 split. Its priority build.
+Develop and test and deploy apk."; and of 16 Dec 2026 (§35): "single picture markable should be no different  than
+the face fotos from 360. no need of static pictures. make it same as face fotos of 360 split." Everything beyond
+those words is Claude's choice, numbered below.
+
+**What the phone SENDS differently** — the reviewer's first look: NOTHING. No key, route or upload is new or changed,
+and no text is new: the two row texts §35 wrote (`app.photo_not_done_yet_tap`, `app.photo_x_marks_x_read`) are used
+once more, on the room's tile. The audit found a single photo's wire already whole (§35: ONE surface, `photo`, under
+`<room> · photo <the last six characters of its capture id>`, no room size, the figures keyed as a wall's). A file's
+name is local: a file is written only by Save to Downloads or Share, as before.
+
+**The audit.** Every place in `:app` and `:pano` that asks whether a capture is a 360 or a photo (`kind == "360"`,
+`AsIsPath.KIND_PHOTO`, `SurveyPrep.isPhoto`, `photoNominal`, `PHOTO_SURFACE`, `photoMarks`) was read against the way
+a 360's face goes through the same code: the Mark screen and its toolbar, the plus strip and the wish types, the layer
+chip, the ids, the figures on the photo, the measuring walk and the Save list, the saved pictures, the sync, the
+export's sheet and its four files, Freeze and the vendor's answer. They read the SURFACE (a photo's is `front`, a
+wall), not the capture's kind, and needed nothing; `SinglePhotoParityTest` pins each (4–7 below). Three places did.
+
+**Claude's choices — every numbered item below is Claude's choice, and Amit's to turn round.**
+
+*The three differences closed*
+
+1. THE ROOM'S `Export` CHIP stood only for a room with a 360 (`exportOf` read `kind == "360"`), so a room of photos
+   alone had no way to the room's export; a photo's own export, in its survey prep, was always there. It stands now
+   for a MARKED photo too — `photoMarks`, §35 choice 5: not filed to a work, its file on the phone — through the same
+   rule the room's tiles use for a filing. With a 360 in the room the 360 is the one it opens, and among captures of
+   one kind the newest.
+2. A MARKED PHOTO'S TILE SAYS HOW FAR IT GOT (`surveyLine`), in §35's two texts — "Not done yet · tap to set its four
+   lines and mark it", then "{marks} marks · {read} read · tap to open" — under its name, as a 360's tile says its
+   own; and "tap to say what this wall needs", which asks for a tag and not for marking, no longer stands under a
+   photo with that line (`CaptureTile`; a tile with neither a line nor a tag keeps it). A photo filed to a work, or
+   whose file the phone no longer holds, has no line, as before. The two texts' `where` notes in `strings-en.json`
+   still name the photo's own screen alone; left as written, a note being no text.
+3. A PHOTO'S FILES ARE NAMED FOR THE PHOTO (`RoomExport.name`): `photo-N` follows the project, N being its number
+   among the room's photos (`MainActivity.photoNo`) and the same N as in every id of the file (`MB-PH-N`) —
+   `CA_BED_f4b_photo-1_mark`, `…_photo-1_wish-list_E3`, `…_photo-1_vendor-review_R2`, `…_photo-1_estimate-scope_E3`.
+   Before, a photo's four files had the room's own names, so a second photo's, or the 360's, met a name already in
+   Downloads and was left to the system to tell apart. A 360's names are as they were (`photo` is 0: the part is left
+   out).
+
+*What is the same — the audit's finding, each pinned in `SinglePhotoParityTest`*
+
+4. THE WALL'S GATES (`isFace`, `!isPlan`, `showStrip`), the plus strip, the More rows, the mark types and the 24 wish
+   types of a wall.
+5. THE IDS: `MB-PH-1`, `DOOR-1-MB-PH-1`, `WARDROBE-1-MB-PH-1`; a photo's marks are numbered as a face's are.
+6. THE FIGURES ON THE PHOTO, picked or not, gold or not, in mm and in inches, the same texts as a face's; the layer
+   chip's counts and views; the measuring walk and the Save list.
+7. THE EXPORT: the sheet offers the photo's one surface for every file, and the MARK, CLIENT WISH LIST, VENDOR REVIEW
+   and SCOPE OF ESTIMATE pages are a face's pages with `-FR-` read `-PH-` — the same runs, but for the two size cells
+   that item 8 leaves blank.
+
+*What stays different, on purpose (§35), and what this build does not close*
+
+8. ITS FRAME IS NO MEASURE until a measured reference squares it (§35 choice 2): no scale bar on a saved picture, no
+   "a × b mm" in a head (`MB-PH-1 · Photo`), the two size cells of a vendor's or the scope's face heading blank — the
+   rule a reference-squared face has — and no `!` from the check; no file prints a figure nobody read.
+9. NO `3 · 360` STEP OR TAB, no room-size row, no room laser readings, no `n/6`; the scope page lists the one
+   surface, "Photo", where a room lists six. The capture screen's face tiles, `Remove local copy` and the Capture 360
+   button's room-size lookup stay a 360's.
+10. NOT CLOSED — a room with a 360 AND photos exports only the 360 from the room's chip; a photo's export is the one
+    in its own survey prep. Export by project, room and trade is the "Scope of estimate" build.
+11. NOT CLOSED — the `All` export's set name, in its preview and snackbar, is the room's (`SurveyPlan.roomName`), not
+    `photo-N`; each file inside it is named by `RoomExport.name`, so none of them is wrong.
+
+**Tests and pins.** 2,033 tests before, 2,045 after, 0 failed, 0 skipped (`:pano:cleanTest :pano:test`, 137 suites
+then, 138 now). New: `SinglePhotoParityTest` (12) — the `:pano` runs of 3–7 and the `:app` source pins of 1–2. No
+existing pin moved or loosened (`RoomExportTest`'s name pins hold: a 360's names are as before); the literal ratchet
+holds.
+
+**Not tried on a phone, and not compiled here.** Every `:app` change — `exportOf`, the tile's line and its hint, the
+`photoMarks` rule for a queue row. `:app:compileDebugKotlin` cannot run here (no Android SDK); CI's `android-app.yml`
+builds it.
+
+**Build note for Amit:** five places to test. (1) A room with one single photo and no 360: set the photo's four
+lines, mark it, go back to the room — the `Export` chip stands under the crumb rail and opens that photo's export.
+(2) Its tile says "{marks} marks · {read} read · tap to open", and not "tap to say what this wall needs". (3) Export
+two photos of one room: the files read `…_photo-1_…` and `…_photo-2_…`. (4) A room with a 360 is as before: its chip
+opens the 360. (5) A photo filed to a work keeps its viewer and has no line.

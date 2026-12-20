@@ -3363,9 +3363,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
     // the room's code is being retyped (RoomCodeDialog; DESIGN-imagemeter §36)
     var codeEdit by remember { mutableStateOf(false) }
     val projSkus = cat.skusOf(masters, navProject)
-    // Each 360's survey prep in one line, for its tile.
+    // Each 360's survey prep in one line, for its tile -- and each marked photo's (DESIGN-imagemeter §38).
     val surveyLines = remember(queue, surveyTick, roomName, tx) {
-        queue.filter { it.room == roomName && it.kind == "360" }.associate { it.deviceId to surveyLine(context, tx, it) }
+        queue.filter { it.room == roomName && (it.kind == "360" || photoMarks(it)) }
+            .associate { it.deviceId to surveyLine(context, tx, it) }
     }
     val roomCaptures = queue.filter {
         it.room == roomName &&
@@ -3925,16 +3926,17 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     }
                 }
                 // THE ROOM EXPORT'S HANDLE (14 Dec 2026; DESIGN-imagemeter §32): a chip in a row of its own under the
-                // crumb rail, shown while the room has a 360 -- its newest one, the capture the FAB's sizes read too.
-                // It fires nothing: it opens survey prep on that capture with the export's sheet up, and closing the
+                // crumb rail, shown while the room has a 360 -- its newest one, the capture the FAB's sizes read too --
+                // or, with no 360, a marked photo, the newest (a single photo is exported like a face; DESIGN-imagemeter
+                // §38). It fires nothing: it opens survey prep on that capture with the export's sheet up, and closing the
                 // sheet comes back here. The row stands here, above the screen's own filing chips, because
                 // CapturesScreen's three parameters are pinned (CaptureFilingTest).
                 // THE ROOM'S CODE stands in the same row, always (Amit, 17 Dec 2026: "Initials, staff can change";
                 // DESIGN-imagemeter §36): the first part of every id of this room's faces and marks; a tap retypes it.
                 // It is kept in prefs, which are not Compose state: the dialog's close (codeEdit, read in this scope)
                 // is what redraws the chip, so the code is worked out HERE, never inside the chip's label.
-                val exportOf = queue.filter { it.room == roomName && it.kind == "360" &&
-                    it.projectTitle.equals(navProject?.title ?: "", true) }.maxByOrNull { it.createdAt }
+                val exportOf = queue.filter { it.room == roomName && it.projectTitle.equals(navProject?.title ?: "", true) &&
+                    (it.kind == "360" || photoMarks(it)) }.maxWithOrNull(compareBy({ it.kind == "360" }, { it.createdAt }))
                 val codeProject = navProject?.title ?: ""
                 val code = roomCode(capturePrefs, queue, codeProject, roomName)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
@@ -4643,8 +4645,16 @@ private fun cacheSize(context: android.content.Context, tx: Tx): String {
 
 /** A SINGLE PHOTO THAT IS MARKED LIKE A 360'S FACE (Amit, 16 Dec 2026; DESIGN-imagemeter §35): one whose file this
  *  phone holds and which is not filed to a work -- a work's photo is the album's, and keeps its viewer. */
-private fun photoMarks(c: CaptureCard): Boolean =
-    c.kind == AsIsPath.KIND_PHOTO && !Album.isWork(c.work) && File(c.panoPath).exists()
+private fun photoMarks(c: CaptureCard): Boolean = photoMarks(c.kind, c.work, c.panoPath)
+
+/** The same rule for a queue row, its filing worked out through the one filing rule as the room screen's tiles are
+ *  (Amit, 20 Dec 2026: "Make sure single foto works exactly as each face of 360 split"; DESIGN-imagemeter §38): the
+ *  room's Export chip and a tile's survey line read the queue, not the tiles. */
+private fun photoMarks(c: CaptureStore.Capture): Boolean =
+    photoMarks(c.kind, Album.workOfCapture(c.work, c.stage), c.panoPath)
+
+private fun photoMarks(kind: String, work: Int?, panoPath: String): Boolean =
+    kind == AsIsPath.KIND_PHOTO && !Album.isWork(work) && File(panoPath).exists()
 
 // THE IDS (Amit, 17 Dec 2026: "Initials, staff can change"; "MB-FR-1 … DOOR-1-MB-FR-1"; DESIGN-imagemeter §36): a
 // room's code in its project and a single photo's number, worked out on this phone from what it holds -- the code
@@ -4712,9 +4722,18 @@ private fun RoomCodeDialog(room: String, typed: String, initials: String, clash:
     )
 }
 
-/** A 360's survey prep in one line for its room tile. Never throws: an old
- *  capture with no 360 left on the phone says so instead. */
+/** A 360's survey prep in one line for its room tile -- and a marked photo's (Amit, 20 Dec 2026: "Make sure single
+ *  foto works exactly as each face of 360 split"; DESIGN-imagemeter §38): its tile says how far it got, in the words
+ *  its own screen's row uses (§35 choice 6). Never throws: an old capture with no 360 left on the phone says so
+ *  instead; a photo with no file here, or one filed to a work, has no line. */
 private fun surveyLine(context: android.content.Context, tx: Tx, c: CaptureStore.Capture): String {
+    if (c.kind == AsIsPath.KIND_PHOTO) {
+        if (!photoMarks(c)) return ""
+        val saved = SurveyPrepStore(context).load(c.deviceId) ?: return tx.app_photo_not_done_yet_tap
+        return tx.app_photo_x_marks_x_read(
+            marks = saved.surfaces.values.sumOf { it.marks.size }.toString(),
+            read = saved.actual.size.toString())
+    }
     if (c.kind != "360") return ""
     if (!File(c.panoPath).exists()) return tx.app_360_not_phone_removed
     val p = SurveyPrepStore(context).load(c.deviceId) ?: return tx.app_not_started_tap_start

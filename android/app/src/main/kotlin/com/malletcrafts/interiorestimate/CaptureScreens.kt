@@ -55,7 +55,9 @@ data class CaptureCard(
     /** "360" or "Photo". A 360 is the record of a whole room and splits into
      *  six faces; a Photo is one wall, floor or ceiling and has none. */
     val kind: String = "360",
-    /** A 360's survey prep, in one line ("n of 6 bounded · m marks · k read"). */
+    /** A 360's survey prep, in one line ("n of 6 bounded · m marks · k read") -- or a PHOTO marked like a 360's face
+     *  ("{marks} marks · {read} read · tap to open", or "Not done yet · tap to set its four lines and mark it";
+     *  DESIGN-imagemeter §38). "" for a photo filed to a work. */
     val survey: String = "",
     /** WHERE THE CAPTURE IS FILED (v61c, Amit 27 Oct 2026: photos are filed by
      *  work): 0 the Quote journey, one of the sixteen work ids, or null for
@@ -354,8 +356,10 @@ private fun CaptureTile(c: CaptureCard, onOpen: (CaptureCard) -> Unit, onDetails
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (c.sku.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
                         else MaterialTheme.colorScheme.onSurface)
+            // A PHOTO MARKED LIKE A 360'S FACE (20 Dec 2026; DESIGN-imagemeter §38) opens survey prep from its tile, so
+            // the hint to tag it is not the line it needs: its survey line stands here instead, as a 360's tile's does.
             val under = c.article.ifBlank {
-                if (c.sku.isBlank()) tx.app_tap_say_what_wall else ""
+                if (c.sku.isBlank() && c.survey.isBlank()) tx.app_tap_say_what_wall else ""
             }
             // Rendered only when it says something. An empty second line would
             // hold its height and make every tagged tile look like it was missing
@@ -364,6 +368,12 @@ private fun CaptureTile(c: CaptureCard, onOpen: (CaptureCard) -> Unit, onDetails
                 Text(under,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (c.survey.isNotBlank()) {
+                Text(c.survey,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

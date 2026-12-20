@@ -166,6 +166,7 @@ object RoomExport {
     private const val N_WISH = "_wish-list" // text:value a part of a file name
     private const val N_VENDOR = "_vendor-review" // text:value a part of a file name
     private const val N_SCOPE = "_estimate-scope" // text:value a part of a file name
+    private const val N_PHOTO = "photo" // text:value a part of a file name
     private const val N_E = "_E" // text:value a part of a file name
     private const val N_R = "_R" // text:value a part of a file name
     private const val JOIN = "_" // text:value a part of a file name
@@ -516,7 +517,10 @@ object RoomExport {
      * A file's name without its extension: the client's initials, the room and the project as a drawing's name has
      * them, then the document -- with the [trade] where one is picked, in every document since DESIGN-imagemeter §37,
      * the estimate's number where the room is frozen under one, and the revision for the vendor review of a frozen
-     * room ("CA_BED_f4b_vendor-review_carpentry_R2", "CA_BED_f4b_wish-list_carpentry_E3").
+     * room ("CA_BED_f4b_vendor-review_carpentry_R2", "CA_BED_f4b_wish-list_carpentry_E3"). A SINGLE PHOTO'S number
+     * follows the project ("CA_BED_f4b_photo-1_mark"), as it follows the room's code in every id of the file
+     * (`B-PH-1`): the room's other photos, and its 360, are not named alike (Amit, 20 Dec 2026: "Make sure single foto
+     * works exactly as each face of 360 split"; DESIGN-imagemeter §38).
      */
     fun name(doc: String, room: Room, trade: String?): String {
         val f = room.freeze
@@ -524,6 +528,7 @@ object RoomExport {
             SurveyExport.safePart(room.initials),
             SurveyExport.safePart(SurveyExport.roomToken(room.title)).ifEmpty { ROOM },
             SurveyExport.safePart(room.project),
+            if (room.photo > 0) N_PHOTO + PART + room.photo else "",
         ).filter { it.isNotEmpty() }.joinToString(JOIN)
         val e = if (f.frozen && room.estimate > 0) N_E + room.estimate else ""
         val t = trade?.let { JOIN + SurveyExport.safePart(it) } ?: ""
