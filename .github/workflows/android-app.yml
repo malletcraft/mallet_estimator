@@ -230,11 +230,17 @@ jobs:
         working-directory: android
         env:
           MCFT_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          # The PROD copy's Google web client id; empty until Amit adds the secret,
+          # which makes the app say "not set up in this build yet" (never a crash).
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID_PROD }}
         # Google Play accepts only .aab for new apps (every track, internal
         # included), and refuses apps carrying REQUEST_INSTALL_PACKAGES —
         # so the Play artifact is a BUNDLE built WITHOUT -PwithSelfUpdate:
         # no installer permission, no in-app OTA, Play is the updater.
-        run: gradle -PwithApp -PwithCamera :app:bundleRelease --console=plain
+        # -PappEnv=prod (Amit, 21 Dec 2026, "Prod copy to Play"): what Play carries is the
+        # PUBLIC copy — no ERP sign-in on its own, production S5 only, same application id
+        # (so the same listing). The staff build stays the sideload / OTA APK above.
+        run: gradle -PwithApp -PwithCamera -PappEnv=prod :app:bundleRelease --console=plain
       # The camera module contributes android:networkSecurityConfig to the
       # app's <application> through manifest merging, and a merge that
       # silently drops it would look EXACTLY like the camera failing to

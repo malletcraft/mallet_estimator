@@ -220,7 +220,11 @@ class PublicSigninTest {
         assertEquals(emptyList<String>(), never.filter { it in stage }, "the stage job holds no release, no AAB, no Play step, no OTA channel and no signing key")
         val secrets = Regex("secrets\\.([A-Z0-9_]+)").findAll(stage).map { it.groupValues[1] }.toSet()
         assertEquals(setOf("GOOGLE_WEB_CLIENT_ID"), secrets, "the one secret the stage job reads is the web client id")
-        assertFalse("-PappEnv" in apk, "the job that feeds Play builds what it always built")
+        val appEnvs = Regex("-PappEnv=([a-z]+)").findAll(apk).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("prod"), appEnvs, "Amit, 21 Dec 2026, Prod copy to Play: the only copy the apk job builds with an identity is the Play bundle, and it is the prod one")
+        val bundle = apk.lineSequence().first { "bundleRelease" in it }
+        assertTrue("-PappEnv=prod" in bundle && "-PwithCamera" in bundle && "-PwithSelfUpdate" !in bundle, "the Play bundle is the public prod copy with the camera and no self-update")
+        assertTrue("secrets.GOOGLE_WEB_CLIENT_ID_PROD" in apk, "the prod web client id comes from a secret, never from the sources")
         assertTrue("contents: write" in apk, "the apk job keeps the rights its release step needs")
         assertTrue(Regex("packageName:[ \\t]*com\\.malletcrafts\\.interiorestimate[ \\t]*(\\n|\\z)").containsMatchIn(apk), "Play's upload is still to today's listing")
     }
