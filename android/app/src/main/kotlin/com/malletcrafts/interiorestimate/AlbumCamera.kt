@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -83,6 +84,7 @@ fun AlbumCamera(
         .background(Color.Black)
         .pointerInput(Unit) { detectTapGestures { } }
         .semantics { paneTitle = model.pane }
+        .systemBarsPadding()
         .imePadding()
     if (landscape) {
         Row(root) {

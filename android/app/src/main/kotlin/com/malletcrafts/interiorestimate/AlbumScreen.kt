@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -848,7 +849,7 @@ private fun AlbumViewer(
     val p = page.items[s.key] ?: return
     val local = if (p.source == Album.Source.PHONE) localPath(p.id) else null
     val pic = AlbumPage.pic(p, local != null)
-    Column(Modifier.fillMaxSize().background(V_BG).pointerInput(Unit) { detectTapGestures { } }) {
+    Column(Modifier.fillMaxSize().background(V_BG).pointerInput(Unit) { detectTapGestures { } }.systemBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, end = 8.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,

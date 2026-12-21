@@ -323,6 +323,41 @@ class CaptureFilingTest {
             "the height the menu hangs from the top bar, which the sheet takes")
     }
 
+    @Test fun `survey prep is held between the system bars on Android 15 and later, by its size and not by a padding (SurveyPrepScreen kt)`() {
+        // THE TOOLBAR AND ITS + STAND ABOVE THE NAVIGATION BAR (a tester's phone on Android 15 or later, 21 Dec 2026;
+        // DESIGN-imagemeter §42): from API 35 the full-size Dialog measures its content with the bars counted in, while
+        // its window is laid out between them, so the foot of the screen was cut off
+        val src = app("SurveyPrepScreen.kt")
+        val from = src.indexOf("val inBars: Modifier = remember(conf, dens) {")
+        val clamp = src.substring(from, src.indexOf("// The phone's Back is the screen's own", from))
+        assertTrue(clamp.contains("if (android.os.Build.VERSION.SDK_INT >= 35) {"), "only where the bars are counted in")
+        assertTrue(clamp.contains("} else Modifier"), "below that, the Mi A3 with it, nothing is added")
+        assertTrue(clamp.contains("android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())"),
+            "the status bar, the navigation bar and the cutout come off the window's bounds")
+        assertTrue(clamp.contains("Modifier.sizeIn(maxWidth = (m.bounds.width() - bars.left - bars.right).toDp(),"), "a size, not a padding")
+        assertTrue(clamp.contains("maxHeight = (m.bounds.height() - bars.top - bars.bottom).toDp())"), "and the height with it")
+        assertTrue(src.contains("Surface(inBars.fillMaxSize(), color = SP_BG) {"), "the root takes it in front of its fill")
+        assertFalse(src.contains("Surface(Modifier.fillMaxSize(), color = SP_BG)"), "and no root is left without it")
+        assertTrue(src.contains("properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {"),
+            "the dialog's window is as it was")
+        for (gone in listOf("imePadding", "decorFitsSystemWindows"))
+            assertFalse(src.contains(gone), "`$gone`: nothing of the keyboard's is touched, Android's pan stands (§31)")
+    }
+
+    @Test fun `the four pages drawn without a Scaffold pad for the system bars, after their own background (HomeScreens kt, CaptureScreens kt, AlbumScreen kt, AlbumCamera kt)`() {
+        // The app's own window lies under the bars on Android 15 and later (DESIGN-imagemeter §42). A Scaffold page is
+        // kept clear by its own bars; these four have none. The padding stands after the background, so the page's colour
+        // still fills the window; where the window is already inside the bars, the Mi A3, it pads by nothing
+        assertTrue(app("HomeScreens.kt").contains("Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).systemBarsPadding()) {"),
+            "the search page")
+        assertTrue(app("CaptureScreens.kt").contains("Column(Modifier.fillMaxSize().background(Color(0xFF0B0D0D)).systemBarsPadding()) {"),
+            "the face viewer")
+        assertTrue(app("AlbumScreen.kt").contains("Column(Modifier.fillMaxSize().background(V_BG).pointerInput(Unit) { detectTapGestures { } }.systemBarsPadding()) {"),
+            "the album's viewer")
+        assertTrue(Regex("""\.semantics \{ paneTitle = model\.pane \}\s+\.systemBarsPadding\(\)\s+\.imePadding\(\)""").containsMatchIn(app("AlbumCamera.kt")),
+            "the album's camera: the bars first, so that the keys' padding takes only what is left of them")
+    }
+
     @Test fun `the STG row is the WORK line, read-only before approval, and every text of the capture screen is keyed (CaptureScreens kt)`() {
         val src = app("CaptureScreens.kt")
         for (gone in listOf("\"STG\"", "onPickStage", "workStage", "val stage: String", "\"No stage set\"", "\"no phase\"", "tap to correct"))

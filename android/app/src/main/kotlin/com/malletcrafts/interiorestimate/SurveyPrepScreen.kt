@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -3087,6 +3088,26 @@ internal fun SurveyPrepDialog(
     val held0 = sheetOrFinger()
     LaunchedEffect(held0) { if (!held0) released() }
 
+    // THE SCREEN STANDS BETWEEN THE SYSTEM BARS ON ANDROID 15 AND LATER (21 Dec 2026, a tester's phone: the toolbar and
+    // its + could not be seen; DESIGN-imagemeter §42). A full-size Dialog measures its content against Configuration's
+    // screenWidthDp x screenHeightDp, which from API 35 count the status bar, the navigation bar and the cutout IN, while
+    // its floating window is still laid out BETWEEN them -- so the foot of the screen, the 52 dp toolbar, fell outside
+    // the window. The root is held to what the window gets: the window's bounds less the bars and the cutout. Not an
+    // inset padding -- a window that stands clear of the bars is told of none, so it would pad by nothing -- and nothing
+    // of the keyboard's (§31 stands as it is). Below API 35, the Mi A3 with them, Configuration already leaves the bars
+    // out: nothing is added.
+    val inBars: Modifier = remember(conf, dens) {
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
+            val m = context.getSystemService(android.view.WindowManager::class.java).currentWindowMetrics
+            val bars = m.windowInsets.getInsets(
+                android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+            with(dens) {
+                Modifier.sizeIn(maxWidth = (m.bounds.width() - bars.left - bars.right).toDp(),
+                    maxHeight = (m.bounds.height() - bars.top - bars.bottom).toDp())
+            }
+        } else Modifier
+    }
+
     // The phone's Back is the screen's own ←: nothing is lost, the work is already saved.
     // ... and with the size sheet open, Back closes the sheet only; with the menu open, the menu only; with the colour
     // sheet open, that sheet only; with the + strip open, the card only; with the toolbar's second row up, the row only.
@@ -3106,7 +3127,7 @@ internal fun SurveyPrepDialog(
             else back()
         },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-        Surface(Modifier.fillMaxSize(), color = SP_BG) {
+        Surface(inBars.fillMaxSize(), color = SP_BG) {
           Box(Modifier.fillMaxSize().onGloballyPositioned { rootTop = it.positionInRoot().y }
               .onSizeChanged { rootH = it.height }) {
             rev    // read, so every model change recomposes the screen

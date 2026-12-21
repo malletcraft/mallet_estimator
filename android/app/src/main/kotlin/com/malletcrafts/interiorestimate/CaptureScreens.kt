@@ -704,7 +704,7 @@ fun FaceViewer(
 ) {
     val tx = LocalTx.current
     val hasAnnotated = annotatedSource != null
-    Column(Modifier.fillMaxSize().background(Color(0xFF0B0D0D))) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF0B0D0D)).systemBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(4.dp, 6.dp, 8.dp, 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onClose) { Text(tx.common_close, color = Color(0xFFEDEFEA)) }

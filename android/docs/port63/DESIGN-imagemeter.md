@@ -5491,3 +5491,91 @@ a project the phone does not have, under a client the phone does not have: the c
 `Import pack` of a ROOM pack, and of a 0.3.404 pack, still behave as §40 says (a `(pack)` copy for a room of the same
 name); a project pack on a phone of the older build says it is not a Mallet Crafts photo pack. (10) Signed in to S5: an
 imported photo is synced as any single photo is — that is not new, and the build does not hide it.
+
+## 42. Survey prep stands between the system bars on Android 15 and later (21 Dec 2026)
+
+Written 21 Dec 2026 (IST) with the fix it describes. **Phone side only; `:app` not yet compiled** (CI compiles
+it). One commit on `batch-next` after `b92d3cb` (the prod copy to Play), for a phone-only Play build of its own, with
+no S5 QUOTE slice. Nothing is sent differently, and no text is new.
+
+**The fault.** It reached this fix through the coordinating chat, which recorded it from a tester's newer phone —
+Android 15 or 16, on the Play build it names as 0.3.409: in survey prep's 2 · Mark the bottom toolbar (**+**, Undo,
+Redo, Tools, Delete) lay under the system navigation bar and could be neither seen nor tapped. That is the chat's
+record, not a phone or a screenshot seen here. Amit's Mi A3 (Android 10, 360 × 780 dp) has not shown it in any of his
+phone tests.
+
+**The cause, read in source and not run.** Survey prep is the one raw `Dialog` of `:app`, full size
+(`usePlatformDefaultWidth = false`). Compose UI 1.7 measures such a dialog's content against `Configuration`'s
+`screenWidthDp` × `screenHeightDp` and asks the window for exactly the size the content took. From API 35, for an app
+that targets 35 or later (this one targets 36), those two figures count the status bar, the navigation bar and the
+cutout IN. The dialog's window is a floating one, and Android 15 and 16 (`PhoneWindow.generateLayout`,
+`WindowLayout.computeFrames`) still lay a floating window out BETWEEN the bars and cut one that asks for more down to
+that frame, while its content is laid out at the size asked for, from the window's top. So the foot of the screen, as
+tall as the two bars together, fell outside the window — and the foot is the 52 dp toolbar. It is NOT a window lying
+under the bars that wants an inset padding, which is how the study before this fix read it: this window stands clear
+of the bars and is told of no bar insets, so `systemBarsPadding()` inside it would pad by nothing.
+
+**The fix.** `SurveyPrepScreen.kt`: the dialog's root `Surface` takes `inBars` in front of its `fillMaxSize()` — a
+`Modifier.sizeIn` that holds the root to the window's bounds less the status bar, the navigation bar and the cutout
+(`WindowManager.currentWindowMetrics`), worked out only from API 35. Below that it is the empty `Modifier`, so the
+Mi A3 runs the code it ran before. Everything drawn inside the dialog — Lines, Mark, 360, the Plan, Room size, the
+export's preview — takes it from the root.
+
+**The sweep.** Four pages are drawn straight in the app's own window with no `Scaffold`, and that window does lie
+under the bars from Android 15: the search page (`HomeScreens.kt`), the face viewer (`CaptureScreens.kt`), the album's
+viewer (`AlbumScreen.kt`) and the album's camera (`AlbumCamera.kt`, in front of its `imePadding()`). Each gets
+`systemBarsPadding()` after its own background, as `FacePrepScreen` and `PublicSigninUi` already have; where the
+window is already inside the bars, the Mi A3, it pads by nothing. Left as they are: `FacePrepScreen` and
+`PublicSigninUi` (they pad already); every `Scaffold` page (its material3 top and bottom bars take the bars, its
+content takes the Scaffold's padding, and no page overrides the Scaffold's insets); the sheets, alert dialogs, menus
+and the one popup (the library's own windows, none of them sized by this app to the whole screen); `TourOverlay` (a
+scrim over the whole window, and the tours are on hold); and everything inside survey prep's dialog, which takes the
+fix from its root.
+
+**Claude's choices — every numbered item below is Claude's choice, and Amit's to turn round.**
+
+1. A SIZE, NOT A PADDING, and only from API 35 — in the one place the cause is. Nothing is measured after the fact,
+   and no window is resized by hand.
+2. NO NEWER COMPOSE. Whether a later Compose sizes such a dialog right was not read; no library is moved in a fix
+   that cannot be compiled here.
+3. NO `decorFitsSystemWindows = false` ON THE DIALOG. Compose's own note on it says the dialog's keyboard mode then
+   becomes adjust-resize and, on Android 11 and earlier, its window stops being a floating one — the keyboard
+   behaviour of §31 on the Mi A3 would change.
+4. NOTHING FOR THE KEYBOARD. The keyboard is left out of the sum and no `imePadding()` is added: §31 stands as it is.
+5. NO SHARED HELPER. There is one `Dialog`; the four pages use the library's own `systemBarsPadding()`.
+6. THE BARS ONLY ON THE FOUR PAGES, NOT THE CUTOUT. `displayCutoutPadding()` and `safeDrawingPadding()` are not used:
+   below Android 11 the cutout is not taken off with the bars and would add the notch's height on a Mi A3, and
+   `safeDrawing` counts the keyboard too. A cutout at the side in landscape is therefore not kept clear on those
+   pages, as on `FacePrepScreen` and `PublicSigninUi` today; the dialog's sum does take the cutout off.
+7. THE ALBUM'S TWO PAGES ARE FIXED TOO, though site progress is behind its flag: the code is kept, so it is kept right.
+8. WORKED OUT ONCE FOR A CONFIGURATION (`remember(conf, dens)`). A turn of the phone or a change of navigation mode
+   makes the activity again; a bar that changed without one would be seen when the screen is next opened.
+9. THE PADDING STANDS AFTER THE BACKGROUND, so a page's colour still fills the window under the bars.
+
+**Read, and taken from memory.** Read: Compose UI's `AndroidDialog.android.kt` of the 1.7 line (the multiplatform
+fork's tag `v1.7.3`, not the 1.7.6 artifact itself, which is not on this machine), and AOSP's `PhoneWindow.java` and
+`WindowLayout.java` at `android15-release` and `android16-release`, `ViewRootImpl.java` at `android15-release`. From
+memory, not read again: Android 15's change to `Configuration.screenWidthDp` and `screenHeightDp`; the platform's
+Material dialog theme (floating, adjust-pan), which is where §31's "Android's own pan" comes from; material3 1.3.1's
+`Scaffold`, bars and sheets; and, below Android 11, `systemBarsPadding()` reading nothing where the decor has taken
+the bars while the cutout is still read whole (item 6).
+
+**Tests and pins.** 2,152 tests before, 2,154 after, 0 failed, 0 skipped (`:pano:cleanTest :pano:test`, 143 suites
+before and after). New: two source pins in `CaptureFilingTest` — the dialog's clamp and its root (API 35 and no lower,
+the bars and the cutout, a size and not a padding, nothing of the keyboard's), and the four pages' padding after their
+background. No existing pin was edited. The literal ratchet holds.
+
+**Not tried on a phone, and not compiled here.** Every `:app` change above; `:app:compileDebugKotlin` cannot run here
+(no Android SDK), CI's `android-app.yml` builds it. No Android 15 or 16 phone was at hand: three-button and gesture
+navigation, landscape, a cutout and split screen are untried, and a maker's own Android may lay a dialog out otherwise
+than AOSP does. Should a phone lay the dialog's window under the bars after all, the size still lifts the toolbar
+clear of most or all of the navigation bar, the window standing centred. To watch for there: the strips over the bars,
+outside the dialog's window, show the dimmed screen behind; the status bar's icons over a light page; and
+`MarkSheet`'s half rest still takes its cap from `Configuration`'s height, so the panel rests a little higher on
+Android 15 — not the fault reported, not changed.
+
+**Build note for Amit:** five places to test. On a phone with Android 15 or later, the tester's: (1) a room's survey
+prep, 2 · Mark — the toolbar with **+** stands above the navigation buttons; (2) the same in 1 · Lines, 3 · 360 and
+the Plan; (3) a figure typed in Room size and in the Capture 360 sheet — the box stays in view (§31); (4) the search
+page and a face's viewer keep clear of the status bar and the navigation buttons. On the Mi A3: (5) all of it looks as
+it did.
