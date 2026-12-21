@@ -281,6 +281,16 @@ and S5 production does not have these routes yet.** Every numbered choice is Cla
    so marks added since the last send reach S5 before their figures do.
 7. **Survey and Wish list only** (`PublicSend.prep`, `PublicSend.figures`): Vendor review marks, lines and chains, the
    vendor's answers, the keys S5 would take off anyway and the figures of vendor marks are left out before sending.
+   **A vendor mark's figures are left out in BOTH places they stand** (the review of this slice, finding B2): the
+   readings PATCH, and the prep file's own `actual` map, which rides whole inside the record and which S5 neither
+   checks nor strips. A reading's key is `<mark code>.<measure>` (a chain's `FK1.1 … FK1.t`); the mark is the text
+   before the first dot, as S5 reads it.
+   **An Office only note stays on the phone** (finding B3; decided by the session lead on 21 Dec 2026, not by Amit —
+   his to turn round): S5 takes the marker `vis: office` off a public record and keeps the words, so they would
+   reach S5 as an ordinary note. For an item whose `vis` is `office` the phone therefore takes off its `note` (the
+   one key of a mark, line or chain that carries words) together with the marker; the mark itself and its figures
+   still go. A Note mark that is Office only is left out WHOLE — a Note is nothing but its words and its pin. Only
+   the value `office` counts, as on S5. S5's side and its contract are unchanged.
    The public copy's job reads no Freeze and moves no stage. **This slice does not hide the Vendor review layer or
    Freeze on the public copy's screens** — what is drawn there stays on the phone; hiding them is owed.
 8. **Checked on the phone before anything is sent:** the room's name (1 to 140 UTF-16 units, no lone surrogate —
@@ -294,21 +304,45 @@ and S5 production does not have these routes yet.** Every numbered choice is Cla
    network: the uploader's own back-off.
    **A record refused with 409 ends the whole job** — the contract allows that capture's pictures and readings to go
    on, the phone does not send them.
+   **Refused readings alone never block the room — the staff rule, unchanged:** when the record and the pictures
+   are on S5 and S5 refuses the readings PATCH (a 400 or a 409; not the 401, 403 and storage 413 above, which end
+   the job in the phone's own words, and not a 404, which runs the job again from the record), the job ends as
+   DONE with the note "readings not sent: …" and S5's sentence, and the capture is then marked SYNCED (choice 11).
 10. **For 401, 403 and the storage 413 the phone shows its own keyed sentences**, not S5's `error` text, so they can
     be translated; every other refusal shows S5's sentence as the staff build does.
-11. **SYNCED and the Queue badge.** With no staff sign-in on the phone, the sync job runs one short leg
-    (`SyncWorker.publicLeg`): it queues a saved survey prep that was never sent, marks a capture SYNCED once its room
-    has reached S5, and queues waiting rooms again when the account can send. A capture with no saved survey prep has
+11. **SYNCED and the Queue badge.** A public copy holds no staff sign-in (choice 14), so its sync job runs one short
+    leg (`SyncWorker.publicLeg`): it queues a saved survey prep that was never sent, marks a capture SYNCED once its
+    room's job has ended as done — also when it ended with the "readings not sent" note of choice 9 — and queues
+    waiting rooms again when the account can send. A capture with no saved survey prep has
     nothing to send and stays "Queued" — the badge counts it, as it does for someone who never signs in.
 12. **A single photo goes under its own room name**, as the staff build sends it; `project_title` rides in every
     record as the phone holds it, also when it is blank. The record is the staff build's body, so it still carries
     the phone's `project`, `customer` and `client_name` keys — S5 ignores or overwrites all three for a Google account.
 13. **Nothing is read back.** The routes are write-only, so the public copy pulls no readings, no layers and no list
-    from S5; a second phone on the same Google account sees none of the first one's rooms.
-14. **No way to the ERP sign-in in the public copy** (Amit's words above): the drawer's Server row and the staff
-    "Sign out" row (which ends on the ERP sign-in page) are not built into its drawer; the staff build keeps both.
-    A phone that still holds a staff sign-in from the earlier staff build keeps it and its staff sync, and has no row
-    to drop it — clearing the app's storage does.
+    from S5; a second phone on the same Google account sees none of the first one's rooms. Survey prep's readings
+    pull is skipped outright in a public copy (`APP/SurveyPrepScreen.kt`): it asks for no sign-in and makes no
+    request, and the readings on the phone are merged as on a phone that is signed out.
+14. **No way to the ERP sign-in in the public copy, and a staff sign-in left on the phone is FORGOTTEN** (Amit's
+    words above; the second half is the review's finding B1). The drawer's Server row and the staff "Sign out" row
+    (which ends on the ERP sign-in page) are not built into its drawer; the staff build keeps both.
+    **Why it is forgotten:** the Play copy is installed over the earlier staff builds under the SAME application id,
+    so an email, a password and a session typed for STAGE — and a legacy ERP key pair — survive the update on a
+    phone whose server is now PRODUCTION. Left there, every sync would post them to production's `/api/auth/login`,
+    survey prep would send them with a readings pull the public side of S5 does not have, the public leg (choice 11)
+    would never run while the uploader took the Google path, and the drawer has no row to drop them.
+    **What is done:** `S5Session.forgetStaff` runs first in every sync (`SyncWorker.doWork`) and first in
+    `MainActivity.onCreate`, both behind `BuildConfig.PUBLIC_SIGNIN`, before anything reads a sign-in. It clears the
+    staff session's own file whole — email, password, session, who and its refusal flag; the sign-out epoch is
+    bumped, so a staff request still in the air writes no session back — and the key pair with its refusal flag
+    (`FrappeClient.forgetKey`). **Nothing else goes:** the server address, every room, photo, capture and queued
+    job, the prep files, the Google sign-in, and the projects, client names and album pictures the staff login had
+    read all stay on the phone. **Nothing is sent.** It writes only while there is something to forget.
+    The staff "Sign out" pair (`S5Session.signOut` with `FrappeClient.forget`) was NOT reused: it also drops those
+    projects, client names and album pictures, and it posts the session to `/api/auth/logout` — which would carry a
+    stage session to production. **What follows:** such a phone is a public copy like any other — rooms saved
+    under the staff sign-in and never sent are queued by the public leg and go to S5 by the Google account once
+    staff approve it; and a staff member who goes back to the staff APK types the sign-in again.
+    The staff build does not run any of this.
 15. **The sync job runs once on every start of the public copy** (`MainActivity.onStart`), which is what lets a send
     that waited in the background continue.
 16. **Twelve new texts** (`app.note.public_*`, `signin.banner.sign_again`), English as their Marathi value, in
@@ -385,7 +419,8 @@ step 4 the Google chooser itself fails. Production gets its own Web and Android 
   next ask. A silent refresh when the app opens is the obvious next step.
 - A real "full" signal from S5 (§12); P6's cards and the launcher-icon ribbon; Google's official button art; the
   banner inside Mark, 360 and survey prep (§15). The staff-only Server and ERP sign-out rows are hidden from a public
-  copy's drawer since the send slice (§24 item 14).
+  copy's drawer since the send slice, and a staff sign-in left by an earlier staff build is forgotten there
+  (§24 item 14).
 - The 360-camera kit stays out of both identities (no `-PwithCamera`) until a licence that allows it has been read.
 - Marathi (§21).
 - What a public listing needs from Play: a privacy-policy page, the Data safety form, a content rating, and possibly an
@@ -402,6 +437,11 @@ The send slice (§24): ran `gradle -p android :pano:cleanTest :pano:test --offli
 `PublicSendTest` (the address, the checks, the layer filter, the parts of 500, what an answer does, the one fresh
 token, and pins on the `:app` sources that carry the seam) and the i18n guards. **Not run:** `:app` (CI is its only
 compile), a silent Google ask from a job or from the open app, and any request to S5's public routes.
+
+After the review of the send slice (§24 items 7, 9, 13 and 14): the same command, with `PublicSendTest` also holding
+a vendor mark's figures out of the file's own `actual`, an Office only note and an Office only Note mark on the
+phone, and — as a pin on the `:app` sources — the staff sign-in forgotten first in a sync and first on the screen,
+with the readings pull skipped. **Not run:** `:app` again; a Play update over a phone that holds a staff sign-in.
 
 To try on a phone once Amit's setup is done and CI has built the stage APK:
 1. Install it beside today's app; the label says "(Stage)" and the welcome page has the STAGE ribbon.

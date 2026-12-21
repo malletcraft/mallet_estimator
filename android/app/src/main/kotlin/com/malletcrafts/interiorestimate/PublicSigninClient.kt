@@ -47,7 +47,8 @@ object PublicApi {
 /**
  * WHAT THIS PHONE REMEMBERS OF ITS GOOGLE ACCOUNT, in its own file (`public_signin`, left out of every backup):
  * whether the welcome page was seen, the e-mail, the status S5 last gave, and when this phone first saw it pending.
- * NO token is ever stored: the phone asks Google for one each time it needs to call S5.
+ * NO token is ever stored: the one Google gave is held in memory only (PublicToken) and serves the sends that follow;
+ * Google is asked again, silently and through the screen, only when none is held or S5 refuses it (401).
  */
 data class PublicAccount(
     val welcomed: Boolean = false,

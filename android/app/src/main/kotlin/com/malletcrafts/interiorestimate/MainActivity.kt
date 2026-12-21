@@ -118,6 +118,9 @@ import java.time.LocalDate
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // THE PUBLIC COPY holds no staff sign-in: one left by an earlier staff build under the same application id
+        // is forgotten before any screen or sync reads it (S5Session.forgetStaff; DESIGN-public-signin section 24, choice 14).
+        if (BuildConfig.PUBLIC_SIGNIN) S5Session.forgetStaff(this)
         SyncWorker.schedule(this)
         // A pack file tapped in another app arrives here as the intent, or later as a new one (DESIGN-imagemeter section 40).
         if (savedInstanceState == null) PackInbox.offer(intent)

@@ -40,14 +40,17 @@ class SyncWorker(context: Context, params: WorkerParameters) :
      * leg ran (quote stage, wish list) run in both.
      */
     override suspend fun doWork(): Result {
+        // THE PUBLIC COPY holds no staff sign-in: one left by an earlier staff build is forgotten before anything
+        // below reads it, so it is sent nowhere (S5Session.forgetStaff; DESIGN-public-signin §24, choice 14).
+        if (BuildConfig.PUBLIC_SIGNIN) S5Session.forgetStaff(applicationContext)
         val client = FrappeClient.load(applicationContext)
         // Before anything asks S5: a session near its 12 h end is renewed here, once,
         // rather than met as a 401 by every call below.
         if (S5Session.signedIn(applicationContext)) S5Session.ensureFresh(applicationContext)
         // Read AFTER the renewal: a refused one signs the phone out of S5 (S5Session.relogin).
         val s5 = S5Session.signedIn(applicationContext)
-        // THE PUBLIC COPY with no staff sign-in on the phone: its rooms go to S5 by the Google account alone, through
-        // the same upload jobs -- queued, counted and queued again by its own short leg (publicLeg).
+        // THE PUBLIC COPY -- no staff sign-in is on the phone (forgotten above): its rooms go to S5 by the Google account
+        // alone, through the same upload jobs -- queued, counted and queued again by its own short leg (publicLeg).
         if (BuildConfig.PUBLIC_SIGNIN && client == null && !s5) {
             publicLeg(CaptureStore(applicationContext))
             return Result.success()

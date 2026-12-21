@@ -225,6 +225,25 @@ object S5Session {
         }.start()
     }
 
+    /**
+     * THE PUBLIC COPY HOLDS NO STAFF SIGN-IN (DESIGN-public-signin.md §24, choice 14). The Play copy is installed
+     * over the earlier staff builds under the same application id, so an email, a password and a session typed for
+     * STAGE -- and a legacy ERP key pair -- would still be on the phone while its server is production. This forgets
+     * them before anything reads them: the email, password, session and who, and the key pair with its refusal
+     * flag (FrappeClient.forgetKey). NOTHING ELSE goes -- no room, photo, capture or queue, none of the projects,
+     * client names and album pictures that signOut drops (a public copy could never read them again), not the
+     * Google sign-in -- and NOTHING IS SENT: signOut's logout call would carry a stage session to production.
+     * The epoch is bumped as in signOut, so a staff request still in the air writes no session back. Run at every
+     * start and every sync of a public copy; it writes only while there is something to forget.
+     */
+    fun forgetStaff(context: Context) {
+        synchronized(lock) {
+            val p = prefs(context)
+            if (p.all.keys.any { it != "epoch" }) p.edit().clear().putLong("epoch", epochOf(context) + 1).apply()
+        }
+        FrappeClient.forgetKey(context)
+    }
+
     /** mie_s in a set-cookie line: S5's random id is 64 hex; logout sets it blank, which never matches. */
     private val COOKIE = Regex("(?:^|[\\s,;])mie_s=([0-9a-f]{64})")
 }

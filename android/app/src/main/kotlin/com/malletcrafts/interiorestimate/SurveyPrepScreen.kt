@@ -1100,8 +1100,9 @@ internal fun SurveyPrepDialog(
     LaunchedEffect(pullTick) {
         if (pullTick == 0) return@LaunchedEffect
         val row = withContext(Dispatchers.IO) { CaptureStore(context).all().firstOrNull { it.deviceId == id } }
-        // Off the main thread: a session past its renewal time is renewed first (S5Auth.fresh).
-        val auth = withContext(Dispatchers.IO) { S5Auth.fresh(context) }
+        // Off the main thread: a session past its renewal time is renewed first (S5Auth.fresh). THE PUBLIC COPY pulls
+        // nothing: S5's public addresses only take, so it asks for no sign-in here and no request is made (section 24).
+        val auth: String? = if (BuildConfig.PUBLIC_SIGNIN) null else withContext(Dispatchers.IO) { S5Auth.fresh(context) }
         // THIS capture's readings, by its device id -- and by its ERP name while S5 still holds it under that
         // (port 61c slice AS1, ReadingsSync.fetch): never the room's, which could be another 360's
         val fetched: Result<Map<String, com.malletcrafts.interiorestimate.pano.Readings.Remote>>? =

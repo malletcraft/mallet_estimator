@@ -435,12 +435,18 @@ class FrappeClient(private val baseUrl: String, private val key: String,
         /** Sign out: drop the credentials, keep the queue. A technician
          *  handing the phone on should not take unsent captures with them. */
         fun forget(context: Context) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .remove("key").remove("secret").remove("refused").apply()
+            forgetKey(context)
             // S5 also takes this key, and the client names it read there are its owner's (the review of port 63
             // slice 5): they go with the key (S5Clients.forgetAll). Not on a phone signed in to S5 -- there the names
             // were read by the S5 session, which wins over the key (S5Auth.current), and they are still that login's.
             if (!S5Session.signedIn(context)) S5Clients.forgetAll(context)
+        }
+
+        /** The key pair and its refusal flag go, and NOTHING else: the server address and every stored name stay
+         *  (the public copy's S5Session.forgetStaff; [forget] is the sign-out, which also drops the client names). */
+        fun forgetKey(context: Context) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .remove("key").remove("secret").remove("refused").apply()
         }
 
         /** THE STORED ERP KEY WAS REFUSED (401/403), set by SyncWorker's ERP

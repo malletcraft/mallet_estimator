@@ -24,7 +24,9 @@ object PublicSend {
     const val READINGS_MAX = 500
 
     private const val KEY_W = "w" // text:value a key of the prep file, never shown
+    private const val KEY_ACTUAL = "actual" // text:value a key of the prep file, never shown
     private const val KEY_CODE = "code" // text:value a key of a mark, never shown
+    private const val KEY_T = "t" // text:value a key of a mark, never shown
     private const val KEY_STATUS = "status" // text:value S5's wire key
     private const val KEY_QUOTA = "quota" // text:value S5's wire key
     private const val KEY_USED = "used" // text:value S5's wire key
@@ -60,31 +62,40 @@ object PublicSend {
     @Suppress("UNCHECKED_CAST")
     private fun asMap(v: Any?): Map<String, Any?>? = v as? Map<String, Any?>
 
-    /** A mark as it goes out: without the keys S5 takes off a public account's record. */
+    /**
+     * A mark as it goes out: without the keys S5 takes off a public account's record - and without the
+     * words of an Office only note, which S5 would keep with their marker gone.
+     */
     private fun clean(m: Map<String, Any?>): Map<String, Any?> {
         val out = LinkedHashMap(m)
         out.remove(MarkLife.KEY_ACT)
         out.remove(MarkLife.KEY_WHY)
         val life = out[MarkLife.KEY_LIFE]
         if (life != MarkLife.EXIST && life != MarkLife.WISH && life != MarkLife.DROP) out.remove(MarkLife.KEY_LIFE)
-        if (out[MarkLife.KEY_VIS] == MarkLife.VIS_OFFICE) out.remove(MarkLife.KEY_VIS)
+        if (MarkLife.isOffice(out)) { out.remove(MarkLife.KEY_VIS); out.remove(MarkLife.KEY_NOTE) }
         return out
     }
+
+    /** An Office only Note: a Note mark is nothing but its words, so it is left out whole. */
+    private fun officeNote(m: Map<String, Any?>): Boolean = m[KEY_T] == MarkLife.NOTE_TYPE && MarkLife.isOffice(m)
 
     private fun kept(list: List<*>): List<Any?> {
         val out = ArrayList<Any?>(list.size)
         for (e in list) {
             val m = asMap(e)
-            if (m == null) out.add(e) else if (Layers.of(m) != Layers.VENDOR) out.add(clean(m))
+            if (m == null) out.add(e) else if (Layers.of(m) != Layers.VENDOR && !officeNote(m)) out.add(clean(m))
         }
         return out
     }
 
     /**
      * The prep file as the public copy sends it - Survey and Wish list only: no mark, line or chain of
-     * the Vendor review layer, no vendor's answers, and none of the keys S5 takes off (a mark's `act`,
-     * its `why`, a `life` that is not exist / wish / drop, `vis: office` - the note itself stays).
-     * Everything else goes as it is. [file] is not changed.
+     * the Vendor review layer, no vendor's answers, no figure of a Vendor review mark in the file's own
+     * `actual` (S5 neither checks nor strips that map), and none of the keys S5 takes off (a mark's `act`,
+     * its `why`, a `life` that is not exist / wish / drop, `vis: office`). AN OFFICE ONLY NOTE STAYS ON
+     * THE PHONE: the words go with the marker (S5 takes off the marker alone), the mark and its figures
+     * still go, and a Note mark that is Office only is left out whole. Everything else goes as it is.
+     * [file] is not changed.
      */
     fun prep(file: Map<String, Any?>): LinkedHashMap<String, Any?> {
         val out = LinkedHashMap(file)
@@ -101,6 +112,7 @@ object PublicSend {
             surfaces[name] = t
         }
         out[KEY_W] = surfaces
+        asMap(file[KEY_ACTUAL])?.let { out[KEY_ACTUAL] = figures(it, vendorCodes(file)) }
         return out
     }
 
@@ -119,7 +131,7 @@ object PublicSend {
     }
 
     /** [local] without the figures of the [vendor] marks (a reading's key is `<mark code>.<measure>`). */
-    fun figures(local: Map<String, Double>, vendor: Set<String>): Map<String, Double> =
+    fun <V> figures(local: Map<String, V>, vendor: Set<String>): Map<String, V> =
         if (vendor.isEmpty()) local else local.filterKeys { it.substringBefore('.') !in vendor }
 
     /** [p] in parts of at most [READINGS_MAX] keys, each with its own `base`; [p] itself when it fits. */

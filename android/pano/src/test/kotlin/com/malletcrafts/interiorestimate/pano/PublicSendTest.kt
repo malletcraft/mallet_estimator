@@ -90,8 +90,7 @@ class PublicSendTest {
         assertEquals(listOf(1L, 2L), (front["box"] as List<*>).map { (it as Number).toLong() }, "the rest of a surface goes as it is")
         assertEquals(listOf("D1", "W1", "W2", "W3"), list(front, "els").map { it["code"] })
         val w1 = list(front, "els")[1]
-        assertEquals(setOf("code", "born", "life", "note"), w1.keys, "act, why and vis: office are taken off; the note stays")
-        assertEquals("n", w1["note"])
+        assertEquals(setOf("code", "born", "life"), w1.keys, "act and why are taken off, and an Office only note goes with its marker")
         val w2 = list(front, "els")[2]
         assertEquals("drop", w2["life"], "a dropped wish stays dropped")
         assertEquals("all", w2["vis"], "any other vis stays")
@@ -134,6 +133,41 @@ class PublicSendTest {
         assertEquals(mapOf("D1.w" to 900.0, "V10.w" to 1.0, "W1.h" to 2100.0), PublicSend.figures(local, vendor))
         assertSame(local, PublicSend.figures(local, emptySet()), "nothing to leave out: the same map")
         assertTrue(PublicSend.vendorCodes(map("""{"v":2}""")).isEmpty())
+    }
+
+    @Test fun `prep leaves a vendor mark's figures out of the file's own actual`() {
+        // the record carries the prep whole (AsIsPath.body) and S5 neither checks nor strips this map
+        val file = map("""{"v":2,"w":{"front":{"els":[{"code":"D1","t":"door"},{"code":"V1","born":"vadd"}],
+            "chains":[{"code":"C1","born":"vadd"}]}},
+            "actual":{"D1.w":900,"V1.w":10,"V1.h":20,"C1.2":300,"C1.t":900,"V10.w":1}}""")
+        val before = file.toString()
+        val out = PublicSend.prep(file)
+        val actual = out["actual"] as Map<*, *>
+        assertEquals(setOf<Any?>("D1.w", "V10.w"), actual.keys, "the vendor mark's figures are gone, the survey mark's stays")
+        assertEquals(900L, (actual["D1.w"] as Number).toLong())
+        assertEquals(before, file.toString(), "the file on the phone keeps them")
+        val plain = map("""{"w":{"front":{"els":[{"code":"D1"}]}},"actual":{"D1.w":900}}""")
+        assertSame(plain["actual"], PublicSend.prep(plain)["actual"], "no vendor mark: the map goes as it is")
+    }
+
+    @Test fun `an Office only note stays on the phone - its words go with its marker, an Office only Note whole`() {
+        val out = PublicSend.prep(map("""{"w":{"front":{
+            "els":[{"code":"D1","t":"door","note":"for the office","vis":"office"},
+                   {"code":"D2","t":"door","note":"for all"},
+                   {"code":"N1","t":"${MarkLife.NOTE_TYPE}","note":"office words","vis":"office"},
+                   {"code":"N2","t":"${MarkLife.NOTE_TYPE}","note":"shown"},
+                   {"code":"D3","t":"door","note":"to the client","vis":"client"}],
+            "meas":[{"code":"L1","note":"line, office","vis":"office"}]}},
+            "actual":{"D1.w":900}}"""))
+        val front = surface(out, "front")
+        assertEquals(listOf("D1", "D2", "N2", "D3"), list(front, "els").map { it["code"] }, "a Note is nothing but its words: Office only, it is left out whole")
+        assertEquals(setOf("code", "t"), list(front, "els")[0].keys, "the mark still goes, without the note and its marker")
+        assertEquals("for all", list(front, "els")[1]["note"], "a note that is not Office only goes")
+        assertEquals("shown", list(front, "els")[2]["note"], "and so does a Note that is not")
+        assertEquals(setOf("code", "t", "note", "vis"), list(front, "els")[3].keys, "any other vis keeps its note")
+        assertEquals(setOf("code"), list(front, "meas")[0].keys, "a Line's Office only note too")
+        assertEquals(setOf<Any?>("D1.w"), (out["actual"] as Map<*, *>).keys, "the mark's figures still go")
+        assertFalse(out.toString().contains("office"), "neither the words nor the marker")
     }
 
     @Test fun `readings go in parts of at most 500 keys, each with its own base`() {
@@ -275,7 +309,7 @@ class PublicSendTest {
 
     // ---- the notes are keyed ----
 
-    @Test fun `this file holds no client-id-shaped string and no token`() {
+    @Test fun `PublicSend holds no client-id-shaped string and reads no text table`() {
         val src = File("src/main/kotlin/com/malletcrafts/interiorestimate/pano/PublicSend.kt").readText()
         assertFalse(src.contains("apps.googleusercontent.com"))
         assertFalse(src.contains("i18n.Tx"), "pure: the notes are stored English, rendered by UploadNote.line")
@@ -350,5 +384,29 @@ class PublicSendTest {
         assertTrue(client.contains("is GoogleResult.Token -> r.also { PublicToken.hold(it.idToken) }"))
         assertTrue(client.contains("if (PublicSignin.canSend(phase)) SyncWorker.syncNow(context)"))
         assertTrue(client.contains("PublicToken.forget()"))
+    }
+
+    @Test fun `the public copy forgets a staff sign-in before anything reads it and pulls no readings`() {
+        // The Play copy installs over the staff builds: an email, password and session typed for STAGE must be
+        // gone before a sync or a screen can send them to production - first in a sync, first on the screen.
+        val forget = "if (BuildConfig.PUBLIC_SIGNIN) S5Session.forgetStaff("
+        val sync = app("SyncWorker.kt")
+        assertEquals(1, count(sync, forget + "applicationContext)"))
+        assertTrue(sync.indexOf(forget) in 0 until sync.indexOf("FrappeClient.load(applicationContext)"))
+        val main = app("MainActivity.kt")
+        assertEquals(1, count(main, forget + "this)"))
+        assertTrue(main.indexOf(forget) in 0 until main.indexOf("SyncWorker.schedule(this)"))
+        // the staff sign-in ALONE: no project, client name, album picture or Google state goes, and nothing is sent
+        val body = app("S5Session.kt").substringAfter("fun forgetStaff(context: Context) {").substringBefore("\n    }\n")
+        assertTrue(body.contains("p.edit().clear().putLong(\"epoch\", epochOf(context) + 1).apply()"))
+        assertTrue(body.contains("FrappeClient.forgetKey(context)"))
+        for (kept in listOf("S5Masters", "AlbumSync", "S5Clients", "AsIsUpload", "Thread", "url(", "Public"))
+            assertFalse(body.contains(kept), "forgetting the staff sign-in touches nothing else: $kept")
+        val key = app("FrappeClient.kt").substringAfter("fun forgetKey(context: Context) {").substringBefore("\n        }\n")
+        assertTrue(key.contains(".remove(\"key\").remove(\"secret\").remove(\"refused\").apply()"))
+        assertFalse(key.contains("S5Clients"), "the client names stay: only the sign-out drops them")
+        // S5's public addresses only take: the public copy asks for no sign-in to pull readings with
+        assertTrue(app("SurveyPrepScreen.kt").contains(
+            "val auth: String? = if (BuildConfig.PUBLIC_SIGNIN) null else withContext(Dispatchers.IO) { S5Auth.fresh(context) }"))
     }
 }
