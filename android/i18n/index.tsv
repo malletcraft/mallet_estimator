@@ -308,6 +308,17 @@ app.note.only_staff_x_account	app_note_only_staff_x_account	template	kind: Strin
 app.note.pano_file_missing	app_note_pano_file_missing	static	-
 app.note.phone_only_not_photo	app_note_phone_only_not_photo	static	-
 app.note.phone_only_save_prep	app_note_phone_only_save_prep	static	-
+app.note.public_ask	app_note_public_ask	static	-
+app.note.public_declined	app_note_public_declined	static	-
+app.note.public_full	app_note_public_full	static	-
+app.note.public_image_large	app_note_public_image_large	static	-
+app.note.public_pending	app_note_public_pending	static	-
+app.note.public_record_large	app_note_public_record_large	static	-
+app.note.public_removed	app_note_public_removed	static	-
+app.note.public_room_name	app_note_public_room_name	static	-
+app.note.public_sign_in	app_note_public_sign_in	static	-
+app.note.public_sign_in_again	app_note_public_sign_in_again	static	-
+app.note.public_storage_full_x	app_note_public_storage_full_x	template	used: String · quota: String
 app.note.readings_not_sent_x	app_note_readings_not_sent_x	template	why: String
 app.note.sign_again_x	app_note_sign_again_x	template	why: String
 app.note.signed_out_meanwhile	app_note_signed_out_meanwhile	static	-
@@ -1445,6 +1456,7 @@ signin.banner.local_only	signin_banner_local_only	static	-
 signin.banner.signed_in_as_x	signin_banner_signed_in_as_x	template	who: String
 signin.banner.send	signin_banner_send	static	-
 signin.banner.approved	signin_banner_approved	static	-
+signin.banner.sign_again	signin_banner_sign_again	static	-
 signin.pending.title	signin_pending_title	static	-
 signin.pending.body	signin_pending_body	static	-
 signin.row.signed_in_as	signin_row_signed_in_as	static	-

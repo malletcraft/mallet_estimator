@@ -124,6 +124,22 @@ class MainActivity : ComponentActivity() {
         addOnNewIntentListener { PackInbox.offer(it) }
         setContent { MaterialTheme { AppScreen() } }
     }
+
+    // THE PUBLIC COPY (DESIGN-public-signin section 24): a send may ask Google for a fresh token only through the
+    // Activity on screen, so the Activity is handed to the token holder while it is started and taken back when it
+    // stops; and coming to the front runs one sync, which sends again the rooms that were waiting on a sign-in.
+    override fun onStart() {
+        super.onStart()
+        if (BuildConfig.PUBLIC_SIGNIN) {
+            PublicToken.attach(this)
+            SyncWorker.syncNow(this)
+        }
+    }
+
+    override fun onStop() {
+        if (BuildConfig.PUBLIC_SIGNIN) PublicToken.detach(this)
+        super.onStop()
+    }
 }
 
 private data class ProjectRow(val name: String, val title: String, val customer: String)
@@ -193,8 +209,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
     var configured by remember {
         mutableStateOf(FrappeClient.configured(context) || S5Session.signedIn(context))
     }
-    // A public copy never opens the staff ERP sign-in on its own (DESIGN-public-signin.md #14);
-    // staff reach it from the drawer's Server row.
+    // A public copy never opens the staff ERP sign-in (DESIGN-public-signin.md #14 and #24): not on its
+    // own, and its drawer has no Server row and no staff Sign out, the two taps that open it on a staff build.
     var showSettings by remember {
         mutableStateOf(!BuildConfig.PUBLIC_SIGNIN &&
             !(FrappeClient.configured(context) || S5Session.signedIn(context)))
@@ -4565,8 +4581,10 @@ private fun drawerGroups(
         // and no line ever called it, so the only way in was the search
         // button, which is how a magnifier came to be showing people their
         // server credentials. One route, and it is a settings row.
-        DrawerLine(tx.app_server, value = server.ifBlank { tx.common_not_set },
-            icon = R.drawable.ic_mcft_link, onClick = onServer),
+        // NOT IN A PUBLIC COPY (Amit, 21 Dec 2026; DESIGN-public-signin section 24): nobody goes to ERP from that
+        // app, so it has neither this row nor the staff Sign out below, whose tap ends on the same ERP sign-in page.
+        if (!BuildConfig.PUBLIC_SIGNIN) DrawerLine(tx.app_server, value = server.ifBlank { tx.common_not_set },
+            icon = R.drawable.ic_mcft_link, onClick = onServer) else null,
         DrawerLine(tx.app_version, value = version, icon = R.drawable.ic_mcft_info),
         // THE UPDATE LIVES HERE, next to the version it replaces, and nowhere
         // else. Amit, 2026-09-21: "update app is not a client / project
@@ -4576,7 +4594,7 @@ private fun drawerGroups(
         // the one screen whose whole job is the room in front of him. The
         // drawer already carries the version, the server and the cache, so it
         // is where an app-level fact belongs.
-        DrawerLine(tx.app_sign_out, icon = R.drawable.ic_mcft_out, onClick = onSignOut),
+        if (!BuildConfig.PUBLIC_SIGNIN) DrawerLine(tx.app_sign_out, icon = R.drawable.ic_mcft_out, onClick = onSignOut) else null,
     ) + signin),
 )
 

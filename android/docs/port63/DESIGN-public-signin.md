@@ -247,6 +247,81 @@ The `PS_*` constants are read off `screens.html`: background `#111311`, text `#E
 `#9AA096`, green `#7DFF8A`, amber `#E0B040`, banner backgrounds `#2A2410` and `#12301A`, card `#1B1D18`. The Google
 button is a plain text button — no Google "G" art; Google's official button and its rules are owed.
 
+## 24. The public copy sends an approved person's rooms to S5 QUOTE (the send slice, 21 Dec 2026)
+
+Amit, 21 Dec 2026: "Build send + view on stage first"; "i dont want any end user to go to erp from app". The contract
+is `mcft-interior-estimate` `docs/public-send.md` — three write-only routes, `PUT /api/public/rooms/<room>/c/<capture>`,
+`PUT …/img/<surface>` and `PATCH …/readings`; this section only says what the phone does with it. It supersedes §13's
+"no call that sends" and §14's "Staff reach the ERP sign-in from the drawer's Server row", and it qualifies §9
+(choice 3 below). **Phone side only: `:app` is compiled by CI alone, nothing here has run on a phone or against S5,
+and S5 production does not have these routes yet.** Every numbered choice is Claude's and his to turn round.
+
+1. **One uploader, one seam chosen by the build.** The staff upload job (`AsIsUploadWorker` in `APP/AsIsUpload.kt`),
+   its queue and its back-off carry the public copy's rooms too. `BuildConfig.PUBLIC_SIGNIN` picks the address
+   (`PublicSend.path`: the staff address without its project), the credential and the checks; there is no second
+   uploader, and the staff build runs the code it ran before.
+2. **Nothing is sent before staff approve.** `PublicSignin.canSend` is asked at the head of every job and before a
+   waiting job is queued again. Not approved: the room stays on the phone and its line says why, in plain words
+   (`UploadNote.PUBLIC_SIGN_IN`, `_ASK`, `_PENDING`, `_DECLINED`, `_REMOVED`, `_FULL`). A 403 from S5 names the
+   account's status; the phone stores it, so the banner follows without a tap.
+3. **The Google token is held in memory only, and a job never opens anything** (`APP/PublicToken.kt`). A WorkManager
+   job has no Activity, and Credential Manager needs one to show Google's sheet (read, not run), so a job never asks
+   Google through the application context. The token of the last sign-in or "Check again" is held in memory — never in
+   preferences, a file or the log. While the app is on screen the job may ask Google SILENTLY through the Activity;
+   otherwise the send waits and continues when the app is next opened. This qualifies §9: the CHOOSER still opens only
+   after a tap, but a silent ask is now also made, with the app on screen, for an approved account with rooms waiting.
+4. **A 401 gets ONE fresh token; then "Sign in again to send".** `PublicSend.freshOnce` wraps the record, each picture
+   and the readings. A second 401, or a silent ask that gives nothing, sets one flag: the room's line and a pill on
+   the green banner say "Sign in again to send", and nothing asks Google again until that tap (or until Android has
+   ended the app and it starts anew, which allows one more silent ask). A silent ask that has not answered in 60 s
+   counts as nothing given.
+5. **One request at a time for a person.** The whole job runs under one lock (`AsIsUpload.PUBLIC_GATE`) in the public
+   copy, so two rooms are never sent side by side; inside a job the requests already follow one another.
+6. **The order is the job's own: the record, each picture, the readings — and the record goes first on EVERY run**,
+   so marks added since the last send reach S5 before their figures do.
+7. **Survey and Wish list only** (`PublicSend.prep`, `PublicSend.figures`): Vendor review marks, lines and chains, the
+   vendor's answers, the keys S5 would take off anyway and the figures of vendor marks are left out before sending.
+   The public copy's job reads no Freeze and moves no stage. **This slice does not hide the Vendor review layer or
+   Freeze on the public copy's screens** — what is drawn there stays on the phone; hiding them is owed.
+8. **Checked on the phone before anything is sent:** the room's name (1 to 140 UTF-16 units, no lone surrogate —
+   refused with its own line, never cut), the record (2,097,152 bytes), a picture (8,388,608 bytes), and readings in
+   parts of at most 500 keys, one PATCH after the other. Left to S5's own refusal: the six reserved room names and the
+   record's size as S5 stores it.
+9. **What an answer does.** 200: the room's line reads as sent and the Queue badge clears (choice 11). 409 (a vendor
+   holds the room, or it is frozen) and 400: final, S5's sentence is shown, the 400 is also logged. 413 with S5's
+   figures: "storage full: N MB of M MB used", final until the room is saved again. 403: the waiting or declined
+   line; the room is sent again once the phone has learnt of the approval ("Check again"). 408, 429, 5xx and no
+   network: the uploader's own back-off.
+   **A record refused with 409 ends the whole job** — the contract allows that capture's pictures and readings to go
+   on, the phone does not send them.
+10. **For 401, 403 and the storage 413 the phone shows its own keyed sentences**, not S5's `error` text, so they can
+    be translated; every other refusal shows S5's sentence as the staff build does.
+11. **SYNCED and the Queue badge.** With no staff sign-in on the phone, the sync job runs one short leg
+    (`SyncWorker.publicLeg`): it queues a saved survey prep that was never sent, marks a capture SYNCED once its room
+    has reached S5, and queues waiting rooms again when the account can send. A capture with no saved survey prep has
+    nothing to send and stays "Queued" — the badge counts it, as it does for someone who never signs in.
+12. **A single photo goes under its own room name**, as the staff build sends it; `project_title` rides in every
+    record as the phone holds it, also when it is blank. The record is the staff build's body, so it still carries
+    the phone's `project`, `customer` and `client_name` keys — S5 ignores or overwrites all three for a Google account.
+13. **Nothing is read back.** The routes are write-only, so the public copy pulls no readings, no layers and no list
+    from S5; a second phone on the same Google account sees none of the first one's rooms.
+14. **No way to the ERP sign-in in the public copy** (Amit's words above): the drawer's Server row and the staff
+    "Sign out" row (which ends on the ERP sign-in page) are not built into its drawer; the staff build keeps both.
+    A phone that still holds a staff sign-in from the earlier staff build keeps it and its staff sync, and has no row
+    to drop it — clearing the app's storage does.
+15. **The sync job runs once on every start of the public copy** (`MainActivity.onStart`), which is what lets a send
+    that waited in the background continue.
+16. **Twelve new texts** (`app.note.public_*`, `signin.banner.sign_again`), English as their Marathi value, in
+    `mr-pending.tsv`. With the pill shown, the green banner's title still reads "Sync is open for you".
+17. **Survey prep on Android 15 and later** (not part of sending): the API-30 read of the window between the system
+    bars moved into the file-level `private object BetweenBars` in `APP/SurveyPrepScreen.kt`, called only inside the
+    `SDK_INT >= 35` branch; its pin test moved with it.
+
+Known and not closed: a silent ask made by a job and a tap on "Check again" at the same moment are not put in line;
+with several Google accounts authorised for the app the silent ask can show Google's own account sheet; a token for
+another e-mail than the phone's account is not used; a job waiting behind another counts against WorkManager's
+ten-minute run limit and is then run again by WorkManager.
+
 ## Google setup (what Amit does; Claude cannot)
 
 Amit asked "how to do that?" (19 Dec 2026). Five steps, in this order; hand them to him ONE at a time. Google renames
@@ -303,11 +378,14 @@ step 4 the Google chooser itself fails. Production gets its own Web and Android 
   the stage APK is a workflow artifact for sideloading.
 - P4's content: one site and one project, the storage meter (500 MB is a placeholder), Survey and Wish-list layers only,
   "Last sent"; and the project manager's and Amit's own accounts seeing every option. S5 has none of these either.
-- What an approved person may send: no server route, no call site (§13).
+- What an approved person may send: BUILT in the send slice (§24) — S5 stage has the routes, S5 production does not
+  yet. Still owed with it: hiding the Vendor review layer and Freeze on the public copy's own screens (§24 item 7),
+  and reading anything back from S5 (the routes are write-only, §24 item 13).
 - Learning of a change without a tap: pending is checked only on "Check again", a removal while approved only on the
   next ask. A silent refresh when the app opens is the obvious next step.
 - A real "full" signal from S5 (§12); P6's cards and the launcher-icon ribbon; Google's official button art; the
-  banner inside Mark, 360 and survey prep (§15); hiding the staff-only Server and ERP rows from a public copy's drawer.
+  banner inside Mark, 360 and survey prep (§15). The staff-only Server and ERP sign-out rows are hidden from a public
+  copy's drawer since the send slice (§24 item 14).
 - The 360-camera kit stays out of both identities (no `-PwithCamera`) until a licence that allows it has been read.
 - Marathi (§21).
 - What a public listing needs from Play: a privacy-policy page, the Data safety form, a content rating, and possibly an
@@ -319,6 +397,11 @@ Ran where this was written: `gradle -p android :pano:test --offline` — the who
 `PublicSigninTest` (18) and the i18n guards — and `:pano:i18nGen`. **Not run:** `:app` (no Android SDK; CI is the first
 compile of the Compose code, the Google files and `build.gradle.kts`'s `appEnv` code, which `-PappEnv` and
 `-PwithApp` alone evaluate), the new workflow job on Actions, a real Google sign-in, and any round trip to S5.
+
+The send slice (§24): ran `gradle -p android :pano:cleanTest :pano:test --offline` — the whole `:pano` suite with
+`PublicSendTest` (the address, the checks, the layer filter, the parts of 500, what an answer does, the one fresh
+token, and pins on the `:app` sources that carry the seam) and the i18n guards. **Not run:** `:app` (CI is its only
+compile), a silent Google ask from a job or from the open app, and any request to S5's public routes.
 
 To try on a phone once Amit's setup is done and CI has built the stage APK:
 1. Install it beside today's app; the label says "(Stage)" and the welcome page has the STAGE ribbon.

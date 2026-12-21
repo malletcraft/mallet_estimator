@@ -58,6 +58,43 @@ object UploadNote {
     const val WEB_NO_SESSION = "the web did not start a session" // text:value a stored note, shown through tx.app_note_web_no_session
     const val SIGNED_OUT_MEANWHILE = "signed out meanwhile" // text:value a stored note, shown through tx.app_note_signed_out_meanwhile
 
+    // the PUBLIC copy's notes (PublicSend; DESIGN-public-signin.md §24): why a Google account's room
+    // is on this phone only. Which one holds is PublicSend.waiting's and PublicSend.end's to say.
+    const val PUBLIC_SIGN_IN = "sign in with Google to send it to MCFT" // text:value a stored note, shown through tx.app_note_public_sign_in
+    const val PUBLIC_ASK = "tap Send to MCFT to ask for sync" // text:value a stored note, shown through tx.app_note_public_ask
+    const val PUBLIC_PENDING = "waiting for MCFT's approval" // text:value a stored note, shown through tx.app_note_public_pending
+    const val PUBLIC_DECLINED = "MCFT declined the request to sync" // text:value a stored note, shown through tx.app_note_public_declined
+    const val PUBLIC_REMOVED = "MCFT has ended sync for this account" // text:value a stored note, shown through tx.app_note_public_removed
+    const val PUBLIC_FULL = "MCFT is not taking more accounts right now" // text:value a stored note, shown through tx.app_note_public_full
+    const val PUBLIC_SIGN_IN_AGAIN = "sign in again to send" // text:value a stored note, shown through tx.app_note_public_sign_in_again
+    const val PUBLIC_ROOM_NAME = "the room's name cannot be sent - 140 characters at most" // text:value a stored note, shown through tx.app_note_public_room_name
+    const val PUBLIC_RECORD_LARGE = "this room's record is too large to send" // text:value a stored note, shown through tx.app_note_public_record_large
+    const val PUBLIC_IMAGE_LARGE = "a picture of this room is too large to send" // text:value a stored note, shown through tx.app_note_public_image_large
+
+    // the storage refusal: ONE composer and ONE parser, both here, over the same constants
+    private const val STORAGE_FULL_HEAD = "storage full: " // text:value a stored note's head, shown through tx.app_note_public_storage_full_x
+    private const val STORAGE_FULL_MID = " MB of " // text:value the stored note's middle, shown through tx.app_note_public_storage_full_x
+    private const val STORAGE_FULL_TAIL = " MB used" // text:value the stored note's end, shown through tx.app_note_public_storage_full_x
+
+    /** [bytes] in MB to one decimal, cut not rounded, a whole number without its `.0`: 209715200 is `200`. */
+    internal fun mb(bytes: Long): String {
+        val tenths = bytes.coerceAtLeast(0) * 10 / 1_048_576
+        val whole = (tenths / 10).toString()
+        return if (tenths % 10 == 0L) whole else whole + "." + tenths % 10 // text:value the decimal point of a figure
+    }
+
+    /** The whole stored storage refusal, from S5's `used` and `quota` in bytes. */
+    fun storageFull(used: Long, quota: Long): String =
+        STORAGE_FULL_HEAD + mb(used) + STORAGE_FULL_MID + mb(quota) + STORAGE_FULL_TAIL
+
+    private fun storageFullLine(tx: Tx, note: String): String? {
+        val rest = note.removePrefix(STORAGE_FULL_HEAD)
+        if (!rest.endsWith(STORAGE_FULL_TAIL)) return null
+        val parts = rest.removeSuffix(STORAGE_FULL_TAIL).split(STORAGE_FULL_MID)
+        if (parts.size != 2 || parts.any { it.isEmpty() }) return null
+        return tx.app_note_public_storage_full_x(used = parts[0], quota = parts[1])
+    }
+
     // the only-staff refusal: ONE composer and ONE parser, both here, over the same constants —
     // S5Session calls [onlyStaff]; [line] matches the tails back to the two app.note.only_staff keys
     const val ONLY_STAFF_IS = "Only MCFT staff can send captures from this app; this ERP account is " // text:value a stored note's head, shown through the two app.note.only_staff keys
@@ -108,8 +145,19 @@ object UploadNote {
         ERP_NOT_ACCEPT -> tx.app_note_erp_not_accept_email_password
         WEB_NO_SESSION -> tx.app_note_web_no_session
         SIGNED_OUT_MEANWHILE -> tx.app_note_signed_out_meanwhile
+        PUBLIC_SIGN_IN -> tx.app_note_public_sign_in
+        PUBLIC_ASK -> tx.app_note_public_ask
+        PUBLIC_PENDING -> tx.app_note_public_pending
+        PUBLIC_DECLINED -> tx.app_note_public_declined
+        PUBLIC_REMOVED -> tx.app_note_public_removed
+        PUBLIC_FULL -> tx.app_note_public_full
+        PUBLIC_SIGN_IN_AGAIN -> tx.app_note_public_sign_in_again
+        PUBLIC_ROOM_NAME -> tx.app_note_public_room_name
+        PUBLIC_RECORD_LARGE -> tx.app_note_public_record_large
+        PUBLIC_IMAGE_LARGE -> tx.app_note_public_image_large
         else -> when {
             note.startsWith(ONLY_STAFF_IS) -> onlyStaffLine(tx, note)
+            note.startsWith(STORAGE_FULL_HEAD) -> storageFullLine(tx, note) ?: note
             note.startsWith(SIGN_AGAIN_PREFIX) ->
                 tx.app_note_sign_again_x(line(tx, note.substring(SIGN_AGAIN_PREFIX.length)))
             note.startsWith(READINGS_NOT_SENT_PREFIX) ->

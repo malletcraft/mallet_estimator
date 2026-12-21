@@ -964,6 +964,50 @@
  "app.note.phone_only_save_prep": {
   "mr": "फक्त या फोनवर - वेबवर पाठवण्यासाठी त्याची सर्व्हे तयारी सेव्ह करा"
  },
+ "app.note.public_ask": {
+  "mr": "tap Send to MCFT to ask for sync",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_declined": {
+  "mr": "MCFT declined the request to sync",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_full": {
+  "mr": "MCFT is not taking more accounts right now",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_image_large": {
+  "mr": "a picture of this room is too large to send",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_pending": {
+  "mr": "waiting for MCFT's approval",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_record_large": {
+  "mr": "this room's record is too large to send",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_removed": {
+  "mr": "MCFT has ended sync for this account",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_room_name": {
+  "mr": "the room's name cannot be sent - 140 characters at most",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_sign_in": {
+  "mr": "sign in with Google to send it to MCFT",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_sign_in_again": {
+  "mr": "sign in again to send",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_storage_full_x": {
+  "mr": "storage full: {used} MB of {quota} MB used",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "app.note.readings_not_sent_x": {
   "mr": "रीडिंग पाठवले नाहीत: {why}"
  },
@@ -4889,6 +4933,10 @@
  "signin.banner.approved": {
   "mr": "Sync is open for you",
   "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.banner.sign_again": {
+  "mr": "Sign in again to send",
+  "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "signin.pending.title": {
   "mr": "Waiting for approval",

@@ -2479,6 +2479,120 @@
    "phone-text"
   ]
  },
+ "app.note.public_ask": {
+  "en": "tap Send to MCFT to ask for sync",
+  "where": [
+   "S2 APK phone text · UploadNote.kt PUBLIC_ASK (the public send slice, 21 Dec 2026) · Sync and upload status lines of the PUBLIC copy: a stored upload note, stays English in asisupload/<id>.json and is shown through UploadNote.line · the Google account has not asked MCFT for sync yet, so nothing is sent (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_declined": {
+  "en": "MCFT declined the request to sync",
+  "where": [
+   "S2 APK phone text · UploadNote.kt PUBLIC_DECLINED (the public send slice, 21 Dec 2026) · Sync and upload status lines of the PUBLIC copy: a stored upload note, stays English in asisupload/<id>.json and is shown through UploadNote.line · staff declined the account, so nothing is sent (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_full": {
+  "en": "MCFT is not taking more accounts right now",
+  "where": [
+   "S2 APK phone text · UploadNote.kt PUBLIC_FULL (the public send slice, 21 Dec 2026) · Sync and upload status lines of the PUBLIC copy: a stored upload note, stays English in asisupload/<id>.json and is shown through UploadNote.line · the first accounts are all taken, so nothing is sent (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_image_large": {
+  "en": "a picture of this room is too large to send",
+  "where": [
+   "S2 APK phone text · UploadNote.kt PUBLIC_IMAGE_LARGE (the public send slice, 21 Dec 2026) · Sync and upload status lines of the PUBLIC copy: a stored upload note, stays English in asisupload/<id>.json and is shown through UploadNote.line · a picture over the size S5 takes is not sent (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_pending": {
+  "en": "waiting for MCFT's approval",
+  "where": [
+   "S2 APK phone text · UploadNote.kt PUBLIC_PENDING (the public send slice, 21 Dec 2026) · Sync and upload status lines of the PUBLIC copy: a stored upload note, stays English in asisupload/<id>.json and is shown through UploadNote.line · the account has asked and staff have not approved it yet, so nothing is sent (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_record_large": {
+  "en": "this room's record is too large to send",
+  "where": [
+   "S2 APK phone text · UploadNote.kt PUBLIC_RECORD_LARGE (the public send slice, 21 Dec 2026) · Sync and upload status lines of the PUBLIC copy: a stored upload note, stays English in asisupload/<id>.json and is shown through UploadNote.line · a record over the size S5 takes is not sent (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_removed": {
+  "en": "MCFT has ended sync for this account",
+  "where": [
+   "S2 APK phone text · UploadNote.kt PUBLIC_REMOVED (the public send slice, 21 Dec 2026) · Sync and upload status lines of the PUBLIC copy: a stored upload note, stays English in asisupload/<id>.json and is shown through UploadNote.line · staff removed the account, so nothing is sent (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_room_name": {
+  "en": "the room's name cannot be sent - 140 characters at most",
+  "where": [
+   "S2 APK phone text · UploadNote.kt PUBLIC_ROOM_NAME (the public send slice, 21 Dec 2026) · Sync and upload status lines of the PUBLIC copy: a stored upload note, stays English in asisupload/<id>.json and is shown through UploadNote.line · a room name S5 would refuse is checked on the phone and never cut (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_sign_in": {
+  "en": "sign in with Google to send it to MCFT",
+  "where": [
+   "S2 APK phone text · UploadNote.kt PUBLIC_SIGN_IN (the public send slice, 21 Dec 2026) · Sync and upload status lines of the PUBLIC copy: a stored upload note, stays English in asisupload/<id>.json and is shown through UploadNote.line · no Google account is signed in, so nothing is sent (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_sign_in_again": {
+  "en": "sign in again to send",
+  "where": [
+   "S2 APK phone text · UploadNote.kt PUBLIC_SIGN_IN_AGAIN (the public send slice, 21 Dec 2026) · Sync and upload status lines of the PUBLIC copy: a stored upload note, stays English in asisupload/<id>.json and is shown through UploadNote.line · an approved account whose Google sign-in must be done again before its room goes (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_storage_full_x": {
+  "en": "storage full: {used} MB of {quota} MB used",
+  "where": [
+   "S2 APK phone text · UploadNote.kt storageFull (the public send slice, 21 Dec 2026) · Sync and upload status lines of the PUBLIC copy: a stored upload note, stays English in asisupload/<id>.json and is shown through UploadNote.line · S5's storage refusal with its two figures (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "used": "the MB the account already holds with MCFT, from S5's answer (a figure)",
+   "quota": "the MB the account may hold with MCFT, from S5's answer (a figure)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
  "app.note.readings_not_sent_x": {
   "en": "readings not sent: {why}",
   "where": [
@@ -12691,6 +12805,16 @@
   "en": "Sync is open for you",
   "where": [
    "S2 APK phone text · PublicSignin.kt banner SigninBanner (the public sign-in stage slice, 19 Dec 2026) · P4, the green banner's bold line (nothing is sent in this slice, so it does not say Syncing) (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.banner.sign_again": {
+  "en": "Sign in again to send",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt banner SigninBanner (the public send slice, 21 Dec 2026) · the pill of an approved account while its rooms wait for a Google sign-in: a tap asks Google again (DESIGN-public-signin.md §24) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [

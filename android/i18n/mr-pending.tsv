@@ -85,6 +85,9 @@
 # (app.pack_export_project / app.pack_export_client), the first line of the banner after one is taken in (app.msg.pack_many_x_x_x_x) and
 # the banner when a project's or a client's photos are more than one pack holds (app.msg.pack_too_big).
 # 336 rows in all.
+# The public send (21 Dec 2026) added twelve (DESIGN-public-signin.md §24): the eleven stored notes of a public copy's room that is
+# not on the web (app.note.public_*) and the banner's pill of an approved account whose Google sign-in must be done again
+# (signin.banner.sign_again). 349 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -380,6 +383,7 @@ signin.banner.local_only	Saved on this phone only
 signin.banner.signed_in_as_x	Signed in as {who}
 signin.banner.send	Send to MCFT
 signin.banner.approved	Sync is open for you
+signin.banner.sign_again	Sign in again to send
 signin.pending.title	Waiting for approval
 signin.pending.body	Your request has gone to the Mallet Crafts team. They will let you know when sync is open for you.
 signin.row.signed_in_as	Signed in as
@@ -422,3 +426,14 @@ app.pack_export_project	Export project pack
 app.pack_import	Import pack
 app.pack_room_x_copy	{room} (pack)
 refuse.life.x_pack_stays_locked	{code} came in the pack and stays locked
+app.note.public_ask	tap Send to MCFT to ask for sync
+app.note.public_declined	MCFT declined the request to sync
+app.note.public_full	MCFT is not taking more accounts right now
+app.note.public_image_large	a picture of this room is too large to send
+app.note.public_pending	waiting for MCFT's approval
+app.note.public_record_large	this room's record is too large to send
+app.note.public_removed	MCFT has ended sync for this account
+app.note.public_room_name	the room's name cannot be sent - 140 characters at most
+app.note.public_sign_in	sign in with Google to send it to MCFT
+app.note.public_sign_in_again	sign in again to send
+app.note.public_storage_full_x	storage full: {used} MB of {quota} MB used

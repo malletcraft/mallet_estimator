@@ -1,6 +1,7 @@
 package com.malletcrafts.interiorestimate
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,6 +82,10 @@ data class PublicAccount(
             if (at != null) e.putLong("requested_at", at) else e.remove("requested_at")
             e.apply()
         }
+
+        /** Tells [l] of every [write], whoever made it. The store holds a listener weakly: the caller keeps it. */
+        fun watch(context: Context, l: SharedPreferences.OnSharedPreferenceChangeListener) =
+            prefs(context).registerOnSharedPreferenceChangeListener(l)
     }
 }
 
@@ -105,6 +110,14 @@ class PublicSigninState(private val context: Context) {
 
     var account by mutableStateOf(PublicAccount.read(context))
         private set
+
+    // The upload job writes the status S5 gave a send (its 403: pending, declined, removed) to the same store:
+    // read again here, so that the banner never goes on saying sync is open for an account S5 has closed.
+    private val stored = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> account = PublicAccount.read(context) }
+
+    init {
+        PublicAccount.watch(context, stored)
+    }
 
     /** The page over the app now; the welcome page until the person has chosen once. */
     var screen by mutableStateOf<Screen?>(if (account.welcomed) null else Screen.WELCOME)
@@ -138,7 +151,8 @@ class PublicSigninState(private val context: Context) {
         val r: GoogleResult =
             if (first == null || first === GoogleResult.Unavailable) GoogleIdentity.idToken(context, id, silent = false) else first
         return when (r) {
-            is GoogleResult.Token -> r
+            // Kept in memory for the sends that follow (PublicToken): a send asks Google itself only silently.
+            is GoogleResult.Token -> r.also { PublicToken.hold(it.idToken) }
             GoogleResult.Cancelled -> null
             GoogleResult.Unavailable -> {
                 unavailable = true
@@ -204,6 +218,8 @@ class PublicSigninState(private val context: Context) {
                 else -> null
             }
         }
+        // Approved, with a token just given: the rooms that were waiting on either go out now.
+        if (PublicSignin.canSend(phase)) SyncWorker.syncNow(context)
     }
 
     /** "Use without signing in": the welcome page is not shown again at the start; the app is whole without it. */
@@ -215,6 +231,7 @@ class PublicSigninState(private val context: Context) {
     /** "Sign out": Google forgets this app's account on the phone, and so does the phone. No room is touched. */
     suspend fun signOut() {
         GoogleIdentity.forget(context)
+        PublicToken.forget()
         save(PublicAccount(welcomed = true))
         verdict = null
         unavailable = false

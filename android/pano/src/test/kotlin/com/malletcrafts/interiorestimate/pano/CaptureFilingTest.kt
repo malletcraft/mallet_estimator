@@ -332,10 +332,20 @@ class CaptureFilingTest {
         val clamp = src.substring(from, src.indexOf("// The phone's Back is the screen's own", from))
         assertTrue(clamp.contains("if (android.os.Build.VERSION.SDK_INT >= 35) {"), "only where the bars are counted in")
         assertTrue(clamp.contains("} else Modifier"), "below that, the Mi A3 with it, nothing is added")
-        assertTrue(clamp.contains("android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())"),
+        assertTrue(clamp.contains("val px = BetweenBars.size(context)"), "what the window gets, read inside that branch")
+        assertTrue(clamp.contains("with(dens) { Modifier.sizeIn(maxWidth = px.width.toDp(), maxHeight = px.height.toDp()) }"),
+            "a size, not a padding, and the height with it")
+        // THE API-30 READ STANDS OUT OF THE COMPOSABLE (21 Dec 2026): the app runs from API 29, where the window
+        // metrics and the inset types do not exist -- they are read in a file-level object that only this branch calls
+        assertTrue(src.contains("@androidx.annotation.RequiresApi(30)\nprivate object BetweenBars {"), "an object of the file, marked with the API it needs")
+        assertEquals(1, Regex("""BetweenBars\.size\(""").findAll(src).count(), "called from the one branch and nowhere else")
+        val read = src.substring(src.indexOf("private object BetweenBars {")).substringBefore("\n}\n")
+        assertTrue(read.contains("android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())"),
             "the status bar, the navigation bar and the cutout come off the window's bounds")
-        assertTrue(clamp.contains("Modifier.sizeIn(maxWidth = (m.bounds.width() - bars.left - bars.right).toDp(),"), "a size, not a padding")
-        assertTrue(clamp.contains("maxHeight = (m.bounds.height() - bars.top - bars.bottom).toDp())"), "and the height with it")
+        assertTrue(read.contains("android.util.Size(m.bounds.width() - bars.left - bars.right, m.bounds.height() - bars.top - bars.bottom)"),
+            "the width and the height the window gets")
+        for (api30 in listOf("currentWindowMetrics", "WindowInsets.Type"))
+            assertFalse(src.replace(read, "").contains(api30), "`$api30` is read in the object alone")
         assertTrue(src.contains("Surface(inBars.fillMaxSize(), color = SP_BG) {"), "the root takes it in front of its fill")
         assertFalse(src.contains("Surface(Modifier.fillMaxSize(), color = SP_BG)"), "and no root is left without it")
         assertTrue(src.contains("properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {"),

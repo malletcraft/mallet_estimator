@@ -182,11 +182,15 @@ fun SigninBanner(pub: PublicSigninState) {
             Text(b.sub, color = PS_SECOND, fontSize = 11.sp)
             pub.line(tx)?.let { Text(it, color = PS_AMBER, fontSize = 11.sp) }
         }
-        b.button?.let { label ->
+        // AN APPROVED ACCOUNT WHOSE GOOGLE SIGN-IN NO LONGER HOLDS (PublicToken; S5's 401 that one fresh token did not
+        // cure, or a silent ask that gave nothing): its rooms wait, and the one way on is this pill -- a tap asks Google
+        // again, with its own sheet if it must, and the rooms go out by themselves once a token is held.
+        val again = pub.phase == PublicSignin.Phase.APPROVED && PublicToken.signInAgain
+        (if (again) tx.signin_banner_sign_again else b.button)?.let { label ->
             Spacer(Modifier.width(10.dp))
             Box(
                 Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(PS_AMBER)
-                    .clickable(enabled = !pub.busy, role = Role.Button) { scope.launch { pub.ask() } }
+                    .clickable(enabled = !pub.busy, role = Role.Button) { scope.launch { if (again) pub.check() else pub.ask() } }
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {

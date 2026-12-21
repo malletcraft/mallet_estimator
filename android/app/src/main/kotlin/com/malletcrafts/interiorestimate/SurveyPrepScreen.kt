@@ -3098,13 +3098,8 @@ internal fun SurveyPrepDialog(
     // out: nothing is added.
     val inBars: Modifier = remember(conf, dens) {
         if (android.os.Build.VERSION.SDK_INT >= 35) {
-            val m = context.getSystemService(android.view.WindowManager::class.java).currentWindowMetrics
-            val bars = m.windowInsets.getInsets(
-                android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
-            with(dens) {
-                Modifier.sizeIn(maxWidth = (m.bounds.width() - bars.left - bars.right).toDp(),
-                    maxHeight = (m.bounds.height() - bars.top - bars.bottom).toDp())
-            }
+            val px = BetweenBars.size(context)
+            with(dens) { Modifier.sizeIn(maxWidth = px.width.toDp(), maxHeight = px.height.toDp()) }
         } else Modifier
     }
 
@@ -5058,6 +5053,23 @@ private suspend fun PointerInputScope.routeToStep(at: () -> Offset, route: (Floa
             ev.changes.forEach { it.consume() }
         } while (ev.changes.any { it.pressed })
         go(k)
+    }
+}
+
+/**
+ * WHAT A WINDOW BETWEEN THE SYSTEM BARS GETS, in px (the clamp of survey prep's root, DESIGN-imagemeter §42): the
+ * window's bounds less the status bar, the navigation bar and the cutout. The window metrics and the inset types exist
+ * from API 30 and the app runs from API 29, so the read stands in an object of its own, out of the composable: a phone
+ * below API 30 never loads this class, and the screen's own code holds no call that phone does not know. Called only
+ * inside the SDK_INT >= 35 branch.
+ */
+@androidx.annotation.RequiresApi(30)
+private object BetweenBars {
+    fun size(context: android.content.Context): android.util.Size {
+        val m = context.getSystemService(android.view.WindowManager::class.java).currentWindowMetrics
+        val bars = m.windowInsets.getInsets(
+            android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+        return android.util.Size(m.bounds.width() - bars.left - bars.right, m.bounds.height() - bars.top - bars.bottom)
     }
 }
 

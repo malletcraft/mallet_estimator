@@ -170,4 +170,51 @@ class UploadNoteTest {
         assertEquals("F-M1.len वेबवर staff@x यांनी बदलले; FK1.t वेबवर बदलले",
             UploadNote.line(Tx.MR, "F-M1.len changed on the web by staff@x; FK1.t changed on the web"))
     }
+
+    // ---- the public copy's notes (the public send slice, 21 Dec 2026; DESIGN-public-signin.md §24) ----
+
+    @Test fun `the public copy's notes are the bytes stored, and each renders through its key`() {
+        val pins = mapOf(
+            UploadNote.PUBLIC_SIGN_IN to "sign in with Google to send it to MCFT",
+            UploadNote.PUBLIC_ASK to "tap Send to MCFT to ask for sync",
+            UploadNote.PUBLIC_PENDING to "waiting for MCFT's approval",
+            UploadNote.PUBLIC_DECLINED to "MCFT declined the request to sync",
+            UploadNote.PUBLIC_REMOVED to "MCFT has ended sync for this account",
+            UploadNote.PUBLIC_FULL to "MCFT is not taking more accounts right now",
+            UploadNote.PUBLIC_SIGN_IN_AGAIN to "sign in again to send",
+            UploadNote.PUBLIC_ROOM_NAME to "the room's name cannot be sent - 140 characters at most",
+            UploadNote.PUBLIC_RECORD_LARGE to "this room's record is too large to send",
+            UploadNote.PUBLIC_IMAGE_LARGE to "a picture of this room is too large to send",
+        )
+        assertEquals(10, pins.size, "ten notes, each its own sentence")
+        for ((stored, want) in pins) {
+            assertEquals(want, stored)
+            assertEquals(stored, UploadNote.line(Tx.EN, stored), "the English table holds the stored bytes")
+            // English first (Amit, 16 Nov 2026): no Marathi is written yet, so both tables say the same
+            assertEquals(stored, UploadNote.line(Tx.MR, stored))
+        }
+        assertEquals("Not on web: sign in again to send", UploadNote.statusLine(Tx.EN, st("refused", UploadNote.PUBLIC_SIGN_IN_AGAIN)))
+    }
+
+    @Test fun `megabytes are cut to one decimal, never rounded up`() {
+        assertEquals("200", UploadNote.mb(209_715_200))
+        assertEquals("199.9", UploadNote.mb(209_715_199))
+        assertEquals("0", UploadNote.mb(0))
+        assertEquals("0", UploadNote.mb(-5))
+        assertEquals("0.5", UploadNote.mb(524_288))
+        assertEquals("12.3", UploadNote.mb(12_949_913))
+    }
+
+    @Test fun `the storage note round-trips - one composer, one parser, both Tx`() {
+        val stored = UploadNote.storageFull(used = 209_715_199, quota = 209_715_200)
+        assertEquals("storage full: 199.9 MB of 200 MB used", stored)
+        assertEquals("storage full: 199.9 MB of 200 MB used", Tx.EN.app_note_public_storage_full_x(used = "199.9", quota = "200"),
+            "the English table composes the stored bytes")
+        assertEquals("storage full: 199.9 MB of 200 MB used", UploadNote.line(Tx.EN, stored))
+        // English first (Amit, 16 Nov 2026): no Marathi is written yet
+        assertEquals("storage full: 199.9 MB of 200 MB used", UploadNote.line(Tx.MR, stored))
+        // a note that only starts like one is drawn as stored
+        for (odd in listOf("storage full: ", "storage full: 12 MB", "storage full: 12 MB of 200", "storage full:  MB of  MB used"))
+            assertEquals(odd, UploadNote.line(Tx.MR, odd), odd)
+    }
 }

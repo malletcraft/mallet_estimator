@@ -46,6 +46,12 @@ class SyncWorker(context: Context, params: WorkerParameters) :
         if (S5Session.signedIn(applicationContext)) S5Session.ensureFresh(applicationContext)
         // Read AFTER the renewal: a refused one signs the phone out of S5 (S5Session.relogin).
         val s5 = S5Session.signedIn(applicationContext)
+        // THE PUBLIC COPY with no staff sign-in on the phone: its rooms go to S5 by the Google account alone, through
+        // the same upload jobs -- queued, counted and queued again by its own short leg (publicLeg).
+        if (BuildConfig.PUBLIC_SIGNIN && client == null && !s5) {
+            publicLeg(CaptureStore(applicationContext))
+            return Result.success()
+        }
         if (client == null && !s5) return Result.success()
         val store = CaptureStore(applicationContext)
         val cat = Catalogue(applicationContext)
@@ -129,6 +135,23 @@ class SyncWorker(context: Context, params: WorkerParameters) :
         // Retry lets WorkManager back off and try again with signal; the rows
         // keep their ERROR text so the screen can say why in the meantime.
         return if (failures > 0) Result.retry() else Result.success()
+    }
+
+    /**
+     * THE PUBLIC COPY'S LEG (S5 QUOTE's docs/public-send.md; DESIGN-public-signin §24): no ERP pair and no S5 sign-in,
+     * a Google account instead. S5 takes that account's rooms and gives nothing back, so this is the S5 leg's steps
+     * that read nothing: every saved survey prep never queued is queued (its job sends nothing while the account is
+     * not let in, and says so), a capture whose upload reads good is SYNCED and leaves the waiting count, and the
+     * jobs that ended for want of an approval or a sign-in go again once the phone may send.
+     */
+    private fun publicLeg(store: CaptureStore) {
+        val ctx = applicationContext
+        val preps = SurveyPrepStore(ctx)
+        for (c in store.all()) {
+            if (preps.loadText(c.deviceId) != null && AsIsUpload.stateOf(ctx, c.deviceId) == null) AsIsUpload.enqueue(ctx, c.deviceId)
+            if (c.state != "SYNCED" && AsIsUpload.status(ctx, c.deviceId)?.ok == true) store.setState(c.deviceId, "SYNCED") // text:value the store's state, a wire value
+        }
+        AsIsUpload.requeueSignInRefused(ctx, store.all().map { it.deviceId })
     }
 
     /**

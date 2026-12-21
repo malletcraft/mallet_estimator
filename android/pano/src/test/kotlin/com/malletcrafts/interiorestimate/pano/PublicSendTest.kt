@@ -1,0 +1,354 @@
+package com.malletcrafts.interiorestimate.pano
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/**
+ * What the public copy sends to S5 QUOTE and how it reads the answer (the public send slice, 21 Dec 2026;
+ * the contract: mcft-interior-estimate docs/public-send.md; DESIGN-public-signin.md §24).
+ */
+class PublicSendTest {
+    private fun json(s: String): Any? = MiniJson.parse(s)
+
+    @Suppress("UNCHECKED_CAST")
+    private fun map(s: String): Map<String, Any?> = json(s) as Map<String, Any?>
+
+    @Suppress("UNCHECKED_CAST")
+    private fun surface(prep: Map<String, Any?>, name: String): Map<String, Any?> =
+        (prep["w"] as Map<String, Any?>)[name] as Map<String, Any?>
+
+    @Suppress("UNCHECKED_CAST")
+    private fun list(s: Map<String, Any?>, key: String): List<Map<String, Any?>> = s[key] as List<Map<String, Any?>>
+
+    private fun end(code: Int, body: String?): PublicSend.End? = PublicSend.end(MiniRead, code, body?.let { json(it) })
+
+    // ---- the address and the limits ----
+
+    @Test fun `the public address is the staff address without its project`() {
+        val enc: (String) -> String = { it.replace(" ", "%20") }
+        assertEquals("/api/public/rooms/Master%20bed/c/cap-1",
+            PublicSend.path(AsIsPath.record("PROJ-1", "Master bed", "cap-1"), enc))
+        assertEquals("/api/public/rooms/Master%20bed/c/cap-1/img/front",
+            PublicSend.path(AsIsPath.image("PROJ-1", "Master bed", "cap-1", "front"), enc))
+        assertEquals("/api/public/rooms/Master%20bed/c/cap-1/readings",
+            PublicSend.path(AsIsPath.readings("PROJ-1", "Master bed", "cap-1"), enc))
+        // a public copy has no project key: whatever stands in its place never reaches the address
+        assertEquals(PublicSend.path(AsIsPath.record("PROJ-1", "Hall", "c"), enc),
+            PublicSend.path(AsIsPath.record("", "Hall", "c"), enc))
+    }
+
+    @Test fun `the limits are the contract's figures`() {
+        assertEquals(2_097_152, PublicSend.RECORD_MAX)
+        assertEquals(8_388_608, PublicSend.IMAGE_MAX)
+        assertEquals(500, PublicSend.READINGS_MAX)
+        assertEquals("Bearer ", PublicSend.BEARER)
+    }
+
+    @Test fun `a room name is 1 to 140 UTF-16 units with no lone surrogate`() {
+        assertTrue(PublicSend.roomOk("Hall"))
+        assertTrue(PublicSend.roomOk("a".repeat(140)))
+        assertFalse(PublicSend.roomOk("a".repeat(141)), "a longer name is refused, never cut")
+        assertFalse(PublicSend.roomOk(""))
+        assertTrue(PublicSend.roomOk("Hall \uD83D\uDE00"), "a pair is a character")
+        assertFalse(PublicSend.roomOk("Hall \uD83D"), "a lone high surrogate at the end")
+        assertFalse(PublicSend.roomOk("\uD83Dx"), "a high surrogate without its low one")
+        assertFalse(PublicSend.roomOk("Hall \uDE00"), "a lone low surrogate")
+        // a pair counts as two units, as S5 counts it
+        assertTrue(PublicSend.roomOk("a".repeat(138) + "\uD83D\uDE00"))
+        assertFalse(PublicSend.roomOk("a".repeat(139) + "\uD83D\uDE00"))
+        // what the staff copy already makes of a single photo's room fits
+        assertTrue(PublicSend.roomOk(AsIsPath.roomOf(AsIsPath.KIND_PHOTO, "a".repeat(300), "cap-0123456789")))
+    }
+
+    // ---- Survey and Wish list only ----
+
+    private val prepText = """{"v":2,"note":"kept","w":{
+        "front":{"box":[1,2],"answers":[{"code":"W1","a":"agree"}],
+          "els":[{"code":"D1","t":"door"},
+                 {"code":"W1","born":"wish","life":"wish","act":"x","why":"y","note":"n","vis":"office"},
+                 {"code":"V1","born":"vadd","life":"vadd"},
+                 {"code":"W2","born":"wish","life":"drop","vis":"all"},
+                 {"code":"W3","born":"exist","life":"vok"}],
+          "meas":[{"code":"L1"},{"code":"L2","born":"vadd"}],
+          "chains":[{"code":"C1","born":"vadd"},{"code":"C2","born":"wish","life":"exist"}]},
+        "floor":{"els":[],"answers":[]},
+        "left":{"answers":null,"els":[{"code":"V9","born":"vadd"}]},
+        "odd":7}}"""
+
+    @Test fun `prep leaves out the vendor layer, the answers and the keys S5 takes off`() {
+        val out = PublicSend.prep(map(prepText))
+        assertEquals(2L, (out["v"] as Number).toLong())
+        assertEquals("kept", out["note"])
+        val front = surface(out, "front")
+        assertFalse(front.containsKey("answers"), "no vendor's answers, in any form")
+        assertEquals(listOf(1L, 2L), (front["box"] as List<*>).map { (it as Number).toLong() }, "the rest of a surface goes as it is")
+        assertEquals(listOf("D1", "W1", "W2", "W3"), list(front, "els").map { it["code"] })
+        val w1 = list(front, "els")[1]
+        assertEquals(setOf("code", "born", "life", "note"), w1.keys, "act, why and vis: office are taken off; the note stays")
+        assertEquals("n", w1["note"])
+        val w2 = list(front, "els")[2]
+        assertEquals("drop", w2["life"], "a dropped wish stays dropped")
+        assertEquals("all", w2["vis"], "any other vis stays")
+        assertFalse(list(front, "els")[3].containsKey("life"), "a life that is not exist / wish / drop is taken off")
+        assertEquals(listOf("L1"), list(front, "meas").map { it["code"] })
+        assertEquals(listOf("C2"), list(front, "chains").map { it["code"] })
+        assertEquals("exist", list(front, "chains")[0]["life"])
+        assertFalse(surface(out, "floor").containsKey("answers"))
+        assertFalse(surface(out, "left").containsKey("answers"))
+        assertEquals(emptyList<Any?>(), surface(out, "left")["els"], "a surface with only vendor marks keeps an empty list")
+        @Suppress("UNCHECKED_CAST")
+        assertEquals(7L, ((out["w"] as Map<String, Any?>)["odd"] as Number).toLong(), "what is not a surface map goes as it is")
+    }
+
+    @Test fun `prep does not change the file it was given, and a file without marks goes whole`() {
+        val file = map(prepText)
+        val before = file.toString()
+        PublicSend.prep(file)
+        assertEquals(before, file.toString())
+        val plain = map("""{"v":2,"L":3000}""")
+        assertEquals(plain, PublicSend.prep(plain))
+        // a single photo's prep (AsIsPath.photoPrep) is filtered the same way
+        val photo = AsIsPath.photoPrep(map(
+            """{"w":{"${SurveyPrep.PHOTO_SURFACE}":{"els":[{"code":"D1"},{"code":"V1","born":"vadd"}],"answers":[1]}}}"""))
+        val sent = surface(PublicSend.prep(photo), AsIsPath.PHOTO)
+        assertFalse(sent.containsKey("answers"))
+        assertEquals(listOf("D1"), list(sent, "els").map { it["code"] })
+    }
+
+    @Test fun `nothing S5 refuses as the vendor layer is left in what prep gives`() {
+        val out = PublicSend.prep(map(prepText))
+        assertFalse(out.toString().contains("vadd"), "no mark, line or chain born as a vendor's suggestion")
+        assertTrue(PublicSend.vendorCodes(out).isEmpty())
+    }
+
+    @Test fun `the figures of the vendor marks are not sent either`() {
+        val vendor = PublicSend.vendorCodes(map(prepText))
+        assertEquals(setOf("V1", "L2", "C1", "V9"), vendor)
+        val local = mapOf("D1.w" to 900.0, "V1.w" to 10.0, "V1.h" to 20.0, "L2.len" to 5.0, "V10.w" to 1.0, "W1.h" to 2100.0)
+        assertEquals(mapOf("D1.w" to 900.0, "V10.w" to 1.0, "W1.h" to 2100.0), PublicSend.figures(local, vendor))
+        assertSame(local, PublicSend.figures(local, emptySet()), "nothing to leave out: the same map")
+        assertTrue(PublicSend.vendorCodes(map("""{"v":2}""")).isEmpty())
+    }
+
+    @Test fun `readings go in parts of at most 500 keys, each with its own base`() {
+        val small = Readings.Push(mapOf("a.w" to 1.0, "b.w" to null), mapOf("a.w" to "t1", "b.w" to null))
+        assertSame(small, PublicSend.chunks(small).single(), "what fits goes as it is")
+        val exact = Readings.Push((1..500).associate { "m$it.w" to it.toDouble() }, (1..500).associate { "m$it.w" to "t$it" })
+        assertSame(exact, PublicSend.chunks(exact).single())
+        val set = LinkedHashMap<String, Double?>()
+        val base = LinkedHashMap<String, String?>()
+        for (i in 1..1201) { set["m$i.w"] = if (i % 7 == 0) null else i.toDouble(); base["m$i.w"] = if (i % 5 == 0) null else "t$i" }
+        val parts = PublicSend.chunks(Readings.Push(set, base))
+        assertEquals(listOf(500, 500, 201), parts.map { it.set.size })
+        assertEquals(set.keys.toList(), parts.flatMap { it.set.keys }, "every key once, in order")
+        for (p in parts) {
+            assertEquals(p.set.keys, p.base.keys, "a part's base names its own keys")
+            for (k in p.set.keys) { assertEquals(set[k], p.set[k], k); assertEquals(base[k], p.base[k], k) }
+        }
+        assertTrue(PublicSend.chunks(Readings.Push(emptyMap(), emptyMap())).single().isEmpty())
+    }
+
+    // ---- who may send, and what a refusal means ----
+
+    @Test fun `only an approved account sends, and every other state has its own plain note`() {
+        val notes = LinkedHashMap<String, String>()
+        for (signedIn in listOf(false, true)) for (status in listOf<PublicSignin.Status?>(null) + PublicSignin.Status.values()) {
+            val phase = PublicSignin.phase(signedIn, status)
+            val note = PublicSend.waiting(phase, status)
+            notes["$signedIn/$status"] = note
+            if (PublicSignin.canSend(phase)) assertEquals(UploadNote.PUBLIC_SIGN_IN_AGAIN, note, "an approved account waits for a token only")
+            else assertFalse(note == UploadNote.PUBLIC_SIGN_IN_AGAIN, "$signedIn/$status")
+        }
+        assertEquals(UploadNote.PUBLIC_SIGN_IN, notes["false/null"])
+        assertEquals(UploadNote.PUBLIC_SIGN_IN, notes["false/APPROVED"], "signed out: nothing is sent, whatever was stored")
+        assertEquals(UploadNote.PUBLIC_ASK, notes["true/null"])
+        assertEquals(UploadNote.PUBLIC_ASK, notes["true/NEW"])
+        assertEquals(UploadNote.PUBLIC_PENDING, notes["true/PENDING"])
+        assertEquals(UploadNote.PUBLIC_DECLINED, notes["true/DECLINED"])
+        assertEquals(UploadNote.PUBLIC_REMOVED, notes["true/REMOVED"])
+        assertEquals(UploadNote.PUBLIC_FULL, notes["true/FULL"])
+        assertTrue(PublicSignin.canSend(PublicSignin.phase(true, PublicSignin.Status.APPROVED)))
+        assertEquals(1, PublicSignin.Phase.values().count { PublicSignin.canSend(it) }, "one phase sends")
+    }
+
+    @Test fun `a 401 ends as sign in again and is taken up again`() {
+        val e = end(401, """{"error":"Sign in with Google"}""")!!
+        assertEquals(UploadNote.PUBLIC_SIGN_IN_AGAIN, e.note)
+        assertTrue(e.again)
+        assertNull(e.status)
+        assertEquals(UploadNote.PUBLIC_SIGN_IN_AGAIN, end(401, null)!!.note, "whatever the body")
+    }
+
+    @Test fun `a 403 names the account's state in plain words and stores it`() {
+        val want = mapOf(
+            "new" to UploadNote.PUBLIC_ASK, "pending" to UploadNote.PUBLIC_PENDING,
+            "declined" to UploadNote.PUBLIC_DECLINED, "removed" to UploadNote.PUBLIC_REMOVED,
+        )
+        for ((wire, note) in want) {
+            val e = end(403, """{"error":"MCFT has not approved this account","status":"$wire"}""")!!
+            assertEquals(note, e.note, wire)
+            assertEquals(PublicSignin.Status.of(wire), e.status, wire)
+            assertTrue(e.again, "$wire: sent again by itself once MCFT approves")
+        }
+        // a 403 that names no state the phone knows is the uploader's own refusal: S5's sentence, final
+        assertNull(end(403, """{"error":"Forbidden"}"""))
+        assertNull(end(403, """{"error":"x","status":"later"}"""))
+        assertNull(end(403, """{"error":"x","status":7}"""))
+        assertNull(end(403, null))
+        assertNull(end(403, """{"error":"x","status":"approved"}"""), "an approved account is never told to wait")
+    }
+
+    @Test fun `the storage 413 shows the figures in MB and is not sent again by itself`() {
+        val e = end(413, """{"error":"Storage limit reached: this account may keep 200 MB with MCFT; nothing saved","quota":209715200,"used":209715199}""")!!
+        assertEquals("storage full: 199.9 MB of 200 MB used", e.note)
+        assertFalse(e.again)
+        assertNull(e.status)
+        assertEquals("storage full: 0 MB of 200 MB used", end(413, """{"quota":209715200.0,"used":0}""")!!.note)
+        // the other 413s (a record or a picture too large) carry no figures: the uploader's own refusal
+        assertNull(end(413, """{"error":"Room record too large"}"""))
+        assertNull(end(413, """{"error":"x","quota":209715200}"""))
+        assertNull(end(413, """{"error":"x","quota":"a lot","used":1}"""))
+        assertNull(end(413, null))
+    }
+
+    @Test fun `every other answer is left to the uploader's own rule`() {
+        for (code in listOf(200, 400, 404, 408, 409, 429, 500, 503))
+            assertNull(end(code, """{"error":"x","status":"pending","quota":1,"used":1,"layer":"vendor","frozen":true}"""), "$code")
+    }
+
+    // ---- a fresh token for a 401, once ----
+
+    private class Http(val code: Int) : Exception("http $code")
+    private val is401: (Exception) -> Boolean = { (it as? Http)?.code == 401 }
+
+    @Test fun `no 401 - one call and no token asked for`() {
+        var calls = 0
+        var asked = 0
+        assertEquals("ok", PublicSend.freshOnce(is401, { asked++; true }) { calls++; "ok" })
+        assertEquals(1, calls)
+        assertEquals(0, asked)
+    }
+
+    @Test fun `a 401 gets one fresh token and the same request once more`() {
+        var calls = 0
+        var asked = 0
+        val got = PublicSend.freshOnce(is401, { asked++; true }) { if (++calls == 1) throw Http(401) else "second" }
+        assertEquals("second", got)
+        assertEquals(2, calls)
+        assertEquals(1, asked)
+    }
+
+    @Test fun `a second 401 is the answer - never a third request`() {
+        var calls = 0
+        var asked = 0
+        val e = assertFailsWith<Http> { PublicSend.freshOnce<String>(is401, { asked++; true }) { calls++; throw Http(401) } }
+        assertEquals(401, e.code)
+        assertEquals(2, calls)
+        assertEquals(1, asked)
+    }
+
+    @Test fun `a 401 with no fresh token is not sent again`() {
+        var calls = 0
+        var asked = 0
+        assertFailsWith<Http> { PublicSend.freshOnce<String>(is401, { asked++; false }) { calls++; throw Http(401) } }
+        assertEquals(1, calls)
+        assertEquals(1, asked)
+    }
+
+    @Test fun `any other failure is passed on untouched, with no token asked for`() {
+        var calls = 0
+        var asked = 0
+        assertEquals(503, assertFailsWith<Http> { PublicSend.freshOnce<String>(is401, { asked++; true }) { calls++; throw Http(503) } }.code)
+        assertFailsWith<IllegalStateException> { PublicSend.freshOnce<String>(is401, { asked++; true }) { calls++; error("x") } }
+        assertEquals(2, calls)
+        assertEquals(0, asked)
+        // the second request's own failure is the answer
+        var n = 0
+        assertEquals(409, assertFailsWith<Http> { PublicSend.freshOnce<String>(is401, { true }) { if (++n == 1) throw Http(401) else throw Http(409) } }.code)
+    }
+
+    // ---- the notes are keyed ----
+
+    @Test fun `this file holds no client-id-shaped string and no token`() {
+        val src = File("src/main/kotlin/com/malletcrafts/interiorestimate/pano/PublicSend.kt").readText()
+        assertFalse(src.contains("apps.googleusercontent.com"))
+        assertFalse(src.contains("i18n.Tx"), "pure: the notes are stored English, rendered by UploadNote.line")
+    }
+
+    // ---- the app's side, read as text (CI compiles :app; these pins say what it must keep) ----
+
+    private fun app(name: String): String =
+        File("../app/src/main/kotlin/com/malletcrafts/interiorestimate/$name").readText()
+
+    private fun count(text: String, needle: String): Int = text.split(needle).size - 1
+
+    @Test fun `the uploader sends a public room through the one job - gated, one at a time, in order`() {
+        val up = app("AsIsUpload.kt")
+        // gated: nothing is sent, and nothing is queued again, for an account staff have not approved
+        assertTrue(up.contains("if (!PublicSignin.canSend(phase)) {"))
+        assertTrue(up.contains("PublicToken.ready && PublicAccount.read(context).let { PublicSignin.canSend("))
+        // one request at a time for a user: the whole job runs under one gate in the public copy only
+        assertEquals(1, count(up, "if (BuildConfig.PUBLIC_SIGNIN) AsIsUpload.PUBLIC_GATE.withLock { work() } else work()"))
+        // a 401 gets ONE fresh token: the record, each picture, the readings
+        assertEquals(3, count(up, "PublicSend.freshOnce({ expired(it) }, { fresh() })"))
+        assertEquals(1, count(up, "if (e.code == 401) PublicToken.refused()"), "a second 401 waits for a tap, it never loops")
+        // the same seam, by build: the public address is made in :pano and nowhere in :app
+        assertTrue(up.contains("if (BuildConfig.PUBLIC_SIGNIN) PublicSend.path(segments) { AsIsUpload.seg(it) }"))
+        // Survey and Wish list only, checked on the phone before it is sent
+        assertTrue(up.contains("SurveyPrepStore.toJson(PublicSend.prep("))
+        assertTrue(up.contains("PublicSend.figures(actual, PublicSend.vendorCodes(SurveyPrepStore.toMap(prepJson)))"))
+        assertTrue(up.contains("if (BuildConfig.PUBLIC_SIGNIN && !PublicSend.roomOk(c.webRoom)) {"))
+        assertTrue(up.contains("record.size > PublicSend.RECORD_MAX"))
+        assertTrue(up.contains("jpeg.size > PublicSend.IMAGE_MAX"))
+        // the order: the record, then the pictures, then the readings - and the queue is told when it is done
+        val record = up.indexOf("ClientRename.GATE.withLock { putRecord() }")
+        val image = up.indexOf("url(AsIsPath.image(c.project, c.webRoom, c.deviceId, s))")
+        val push = up.indexOf("ReadingsSync.push(ctx, id, auth, c.project, c.webRoom, c.deviceId,")
+        val done = up.indexOf("AsIsUpload.setState(ctx, id, \"done\",")
+        val told = up.indexOf("if (BuildConfig.PUBLIC_SIGNIN) SyncWorker.syncNow(ctx)")
+        assertTrue(record in 0 until image && image < push && push < done && done < told, "$record $image $push $done $told")
+        // the staff build's own rules are still read only by the staff build
+        assertTrue(up.contains("if (c.project.isBlank() && !BuildConfig.PUBLIC_SIGNIN) {"))
+        assertTrue(up.contains("if (e.code == 409 && !BuildConfig.PUBLIC_SIGNIN) LayerSync.keepRefused("))
+    }
+
+    @Test fun `the public address stands in pano alone and the token is held in memory only`() {
+        val sources = File("../app/src").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        assertTrue(sources.size > 20, "the app's sources are read: ${sources.size}")
+        for (f in sources) assertFalse(f.readText().contains("/api/public/rooms"), f.path)
+        val token = app("PublicToken.kt")
+        for (kept in listOf("getSharedPreferences", "File(", "Log.", "putString", "DataStore"))
+            assertFalse(token.contains(kept), "the Google token is never kept or logged: $kept")
+        assertTrue(token.contains("silent = true"), "a job never opens Google's chooser")
+        assertFalse(token.contains("silent = false"))
+        assertTrue(token.contains("if (signInAgain) return null"), "one silent ask that gives nothing, then a tap")
+        // readings go in parts of at most 500 in the public copy, the staff build's one PATCH is unchanged
+        assertEquals(1, count(app("ReadingsSync.kt"), "for (part in if (BuildConfig.PUBLIC_SIGNIN) PublicSend.chunks(p) else listOf(p)) {"))
+    }
+
+    @Test fun `the public copy has no way to the ERP sign-in and its queue clears when a room is sent`() {
+        val main = app("MainActivity.kt")
+        assertEquals(1, count(main, "if (!BuildConfig.PUBLIC_SIGNIN) DrawerLine(tx.app_server,"))
+        assertEquals(1, count(main, "if (!BuildConfig.PUBLIC_SIGNIN) DrawerLine(tx.app_sign_out,"))
+        assertEquals(1, count(main, "DrawerLine(tx.app_server,"), "the Server row stands once, behind the build's switch")
+        assertEquals(1, count(main, "DrawerLine(tx.app_sign_out,"), "the staff Sign out row stands once, behind the build's switch")
+        assertEquals(1, count(main, "PublicToken.attach(this)"))
+        assertEquals(1, count(main, "if (BuildConfig.PUBLIC_SIGNIN) PublicToken.detach(this)"))
+        val sync = app("SyncWorker.kt")
+        assertEquals(1, count(sync, "publicLeg(CaptureStore(applicationContext))"))
+        assertTrue(sync.contains("AsIsUpload.status(ctx, c.deviceId)?.ok == true) store.setState(c.deviceId, \"SYNCED\")"))
+        val ui = app("PublicSigninUi.kt")
+        assertTrue(ui.contains("val again = pub.phase == PublicSignin.Phase.APPROVED && PublicToken.signInAgain"))
+        assertTrue(ui.contains("scope.launch { if (again) pub.check() else pub.ask() }"))
+        val client = app("PublicSigninClient.kt")
+        assertTrue(client.contains("is GoogleResult.Token -> r.also { PublicToken.hold(it.idToken) }"))
+        assertTrue(client.contains("if (PublicSignin.canSend(phase)) SyncWorker.syncNow(context)"))
+        assertTrue(client.contains("PublicToken.forget()"))
+    }
+}

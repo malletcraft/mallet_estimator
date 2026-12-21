@@ -2,6 +2,7 @@ package com.malletcrafts.interiorestimate
 
 import android.content.Context
 import com.malletcrafts.interiorestimate.pano.AsIsPath
+import com.malletcrafts.interiorestimate.pano.PublicSend
 import com.malletcrafts.interiorestimate.pano.Readings
 import com.malletcrafts.interiorestimate.pano.TourDemo
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
@@ -137,9 +138,14 @@ object ReadingsSync {
         update(context, id) { st -> st.seen.clear(); st.conflicts.clear() }
     }
 
-    /** The capture's readings on the web: …/<project>/<room>/c/<capture>/readings (AsIsPath), each segment encoded once. */
+    /**
+     * The capture's readings on the web: …/<project>/<room>/c/<capture>/readings (AsIsPath), each segment encoded once.
+     * The public copy's figures go to S5's write-only public route (PublicSend): the same address without the project.
+     */
     private fun url(project: String, room: String, capture: String) =
-        BuildConfig.WEB_URL.trimEnd('/') + AsIsPath.path(AsIsPath.readings(project, room, capture)) { AsIsUpload.seg(it) }
+        BuildConfig.WEB_URL.trimEnd('/') +
+            if (BuildConfig.PUBLIC_SIGNIN) PublicSend.path(AsIsPath.readings(project, room, capture)) { AsIsUpload.seg(it) }
+            else AsIsPath.path(AsIsPath.readings(project, room, capture)) { AsIsUpload.seg(it) }
 
     private fun get(auth: String, project: String, room: String, capture: String): Map<String, Readings.Remote> =
         remoteOf(JSONObject(AsIsUpload.send("GET", url(project, room, capture), auth, null, null)).optJSONObject("readings"))
@@ -178,22 +184,29 @@ object ReadingsSync {
         val seen = update(context, id) { it.seen.toMap() }
         val p = Readings.push(local, seen)
         if (p.isEmpty()) return null
-        val body = JSONObject()
-            .put("set", JSONObject().apply { for ((k, v) in p.set) put(k, v ?: JSONObject.NULL) })
-            .put("base", JSONObject().apply { for ((k, a) in p.base) put(k, a ?: JSONObject.NULL) })
-        val ans = JSONObject(AsIsUpload.send("PATCH", url(project, room, capture), auth,
-            body.toString().toByteArray(Charsets.UTF_8), "application/json; charset=utf-8"))
-        val written = mutableListOf<String>()
-        ans.optJSONArray("written")?.let { a: JSONArray -> for (i in 0 until a.length()) written.add(a.optString(i)) }
-        val conflicts = remoteOf(ans.optJSONObject("conflicts"))
-        val readings = remoteOf(ans.optJSONObject("readings"))
-        val m = Readings.afterPush(local, seen, p, written, conflicts, readings)
-        update(context, id) { st ->
-            for (k in written) {
-                val s = m.seen[k]
-                if (s == null) st.seen.remove(k) else st.seen[k] = s
+        // S5'S PUBLIC ROUTE TAKES 500 FIGURES A REQUEST (its docs/public-send.md): the public copy sends the edits
+        // in parts, each after the answer to the one before, and what a part wrote is kept before the next goes.
+        // The staff route is sent whole, as it always was.
+        val conflicts = LinkedHashMap<String, Readings.Remote>()
+        for (part in if (BuildConfig.PUBLIC_SIGNIN) PublicSend.chunks(p) else listOf(p)) {
+            val body = JSONObject()
+                .put("set", JSONObject().apply { for ((k, v) in part.set) put(k, v ?: JSONObject.NULL) })
+                .put("base", JSONObject().apply { for ((k, a) in part.base) put(k, a ?: JSONObject.NULL) })
+            val ans = JSONObject(AsIsUpload.send("PATCH", url(project, room, capture), auth,
+                body.toString().toByteArray(Charsets.UTF_8), "application/json; charset=utf-8"))
+            val written = mutableListOf<String>()
+            ans.optJSONArray("written")?.let { a: JSONArray -> for (i in 0 until a.length()) written.add(a.optString(i)) }
+            val clash = remoteOf(ans.optJSONObject("conflicts"))
+            val readings = remoteOf(ans.optJSONObject("readings"))
+            val m = Readings.afterPush(local, seen, part, written, clash, readings)
+            update(context, id) { st ->
+                for (k in written) {
+                    val s = m.seen[k]
+                    if (s == null) st.seen.remove(k) else st.seen[k] = s
+                }
+                st.conflicts.putAll(clash)
             }
-            st.conflicts.putAll(conflicts)
+            conflicts.putAll(clash)
         }
         // THE PUSH PATH'S NOTE IS STORED ENGLISH FOR GOOD, re-rendered by Readings.conflictNoteLine (port 61c
         // slice M2): it is kept in the job's state (AsIsUpload.setState), old files already hold these bytes,
