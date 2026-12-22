@@ -212,10 +212,11 @@ class PublicSigninTest {
     /**
      * THE STAGE COPY ON PLAY (Amit, 22 Dec 2026: "Stage copy on Play internal"; DESIGN-public-signin section 25).
      * Until that day the stage job's only way out was an Actions artifact, and this test refused every bundle, key and
-     * Play step in it. The rule now: the debug APK artifact as before; ONE signed bundle of the stage identity, without
-     * the camera and without the self-updater; ONE Play upload, to the stage copy's own listing and no other, on main,
-     * and only while the repository variable PLAY_STAGE_ENABLED says `true`. Still never a release asset, an OTA
-     * channel, a Drive step, the production identity or the production listing.
+     * Play step in it. The rule now: the debug APK artifact as before; the JVM tests, run in this job itself before any
+     * key is unpacked (the apk job runs them too, but the two jobs do not wait for each other); ONE signed bundle of the
+     * stage identity, without the camera and without the self-updater; ONE Play upload, to the stage copy's own listing
+     * and no other, on main, and only while the repository variable PLAY_STAGE_ENABLED says `true`. Still never a
+     * release asset, an OTA channel, a Drive step, the production identity or the production listing.
      */
     @Test fun `CI builds the stage copy in a job of its own, sends it to its own Play listing only behind a switch, and the Play build keeps its id`() {
         val y = workflow()
@@ -231,8 +232,8 @@ class PublicSigninTest {
         assertEquals(emptyList<String>(), never.filter { it in stage },
             "the stage job holds no release asset, no OTA channel, no Drive step, no self-updater, no camera and never the production identity")
         val secrets = Regex("secrets\\.([A-Z0-9_]+)").findAll(stage).map { it.groupValues[1] }.toSet()
-        assertEquals(setOf("GOOGLE_WEB_CLIENT_ID", "ANDROID_KEYSTORE_B64", "ANDROID_KEYSTORE_PASSWORD", "PLAY_SERVICE_ACCOUNT_JSON"), secrets,
-            "the stage job reads the stage web client id, the upload key the prod bundle is signed with, and Play's service account -- and nothing else")
+        assertEquals(setOf("GOOGLE_WEB_CLIENT_ID", "I18N_DENY_NAMES", "ANDROID_KEYSTORE_B64", "ANDROID_KEYSTORE_PASSWORD", "PLAY_SERVICE_ACCOUNT_JSON"), secrets,
+            "the stage job reads the stage web client id, the client-name list its tests check the texts against, the upload key the prod bundle is signed with, and Play's service account -- and nothing else")
         val uses = Regex("uses:[ \\t]*(\\S+)").findAll(stage).map { it.groupValues[1] }.toList()
         assertEquals(listOf("actions/checkout@v4", "actions/setup-java@v4", "gradle/actions/setup-gradle@v4", "actions/upload-artifact@v4",
             "actions/upload-artifact@v4", "r0adkll/upload-google-play@v1.1.5"), uses, "its ways out are two artifacts (the APK, the bundle) and ONE Play upload")
@@ -252,6 +253,12 @@ class PublicSigninTest {
         assertFalse("PLAY_STAGE_ENABLED" in apk, "the apk job does not know the stage switch")
 
         val steps = stage.split("\n      - ")
+        val tested = steps.single { "run: gradle :pano:test" in it }
+        assertTrue("I18N_DENY_NAMES: \${{ secrets.I18N_DENY_NAMES }}" in tested && "if:" !in tested,
+            "the stage job runs the JVM tests itself, on every run and with the client-name list the apk job's tests have: the two jobs do not wait for each other")
+        val early = steps.take(steps.indexOf(tested)).joinToString("\n")
+        assertEquals(emptyList<String>(), listOf("ANDROID_KEYSTORE", "bundleRelease", "id: play", "upload-google-play").filter { it in early },
+            "and before them no key is unpacked, nothing is signed and nothing is sent: a commit whose tests fail in this job reaches neither the bundle nor Play")
         val gate = steps.single { "id: play" in it }
         assertTrue("if: github.ref == 'refs/heads/main'\n" in gate, "the switch is read on main, and on nothing else")
         assertTrue("ENABLED: \${{ vars.PLAY_STAGE_ENABLED }}" in gate && "if [ \"\$ENABLED\" != \"true\" ]; then" in gate,
@@ -324,13 +331,17 @@ class PublicSigninTest {
         val real = android("app/src/google/kotlin/com/malletcrafts/interiorestimate/PlayUpdate.kt")
         val stub = android("app/src/nogoogle/kotlin/com/malletcrafts/interiorestimate/PlayUpdate.kt")
         for ((dir, s) in listOf("google" to real, "nogoogle" to stub)) {
-            assertTrue("object PlayUpdate {" in s && "fun check(a: Activity)" in s && "fun act()" in s, "$dir/PlayUpdate.kt has the two functions the app calls")
+            assertTrue("object PlayUpdate {" in s && "fun check(a: Activity)" in s && "fun act(onStarted: () -> Unit = {})" in s,
+                "$dir/PlayUpdate.kt has the two functions the app calls, declared alike")
         }
         assertTrue("val state: PlayUpdatePrompt.State get() = PlayUpdatePrompt.State.NONE" in stub, "the staff build's stub never has anything to say")
         assertFalse("com.google" in stub, "and has no Google library behind it")
         assertTrue("AppUpdateType.FLEXIBLE" in real && "IMMEDIATE" !in real, "the flexible flow only: nothing of it blocks the app")
         assertTrue(".addOnFailureListener" in real, "a copy Play did not install, or a phone without Play, is a quiet failure")
         assertTrue("m.completeUpdate()" in real, "a finished download is taken by the restart the person tapped")
+        assertEquals(2, count(real, "heard(info)"), "the tap's fresh answer is taken as the one on coming on screen is, so the banner and the drawer line stay true")
+        assertTrue("runCatching { m.startUpdateFlowForResult(info, AppUpdateType.FLEXIBLE, a, REQUEST) }.getOrDefault(false)" in real && count(real, "onStarted()") == 1,
+            "and the caller hears of a start only when Play said its flow did start")
 
         // No public copy carries the right to install packages: it is :selfupdate's alone, and :selfupdate comes
         // only with -PwithSelfUpdate, which neither Play build has (the workflow test above).
@@ -348,7 +359,7 @@ class PublicSigninTest {
         val gate = m.indexOf("if (BuildConfig.PUBLIC_SIGNIN) {", start)
         assertTrue(start in 0 until gate && m.indexOf("PlayUpdate.check(this)") in gate until m.indexOf("}", gate), "when the app comes on screen, in a public copy only")
         assertTrue("playUpdate = if (BuildConfig.PUBLIC_SIGNIN) PlayUpdatePrompt.drawerLabel(PlayUpdate.state, tx) else null," in m, "the drawer line of a public copy says what Play said")
-        assertTrue("onUpdate = if (BuildConfig.PUBLIC_SIGNIN) PlayUpdate::act else startUpdate," in m, "one tap on it is Play's flow there; the staff build keeps its own updater")
+        assertTrue("onUpdate = if (BuildConfig.PUBLIC_SIGNIN) { { PlayUpdate.act() } } else startUpdate," in m, "one tap on it is Play's flow there; the staff build keeps its own updater")
         assertTrue("playUpdate?.let { DrawerLine(it, icon = R.drawable.ic_mcft_cloud, onClick = onUpdate) }," in m, "the line stands where the staff build's update line stands")
         assertEquals(1, count(m, "PlayUpdateBanner()"), "the prompt is drawn in one place")
         assertTrue(m.indexOf("SigninBanner(pub)") in 0 until m.indexOf("if (client == null && proj == null) PlayUpdateBanner()"),
@@ -356,6 +367,8 @@ class PublicSigninTest {
         val ui = app("PublicSigninUi.kt")
         assertTrue("private var updatePutAway by mutableStateOf(emptySet<PlayUpdatePrompt.State>())" in ui, "what was put away is kept in memory: once per app start, and again after the next start")
         assertTrue("if (!PlayUpdatePrompt.banner(s, updatePutAway)) return" in ui, "whether the prompt is still due is :pano's rule (PlayUpdatePromptTest)")
+        assertTrue("PlayUpdate.act(onStarted = { updatePutAway = updatePutAway + PlayUpdatePrompt.State.AVAILABLE })" in ui && count(ui, "updatePutAway = updatePutAway + ") == 2,
+            "a line is put away by Not now, or the Update one once Play's flow has started -- never by a tap that started nothing")
     }
 
     @Test fun `the queue header says how much is waiting and never Wi-Fi only, because a send goes on any connection`() {

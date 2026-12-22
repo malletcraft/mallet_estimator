@@ -464,6 +464,16 @@ jobs:
           name: mcft-estimator-stage-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+      # The same JVM tests as the `apk` job, run in THIS job as well: the two jobs do not wait for each other, so
+      # without this step a commit whose tests fail could still be signed and sent to the stage listing. They stand
+      # before the key is unpacked: nothing is signed with the upload key, and nothing is sent, from a commit whose
+      # tests did not pass here. The client-name list is optional, as in the `apk` job: absent, the structural deny
+      # patterns still run.
+      - name: Projection + naming contract before anything is signed or sent
+        working-directory: android
+        env:
+          I18N_DENY_NAMES: ${{ secrets.I18N_DENY_NAMES }}
+        run: gradle :pano:test --console=plain
       # THE STAGE COPY ON PLAY (DESIGN-public-signin.md section 25). The bundle is built on EVERY run -- so that it
       # is proven long before it is needed, and so that the first one, which Play takes only by hand, can be fetched
       # from this run's artifacts -- with the SAME upload key as the Play bundle of the `apk` job, WITHOUT

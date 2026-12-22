@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.install.InstallStateUpdatedListener
@@ -57,16 +58,19 @@ object PlayUpdate {
                 manager = it
             }
             m.appUpdateInfo
-                .addOnSuccessListener { info ->
-                    offered = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
-                        info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
-                    took(info.installStatus())
-                }
+                .addOnSuccessListener { info -> heard(info) }
                 .addOnFailureListener { e ->
                     // A sideloaded copy, or no Play on the phone. The type only, never the message.
                     Log.i(TAG, "no update from Play: " + e.javaClass.simpleName) // text:value log line
                 }
         }
+    }
+
+    /** Play's answer, taken whole: is a newer build there to take the flexible way, and how far is a download. */
+    private fun heard(info: AppUpdateInfo) {
+        offered = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+            info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
+        took(info.installStatus())
     }
 
     private fun took(status: Int) {
@@ -83,20 +87,24 @@ object PlayUpdate {
 
     /**
      * The one tap, from the banner or the drawer line. An offer starts Play's flexible flow -- with a
-     * fresh answer from Play, because one answer starts a flow only once; a finished download restarts
-     * the app into the update; a running download has nothing to do.
+     * fresh answer from Play, because one answer starts a flow only once. That answer is taken as
+     * [check] takes one, so when the offer is gone, or a download turns out to be running or done,
+     * the banner and the drawer line say that instead; and [onStarted] is called only when Play said
+     * its flow did start -- a tap that started nothing leaves both as they were, to be tapped again.
+     * A finished download restarts the app into the update; a running download has nothing to do.
      */
     @Suppress("DEPRECATION") // the oldest startUpdateFlowForResult: it needs no launcher registered in the Activity
-    fun act() {
+    fun act(onStarted: () -> Unit = {}) {
         val m = manager ?: return
         when (state) {
             PlayUpdatePrompt.State.AVAILABLE -> runCatching {
                 m.appUpdateInfo.addOnSuccessListener { info ->
+                    heard(info)
                     val a = activity?.get()
-                    if (a != null && info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
-                        info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
+                    if (state == PlayUpdatePrompt.State.AVAILABLE && a != null &&
+                        runCatching { m.startUpdateFlowForResult(info, AppUpdateType.FLEXIBLE, a, REQUEST) }.getOrDefault(false)
                     ) {
-                        runCatching { m.startUpdateFlowForResult(info, AppUpdateType.FLEXIBLE, a, REQUEST) }
+                        onStarted()
                     }
                 }
             }

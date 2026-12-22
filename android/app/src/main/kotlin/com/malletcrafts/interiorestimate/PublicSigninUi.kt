@@ -210,8 +210,10 @@ private var updatePutAway by mutableStateOf(emptySet<PlayUpdatePrompt.State>())
 /**
  * Google Play's in-app update, said in one slim line under the sign-in banner (DESIGN-public-signin.md section 25):
  * "Update available" with an Update pill, which starts Play's own flexible flow; the download while it runs, with
- * nothing to tap; "Update downloaded" with "Restart to update". It never stands in the way: "Not now" or the pill
- * puts that line away until the app is started again, and the drawer's update line stays for later.
+ * nothing to tap; "Update downloaded" with "Restart to update". It never stands in the way: "Not now" puts that
+ * line away until the app is started again, and so does the Update pill once Play's flow has really started -- a
+ * tap that started nothing leaves the line, saying what Play's fresh answer says. The drawer's update line stays
+ * for later.
  *
  * MainActivity draws it ONLY on the list of clients -- Amit, 2026-09-21: "update app is not a client / project
  * thing. dont show these kind of banner at places where its not relevant." Which line, in which words and whether
@@ -245,8 +247,8 @@ fun PlayUpdateBanner() {
             Box(
                 Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(PS_AMBER)
                     .clickable(role = Role.Button) {
-                        updatePutAway = updatePutAway + s
-                        PlayUpdate.act()
+                        // The Update line is put away only once Play's flow has started; the Restart one restarts the app.
+                        PlayUpdate.act(onStarted = { updatePutAway = updatePutAway + PlayUpdatePrompt.State.AVAILABLE })
                     }
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,

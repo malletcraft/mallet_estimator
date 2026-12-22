@@ -23,6 +23,8 @@ class PlayUpdatePromptTest {
         assertEquals(State.DOWNLOADING, PlayUpdatePrompt.state(offered = true, downloading = true, downloaded = false))
         assertEquals(State.DOWNLOADING, PlayUpdatePrompt.state(offered = false, downloading = true, downloaded = false))
         assertEquals(State.DOWNLOADED, PlayUpdatePrompt.state(offered = true, downloading = true, downloaded = true))
+        assertEquals(State.DOWNLOADED, PlayUpdatePrompt.state(offered = true, downloading = false, downloaded = true),
+            "a finished download outranks an offer: Play may still call the build available while it waits for the restart")
         assertEquals(State.DOWNLOADED, PlayUpdatePrompt.state(offered = false, downloading = false, downloaded = true))
     }
 
@@ -50,7 +52,7 @@ class PlayUpdatePromptTest {
     @Test fun `a banner is said once per app start, each state on its own`() {
         assertFalse(PlayUpdatePrompt.banner(State.NONE, emptySet()), "no banner without an update")
         assertTrue(PlayUpdatePrompt.banner(State.AVAILABLE, emptySet()))
-        assertFalse(PlayUpdatePrompt.banner(State.AVAILABLE, setOf(State.AVAILABLE)), "put away or tapped: not again in this start")
+        assertFalse(PlayUpdatePrompt.banner(State.AVAILABLE, setOf(State.AVAILABLE)), "put away, by Not now or by an Update tap that started Play's flow: not again in this start")
         assertTrue(PlayUpdatePrompt.banner(State.DOWNLOADING, setOf(State.AVAILABLE)), "the download they started still shows")
         assertTrue(PlayUpdatePrompt.banner(State.DOWNLOADED, setOf(State.AVAILABLE)), "and the restart is still offered once")
         assertFalse(PlayUpdatePrompt.banner(State.DOWNLOADED, setOf(State.AVAILABLE, State.DOWNLOADED)))

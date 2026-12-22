@@ -19,6 +19,7 @@ object PlayUpdate {
     fun check(a: Activity) {
     }
 
-    fun act() {
+    @Suppress("UNUSED_PARAMETER")
+    fun act(onStarted: () -> Unit = {}) {
     }
 }

@@ -82,12 +82,13 @@ uploads the APK as the workflow artifact `mcft-estimator-stage-apk` (30 days). I
 It is a job of its own because `apk` publishes what
 matches `mcft-interior-estimate-*.apk` in the repo root (to the rolling `android-latest` release, on `main`), and a
 second APK built inside that job could be swept into it. The stage APK is signed with `signingConfigs.debug`, the
-committed sideload keystore (its SHA-1 is in "Google setup"). It does not run `:pano:test`: `apk` does, on the same
-push.
+committed sideload keystore (its SHA-1 is in "Google setup"). As first built it did not run `:pano:test`: `apk` does,
+on the same push.
 
 As first built (19 Dec 2026) the job published nothing: no Play step, no keystore, and one secret,
 `GOOGLE_WEB_CLIENT_ID` (§5). Since 22 Dec 2026 it also builds a signed bundle of the stage copy and has ONE Play step,
-to the stage copy's own listing and behind a switch — §25.
+to the stage copy's own listing and behind a switch — and so it runs `:pano:test` itself, before the key is
+unpacked, because the two jobs do not wait for each other — §25.
 
 ## 4. The FileProvider authority follows the application id
 
@@ -392,9 +393,12 @@ The choices, each his to turn round:
    a copy that Play itself installed: on a copy put on the phone from a file, or on a phone without Play, the question
    fails — one log line with the failure's type, and nothing on the screen.
 3. **The FLEXIBLE flow only, started by a tap.** Nothing downloads by itself and nothing blocks the app. The tap asks
-   Play for a fresh answer first, because one answer starts a flow only once. The call is the oldest
-   `startUpdateFlowForResult(info, FLEXIBLE, activity, requestCode)`, which needs no launcher registered in the
-   Activity; nobody reads the sheet's result — Play's install listener tells the state.
+   Play for a fresh answer first, because one answer starts a flow only once. That answer is taken as the one on
+   coming on screen is: if the offer is gone, or a download turns out to be running or done, both lines say that and
+   no flow is started. The call is the oldest `startUpdateFlowForResult(info, FLEXIBLE, activity, requestCode)`,
+   which needs no launcher registered in the Activity. What it returns — whether Play's flow did start — decides
+   whether the prompt's Update line is put away (choice 5); what the person then answers on Play's sheet is not
+   read — Play's install listener tells the state.
 4. **The drawer line is the one that was there**, in its place and with its icon. In a public copy it carries the
    state's own words and no small word (the drawer cuts a label whose small word is long): "Update available" →
    "Downloading update…" → "Restart to update". One tap acts; while downloading it does nothing. No version number is
@@ -402,12 +406,15 @@ The choices, each his to turn round:
 5. **The prompt is one slim line under the sign-in banner, ON THE CLIENTS LIST ONLY** — the top of the tree, never over
    a client, a project's rooms, the camera or the Mark screen. Amit, 21 Sep 2026: "update app is not a client / project
    thing. dont show these kind of banner at places where its not relevant." Each state's line is said at most once per
-   app start: "Not now" or the pill puts it away (kept in memory only) and the drawer line stays for later; the
-   downloading line has no button and goes by itself. If he wants nothing outside the drawer, the line is one call in
-   `MainActivity` (`PlayUpdateBanner()`).
+   app start: "Not now" puts it away (kept in memory only), and so does "Update" — but only once Play's flow has
+   really started, so a tap that started nothing leaves the line, to be tapped again. "Restart to update" puts nothing
+   away: it restarts the app. The drawer line stays for later; the downloading line has no button and goes by itself.
+   If he wants nothing outside the drawer, the line is one call in `MainActivity` (`PlayUpdateBanner()`).
 6. **CI builds the stage bundle on EVERY run and sends it only behind the switch.** After the debug APK and its
-   artifact (both unchanged), the `stage` job unpacks the upload key the prod bundle is signed with, runs
-   `gradle -PwithApp -PappEnv=stage :app:bundleRelease` — no `-PwithCamera`, no `-PwithSelfUpdate` — and keeps the
+   artifact (both unchanged), the `stage` job runs the `:pano` tests itself (`gradle :pano:test`, with the optional
+   client-name list, as the `apk` job does): the two jobs do not wait for each other, so without that step a commit
+   whose tests fail could still be signed and sent. Only then it unpacks the upload key the prod bundle is signed with,
+   runs `gradle -PwithApp -PappEnv=stage :app:bundleRelease` — no `-PwithCamera`, no `-PwithSelfUpdate` — and keeps the
    bundle as the artifact `mcft-estimator-stage-aab` (30 days). On every run, so that the build is proven before it is
    needed and the FIRST bundle, which only a person can give to Play (below), is at hand. The upload
    (`r0adkll/upload-google-play`, `packageName: com.malletcrafts.interiorestimate.stage`, track `internal`, the same
@@ -460,8 +467,9 @@ put on from a file stays silent (choice 2).
 
 **What only Play and a phone can show:** an update offered, downloaded and installed on a Play-installed copy; the
 restart; the silence on a copy put on from a file; the first signed stage bundle in CI and its first upload; Google
-sign-in on the Play-signed copy after step 4; and how soon Play offers a new internal-testing build to a phone (the
-Play Store app keeps its own cache).
+sign-in on the Play-signed copy after step 4; how soon Play offers a new internal-testing build to a phone (the
+Play Store app keeps its own cache); and whether a second quick tap on "Update", made before Play has answered the
+first, brings Play's sheet up twice — nothing in the app holds that second tap back.
 
 ## Google setup (what Amit does; Claude cannot)
 
@@ -561,6 +569,14 @@ file was parsed as YAML, no more. The client-name list (`I18N_DENY_NAMES`) is no
 CI checks the names. **Not run:** `:app` (no Android SDK, and Play's library was not fetched — CI is the first compile
 of the Play calls, of the Compose line and of both `PlayUpdate.kt`), the first `-PappEnv=stage :app:bundleRelease`,
 the workflow on Actions, any upload to Play, and an update on a phone.
+
+After the review of the Play update slice (§25 choices 3, 5 and 6): the same command — 145 suites, 2189 tests, none
+failed, none skipped; no test was added, existing ones hold more. `PlayUpdatePromptTest` also holds that a finished
+download outranks an offer. `PublicSigninTest` also pins, on the `:app` sources, that the tap's fresh answer from Play
+is taken as the one on coming on screen is, and that the prompt's Update line is put away only when Play said its flow
+did start; and, on the workflow, that the stage job runs `:pano:test` itself — on every run, with the client-name
+list, and before any key is unpacked, any bundle built or anything sent. **Not run:** `:app` again (CI is still the
+first compile of the Play calls), and the stage job's new step on Actions.
 
 To try on a phone once Amit's setup is done and CI has built the stage APK:
 1. Install it beside today's app; the label says "(Stage)" and the welcome page has the STAGE ribbon.

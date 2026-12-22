@@ -53,8 +53,9 @@ object PlayUpdatePrompt {
     }
 
     /**
-     * Never more than once per app start: a state's banner is not shown again once it was tapped or
-     * put away ([putAway] lives as long as the process). The drawer line stays, so nothing is lost.
+     * Never more than once per app start: a state's banner is not shown again once it was put away
+     * -- by "Not now", or, for the offer, by an Update tap that did start Play's flow ([putAway]
+     * lives as long as the process). The drawer line stays, so nothing is lost.
      */
     fun banner(s: State, putAway: Set<State>): Boolean = s != State.NONE && s !in putAway
 }

@@ -2233,7 +2233,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 },
                 // A public copy is updated by Google Play: its line carries Play's state, and a tap is Play's flow.
                 playUpdate = if (BuildConfig.PUBLIC_SIGNIN) PlayUpdatePrompt.drawerLabel(PlayUpdate.state, tx) else null,
-                onUpdate = if (BuildConfig.PUBLIC_SIGNIN) PlayUpdate::act else startUpdate,
+                onUpdate = if (BuildConfig.PUBLIC_SIGNIN) { { PlayUpdate.act() } } else startUpdate,
                 cached = cacheSize(context, tx),
                 prefs = remember(prefsTick) { AppPrefs.read(capturePrefs) },
                 // The "Server" row: who is signed in to S5, else the legacy pair's URL.
