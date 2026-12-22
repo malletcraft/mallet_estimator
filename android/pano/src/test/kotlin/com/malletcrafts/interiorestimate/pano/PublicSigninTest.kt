@@ -20,8 +20,10 @@ import kotlin.test.assertTrue
  * every answer S5 gives on `/api/public/signin` and `/api/public/me` read into its verdict, what the phone keeps
  * after it, where the person stands, who may send (APPROVED only), the banner and the waiting card in the words of
  * the approved pictures -- and, read as source because only CI compiles :app, that the stage copy has an id of its
- * own and talks to stage only, that CI builds it as an artifact and never publishes it, that no Google client id is
- * committed, and that the whole sign-in stays behind one switch. Invented data only.
+ * own and talks to stage only, that CI builds it in a job of its own whose one way to Google Play is the stage copy's
+ * OWN listing, behind a switch (22 Dec 2026, section 25 of that file), that Play's in-app update comes only with a
+ * public copy, that no Google client id is committed, and that the whole sign-in stays behind one switch. Invented
+ * data only.
  */
 class PublicSigninTest {
     private val tx = Tx.EN
@@ -195,7 +197,8 @@ class PublicSigninTest {
         )
         val blocks = Regex("if \\(publicCopy\\) \\{([^}]*)\\}").findAll(g).map { it.groupValues[1] }.toList()
         assertEquals(1, blocks.size, "one dependency block is for public copies")
-        for (lib in listOf("androidx.credentials:credentials:", "androidx.credentials:credentials-play-services-auth:", "com.google.android.libraries.identity.googleid:googleid:")) {
+        for (lib in listOf("androidx.credentials:credentials:", "androidx.credentials:credentials-play-services-auth:", "com.google.android.libraries.identity.googleid:googleid:",
+            "com.google.android.play:app-update:")) {
             assertEquals(1, count(g, lib), "$lib is declared once")
             assertEquals(1, count(blocks[0], lib), "$lib comes with a public copy only")
         }
@@ -206,7 +209,15 @@ class PublicSigninTest {
         assertEquals(emptyList<String>(), files.filter { idShaped.containsMatchIn(it.readText()) }.map { it.name }, "a client id shaped string is never committed")
     }
 
-    @Test fun `CI builds the stage copy as an artifact only, in a job of its own, and the Play build keeps its id`() {
+    /**
+     * THE STAGE COPY ON PLAY (Amit, 22 Dec 2026: "Stage copy on Play internal"; DESIGN-public-signin section 25).
+     * Until that day the stage job's only way out was an Actions artifact, and this test refused every bundle, key and
+     * Play step in it. The rule now: the debug APK artifact as before; ONE signed bundle of the stage identity, without
+     * the camera and without the self-updater; ONE Play upload, to the stage copy's own listing and no other, on main,
+     * and only while the repository variable PLAY_STAGE_ENABLED says `true`. Still never a release asset, an OTA
+     * channel, a Drive step, the production identity or the production listing.
+     */
+    @Test fun `CI builds the stage copy in a job of its own, sends it to its own Play listing only behind a switch, and the Play build keeps its id`() {
         val y = workflow()
         val cut = y.indexOf("\n  stage:")
         assertTrue(cut > 0, "the stage copy is a top-level job of its own")
@@ -214,12 +225,52 @@ class PublicSigninTest {
         val apk = y.substring(0, cut)
         val stage = y.substring(cut)
         assertTrue("-PappEnv=stage" in stage && "assembleDebug" in stage, "the stage job assembles the stage identity as a debug APK")
-        assertTrue("actions/upload-artifact@v4" in stage, "its only way out is an Actions artifact")
-        val never = listOf("assembleRelease", "bundle", "gh release", "android-latest", "upload-google-play", "PLAY_SERVICE_ACCOUNT_JSON", "googleapis.com",
-            "MCFT_GDRIVE_SA_JSON", "contents: write", "-PwithSelfUpdate", "-PappEnv=prod", "ANDROID_KEYSTORE", "MCFT_RELEASE_KEYSTORE")
-        assertEquals(emptyList<String>(), never.filter { it in stage }, "the stage job holds no release, no AAB, no Play step, no OTA channel and no signing key")
+        assertTrue("path: android/app/build/outputs/apk/debug/app-debug.apk" in stage, "and keeps it as an Actions artifact, as before")
+        val never = listOf("assembleRelease", "gh release", "android-latest", "googleapis.com", "MCFT_GDRIVE_SA_JSON", "contents: write",
+            "-PwithSelfUpdate", "-PwithCamera", "-PappEnv=prod")
+        assertEquals(emptyList<String>(), never.filter { it in stage },
+            "the stage job holds no release asset, no OTA channel, no Drive step, no self-updater, no camera and never the production identity")
         val secrets = Regex("secrets\\.([A-Z0-9_]+)").findAll(stage).map { it.groupValues[1] }.toSet()
-        assertEquals(setOf("GOOGLE_WEB_CLIENT_ID"), secrets, "the one secret the stage job reads is the web client id")
+        assertEquals(setOf("GOOGLE_WEB_CLIENT_ID", "ANDROID_KEYSTORE_B64", "ANDROID_KEYSTORE_PASSWORD", "PLAY_SERVICE_ACCOUNT_JSON"), secrets,
+            "the stage job reads the stage web client id, the upload key the prod bundle is signed with, and Play's service account -- and nothing else")
+        val uses = Regex("uses:[ \\t]*(\\S+)").findAll(stage).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("actions/checkout@v4", "actions/setup-java@v4", "gradle/actions/setup-gradle@v4", "actions/upload-artifact@v4",
+            "actions/upload-artifact@v4", "r0adkll/upload-google-play@v1.1.5"), uses, "its ways out are two artifacts (the APK, the bundle) and ONE Play upload")
+        assertEquals(1, count(apk, "r0adkll/upload-google-play@v1.1.5"), "the same action the apk job sends the prod bundle with")
+
+        val builds = stage.lineSequence().filter { "gradle -P" in it }.toList()
+        assertEquals(2, builds.size, "the stage job builds twice: the debug APK, then the bundle")
+        assertTrue(builds.all { "-PwithApp" in it && "-PappEnv=stage" in it }, "both carry the stage identity")
+        val stageBundle = builds.single { ":app:bundleRelease" in it }
+        assertTrue("-PwithCamera" !in stageBundle && "-PwithSelfUpdate" !in stageBundle, "the stage bundle has no camera kit and no self-updater")
+        assertTrue(stage.indexOf("app-debug.apk") in 0 until stage.indexOf("ANDROID_KEYSTORE_B64"), "the debug APK is built and kept before any key is unpacked")
+
+        val listing = Regex("packageName:[ \\t]*(\\S+)")
+        assertEquals(listOf("com.malletcrafts.interiorestimate.stage"), listing.findAll(stage).map { it.groupValues[1] }.toList(),
+            "the stage job's one Play upload is to the stage copy's OWN listing")
+        assertEquals(listOf("com.malletcrafts.interiorestimate"), listing.findAll(apk).map { it.groupValues[1] }.toList(), "and the apk job's is to today's listing only")
+        assertFalse("PLAY_STAGE_ENABLED" in apk, "the apk job does not know the stage switch")
+
+        val steps = stage.split("\n      - ")
+        val gate = steps.single { "id: play" in it }
+        assertTrue("if: github.ref == 'refs/heads/main'\n" in gate, "the switch is read on main, and on nothing else")
+        assertTrue("ENABLED: \${{ vars.PLAY_STAGE_ENABLED }}" in gate && "if [ \"\$ENABLED\" != \"true\" ]; then" in gate,
+            "the switch is the repository VARIABLE PLAY_STAGE_ENABLED, and only the word true turns it on")
+        assertEquals(1, count(stage, "vars.PLAY_STAGE_ENABLED"), "it is read in one place")
+        val off = gate.substringBefore("elif")
+        assertTrue("echo \"enabled=false\" >> \"\$GITHUB_OUTPUT\"" in off && "::notice::" in off, "switched off, the run says so in a notice")
+        assertTrue("exit 1" !in off && "::error::" !in off, "and stays green: the listing is made by hand first")
+        val unready = gate.substringAfter("elif").substringBefore("else")
+        assertTrue("-z \"\$SA\"" in unready && "MCFT_RELEASE_KEYSTORE" in unready && "::error::" in unready && "exit 1" in unready,
+            "switched on without the service account or the upload key it is an error, never a wrongly-signed upload")
+        assertEquals(1, count(gate, "enabled=true"), "yes is said once, when the switch is on and both are there")
+        assertTrue(gate.indexOf("exit 1") in 0 until gate.indexOf("enabled=true"), "and last")
+        val upload = steps.single { "upload-google-play" in it }
+        assertTrue("if: github.ref == 'refs/heads/main' && steps.play.outputs.enabled == 'true'" in upload, "the upload runs on main, and only after that yes")
+        assertTrue("releaseFiles: android/app/build/outputs/bundle/release/app-release.aab" in upload && "tracks: internal" in upload,
+            "what goes up is the stage bundle, to internal testing")
+        assertTrue(stage.indexOf("id: play") in 0 until stage.indexOf("upload-google-play"), "the switch is read before the upload")
+
         val appEnvs = Regex("-PappEnv=([a-z]+)").findAll(apk).map { it.groupValues[1] }.toList()
         assertEquals(listOf("prod"), appEnvs, "Amit, 21 Dec 2026, Prod copy to Play: the only copy the apk job builds with an identity is the Play bundle, and it is the prod one")
         val bundle = apk.lineSequence().first { "bundleRelease" in it }
@@ -261,6 +312,61 @@ class PublicSigninTest {
             val s = android("app/src/$dir/kotlin/com/malletcrafts/interiorestimate/GoogleIdentity.kt")
             assertTrue(idToken in s && forget in s, "$dir/GoogleIdentity.kt has the two functions the app calls")
         }
+    }
+
+    // ---- Google Play's in-app update (22 Dec 2026, DESIGN-public-signin section 25) ------------------------
+
+    @Test fun `the Play in-app update comes only with a public copy, the staff build has an inert stub, and no public copy may install packages`() {
+        val play = Regex("^import com\\.google\\.android\\.play", RegexOption.MULTILINE)
+        val users = File("../app/src").walkTopDown().filter { it.isFile && it.extension == "kt" && play.containsMatchIn(it.readText()) }
+            .map { it.invariantSeparatorsPath.substringAfter("app/src/") }.toList()
+        assertEquals(listOf("google/kotlin/com/malletcrafts/interiorestimate/PlayUpdate.kt"), users, "one file imports Play's update library, and only a public copy compiles it")
+        val real = android("app/src/google/kotlin/com/malletcrafts/interiorestimate/PlayUpdate.kt")
+        val stub = android("app/src/nogoogle/kotlin/com/malletcrafts/interiorestimate/PlayUpdate.kt")
+        for ((dir, s) in listOf("google" to real, "nogoogle" to stub)) {
+            assertTrue("object PlayUpdate {" in s && "fun check(a: Activity)" in s && "fun act()" in s, "$dir/PlayUpdate.kt has the two functions the app calls")
+        }
+        assertTrue("val state: PlayUpdatePrompt.State get() = PlayUpdatePrompt.State.NONE" in stub, "the staff build's stub never has anything to say")
+        assertFalse("com.google" in stub, "and has no Google library behind it")
+        assertTrue("AppUpdateType.FLEXIBLE" in real && "IMMEDIATE" !in real, "the flexible flow only: nothing of it blocks the app")
+        assertTrue(".addOnFailureListener" in real, "a copy Play did not install, or a phone without Play, is a quiet failure")
+        assertTrue("m.completeUpdate()" in real, "a finished download is taken by the restart the person tapped")
+
+        // No public copy carries the right to install packages: it is :selfupdate's alone, and :selfupdate comes
+        // only with -PwithSelfUpdate, which neither Play build has (the workflow test above).
+        val right = "<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\""
+        assertEquals(listOf("selfupdate"), listOf("app", "camera", "selfupdate").filter { right in android("$it/src/main/AndroidManifest.xml") }, "one manifest asks for it")
+        val only = "if (providers.gradleProperty(\"withSelfUpdate\").isPresent) {"
+        assertTrue("$only include(\":selfupdate\") }" in android("settings.gradle.kts").replace(Regex("\\s+"), " "), ":selfupdate is a module only with -PwithSelfUpdate")
+        assertTrue("$only implementation(project(\":selfupdate\")) }" in gradleFlat(), "and :app takes it only then")
+    }
+
+    @Test fun `Play is asked when a public copy comes on screen, and its prompt stands in the drawer and at the top of the tree only`() {
+        val m = app("MainActivity.kt")
+        assertEquals(1, count(m, "PlayUpdate.check(this)"), "Play is asked in one place")
+        val start = m.indexOf("override fun onStart()")
+        val gate = m.indexOf("if (BuildConfig.PUBLIC_SIGNIN) {", start)
+        assertTrue(start in 0 until gate && m.indexOf("PlayUpdate.check(this)") in gate until m.indexOf("}", gate), "when the app comes on screen, in a public copy only")
+        assertTrue("playUpdate = if (BuildConfig.PUBLIC_SIGNIN) PlayUpdatePrompt.drawerLabel(PlayUpdate.state, tx) else null," in m, "the drawer line of a public copy says what Play said")
+        assertTrue("onUpdate = if (BuildConfig.PUBLIC_SIGNIN) PlayUpdate::act else startUpdate," in m, "one tap on it is Play's flow there; the staff build keeps its own updater")
+        assertTrue("playUpdate?.let { DrawerLine(it, icon = R.drawable.ic_mcft_cloud, onClick = onUpdate) }," in m, "the line stands where the staff build's update line stands")
+        assertEquals(1, count(m, "PlayUpdateBanner()"), "the prompt is drawn in one place")
+        assertTrue(m.indexOf("SigninBanner(pub)") in 0 until m.indexOf("if (client == null && proj == null) PlayUpdateBanner()"),
+            "choice 5: under the sign-in banner and at the top of the tree only (Amit, 21 Sep 2026: an update is not a client / project thing)")
+        val ui = app("PublicSigninUi.kt")
+        assertTrue("private var updatePutAway by mutableStateOf(emptySet<PlayUpdatePrompt.State>())" in ui, "what was put away is kept in memory: once per app start, and again after the next start")
+        assertTrue("if (!PlayUpdatePrompt.banner(s, updatePutAway)) return" in ui, "whether the prompt is still due is :pano's rule (PlayUpdatePromptTest)")
+    }
+
+    @Test fun `the queue header says how much is waiting and never Wi-Fi only, because a send goes on any connection`() {
+        val h = app("HomeScreens.kt")
+        assertTrue("fun QueueScreen(waiting: List<QueueRow>, sent: List<QueueRow>) {" in h, "the Queue page is not told about the Wi-Fi switch")
+        assertFalse("tx.app_wi_fi_only" in h, "section 25, choice 9: it never says Wi-Fi only over a send that goes on mobile data too")
+        val unmetered = File("../app/src/main/kotlin").walkTopDown().filter { it.isFile && it.extension == "kt" && "NetworkType.UNMETERED" in it.readText() }.map { it.name }.toList()
+        assertEquals(listOf("SyncWorker.kt"), unmetered, "one file keeps a job to Wi-Fi")
+        val sync = app("SyncWorker.kt")
+        assertTrue(count(sync, "NetworkType.UNMETERED") == 1 && "if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED" in sync,
+            "and there the switch holds the hourly background pass alone -- an upload and a Sync run on any connection; if that changes, the header changes with it")
     }
 
     @Test fun `the launcher label, the file provider and the backups follow the identity`() {

@@ -3775,6 +3775,46 @@
   "where": "v53build/app.js:222 · groups",
   "kind": "static"
  },
+ "app.update_downloaded": {
+  "en": "Update downloaded",
+  "where": [
+   "S2 APK phone text · PlayUpdatePrompt.kt words (the Play in-app update slice, 22 Dec 2026) · a public copy's update banner once Google Play has the update on the phone (DESIGN-public-signin.md §25) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.update_downloading": {
+  "en": "Downloading update…",
+  "where": [
+   "S2 APK phone text · PlayUpdatePrompt.kt words and drawerLabel (the Play in-app update slice, 22 Dec 2026) · a public copy's update banner and its drawer line while Google Play downloads the update; nothing to tap (DESIGN-public-signin.md §25) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.update_now": {
+  "en": "Update",
+  "where": [
+   "S2 APK phone text · PlayUpdatePrompt.kt words (the Play in-app update slice, 22 Dec 2026) · the pill of a public copy's update banner: one tap starts Google Play's own update (DESIGN-public-signin.md §25) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.update_restart": {
+  "en": "Restart to update",
+  "where": [
+   "S2 APK phone text · PlayUpdatePrompt.kt words and drawerLabel (the Play in-app update slice, 22 Dec 2026) · the pill of a public copy's update banner, and its drawer line, once the update is downloaded: a tap restarts the app into it (DESIGN-public-signin.md §25) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "app.upload_wi_fi_only": {
   "en": "Upload on Wi-Fi only",
   "where": "v53build/app.js:216 · groups",

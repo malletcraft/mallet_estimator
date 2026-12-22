@@ -88,6 +88,10 @@
 # The public send (21 Dec 2026) added twelve (DESIGN-public-signin.md §24): the eleven stored notes of a public copy's room that is
 # not on the web (app.note.public_*) and the banner's pill of an approved account whose Google sign-in must be done again
 # (signin.banner.sign_again). 349 rows in all.
+# The Play in-app update (22 Dec 2026) added four (DESIGN-public-signin.md §25): the words of a public copy's update banner and of its
+# drawer line that Google Play's update brings -- the pill (app.update_now), the line while it downloads (app.update_downloading), the
+# line once it is on the phone (app.update_downloaded) and the tap that restarts into it (app.update_restart). 352 rows in all: 348
+# stood before these four, the 349 above being one too many.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -437,3 +441,7 @@ app.note.public_room_name	the room's name cannot be sent - 140 characters at mos
 app.note.public_sign_in	sign in with Google to send it to MCFT
 app.note.public_sign_in_again	sign in again to send
 app.note.public_storage_full_x	storage full: {used} MB of {quota} MB used
+app.update_downloaded	Update downloaded
+app.update_downloading	Downloading update…
+app.update_now	Update
+app.update_restart	Restart to update

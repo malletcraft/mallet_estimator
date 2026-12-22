@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.malletcrafts.interiorestimate.pano.PlayUpdatePrompt
 import com.malletcrafts.interiorestimate.pano.PublicSignin
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import kotlinx.coroutines.launch
@@ -35,6 +36,9 @@ import java.time.ZoneId
  * they show and what a tap does is PublicSigninState's (the calls) and :pano's PublicSignin (the rules); this file
  * only draws. The pages are dark whatever the app's theme: explicit colours of the pictures, not the theme's.
  * Every word is a Tx key (English first: the Marathi value is the English one until Amit has verified the journey).
+ *
+ * The public copies' other slim line is drawn here too, in the same dress: Google Play's in-app update
+ * (PlayUpdateBanner, 22 Dec 2026; DESIGN-public-signin.md section 25).
  */
 
 private val PS_BG = Color(0xFF111311)
@@ -195,6 +199,59 @@ fun SigninBanner(pub: PublicSigninState) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(if (pub.busy) tx.signin_checking else label, color = PS_BG, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+/** The update lines already put away since the app started: each is said once per start, the drawer keeps it after. */
+private var updatePutAway by mutableStateOf(emptySet<PlayUpdatePrompt.State>())
+
+/**
+ * Google Play's in-app update, said in one slim line under the sign-in banner (DESIGN-public-signin.md section 25):
+ * "Update available" with an Update pill, which starts Play's own flexible flow; the download while it runs, with
+ * nothing to tap; "Update downloaded" with "Restart to update". It never stands in the way: "Not now" or the pill
+ * puts that line away until the app is started again, and the drawer's update line stays for later.
+ *
+ * MainActivity draws it ONLY on the list of clients -- Amit, 2026-09-21: "update app is not a client / project
+ * thing. dont show these kind of banner at places where its not relevant." Which line, in which words and whether
+ * it is still due is :pano's (PlayUpdatePrompt); what Play says is PlayUpdate's, which in the staff build is a stub
+ * that never has anything to say.
+ */
+@Composable
+fun PlayUpdateBanner() {
+    val tx = LocalTx.current
+    val s = PlayUpdate.state
+    if (!PlayUpdatePrompt.banner(s, updatePutAway)) return
+    val w = PlayUpdatePrompt.words(s, tx) ?: return
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(10.dp)).background(PS_CARD)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(PS_AMBER))
+        Spacer(Modifier.width(10.dp))
+        Text(w.title, Modifier.weight(1f), color = PS_TEXT, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+        val button = w.button
+        if (button != null) {
+            Text(
+                tx.export_not_now,
+                Modifier.clip(RoundedCornerShape(15.dp)).clickable(role = Role.Button) { updatePutAway = updatePutAway + s }
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                color = PS_SECOND, fontSize = 11.5.sp,
+            )
+            Spacer(Modifier.width(4.dp))
+            Box(
+                Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(PS_AMBER)
+                    .clickable(role = Role.Button) {
+                        updatePutAway = updatePutAway + s
+                        PlayUpdate.act()
+                    }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(button, color = PS_BG, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

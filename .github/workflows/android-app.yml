@@ -427,12 +427,14 @@ jobs:
 
   # THE STAGE COPY (android/docs/port63/DESIGN-public-signin.md). A SECOND JOB, so that nothing of it can touch the
   # files or the Play, release and OTA steps of the `apk` job above: the same code built as the STAGE identity (its
-  # own application id, a "(Stage)" label, S5 STAGE only) with Google sign-in compiled in. An Actions artifact and
-  # nothing else: never a release asset, never Play, never OTA -- a stage app on the production-id listing would put
-  # the wrong app in front of real testers. The production identity (-PappEnv=prod) is defined in
-  # app/build.gradle.kts and is deliberately NOT built or published here.
+  # own application id, a "(Stage)" label, S5 STAGE only) with Google sign-in compiled in. Its ways out are two
+  # Actions artifacts (the debug APK, as before, and the signed bundle) and ONE Play upload, to the stage copy's OWN
+  # listing (com.malletcrafts.interiorestimate.stage, internal testing) -- Amit, 22 Dec 2026: "Stage copy on Play
+  # internal", so that a tester's copy is updated by Play and no zip is installed again (section 25 of that file).
+  # Never a release asset, never OTA, never the production-id listing: a stage app there would put the wrong app in
+  # front of real testers. The production identity (-PappEnv=prod) is built and published by the `apk` job only.
   stage:
-    name: Assemble the STAGE copy (artifact only)
+    name: Build the STAGE copy (APK artifact, bundle for its own Play listing)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -451,8 +453,7 @@ jobs:
           echo "MCFT_VERSION_NAME=0.3.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
       # GOOGLE_WEB_CLIENT_ID is the id of the STAGE Google sign-in client (kept with the other repo secrets). Unset, the
       # build still succeeds and the app's sign-in button says it is not set up yet. Debug build: the committed
-      # sideload keystore signs it, so it installs over the previous stage build; no -PwithSelfUpdate, no release,
-      # no bundle.
+      # sideload keystore signs it, so it installs over the previous stage build; no -PwithSelfUpdate, no release.
       - name: Assemble the stage APK
         working-directory: android
         env:
@@ -463,3 +464,60 @@ jobs:
           name: mcft-estimator-stage-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+      # THE STAGE COPY ON PLAY (DESIGN-public-signin.md section 25). The bundle is built on EVERY run -- so that it
+      # is proven long before it is needed, and so that the first one, which Play takes only by hand, can be fetched
+      # from this run's artifacts -- with the SAME upload key as the Play bundle of the `apk` job, WITHOUT
+      # -PwithCamera (the 360 SDK stays out of the stage copy) and WITHOUT -PwithSelfUpdate (Play refuses
+      # REQUEST_INSTALL_PACKAGES; Play is the updater). Without the key (a fork, a run without secrets) the bundle
+      # is dev-signed, and such a bundle is never sent. The debug APK above is assembled first and stays as it was.
+      - name: Unpack the release signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "MCFT_RELEASE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "release key present"
+          else
+            echo "no release key — the stage bundle is dev-signed and is never sent to Play"
+          fi
+      - name: Bundle the stage copy for Play (no camera, no self-update)
+        working-directory: android
+        env:
+          MCFT_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: gradle -PwithApp -PappEnv=stage :app:bundleRelease --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mcft-estimator-stage-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+      # The Android Publisher API updates an app but cannot create one, so the stage listing and its FIRST release
+      # are made by hand in Play Console. Until that is done and the repository VARIABLE PLAY_STAGE_ENABLED is set
+      # to `true`, this is a notice and a green run, never a red one. Switched on, a missing service account or
+      # upload key IS an error: the signature Play learns first is the signature for good.
+      - name: Is the stage copy's Play listing switched on?
+        id: play
+        if: github.ref == 'refs/heads/main'
+        env:
+          ENABLED: ${{ vars.PLAY_STAGE_ENABLED }}
+          SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ "$ENABLED" != "true" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::PLAY_STAGE_ENABLED is not true — the stage copy is NOT sent to Google Play (its listing is made by hand first); the APK and the bundle are this run's artifacts"
+          elif [ -z "$SA" ] || [ -z "${MCFT_RELEASE_KEYSTORE:-}" ]; then
+            echo "::error::PLAY_STAGE_ENABLED is true but PLAY_SERVICE_ACCOUNT_JSON or ANDROID_KEYSTORE_B64 is not set — refusing to send a wrongly-signed stage bundle to Play"
+            exit 1
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish the stage bundle to Google Play (internal testing)
+        if: github.ref == 'refs/heads/main' && steps.play.outputs.enabled == 'true'
+        uses: r0adkll/upload-google-play@v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.malletcrafts.interiorestimate.stage
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          tracks: internal
+          status: completed

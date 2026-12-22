@@ -11,6 +11,10 @@ answers **503** until Amit has made the stage Google sign-in client and set `GOO
 remaining after this work"): the stage identity, Google sign-in, the sign-in and waiting pages, and the gate for
 sending. The public (prod) copy is defined in the build and published by nobody; what is owed is listed at the end.
 
+**Since then**, each in its own dated place: the send to S5 QUOTE (§24, 21 Dec 2026); the `apk` job's Play bundle
+became the prod identity (21 Dec 2026, noted in §3); Google Play's in-app update in both public copies and the stage
+copy's own place on Play (§25, 22 Dec 2026).
+
 Every choice below is a numbered heading, so source comments and tests can say §N, "choice N" or #N. All are Claude's
 and his to turn round.
 
@@ -57,28 +61,33 @@ other value stops the build at once ("appEnv must be stage or prod").
 | `BuildConfig.WEB_URL` | `https://stage.estimate.woodugift.com` | the same | `https://estimate.woodugift.com` |
 | `PUBLIC_SIGNIN` | false | true | true |
 | Google libraries | none | yes | yes |
-| built by CI | the `apk` job (Play, as today) | the `stage` job (artifact) | nobody |
+| built by CI | the `apk` job (its APKs: `android-latest`, the sideload) | the `stage` job (an APK artifact, and a bundle for its own Play listing — §25) | the `apk` job (the Play bundle, since 21 Dec 2026) |
 
 The default build keeps talking to stage, as it did. Production keeps today's application id on purpose: it is the
 listing that becomes the public app, and Amit's "Separate app id, internal only" is the stage copy. The production
 address is spelled ONCE in `build.gradle.kts`, behind `appEnv == "prod"`, so a stage copy cannot reach production
 ("Stage always talks to stage, prod to prod"); a test pins that it appears once and where.
 
-## 3. CI builds the stage copy in a job of its own and publishes nothing
+## 3. CI builds the stage copy in a job of its own
 
 `.github/workflows/android-app.yml` gains a second job, `stage`, after `apk`. The `apk` job — tests, debug and release
 assemble, the `android-latest` release, the Google Play internal upload (`packageName:
 com.malletcrafts.interiorestimate`), the Drive channel — is not touched and builds WITHOUT `-PappEnv`, so a push gives
 Play exactly what it gave before, and a stage app cannot land on the production-id listing (nothing that uploads
-builds it, and Play would refuse the package name anyway).
+builds it, and Play would refuse the package name anyway). (Since 21 Dec 2026 the bundle that job sends to Play is
+the prod identity, `-PappEnv=prod`; its APKs are still built without `-PappEnv`.)
 
 The `stage` job has `permissions: contents: read`, runs `gradle -PwithApp -PappEnv=stage :app:assembleDebug`, and
-uploads the APK as the workflow artifact `mcft-estimator-stage-apk` (30 days). It has no release, Play, Drive or
-keystore step; its one secret is `GOOGLE_WEB_CLIENT_ID` (§5). It is a job of its own because `apk` publishes what
+uploads the APK as the workflow artifact `mcft-estimator-stage-apk` (30 days). It has no release and no Drive step.
+It is a job of its own because `apk` publishes what
 matches `mcft-interior-estimate-*.apk` in the repo root (to the rolling `android-latest` release, on `main`), and a
 second APK built inside that job could be swept into it. The stage APK is signed with `signingConfigs.debug`, the
 committed sideload keystore (its SHA-1 is in "Google setup"). It does not run `:pano:test`: `apk` does, on the same
-push. The prod identity is not built by CI at all.
+push.
+
+As first built (19 Dec 2026) the job published nothing: no Play step, no keystore, and one secret,
+`GOOGLE_WEB_CLIENT_ID` (§5). Since 22 Dec 2026 it also builds a signed bundle of the stage copy and has ONE Play step,
+to the stage copy's own listing and behind a switch — §25.
 
 ## 4. The FileProvider authority follows the application id
 
@@ -356,6 +365,104 @@ with several Google accounts authorised for the app the silent ask can show Goog
 another e-mail than the phone's account is not used; a job waiting behind another counts against WorkManager's
 ten-minute run limit and is then run again by WorkManager.
 
+## 25. Play updates both public copies inside the app, and the stage copy gets its own place on Play (22 Dec 2026)
+
+Amit, 22 Dec 2026, on the stage APK a tester gets as a zip: "cumbersome to update from zip install when i update
+something in stage. how it can be done withing app itself so that user need not to download and install apk. i want it
+for the playstore internal path as well." His answer for the stage copy: "Stage copy on Play internal". So Google Play
+carries the update of both public copies and the app says so; the staff build keeps its own updater (`:selfupdate`),
+untouched.
+
+**What was built.** A public copy (`-PappEnv=stage|prod`) asks Play, each time it comes on screen, whether a newer
+build is there. When one is, the drawer's update line and one slim line on the Clients list say "Update available";
+one tap starts Play's FLEXIBLE flow — Play's own sheet asks again and downloads while the app stays in use. The line
+then reads "Downloading update…", and once the download is in, "Update downloaded" with "Restart to update"
+(`completeUpdate`). In CI the `stage` job now also builds a signed bundle of the stage copy and sends it to the stage
+copy's OWN Play listing — on `main`, and only once the repository variable `PLAY_STAGE_ENABLED` is `true`.
+
+The choices, each his to turn round:
+
+1. **The library and its code come only with a public copy.** `com.google.android.play:app-update` stands in the one
+   `if (publicCopy)` block of `app/build.gradle.kts`. `PlayUpdate.kt` exists twice, like `GoogleIdentity.kt` (§8): the
+   real one in `src/google/kotlin`, the only file that imports `com.google.android.play`, and a stub in
+   `src/nogoogle/kotlin` that never has anything to say. The staff build has neither the library nor a call that does
+   anything. No manifest changed: no public copy asks for `REQUEST_INSTALL_PACKAGES` — that right is `:selfupdate`'s
+   alone, and `:selfupdate` comes only with `-PwithSelfUpdate`, which neither Play build has.
+2. **Asked on every foreground, quietly** (`MainActivity.onStart`, inside the public-copy block). Play answers only for
+   a copy that Play itself installed: on a copy put on the phone from a file, or on a phone without Play, the question
+   fails — one log line with the failure's type, and nothing on the screen.
+3. **The FLEXIBLE flow only, started by a tap.** Nothing downloads by itself and nothing blocks the app. The tap asks
+   Play for a fresh answer first, because one answer starts a flow only once. The call is the oldest
+   `startUpdateFlowForResult(info, FLEXIBLE, activity, requestCode)`, which needs no launcher registered in the
+   Activity; nobody reads the sheet's result — Play's install listener tells the state.
+4. **The drawer line is the one that was there**, in its place and with its icon. In a public copy it carries the
+   state's own words and no small word (the drawer cuts a label whose small word is long): "Update available" →
+   "Downloading update…" → "Restart to update". One tap acts; while downloading it does nothing. No version number is
+   shown: Play gives a version code only.
+5. **The prompt is one slim line under the sign-in banner, ON THE CLIENTS LIST ONLY** — the top of the tree, never over
+   a client, a project's rooms, the camera or the Mark screen. Amit, 21 Sep 2026: "update app is not a client / project
+   thing. dont show these kind of banner at places where its not relevant." Each state's line is said at most once per
+   app start: "Not now" or the pill puts it away (kept in memory only) and the drawer line stays for later; the
+   downloading line has no button and goes by itself. If he wants nothing outside the drawer, the line is one call in
+   `MainActivity` (`PlayUpdateBanner()`).
+6. **CI builds the stage bundle on EVERY run and sends it only behind the switch.** After the debug APK and its
+   artifact (both unchanged), the `stage` job unpacks the upload key the prod bundle is signed with, runs
+   `gradle -PwithApp -PappEnv=stage :app:bundleRelease` — no `-PwithCamera`, no `-PwithSelfUpdate` — and keeps the
+   bundle as the artifact `mcft-estimator-stage-aab` (30 days). On every run, so that the build is proven before it is
+   needed and the FIRST bundle, which only a person can give to Play (below), is at hand. The upload
+   (`r0adkll/upload-google-play`, `packageName: com.malletcrafts.interiorestimate.stage`, track `internal`, the same
+   service-account secret) runs on `main` only, and only after the switch step said yes: variable not `true` → a
+   `::notice::` and a green run; variable `true` with the service account or the upload key missing → a red error,
+   never a wrongly-signed upload. The version code is the `100 + run number` of every build of that run.
+7. **Four new texts**, English as their Marathi value, in `mr-pending.tsv`: `app.update_now` ("Update"),
+   `app.update_downloading`, `app.update_downloaded`, `app.update_restart`. "Update available" and "Not now" are keys
+   that were there, with their Marathi.
+8. **Play's library was not fetched where this was written** (and there is no Android SDK there): its calls are written
+   from Google's published API, and CI is their first compile.
+9. **The Queue page's header no longer begins "Wi-Fi only".** It did whenever the drawer's "Upload on Wi-Fi only" was
+   on, but that switch holds only the hourly background pass to Wi-Fi (`SyncWorker.schedule`, the one
+   `NetworkType.UNMETERED` in the app): an upload and a Sync go on any connection, mobile data included. The header
+   now says how much is waiting and no more. The behaviour is unchanged; `app.wi_fi_only` stays in the tables, unread.
+   The switch's own words are left as they are: whether it should hold every upload is Amit's open question
+   (`docs/port61c/DESIGN-port61c.md`, Q5).
+
+**What Amit owes for the stage copy on Play: five steps, handed to him ONE at a time.** Google renames its console
+pages from time to time.
+
+1. **Create the app.** Play Console → Create app, for the stage copy (a name such as "Mallet Estimator (Stage)"; app,
+   free). The package name is taken from the first bundle: `com.malletcrafts.interiorestimate.stage`.
+2. **The first release, by hand.** From a green run of this workflow on `main`, download the artifact
+   `mcft-estimator-stage-aab` (its step "Unpack the release signing key" must not have said "no release key"). In
+   Testing → Internal testing, create a release with that `.aab`, accept Play App Signing, add the testers to the
+   track's list and keep the opt-in link. The API can update an app but cannot create one or its first release, and
+   while Play still counts the app as a draft an upload from CI fails with "Only releases with status draft may be
+   created on draft app" — the same first-run state today's listing went through.
+3. **Give CI's service account the new app.** Play Console → Users and permissions → the service account that already
+   sends the prod bundle → App permissions → add the stage app, with the right to release to testing tracks.
+4. **The Android OAuth client for Play's signing key.** Play signs what a tester installs with its OWN app-signing key,
+   not with the upload key and not with the sideload key, so Google sign-in on the Play-installed stage copy needs an
+   Android client for that certificate: Play Console → the stage app → App signing (under App integrity) → the SHA-1
+   of the **app signing key certificate**; then, in the Google Cloud project that holds the stage Web client, Create
+   client → Android with package `com.malletcrafts.interiorestimate.stage` and that SHA-1 ("Google setup", step 4).
+   Code cannot do this, nothing changes in the repository and no secret is added; the Web client id stays the same.
+   Without it the Google chooser fails on the Play-installed copy ("Google sign-in is not available on this phone right
+   now."), while survey, export and share work.
+5. **Only then, switch the upload on.** GitHub → `mallet_estimator` → Settings → Secrets and variables → Actions → the
+   **Variables** tab → New repository variable `PLAY_STAGE_ENABLED` = `true`. The next push to `main` sends its stage
+   bundle to internal testing. A failed run is re-run by a new push, not by "Re-run": a re-run keeps the run number,
+   and Play refuses a version code it has seen.
+
+**What a tester does, once.** The copy installed from the zip is signed with the sideload key, and Android puts no copy
+signed with another key over it: the tester removes it and installs from the internal-testing link. **Rooms on the
+removed copy that were not sent to S5 QUOTE go with it** — send or export them first. From then on Play carries every
+update, and the app says so in the two places above. Play's update prompt works only for a copy Play installed; a copy
+put on from a file stays silent (choice 2).
+
+**What only Play and a phone can show:** an update offered, downloaded and installed on a Play-installed copy; the
+restart; the silence on a copy put on from a file; the first signed stage bundle in CI and its first upload; Google
+sign-in on the Play-signed copy after step 4; and how soon Play offers a new internal-testing build to a phone (the
+Play Store app keeps its own cache).
+
 ## Google setup (what Amit does; Claude cannot)
 
 Amit asked "how to do that?" (19 Dec 2026). Five steps, in this order; hand them to him ONE at a time. Google renames
@@ -407,9 +514,10 @@ step 4 the Google chooser itself fails. Production gets its own Web and Android 
 - The public (prod) copy: not built, not published. Today's Play listing keeps the default identity and keeps talking
   to stage. When Amit says S5 production may be deployed (a manual run that asks him), the listing moves to
   `-PappEnv=prod` through a closed test, then production.
-- The Google Cloud, Cloudflare and GitHub-secret setup above, and the stage copy's own Play listing
-  (`com.malletcrafts.interiorestimate.stage`, made by hand in Play Console) with a bundle upload for it in CI; today
-  the stage APK is a workflow artifact for sideloading.
+- The Google Cloud, Cloudflare and GitHub-secret setup above. The stage copy's own Play listing
+  (`com.malletcrafts.interiorestimate.stage`) is still made by hand in Play Console — the five steps of §25; the
+  bundle and its upload in CI are BUILT (§25, 22 Dec 2026) and wait behind `PLAY_STAGE_ENABLED`. Until then the
+  stage APK is a workflow artifact for sideloading.
 - P4's content: one site and one project, the storage meter (500 MB is a placeholder), Survey and Wish-list layers only,
   "Last sent"; and the project manager's and Amit's own accounts seeing every option. S5 has none of these either.
 - What an approved person may send: BUILT in the send slice (§24) — S5 stage has the routes, S5 production does not
@@ -442,6 +550,17 @@ After the review of the send slice (§24 items 7, 9, 13 and 14): the same comman
 a vendor mark's figures out of the file's own `actual`, an Office only note and an Office only Note mark on the
 phone, and — as a pin on the `:app` sources — the staff sign-in forgotten first in a sync and first on the screen,
 with the readings pull skipped. **Not run:** `:app` again; a Play update over a phone that holds a staff sign-in.
+
+The Play update slice (§25): ran `gradle -p android :pano:cleanTest :pano:test --offline` — 145 suites, 2189 tests,
+none failed, none skipped — with `PlayUpdatePromptTest` (4: the states, their words, the drawer's label, each line
+once per app start) and `PublicSigninTest` (21), which now pins the stage job's new rule (a release bundle with no
+camera flag and no self-update, no `gh release`, the Play step for the stage id only and behind `PLAY_STAGE_ENABLED`),
+Play's library and its imports in the public copy alone, the staff build's inert stub, `REQUEST_INSTALL_PACKAGES` in
+`:selfupdate` alone, where the check and the two lines stand, and the Queue header; and `:pano:i18nGen`. The workflow
+file was parsed as YAML, no more. The client-name list (`I18N_DENY_NAMES`) is not on the machine this was written on:
+CI checks the names. **Not run:** `:app` (no Android SDK, and Play's library was not fetched — CI is the first compile
+of the Play calls, of the Compose line and of both `PlayUpdate.kt`), the first `-PappEnv=stage :app:bundleRelease`,
+the workflow on Actions, any upload to Play, and an update on a phone.
 
 To try on a phone once Amit's setup is done and CI has built the stage APK:
 1. Install it beside today's app; the label says "(Stage)" and the welcome page has the STAGE ribbon.

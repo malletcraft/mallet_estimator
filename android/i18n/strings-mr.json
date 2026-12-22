@@ -1503,6 +1503,22 @@
  "app.update_available": {
   "mr": "अपडेट उपलब्ध"
  },
+ "app.update_downloaded": {
+  "mr": "Update downloaded",
+  "note": "the Play in-app update slice (22 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.update_downloading": {
+  "mr": "Downloading update…",
+  "note": "the Play in-app update slice (22 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.update_now": {
+  "mr": "Update",
+  "note": "the Play in-app update slice (22 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.update_restart": {
+  "mr": "Restart to update",
+  "note": "the Play in-app update slice (22 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "app.upload_wi_fi_only": {
   "mr": "फक्त Wi-Fi वर अपलोड"
  },

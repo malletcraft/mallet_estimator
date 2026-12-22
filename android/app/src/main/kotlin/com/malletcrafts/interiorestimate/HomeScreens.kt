@@ -181,9 +181,17 @@ fun WorkScreen(
     }
 }
 
-/** Queue — what is still on the phone, and why. */
+/**
+ * Queue — what is still on the phone, and why.
+ *
+ * The header says how much is waiting and no more. It used to begin "Wi-Fi only · " while the drawer's
+ * "Upload on Wi-Fi only" was on, which is not what the app does: an upload and a Sync (SyncWorker.syncNow)
+ * go on any connection, mobile data included; the switch holds only the hourly background pass to Wi-Fi
+ * (SyncWorker.schedule). The words went, the behaviour did not change (the Play in-app update slice,
+ * 22 Dec 2026; DESIGN-public-signin section 25, choice 9).
+ */
 @Composable
-fun QueueScreen(waiting: List<QueueRow>, sent: List<QueueRow>, wifiOnly: Boolean) {
+fun QueueScreen(waiting: List<QueueRow>, sent: List<QueueRow>) {
     val tx = LocalTx.current
     LazyColumn(Modifier.fillMaxSize()) {
         item {
@@ -196,8 +204,7 @@ fun QueueScreen(waiting: List<QueueRow>, sent: List<QueueRow>, wifiOnly: Boolean
             ) {
                 Text(
                     if (waiting.isEmpty()) tx.app_nothing_waiting
-                    else (if (wifiOnly) tx.app_wi_fi_only else "") +
-                         tx.app_x_waiting(tx.pl_item(waiting.size)),
+                    else tx.app_x_waiting(tx.pl_item(waiting.size)),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
             }

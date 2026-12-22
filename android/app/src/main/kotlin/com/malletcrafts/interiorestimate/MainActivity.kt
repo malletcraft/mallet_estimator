@@ -84,6 +84,7 @@ import com.malletcrafts.interiorestimate.pano.MarkIds
 import com.malletcrafts.interiorestimate.pano.OldStages
 import com.malletcrafts.interiorestimate.pano.Panorama
 import com.malletcrafts.interiorestimate.pano.Phases
+import com.malletcrafts.interiorestimate.pano.PlayUpdatePrompt
 import com.malletcrafts.interiorestimate.pano.QuoteStage
 import com.malletcrafts.interiorestimate.pano.QuoteView
 import com.malletcrafts.interiorestimate.pano.RenameRoute
@@ -131,11 +132,14 @@ class MainActivity : ComponentActivity() {
     // THE PUBLIC COPY (DESIGN-public-signin section 24): a send may ask Google for a fresh token only through the
     // Activity on screen, so the Activity is handed to the token holder while it is started and taken back when it
     // stops; and coming to the front runs one sync, which sends again the rooms that were waiting on a sign-in.
+    // It also asks Google Play, quietly, whether a newer build is there (PlayUpdate; DESIGN-public-signin section 25);
+    // the staff build never asks -- it has its own updater.
     override fun onStart() {
         super.onStart()
         if (BuildConfig.PUBLIC_SIGNIN) {
             PublicToken.attach(this)
             SyncWorker.syncNow(this)
+            PlayUpdate.check(this)
         }
     }
 
@@ -2227,7 +2231,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 updateVersion = remember(prefsTick, updateJson) {
                     pendingUpdate(context)?.optString("version_name")
                 },
-                onUpdate = startUpdate,
+                // A public copy is updated by Google Play: its line carries Play's state, and a tap is Play's flow.
+                playUpdate = if (BuildConfig.PUBLIC_SIGNIN) PlayUpdatePrompt.drawerLabel(PlayUpdate.state, tx) else null,
+                onUpdate = if (BuildConfig.PUBLIC_SIGNIN) PlayUpdate::act else startUpdate,
                 cached = cacheSize(context, tx),
                 prefs = remember(prefsTick) { AppPrefs.read(capturePrefs) },
                 // The "Server" row: who is signed in to S5, else the legacy pair's URL.
@@ -2350,7 +2356,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                                 cat.localSkus().map { skuQueueRow(it) },
                             // never the demo's own capture while the Demo Client is not a row of the tree (TreeKeep.listsCapture)
                             sent = queue.filter { it.state == "SYNCED" && TreeKeep.listsCapture(it.deviceId) }.take(12).map { queueRow(tx, it) },
-                            wifiOnly = AppPrefs.read(capturePrefs).wifiOnly)
+                        )
                     }
                 }
             }
@@ -2844,6 +2850,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     if (pub != null) {
                         // a public copy: the sign-in banner (P2) stands in place of the staff ERP ones
                         SigninBanner(pub)
+                        // Google Play's update, said once per app start and ONLY on the list of clients -- never over a
+                        // client's sites or a project's rooms (Amit, 2026-09-21: "update app is not a client / project
+                        // thing"; DESIGN-public-signin section 25, choice 5). The drawer line carries it everywhere else.
+                        if (client == null && proj == null) PlayUpdateBanner()
                     } else if (!configured) {
                         Banner(tx.app_sign_erp_email_password)
                     } else if (s5Refused != null) {
@@ -4469,6 +4479,11 @@ private fun drawerGroups(
     version: String,
     /** Set only when a NEWER build than the running one is waiting. */
     updateVersion: String?,
+    /**
+     * A public copy's own words for that line, null while Google Play has nothing to say
+     * (PlayUpdatePrompt.drawerLabel). Play gives a version code and no version name, so this line has no small word.
+     */
+    playUpdate: String?,
     onUpdate: () -> Unit,
     cached: String,
     prefs: AppPrefs,
@@ -4578,6 +4593,9 @@ private fun drawerGroups(
             DrawerLine(tx.app_update_available, value = it,
                 icon = R.drawable.ic_mcft_cloud, onClick = onUpdate)
         },
+        // The same line in a public copy, which Google Play updates: its label says where the update stands
+        // ("Update available", then the download, then "Restart to update") and one tap acts on it.
+        playUpdate?.let { DrawerLine(it, icon = R.drawable.ic_mcft_cloud, onClick = onUpdate) },
         DrawerLine(tx.app_cached_photos, value = cached, icon = R.drawable.ic_mcft_disk,
             onClick = { onToggle("clear_cache") }),
         // The API-key dialog had NO row: onServer was handed to this function
@@ -4597,6 +4615,10 @@ private fun drawerGroups(
         // the one screen whose whole job is the room in front of him. The
         // drawer already carries the version, the server and the cache, so it
         // is where an app-level fact belongs.
+        // A PUBLIC COPY says it in one more place, and by the same rule: Google
+        // Play's update is one slim line on the LIST OF CLIENTS, once per app
+        // start, never over a client, a project or a room (PlayUpdateBanner;
+        // DESIGN-public-signin section 25, choice 5).
         if (!BuildConfig.PUBLIC_SIGNIN) DrawerLine(tx.app_sign_out, icon = R.drawable.ic_mcft_out, onClick = onSignOut) else null,
     ) + signin),
 )

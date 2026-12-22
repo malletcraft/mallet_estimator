@@ -10,8 +10,10 @@ plugins {
 // WEB_URL, no sign-in screens, none of the Google libraries. A property and not a product
 // flavor, on purpose: a flavor renames every variant and output path
 // (apk/release/app-release.apk, bundle/release/app-release.aab) that the workflow's publish
-// steps read, and would change the build that goes to Play today. CI builds the stage copy
-// only, in its own job; the prod copy is not built or published there yet.
+// steps read, and would change the build that goes to Play today. CI builds the prod copy as
+// the Play bundle of the apk job, and the stage copy in a job of its own (a debug APK, and a
+// signed bundle that main sends to the stage copy's own Play listing once that is switched
+// on -- DESIGN-public-signin.md §25).
 val appEnv: String? = providers.gradleProperty("appEnv").orNull
 check(appEnv == null || appEnv == "stage" || appEnv == "prod") {
     "appEnv must be stage or prod, not '$appEnv'"
@@ -146,8 +148,9 @@ android {
 
     // Sign in with Google lives in ONE file that exists twice: the real one (Credential
     // Manager) for the public copies, a stub that answers "unavailable" for every other
-    // build. Only one of the two directories is compiled, so today's Play build carries
-    // none of the Google libraries below and none of their manifest merges.
+    // build. Play's in-app update (PlayUpdate.kt) is a second such pair. Only one of the two
+    // directories is compiled, so the staff build carries none of the Google libraries
+    // below and none of their manifest merges.
     sourceSets {
         getByName("main") {
             java.srcDir(if (publicCopy) "src/google/kotlin" else "src/nogoogle/kotlin")
@@ -173,11 +176,13 @@ dependencies {
     if (providers.gradleProperty("withSelfUpdate").isPresent) {
         implementation(project(":selfupdate"))
     }
-    // Sign in with Google (Credential Manager), public copies only -- see sourceSets above.
+    // Sign in with Google (Credential Manager) and Google Play's in-app update, public copies
+    // only -- see sourceSets above. The staff build keeps its own updater (:selfupdate).
     if (publicCopy) {
         implementation("androidx.credentials:credentials:1.3.0")
         implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
         implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+        implementation("com.google.android.play:app-update:2.1.0")
     }
 
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")

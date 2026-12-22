@@ -468,6 +468,10 @@ app.type_height_shoot_pick	app_type_height_shoot_pick	static	-
 app.unfiled	app_unfiled	static	-
 app.units	app_units	static	-
 app.update_available	app_update_available	static	-
+app.update_downloaded	app_update_downloaded	static	-
+app.update_downloading	app_update_downloading	static	-
+app.update_now	app_update_now	static	-
+app.update_restart	app_update_restart	static	-
 app.upload_wi_fi_only	app_upload_wi_fi_only	static	-
 app.use_site	app_use_site	static	-
 app.use_these_rooms	app_use_these_rooms	static	-
