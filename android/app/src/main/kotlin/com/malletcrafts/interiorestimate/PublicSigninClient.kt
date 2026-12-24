@@ -13,13 +13,14 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * THE TWO CALLS A GOOGLE ACCOUNT MAKES TO S5 QUOTE (port 63, the public sign-in STAGE slice, 19 Dec 2026;
- * android/docs/port63/DESIGN-public-signin.md). One Google ID token goes out as `Authorization: Bearer`, to one of
- * `POST /api/public/signin` (ask MCFT for sync; S5 records the account as pending, once) or `GET /api/public/me`
- * (read the status; writes nothing). What each answer means is :pano's ([PublicSignin.verdict]); this makes the call.
+ * THE THREE CALLS A GOOGLE ACCOUNT MAKES TO S5 QUOTE (port 63, the public sign-in STAGE slice, 19 Dec 2026, and the
+ * session of 24 Dec; android/docs/port63/DESIGN-public-signin.md): `POST /api/public/signin` (ask MCFT for sync; S5
+ * records the account as pending, once, and answers its own session), `GET /api/public/me` (read the status; writes
+ * nothing of the account) and `POST /api/public/signout` (end that session). What each answer means is :pano's
+ * ([PublicSignin.verdict]); this makes the call.
  *
- * The token is the only secret here and it is NEVER kept or logged: it is fetched from the phone's Google account
- * for one call and dropped. Nothing else of a room, a photo or a project goes to these two routes.
+ * What goes out is one `Authorization: Bearer` and nothing else: Google's ID token to `signin`, which is NEVER kept or
+ * logged, and S5's session ([PublicSession]) to the other two -- or Google's token to `me`, where there is no session.
  *
  * Blocking work runs on the IO dispatcher; never throws (a failed call is [PublicSignin.Verdict.Offline]).
  */
@@ -29,15 +30,20 @@ object PublicApi {
 
     suspend fun signin(idToken: String): PublicSignin.Verdict = call("POST", "/api/public/signin", idToken)
 
-    suspend fun me(idToken: String): PublicSignin.Verdict = call("GET", "/api/public/me", idToken)
+    suspend fun me(credential: String): PublicSignin.Verdict = call("GET", "/api/public/me", credential)
 
-    private suspend fun call(method: String, path: String, idToken: String): PublicSignin.Verdict = withContext(Dispatchers.IO) {
+    /** The session is gone from the phone whatever S5 answers; one it is never told about ends 90 days after its last use. */
+    suspend fun signout(session: String) {
+        call("POST", "/api/public/signout", session)
+    }
+
+    private suspend fun call(method: String, path: String, credential: String): PublicSignin.Verdict = withContext(Dispatchers.IO) {
         try {
             val url = BuildConfig.WEB_URL.trimEnd('/') + path
-            val a = AsIsUpload.exchange(method, url, "Bearer $idToken", null, null) // text:value the HTTP scheme, a wire value
+            val a = AsIsUpload.exchange(method, url, "Bearer $credential", null, null) // text:value the HTTP scheme, a wire value
             PublicSignin.verdict(JsonRead, a.code, runCatching { JSONObject(a.body) }.getOrNull())
         } catch (e: Exception) {
-            // the message of a failed call, never the token (it travels in a header, not in the URL)
+            // the message of a failed call, never what it carried (that travels in a header, not in the URL)
             Log.w(TAG, "S5 did not answer: " + (e.message?.take(160) ?: e.javaClass.simpleName)) // text:value log line
             PublicSignin.Verdict.Offline
         }
@@ -47,8 +53,8 @@ object PublicApi {
 /**
  * WHAT THIS PHONE REMEMBERS OF ITS GOOGLE ACCOUNT, in its own file (`public_signin`, left out of every backup):
  * whether the welcome page was seen, the e-mail, the status S5 last gave, and when this phone first saw it pending.
- * NO token is ever stored: the one Google gave is held in memory only (PublicToken) and serves the sends that follow;
- * Google is asked again, silently and through the screen, only when none is held or S5 refuses it (401).
+ * S5's session lies in the same file and is PublicSession's alone to read and write. Google's own token is never
+ * stored: it is held in memory only (PublicToken), and Google is asked again only when S5 ends the session (401).
  */
 data class PublicAccount(
     val welcomed: Boolean = false,
@@ -84,6 +90,29 @@ data class PublicAccount(
             e.apply()
         }
 
+        /**
+         * S5's answer [v] about [email], kept: its status, and when this phone first saw it pending. Another account
+         * than the one held starts afresh; an answer that gave no status changes nothing (PublicSignin.next).
+         */
+        fun heard(context: Context, v: PublicSignin.Verdict, email: String) {
+            val was = read(context)
+            val same = was.email.equals(email, ignoreCase = true)
+            val before = if (same) was.status else null
+            val after = PublicSignin.next(before, v)
+            val said = (v as? PublicSignin.Verdict.Answered)?.me?.email ?: ""
+            write(context, PublicAccount(
+                welcomed = true,
+                email = said.ifBlank { email },
+                status = after,
+                requestedAt = PublicSignin.requestedAt(if (same) was.requestedAt else null, before, after, System.currentTimeMillis()),
+            ))
+        }
+
+        /** Set while Google's own sheet is open, and found still set when the screen starts anew: the sheet's answer was lost with the old one. */
+        fun asking(context: Context, on: Boolean) = prefs(context).edit().putBoolean("asking", on).apply()
+
+        fun wasAsking(context: Context): Boolean = prefs(context).getBoolean("asking", false)
+
         /** Tells [l] of every [write], whoever made it. The store holds a listener weakly: the caller keeps it. */
         fun watch(context: Context, l: SharedPreferences.OnSharedPreferenceChangeListener) =
             prefs(context).registerOnSharedPreferenceChangeListener(l)
@@ -95,12 +124,14 @@ data class PublicAccount(
  * the app ([screen], null = none), what the phone knows of the account ([account], [phase]), and the one thing
  * running ([busy]). The rules are :pano's (PublicSignin); this holds the state and calls Google and S5.
  *
- *  - "Continue with Google" ([signIn]) only learns WHO the person is, from Google, on the phone: no call to S5, so S5
- *    hears nothing of anyone who has not asked.
- *  - "Send to MCFT" ([ask]) posts `signin` once; "Check again" ([check]) reads `me`. The page that follows is
- *    S5's word: pending → waiting, declined / removed (or a full house) → the calm closed page, approved → none.
- *  - A call that gave no status ([PublicSignin.Verdict.Offline], 503, 401 …) changes nothing but the line under the
- *    button ([line]); the app, the export and Share never wait on any of it.
+ *  - "Continue with Google" ([signIn]) learns WHO the person is, from Google, on the phone. S5 is then asked what it
+ *    holds of the account, which writes nothing there: one it knows already -- the app was installed again -- is
+ *    signed in for good by that one tap, and one it does not know is put on no list.
+ *  - "Send to MCFT" ([ask]) posts `signin`: S5 records the request, once. "Check again" and "Sign in again to send"
+ *    ([check]) read what S5 says. The page that follows is S5's word: pending → waiting, declined / removed (or a full
+ *    house) → the calm closed page, approved → none.
+ *  - A call that gave no status ([PublicSignin.Verdict.Offline], 503, 401 …), and a Google sign-in that gave no
+ *    account, change nothing but the line under the button ([line]); the app, the export and Share never wait on it.
  *
  * The operations run from the UI's scope and are guarded against a second tap while one is running.
  */
@@ -112,14 +143,6 @@ class PublicSigninState(private val context: Context) {
     var account by mutableStateOf(PublicAccount.read(context))
         private set
 
-    // The upload job writes the status S5 gave a send (its 403: pending, declined, removed) to the same store:
-    // read again here, so that the banner never goes on saying sync is open for an account S5 has closed.
-    private val stored = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> account = PublicAccount.read(context) }
-
-    init {
-        PublicAccount.watch(context, stored)
-    }
-
     /** The page over the app now; the welcome page until the person has chosen once. */
     var screen by mutableStateOf<Screen?>(if (account.welcomed) null else Screen.WELCOME)
         private set
@@ -128,120 +151,147 @@ class PublicSigninState(private val context: Context) {
         private set
 
     private var verdict by mutableStateOf<PublicSignin.Verdict?>(null)
-    private var unavailable by mutableStateOf(false)
+
+    /** Why Google's sign-in last gave no account; also said when its sheet was open and the screen it would have answered is gone. */
+    private var none by mutableStateOf(if (PublicAccount.wasAsking(context)) PublicSignin.NoAccount.CLOSED else null)
+
+    // The upload job, and the quiet look (PublicSession.look), write what S5 says of the account to the same store:
+    // read again here, so that the banner follows it -- a removal, and an approval, which also ends the waiting page.
+    private val stored = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        account = PublicAccount.read(context)
+        if (screen == Screen.WAITING && PublicSignin.canSend(phase)) screen = null
+    }
+
+    init {
+        PublicAccount.asking(context, false)
+        PublicAccount.watch(context, stored)
+    }
 
     val phase: PublicSignin.Phase get() = PublicSignin.phase(account.signedIn, account.status)
 
     /** The line under a button when the last call or the Google account gave no answer; null when there is nothing to say. */
-    fun line(tx: Tx): String? = if (unavailable) tx.signin_err_unavailable else verdict?.let { PublicSignin.message(it, tx) }
+    fun line(tx: Tx): String? = none?.let { PublicSignin.message(it, tx) } ?: verdict?.let { PublicSignin.message(it, tx) }
 
     private fun save(a: PublicAccount) {
         account = a
         PublicAccount.write(context, a)
     }
 
+    private suspend fun once(what: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        try {
+            what()
+        } finally {
+            busy = false
+        }
+    }
+
     /**
      * A Google ID token from the phone's Google account: [silentFirst] tries the account this app was already
      * signed in with, without a page; the chooser opens only when that finds none, or when the person tapped
-     * "Continue with Google". Null when the person cancelled, or when Google gave nothing ([unavailable]).
+     * "Continue with Google". Null when Google gave no account, and [line] then says why.
      */
     private suspend fun token(silentFirst: Boolean): GoogleResult.Token? {
-        unavailable = false
+        none = null
         val id = BuildConfig.GOOGLE_WEB_CLIENT_ID
         val first: GoogleResult? = if (silentFirst) GoogleIdentity.idToken(context, id, silent = true) else null
-        val r: GoogleResult =
-            if (first == null || first === GoogleResult.Unavailable) GoogleIdentity.idToken(context, id, silent = false) else first
+        val r: GoogleResult = if (first == null || (first is GoogleResult.None && first.why != PublicSignin.NoAccount.CLOSED)) {
+            PublicAccount.asking(context, true)
+            GoogleIdentity.idToken(context, id, silent = false).also { PublicAccount.asking(context, false) }
+        } else first
         return when (r) {
-            // Kept in memory for the sends that follow (PublicToken): a send asks Google itself only silently.
+            // Kept in memory (PublicToken): it begins S5's session, and stands in for it with an S5 that gives none.
             is GoogleResult.Token -> r.also { PublicToken.hold(it.idToken) }
-            GoogleResult.Cancelled -> null
-            GoogleResult.Unavailable -> {
-                unavailable = true
+            is GoogleResult.None -> {
+                none = r.why
                 null
             }
         }
     }
 
-    /** "Continue with Google": learns the account, asks S5 nothing. The same e-mail keeps the status this phone knows. */
-    suspend fun signIn() {
-        if (busy) return
-        busy = true
-        try {
-            val t = token(silentFirst = false) ?: return
-            val same = account.email.equals(t.email, ignoreCase = true)
-            verdict = null
-            save(PublicAccount(
-                welcomed = true,
-                email = t.email,
-                status = if (same) account.status else null,
-                requestedAt = if (same) account.requestedAt else null,
-            ))
-            screen = null
-        } finally {
-            busy = false
-        }
+    /** "Continue with Google": learns the account, and asks MCFT nothing. The same e-mail keeps the status this phone knows. */
+    suspend fun signIn() = once {
+        val t = token(silentFirst = false) ?: return@once
+        val same = account.email.equals(t.email, ignoreCase = true)
+        verdict = null
+        save(PublicAccount(
+            welcomed = true,
+            email = t.email,
+            status = if (same) account.status else null,
+            requestedAt = if (same) account.requestedAt else null,
+        ))
+        screen = null
+        // An account S5 knows already is signed in now, by this one tap; one it does not is on nobody's list until "Send to MCFT".
+        val v = PublicApi.me(t.idToken)
+        if (v is PublicSignin.Verdict.Answered && PublicSignin.known(v.me.status)) heard(PublicSession.begin(t.idToken, t.email))
     }
 
     /** "Send to MCFT": asks S5 for sync, once; S5 answers with the account's status. */
-    suspend fun ask() = talk { PublicApi.signin(it) }
+    suspend fun ask() = talk()
 
-    /** "Check again": reads the status S5 holds; writes nothing there. */
-    suspend fun check() = talk { PublicApi.me(it) }
+    /** "Check again", and "Sign in again to send": reads the status S5 holds. */
+    suspend fun check() = talk()
 
-    private suspend fun talk(call: suspend (String) -> PublicSignin.Verdict) {
-        if (busy) return
-        busy = true
-        try {
-            val t = token(silentFirst = true) ?: return
-            apply(call(t.idToken), t)
-        } finally {
-            busy = false
+    /**
+     * What this phone holds is asked with first: S5's session reads the status, Google's own token begins a session.
+     * Only when S5 refuses it, or nothing is held, is Google asked -- silently, then with its sheet, for this is a
+     * tap -- and S5 once more.
+     */
+    private suspend fun talk() = once {
+        val session = PublicSession.held
+        var v: PublicSignin.Verdict? =
+            if (session != null) PublicApi.me(session).also { if (it is PublicSignin.Verdict.Answered) PublicAccount.heard(context, it, account.email) }
+            else PublicToken.google()?.let { PublicSession.begin(it, account.email) }
+        if (v == null || v === PublicSignin.Verdict.SignInAgain) {
+            session?.let { PublicSession.drop(it) }
+            val t = token(silentFirst = true) ?: return@once
+            v = PublicSession.begin(t.idToken, t.email)
         }
+        heard(v)
     }
 
-    /** What S5 said, kept; and, when it gave a status, the page that status calls for. */
-    private fun apply(v: PublicSignin.Verdict, t: GoogleResult.Token) {
+    /** What S5 said (it is kept already); and, when it gave a status, the page that status calls for. */
+    private fun heard(v: PublicSignin.Verdict) {
         verdict = v
-        val same = account.email.equals(t.email, ignoreCase = true)
-        val before = if (same) account.status else null
-        val after = PublicSignin.next(before, v)
-        val said = (v as? PublicSignin.Verdict.Answered)?.me?.email ?: ""
-        save(PublicAccount(
-            welcomed = true,
-            email = said.ifBlank { t.email },
-            status = after,
-            requestedAt = PublicSignin.requestedAt(if (same) account.requestedAt else null, before, after, System.currentTimeMillis()),
-        ))
+        account = PublicAccount.read(context)
+        if (v === PublicSignin.Verdict.Full) save(account.copy(status = PublicSignin.next(account.status, v)))
         if (v is PublicSignin.Verdict.Answered || v === PublicSignin.Verdict.Full) {
-            screen = when (PublicSignin.phase(true, after)) {
+            screen = when (phase) {
                 PublicSignin.Phase.PENDING -> Screen.WAITING
                 PublicSignin.Phase.CLOSED -> Screen.CLOSED
                 else -> null
             }
         }
-        // Approved, with a token just given: the rooms that were waiting on either go out now.
+        // Approved, with a session just given: the rooms that were waiting on either go out now.
         if (PublicSignin.canSend(phase)) SyncWorker.syncNow(context)
     }
 
     /** "Use without signing in": the welcome page is not shown again at the start; the app is whole without it. */
     fun skip() {
         if (!account.welcomed) save(account.copy(welcomed = true))
+        none = null
         screen = null
     }
 
-    /** "Sign out": Google forgets this app's account on the phone, and so does the phone. No room is touched. */
+    /**
+     * "Sign out": the phone forgets S5's session and its Google account at once, Google forgets this app's sign-in, and
+     * S5 is told to end the session, whatever it answers. No room is touched.
+     */
     suspend fun signOut() {
-        GoogleIdentity.forget(context)
+        val session = PublicSession.forget()
         PublicToken.forget()
         save(PublicAccount(welcomed = true))
         verdict = null
-        unavailable = false
+        none = null
         screen = null
+        GoogleIdentity.forget(context)
+        if (session != null) PublicApi.signout(session)
     }
 
     fun open(s: Screen) {
         verdict = null
-        unavailable = false
+        none = null
         screen = s
     }
 

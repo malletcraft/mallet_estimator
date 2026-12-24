@@ -434,7 +434,9 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
         // re-queues it once the account can send (requeueSignInRefused). The token is held in memory only
         // (PublicToken); with none, and no screen to ask Google through, the job ends "sign in again to send".
         var auth: String = if (BuildConfig.PUBLIC_SIGNIN) {
-            val account = PublicAccount.read(ctx)
+            var account = PublicAccount.read(ctx)
+            // not approved as far as this phone knows: S5 is asked, quietly, before the room is told to wait (section 26)
+            if (!PublicSignin.canSend(PublicSignin.phase(account.signedIn, account.status)) && PublicSession.look() != null) account = PublicAccount.read(ctx)
             val phase = PublicSignin.phase(account.signedIn, account.status)
             if (!PublicSignin.canSend(phase)) {
                 AsIsUpload.setState(ctx, id, "refused", PublicSend.waiting(phase, account.status), signIn = true)
@@ -464,7 +466,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
         // The staff build never takes this road (its 401 is the session's, handled where the job ends).
         fun expired(e: Exception): Boolean = BuildConfig.PUBLIC_SIGNIN && (e as? AsIsUpload.HttpError)?.code == 401
         suspend fun fresh(): Boolean {
-            val t = PublicToken.fresh() ?: return false
+            val t = PublicToken.fresh(auth.removePrefix(PublicSend.BEARER)) ?: return false
             auth = PublicSend.BEARER + t
             return true
         }

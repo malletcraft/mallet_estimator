@@ -1,6 +1,7 @@
 package com.malletcrafts.interiorestimate
 
 import android.content.Context
+import com.malletcrafts.interiorestimate.pano.PublicSignin
 
 /**
  * The STUB of Sign in with Google, compiled into every build that is not a public copy (today's Play build and
@@ -13,7 +14,7 @@ object GoogleIdentity {
 
     @Suppress("UNUSED_PARAMETER")
     suspend fun idToken(context: Context, serverClientId: String, silent: Boolean): GoogleResult =
-        GoogleResult.Unavailable
+        GoogleResult.None(PublicSignin.NoAccount.UNAVAILABLE)
 
     @Suppress("UNUSED_PARAMETER")
     suspend fun forget(context: Context) {

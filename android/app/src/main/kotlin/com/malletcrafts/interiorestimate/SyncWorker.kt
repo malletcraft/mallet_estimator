@@ -145,10 +145,12 @@ class SyncWorker(context: Context, params: WorkerParameters) :
      * a Google account instead. S5 takes that account's rooms and gives nothing back, so this is the S5 leg's steps
      * that read nothing: every saved survey prep never queued is queued (its job sends nothing while the account is
      * not let in, and says so), a capture whose upload reads good is SYNCED and leaves the waiting count, and the
-     * jobs that ended for want of an approval or a sign-in go again once the phone may send.
+     * jobs that ended for want of an approval or a sign-in go again once the phone may send. FIRST OF ALL S5 IS ASKED
+     * WHAT IT SAYS OF THE ACCOUNT (PublicSession.look, section 26), so an approval is noticed here, with no tap.
      */
-    private fun publicLeg(store: CaptureStore) {
+    private suspend fun publicLeg(store: CaptureStore) {
         val ctx = applicationContext
+        PublicSession.look()
         val preps = SurveyPrepStore(ctx)
         for (c in store.all()) {
             if (preps.loadText(c.deviceId) != null && AsIsUpload.stateOf(ctx, c.deviceId) == null) AsIsUpload.enqueue(ctx, c.deviceId)
@@ -510,7 +512,9 @@ class SyncWorker(context: Context, params: WorkerParameters) :
             // has to reach WorkManager rather than just a boolean — and the
             // policy is UPDATE, not KEEP, or flipping it would change nothing
             // until the app was reinstalled.
-            val wifiOnly = context
+            // A PUBLIC COPY HAS NO SUCH SETTING ANY MORE (DESIGN-public-signin section 26): one switched on under an
+            // earlier build holds nothing back, and this runs at every start, so it lets go at the first.
+            val wifiOnly = !BuildConfig.PUBLIC_SIGNIN && context
                 .getSharedPreferences("capture", Context.MODE_PRIVATE)
                 .getBoolean("wifi_only", false)
             val req = PeriodicWorkRequestBuilder<SyncWorker>(1, TimeUnit.HOURS)

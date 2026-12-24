@@ -11,6 +11,9 @@ class SitePhotosApp : Application() {
         // The Insta360 SDKs demand Application-time init. A stub-less build
         // resolves no port and this is a no-op.
         CameraCapability.port?.init(this)
+        // A PUBLIC COPY'S SESSION WITH S5 (DESIGN-public-signin.md section 26), read before any screen or background
+        // job asks for it; the staff build has none and reads nothing.
+        if (BuildConfig.PUBLIC_SIGNIN) PublicSession.load(this)
         // THE COLOURS CHOSEN FOR MARK TYPES ON THIS PHONE (the Colour button,
         // 13 Dec 2026): read once, before any screen or saved picture asks a
         // type's colour, into a map the screens OBSERVE -- so a choice repaints

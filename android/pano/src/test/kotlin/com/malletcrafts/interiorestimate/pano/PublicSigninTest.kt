@@ -329,16 +329,94 @@ class PublicSigninTest {
         assertTrue("signin = signinDrawerLines(pub, tx," in m, "the drawer has its rows for it")
     }
 
-    @Test fun `the client calls the two routes with the token as a bearer and keeps no token`() {
+    @Test fun `the client calls the three routes with a bearer, and keeps no Google token`() {
         val c = app("PublicSigninClient.kt")
-        assertEquals(setOf("/api/public/signin", "/api/public/me"), Regex("\"(/api/[^\"]*)\"").findAll(c).map { it.groupValues[1] }.toSet(), "the only two routes this slice calls")
+        // (until 24 Dec 2026: two routes; S5's own session, and the way to end it, came that day -- DESIGN-public-signin section 26)
+        assertEquals(setOf("/api/public/signin", "/api/public/me", "/api/public/signout"), Regex("\"(/api/[^\"]*)\"").findAll(c).map { it.groupValues[1] }.toSet(), "the only three routes of the sign-in")
         assertTrue("BuildConfig.WEB_URL" in c, "the address is the build's one constant")
-        assertTrue("\"Bearer \$idToken\"" in c, "the token goes out as a bearer header and nowhere else")
+        assertTrue("\"Bearer \$credential\"" in c, "what is held goes out as a bearer header and nowhere else")
         assertTrue("private const val PREFS = \"public_signin\"" in c, "the phone's file for it")
         val kept = Regex("put(?:String|Boolean|Long|Int)\\(\"([^\"]*)\"").findAll(c).map { it.groupValues[1] }.toSet()
-        assertEquals(setOf("welcomed", "email", "status", "requested_at"), kept, "what the phone keeps")
+        assertEquals(setOf("welcomed", "email", "status", "requested_at", "asking"), kept, "what the phone keeps; asking: Google's sheet is open")
         assertFalse(kept.any { "token" in it.lowercase() }, "no token is kept")
-        assertFalse(c.lines().any { "Log." in it && "idToken" in it }, "no token is logged")
+        assertFalse(c.lines().any { "Log." in it && ("idToken" in it || "credential" in it || "session" in it) }, "neither a token nor the session is logged")
+    }
+
+    @Test fun `S5's session has one home, which no backup carries, no log prints and only a 401 or a sign-out empties`() {
+        val home = app("PublicSession.kt")
+        assertTrue("private const val PREFS = \"public_signin\"" in home, "the file every backup and device transfer leaves out (the last test of this file)")
+        val users = File("../app/src").walkTopDown().filter { it.isFile && it.extension == "kt" && "\"session\"" in it.readText() }.map { it.name }.toList()
+        assertEquals(listOf("PublicSession.kt"), users, "one file reads and writes it")
+        assertFalse(home.lines().any { "Log." in it && ("held" in it || "session" in it || "token" in it.lowercase()) }, "and prints nothing of it")
+        assertEquals(1, count(home, "fun drop(session: String) = synchronized(LOCK) { if (held == session) put(null) }"), "a 401 ends the session it was the answer to, never a newer one")
+        // who ends it: the holder, for a 401 it was handed, and the state's own 401 -- nothing else, so no failed call does
+        val drops = File("../app/src/main/kotlin").walkTopDown().filter { it.isFile && it.extension == "kt" }
+            .associate { it.name to count(it.readText(), "PublicSession.drop(") }.filterValues { it > 0 }
+        assertEquals(mapOf("PublicToken.kt" to 2, "PublicSigninClient.kt" to 1), drops)
+        val state = app("PublicSigninClient.kt")
+        assertTrue(state.indexOf("if (v == null || v === PublicSignin.Verdict.SignInAgain) {") in 0 until state.indexOf("session?.let { PublicSession.drop(it) }"), "on a 401 alone")
+        // a sign-out empties the phone first, then tells S5 -- whatever it answers -- and an answer still on its way writes nothing back
+        val out = state.substringAfter("suspend fun signOut() {")
+        assertTrue(out.indexOf("val session = PublicSession.forget()") in 0 until out.indexOf("if (session != null) PublicApi.signout(session)"))
+        assertTrue("if (epoch != at || context == null) me.session" in home && "if (epoch != at) return null" in home)
+        // it is there before anything can ask for it, in a public copy only
+        assertEquals(1, count(app("SitePhotosApp.kt"), "if (BuildConfig.PUBLIC_SIGNIN) PublicSession.load(this)"))
+    }
+
+    @Test fun `a new sign-in is one ask of Google and one of S5, never a loop, and an account S5 does not know is asked for nothing`() {
+        val t = app("PublicToken.kt")
+        val fresh = t.substringAfter("suspend fun fresh(refused: String? = null): String? {")
+        assertTrue(fresh.indexOf("ONE.withLock {") in 0 until fresh.indexOf("current()?.takeIf { it != refused }?.let { return it }"), "two calls refused together get the one new session")
+        assertEquals(1, count(t, "GoogleIdentity.idToken("), "Google is asked in one place, once"); assertEquals(1, count(t, "PublicSession.begin("), "and S5 once")
+        assertFalse(Regex("""\b(while|repeat|for)\b\s*\(""").containsMatchIn(fresh), "nothing here goes round")
+        val state = app("PublicSigninClient.kt")
+        val signIn = state.substringAfter("suspend fun signIn() = once {").substringBefore("/** \"Send to MCFT\"")
+        assertTrue("if (v is PublicSignin.Verdict.Answered && PublicSignin.known(v.me.status)) heard(PublicSession.begin(t.idToken, t.email))" in signIn,
+            "Continue with Google signs in an account S5 knows; signin is never called for one it does not")
+        assertEquals(1, count(signIn, "PublicSession.begin(")); assertFalse("PublicApi.signin(" in state.substringAfter("class PublicSigninState"), "the session is begun in one place")
+        val home = app("PublicSession.kt")
+        for (guard in listOf("PublicToken.current() ?: (if (knows) PublicToken.fresh() else null) ?: return null", "if (v === PublicSignin.Verdict.SignInAgain && knows)",
+            "if (held == null && google != null && PublicSignin.known(me.status)) begin(google, a.email)"))
+            assertEquals(1, count(home, guard), "the quiet look puts nobody on MCFT's list: $guard")
+    }
+
+    @Test fun `an approval is noticed by itself - as the app opens, when the network is back, before a send`() {
+        val sync = app("SyncWorker.kt")
+        val leg = sync.substringAfter("private suspend fun publicLeg(store: CaptureStore) {").substringBefore("\n    }\n")
+        assertTrue(leg.indexOf("PublicSession.look()") in 0 until leg.indexOf("AsIsUpload.requeueSignInRefused("), "S5 is asked first, and what waited goes in the same pass")
+        val m = app("MainActivity.kt")
+        val start = m.substringAfter("override fun onStart() {").substringBefore("override fun onStop() {")
+        assertTrue("SyncWorker.syncNow(this)" in start && "registerDefaultNetworkCallback(online)" in start, "on coming on screen, and from then on when the network returns")
+        assertEquals(1, count(m, "unregisterNetworkCallback(online)")); assertEquals(1, count(m, "override fun onAvailable(network: Network) = SyncWorker.syncNow(this@MainActivity)"))
+        val up = app("AsIsUpload.kt")
+        val look = up.indexOf("PublicSession.look() != null) account = PublicAccount.read(ctx)")
+        assertTrue(look in 0 until up.indexOf("if (!PublicSignin.canSend(phase)) {"), "a room is told to wait only after S5 was asked")
+        // the waiting page goes when the approval comes
+        assertTrue("if (screen == Screen.WAITING && PublicSignin.canSend(phase)) screen = null" in app("PublicSigninClient.kt"))
+    }
+
+    @Test fun `a public copy has no Sync now and no Wi-Fi only, and a Wi-Fi choice of an earlier build holds nothing back`() {
+        val m = app("MainActivity.kt")
+        val group = m.indexOf("if (!BuildConfig.PUBLIC_SIGNIN) DrawerGroup(tx.app_sync, listOf(")
+        assertTrue(group > 0, "the group stands behind the build's switch")
+        val end = m.indexOf(")) else null,", group)
+        for (row in listOf("DrawerLine(tx.common_sync_now,", "DrawerLine(tx.app_upload_wi_fi_only,")) {
+            assertEquals(1, count(m, row)); assertTrue(m.indexOf(row) in group until end, "$row is in it")
+        }
+        val sync = app("SyncWorker.kt")
+        assertTrue(Regex("""val wifiOnly = !BuildConfig\.PUBLIC_SIGNIN && context\s+\.getSharedPreferences\("capture", Context\.MODE_PRIVATE\)\s+\.getBoolean\("wifi_only", false\)""").containsMatchIn(sync))
+        assertTrue("ExistingPeriodicWorkPolicy.UPDATE" in sync && "SyncWorker.schedule(this)" in m, "scheduled again at every start, so the hourly pass lets go of Wi-Fi at the first")
+        assertEquals(1, count(app("TreeShell.kt"), "fun BottomBar("), "the Queue stays"); assertTrue("QueueScreen(" in m)
+    }
+
+    @Test fun `every way a Google sign-in can end without an account is said, in the state's line`() {
+        val real = android("app/src/google/kotlin/com/malletcrafts/interiorestimate/GoogleIdentity.kt")
+        for (w in PublicSignin.NoAccount.values()) assertTrue("GoogleResult.None(PublicSignin.NoAccount.$w)" in real, "$w")
+        val state = app("PublicSigninClient.kt")
+        assertTrue("fun line(tx: Tx): String? = none?.let { PublicSignin.message(it, tx) } ?: verdict?.let { PublicSignin.message(it, tx) }" in state)
+        assertTrue("none = r.why" in state)
+        // the sheet's answer can be lost with the screen it was for (a turned phone, an app the phone ended): said when the screen starts anew
+        assertTrue("PublicAccount.asking(context, true)" in state && "if (PublicAccount.wasAsking(context)) PublicSignin.NoAccount.CLOSED else null" in state)
     }
 
     @Test fun `only the real Google file touches the Google libraries, and the stub has the same two functions`() {

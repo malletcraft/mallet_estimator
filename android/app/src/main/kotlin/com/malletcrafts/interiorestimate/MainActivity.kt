@@ -2,6 +2,8 @@
 
 package com.malletcrafts.interiorestimate
 
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -140,12 +142,22 @@ class MainActivity : ComponentActivity() {
             PublicToken.attach(this)
             SyncWorker.syncNow(this)
             PlayUpdate.check(this)
+            getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(online)
         }
     }
 
     override fun onStop() {
         if (BuildConfig.PUBLIC_SIGNIN) PublicToken.detach(this)
+        if (BuildConfig.PUBLIC_SIGNIN) getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(online)
         super.onStop()
+    }
+
+    // THE NETWORK CAME BACK with the app on screen (section 26): the same one sync, which looks at the account and
+    // sends what waits. With the app away WorkManager starts the waiting jobs itself, as soon as there is a network.
+    private val online by lazy {
+        object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = SyncWorker.syncNow(this@MainActivity)
+        }
     }
 }
 
@@ -4513,7 +4525,9 @@ private fun drawerGroups(
         DrawerLine(tx.help_row, value = "$tours${tx.app_tours}",
             icon = R.drawable.ic_mcft_info, onClick = onHelp),
     )) else null,
-    DrawerGroup(tx.app_sync, listOf(
+    // NOT IN A PUBLIC COPY (Amit, 23 Dec 2026: "Hide both"; DESIGN-public-signin section 26): its rooms go by themselves
+    // whenever there is internet, so there is nothing to start by hand, and no send waits for Wi-Fi. The Queue stays.
+    if (!BuildConfig.PUBLIC_SIGNIN) DrawerGroup(tx.app_sync, listOf(
         DrawerLine(tx.common_sync_now,
             value = if (queued == 0) lastSync else tx.app_x_waiting(queued.toString()),
             icon = R.drawable.ic_mcft_cloud, onClick = onSyncNow),
@@ -4522,7 +4536,7 @@ private fun drawerGroups(
         // somebody's bill.
         DrawerLine(tx.app_upload_wi_fi_only, toggled = prefs.wifiOnly,
             icon = R.drawable.ic_mcft_wifi, onClick = { onToggle("wifi_only") }),
-    )),
+    )) else null,
     DrawerGroup("ImageMeter", listOf( // text:value product name; the prototype has no key for it either
         // The "Exported-annotations folder" row lived here and is GONE. It
         // was a folder grant for the case where somebody exports an annotated
