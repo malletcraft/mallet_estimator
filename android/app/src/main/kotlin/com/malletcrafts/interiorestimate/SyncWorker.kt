@@ -142,21 +142,20 @@ class SyncWorker(context: Context, params: WorkerParameters) :
 
     /**
      * THE PUBLIC COPY'S LEG (S5 QUOTE's docs/public-send.md; DESIGN-public-signin §24): no ERP pair and no S5 sign-in,
-     * a Google account instead. S5 takes that account's rooms and gives nothing back, so this is the S5 leg's steps
-     * that read nothing: every saved survey prep never queued is queued (its job sends nothing while the account is
-     * not let in, and says so), a capture whose upload reads good is SYNCED and leaves the waiting count, and the
-     * jobs that ended for want of an approval or a sign-in go again once the phone may send. FIRST OF ALL S5 IS ASKED
-     * WHAT IT SAYS OF THE ACCOUNT (PublicSession.look, section 26), so an approval is noticed here, with no tap.
+     * a Google account instead. FIRST OF ALL S5 IS ASKED WHAT IT SAYS OF THE ACCOUNT (PublicSession.look, section 26), so
+     * an approval is noticed here, with no tap. Then a capture whose upload reads good is SYNCED and leaves the waiting
+     * count, and everything that waits, or that an earlier send left out, is queued (PublicRooms.queue; a job sends
+     * nothing while the account is not let in, and says so). And once for each sign-in its own rooms are asked for, so
+     * that an app installed again has them (RoomsBack).
      */
     private suspend fun publicLeg(store: CaptureStore) {
         val ctx = applicationContext
         PublicSession.look()
-        val preps = SurveyPrepStore(ctx)
         for (c in store.all()) {
-            if (preps.loadText(c.deviceId) != null && AsIsUpload.stateOf(ctx, c.deviceId) == null) AsIsUpload.enqueue(ctx, c.deviceId)
             if (c.state != "SYNCED" && AsIsUpload.status(ctx, c.deviceId)?.ok == true) store.setState(c.deviceId, "SYNCED") // text:value the store's state, a wire value
         }
-        AsIsUpload.requeueSignInRefused(ctx, store.all().map { it.deviceId })
+        PublicRooms.queue(ctx, store)
+        if (AsIsUpload.publicCanSend(ctx)) RoomsBack.start(ctx)
     }
 
     /**

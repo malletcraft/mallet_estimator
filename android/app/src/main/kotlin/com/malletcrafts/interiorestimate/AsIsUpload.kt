@@ -14,7 +14,9 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.malletcrafts.interiorestimate.pano.AsIsPath
 import com.malletcrafts.interiorestimate.pano.ClientNames
+import com.malletcrafts.interiorestimate.pano.FaceFile
 import com.malletcrafts.interiorestimate.pano.Features
+import com.malletcrafts.interiorestimate.pano.PublicRestore
 import com.malletcrafts.interiorestimate.pano.PublicSend
 import com.malletcrafts.interiorestimate.pano.PublicSignin
 import com.malletcrafts.interiorestimate.pano.RoomFreeze
@@ -94,11 +96,13 @@ object AsIsUpload {
 
     fun workName(captureId: String) = "mcft-asis-$captureId"
 
-    /** Queue (or re-queue) the upload of one capture's survey prep. */
-    fun enqueue(context: Context, captureId: String) {
+    /** Queue (or re-queue) the upload of one capture's survey prep. [saved]: for a Save; false when the public copy's
+     *  sync completes a send by itself (PublicRooms.queue), which sends only what S5 does not have. */
+    fun enqueue(context: Context, captureId: String, saved: Boolean = true) {
         // THE DEMO NEVER REACHES S5 (port 61c §31, TourDemo's one rule). SyncWorker's prep
         // sweep comes through this enqueue too, so this one line covers both.
         if (TourDemo.isDemoCapture(captureId)) return
+        if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.queued(context, captureId, saved)
         setState(context, captureId, "waiting", null)
         val req = OneTimeWorkRequestBuilder<AsIsUploadWorker>()
             .setConstraints(Constraints.Builder()
@@ -193,6 +197,7 @@ object AsIsUpload {
             if (kept != null) o.put("told", kept.work ?: JSONObject.NULL)
             f.writeText(o.toString())
         }
+        if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.moved()
     }
 
     /**
@@ -223,15 +228,29 @@ object AsIsUpload {
         if (!f.exists()) null else JSONObject(f.readText()).optString("state").ifBlank { null }
     }.getOrNull()
 
+    /** The moment of [id]'s state, in ms, when [is_] says it is the one asked about; null otherwise. */
+    private fun since(context: Context, id: String, is_: (JSONObject) -> Boolean): Long? = runCatching<Long?> {
+        file(context, id).takeIf { it.exists() }?.let { JSONObject(it.readText()) }?.takeIf(is_)?.optLong("at") // text:value a stored state's key, never shown
+    }.getOrNull()
+
+    /** When S5 last said it has no space for [id] (UploadNote.storage), or null when its upload did not end so. The public copy. */
+    fun fullSince(context: Context, id: String): Long? =
+        since(context, id) { it.optString("state") == "refused" && UploadNote.storage(it.optString("error")) != null } // text:value upload state and keys, never shown
+
+    /** When [id]'s upload was last done, or 0. The public copy. */
+    fun doneAt(context: Context, id: String): Long = since(context, id) { it.optString("state") == "done" } ?: 0L // text:value upload state, never shown
+
+    /** THE PUBLIC COPY can send now: MCFT has let the account in, and there is something to send with, no tap needed. */
+    fun publicCanSend(context: Context): Boolean =
+        PublicToken.ready && PublicAccount.read(context).let { PublicSignin.canSend(PublicSignin.phase(it.signedIn, it.status)) }
+
     /**
      * Re-queue every upload that ended for want of a sign-in, once a credential is held. In the PUBLIC copy
      * (DESIGN-public-signin.md §24) the credential is an approved Google account AND a way to a token without
      * a tap ([PublicToken.ready]); with neither, nothing is queued and the banner asks for a sign-in.
      */
     fun requeueSignInRefused(context: Context, ids: Collection<String>) {
-        val can = if (BuildConfig.PUBLIC_SIGNIN) {
-            PublicToken.ready && PublicAccount.read(context).let { PublicSignin.canSend(PublicSignin.phase(it.signedIn, it.status)) }
-        } else S5Auth.current(context) != null
+        val can = if (BuildConfig.PUBLIC_SIGNIN) publicCanSend(context) else S5Auth.current(context) != null
         if (!can) return
         for (id in ids) {
             val signIn = runCatching {
@@ -240,7 +259,7 @@ object AsIsUpload {
                     it.optString("state") == "refused" && it.optBoolean("signin")
                 }
             }.getOrDefault(false)
-            if (signIn) enqueue(context, id)
+            if (signIn) enqueue(context, id, saved = false)
         }
     }
 
@@ -265,7 +284,25 @@ object AsIsUpload {
         for (id in ids) if (frozenRefusal(context, id) != null) enqueue(context, id)
     }
 
-    fun forget(context: Context, id: String) { runCatching { file(context, id).delete() } }
+    /** Nothing is kept of [id]'s upload any more; in the public copy its job is ended too, for the capture is gone from this phone. */
+    fun forget(context: Context, id: String) {
+        runCatching { file(context, id).delete() }
+        if (!BuildConfig.PUBLIC_SIGNIN) return
+        WorkManager.getInstance(context).cancelUniqueWork(workName(id))
+        PublicRooms.forget(context, id)
+    }
+
+    /**
+     * WHETHER THIS PHONE HAS A PICTURE TO SQUARE A SURFACE OF [c] FROM, by the phone's own name of the surface: the kept 360,
+     * or a single photo's ([SurveyPrep.isPhoto]). A room S5 gave back has no 360 but a picture for each surface that S5
+     * had one of (FaceFile, the public copy; DESIGN-public-signin.md §26), so it has one for those alone.
+     */
+    fun pictured(c: CaptureStore.Capture, prep: SurveyPrep.Prep): (String) -> Boolean {
+        val pano = File(c.panoPath)
+        val kept = (c.kind == "360" || SurveyPrep.isPhoto(prep)) && pano.exists()
+        val own = if (kept) FaceFile.names(pano) else null
+        return { s -> kept && (own == null || s in own) }
+    }
 
     // ---- the request
 
@@ -474,6 +511,9 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
         fun publicEnd(e: AsIsUpload.HttpError): PublicSend.End? =
             if (BuildConfig.PUBLIC_SIGNIN) PublicSend.end(JsonRead, e.code, runCatching { JSONObject(e.body) }.getOrNull()) else null
 
+        // THE PUBLIC COPY: the Save this job answers to (PublicRooms.saved), read before anything it sends is read
+        val saved = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.saved(ctx, id) else 0L
+
         val c0 = CaptureStore(ctx).all().firstOrNull { it.deviceId == id }
         if (c0 == null) {
             // A NEW capture's row is written just after its survey prep; give it a moment.
@@ -527,7 +567,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // and it goes to S5 as the one surface `photo` (AsIsPath.PHOTO) under a room name of its own (c.webRoom) --
             // the phone's own surface for it (SurveyPrep.PHOTO_SURFACE) and its five unused ones never leave the phone.
             val photo = SurveyPrep.isPhoto(prep)
-            val keptPano = (c.kind == "360" || photo) && pano.exists()
+            val pictured = AsIsUpload.pictured(c, prep)
             // ONE FRAME AND ONE SIZE (v52 slice 12): every surface's a x b, exactly as the phone squared the face --
             // through its reference rectangle when that is on -- so the web draws every mark (in mm) where the phone
             // placed it; and the frame of each surface that carries a photo (the kept 360 through a done surface).
@@ -543,14 +583,14 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             if (photo) {
                 val s = SurveyPrep.PHOTO_SURFACE
                 val ab = SurveyPrep.sizeOf(s, prep, l, w, h)
-                val f = if (keptPano && prep.surface(s).done()) SurveyPrep.frameOf(s, prep, l, w, h) else null
+                val f = if (pictured(s) && prep.surface(s).done()) SurveyPrep.frameOf(s, prep, l, w, h) else null
                 if (f != null) frames[AsIsPath.PHOTO] = f
                 surfaces = JSONObject(AsIsPath.photoSurfaces(ab[0], ab[1], f != null) as Map<*, *>)
             } else {
                 surfaces = JSONObject()
                 for (s in SurveyPrep.SURFACES) {
                     val ab = SurveyPrep.sizeOf(s, prep, l, w, h)
-                    val f = if (keptPano && prep.surface(s).done()) SurveyPrep.frameOf(s, prep, l, w, h) else null
+                    val f = if (pictured(s) && prep.surface(s).done()) SurveyPrep.frameOf(s, prep, l, w, h) else null
                     if (f != null) frames[s] = f
                     surfaces.put(s, JSONObject().put("a", ab[0]).put("b", ab[1]).put("image", f != null))
                 }
@@ -578,7 +618,9 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // keeps the site name on the project and takes a record's ONLY WHILE IT HOLDS NONE, so a new project
             // reaches the web named and an upload never renames one (that is PUT …/site, the rename dialog's).
             val body = AsIsPath.body(
-                project = c.project, projectTitle = c.projectTitle, customer = customer,
+                project = c.project, customer = customer,
+                // a room that came back without a project is filed under a bucket of this phone's, which is no title (section 26)
+                projectTitle = if (BuildConfig.PUBLIC_SIGNIN && c.projectTitle == PublicRestore.NO_TITLE) "" else c.projectTitle,
                 site = Catalogue(ctx).siteFor(CaptureStore(ctx).masters(), c.project, c.customerName, c.projectTitle),
                 // the room as S5 knows it: the record's `room` is its address's (S5 refuses a record that names another)
                 room = c.webRoom,
@@ -598,6 +640,25 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 clientName = c.customerName,
             )
             val recordUrl = url(AsIsPath.record(c.project, c.webRoom, c.deviceId))
+            // THE PUBLIC COPY LOOKS BEFORE IT SENDS (S5 QUOTE's docs/public-send.md, "Notes for the phone"; section 26): what
+            // S5 holds of this capture NOW says whether this record may take its place, which pictures are missing there,
+            // and -- where MCFT has worked on it -- which figures still go. What S5's record had and this build does not
+            // write goes back with it (PublicRestore.Room.extra). A capture whose figures alone wait sends those alone.
+            val names = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.names(ctx, c) else ""
+            suspend fun look(): PublicSend.Plan {
+                val figures = PublicSend.figures(prep.actual.toMap(), PublicSend.vendorCodes(SurveyPrepStore.toMap(prepJson)))
+                val unsent = !PublicSend.going(ReadingsSync.unsent(ctx, id, figures), PublicRooms.read(ctx, id)?.still.orEmpty(), null).isEmpty()
+                return PublicRooms.look(ctx, c, recordUrl, BuildConfig.WEB_URL.trimEnd('/') + PublicSend.LIST, body, SurveyPrepStore.toMap(prepJson),
+                    surfaces, frames.mapValues { it.value.key() }, unsent) { address ->
+                    PublicSend.freshOnce({ expired(it) }, { fresh() }) { AsIsUpload.send("GET", address, auth, null, null) }
+                }
+            }
+            if (BuildConfig.PUBLIC_SIGNIN) body.putAll(PublicRooms.read(ctx, id)?.rest.orEmpty())
+            var go: PublicSend.Plan? = if (BuildConfig.PUBLIC_SIGNIN) look() else null
+            if (go?.ask == true) {
+                AsIsUpload.setState(ctx, id, "refused", UploadNote.PUBLIC_NEWER)
+                return Result.failure()
+            }
             // PUT the record as `body` stands NOW: first of all, and once more after a refused photo, with the surfaces
             // that did not land marked false (`surfaces` is the body's own object).
             // `created`: S5 had no row of this id before and it is no rename (C3) -- the capture is new on the web, or
@@ -622,7 +683,8 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 val record = JSONObject(body as Map<*, *>).toString().toByteArray(Charsets.UTF_8)
                 // the PUBLIC routes take a record of 2,097,152 characters at most: a larger one is not sent, and the room says so
                 if (BuildConfig.PUBLIC_SIGNIN && record.size > PublicSend.RECORD_MAX) throw AsIsUpload.HttpError(413, UploadNote.PUBLIC_RECORD_LARGE)
-                val answer = JSONObject(AsIsUpload.send("PUT", recordUrl, auth, record, "application/json; charset=utf-8"))
+                fun send() = JSONObject(AsIsUpload.send("PUT", recordUrl, auth, record, "application/json; charset=utf-8"))
+                val answer = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.recorded(ctx, c) { send() } else send()
                 val created = answer.optBoolean("created", false)
                 if (created) ReadingsSync.forget(ctx, id)
             }
@@ -631,7 +693,15 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // its project is renamed with the rest -- or its name is read after the phone's rows moved. The PUT after
             // a refused photo needs no gate: the project is on S5 by then, and S5 takes a record's name only while it
             // holds none.
-            PublicSend.freshOnce({ expired(it) }, { fresh() }) { ClientRename.GATE.withLock { putRecord() } }
+            if (go == null || go.record) try {
+                PublicSend.freshOnce({ expired(it) }, { fresh() }) { ClientRename.GATE.withLock { putRecord() } }
+            } catch (e: AsIsUpload.HttpError) {
+                // THE PUBLIC COPY: MCFT began to work on this capture since the look. Its record stays as MCFT has it, and
+                // that ends the RECORD alone: the pictures S5 has none of and the figures of its own marks go on.
+                if (go == null || !PublicSend.mcft409(JsonRead, e.code, runCatching { JSONObject(e.body) }.getOrNull())) throw e
+                go = look()
+                if (go.codes == null) throw e
+            }
 
             // THEN THE PHOTOS, each under the capture. S5 keeps no photo that no record owns, so a 404 here means the
             // record is not on the web (deleted there since the PUT above): not done, not refused -- the job runs
@@ -644,18 +714,25 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // THE PUBLIC COPY keeps no freeze (it reads nothing from S5): its pictures are always sent, and a
             // frozen room's 409 ends the job with S5's own sentence (PublicSend).
             var held = !BuildConfig.PUBLIC_SIGNIN && !RoomFreeze.sendsPhotos(LayerSync.cached(ctx, c.project, c.webRoom), prep)
-            val landed = LinkedHashSet<String>()
-            if (frames.isNotEmpty() && !held) {
+            // the public copy: the pictures S5 has already are landed, and are not sent again (PublicSend.faces)
+            val landed = LinkedHashSet<String>(if (go != null) PublicRooms.read(ctx, id)?.faces?.keys.orEmpty() else emptySet())
+            var larger = false
+            if (frames.isNotEmpty() && !held && go?.faces?.isEmpty() != true) {
                 val full = FaceWriter.fullPano(pano, photo)
                 for ((s, f) in frames) {
+                    if (go != null && s !in go.faces) continue
                     // `s` is S5's name for the surface; the picture is squared on the phone's own (a photo's: its one)
                     val own = if (photo) SurveyPrep.PHOTO_SURFACE else s
                     val jpeg = FaceWriter.jpegOf(SurveyPrep.renderAsIs(full, own, f), AsIsUpload.JPEG_QUALITY)
+                    // S5's public route takes a picture of 8 MB at most: a larger one is not sent, the room's line names it,
+                    // and the others go on without it (until 24 Dec 2026 it ended the job, and they never went).
+                    if (go != null && jpeg.size > PublicSend.IMAGE_MAX) {
+                        PublicRooms.tooLarge(ctx, id, s, f.key())
+                        surfaces.optJSONObject(s)?.put("image", false)
+                        larger = true
+                        continue
+                    }
                     try {
-                        // S5's public route takes a picture of 8 MB at most: a larger one is refused HERE, as S5
-                        // would refuse it, and takes the same road below (the record names what landed).
-                        if (BuildConfig.PUBLIC_SIGNIN && jpeg.size > PublicSend.IMAGE_MAX)
-                            throw AsIsUpload.HttpError(413, UploadNote.PUBLIC_IMAGE_LARGE)
                         PublicSend.freshOnce({ expired(it) }, { fresh() }) {
                             AsIsUpload.put(url(AsIsPath.image(c.project, c.webRoom, c.deviceId, s)), auth, jpeg, "image/jpeg")
                         }
@@ -665,6 +742,8 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                         // room S5 holds (409) are the whole job's end -- the record would be refused the same way,
                         // so it is not sent again; the handler below says which.
                         if (BuildConfig.PUBLIC_SIGNIN && (e.code == 401 || e.code == 403 || e.code == 409)) throw e
+                        // ... and where MCFT's record stays there is none of this phone's to send again.
+                        if (go?.codes != null) throw e
                         if (RoomFreeze.photoHeld(e.code, LayerSync.bodyMap(e.body))) {
                             LayerSync.keepRefused(ctx, c.project, c.webRoom, e.body)
                             held = true
@@ -682,8 +761,11 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                         throw e
                     }
                     landed += s
+                    if (go != null) PublicRooms.landed(ctx, id, s, f.key())
                 }
             }
+            // the record named a picture that was too large to send: once more, without it
+            if (larger && go?.codes == null) PublicSend.freshOnce({ expired(it) }, { fresh() }) { putRecord() }
 
             // THEN THE SITE READINGS, per key, against what the web last said of THIS capture (ReadingsSync, by the
             // device id). A refusal of the readings alone never blocks the room: the job ends done, with the note.
@@ -699,7 +781,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 PublicSend.figures(actual, PublicSend.vendorCodes(SurveyPrepStore.toMap(prepJson))) else actual
             val readingsNote: String? = try {
                 PublicSend.freshOnce({ expired(it) }, { fresh() }) {
-                    ReadingsSync.push(ctx, id, auth, c.project, c.webRoom, c.deviceId, figures)
+                    ReadingsSync.push(ctx, id, auth, c.project, c.webRoom, c.deviceId, figures, go?.codes)
                 }
             } catch (e: AsIsUpload.HttpError) {
                 // A 404 is the photo's 404 (S5: "This capture is not on the web: deleted, or never uploaded"): the
@@ -712,12 +794,15 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 // THE PUBLIC COPY: a sign-in that no longer holds, an account not let in and a full store are the
                 // job's end, said in the phone's own words by the handler below -- never "done" with a note.
                 if (publicEnd(e) != null) throw e
+                // ... and so is any other refusal of them: the room is not done while S5 has refused its figures.
+                if (BuildConfig.PUBLIC_SIGNIN && e.refused) throw e
                 if (e.code == 409 && !BuildConfig.PUBLIC_SIGNIN) LayerSync.keepRefused(ctx, c.project, c.webRoom, e.body) // a frozen room's figures
                 if (e.refused) UploadNote.READINGS_NOT_SENT_PREFIX + e.message else throw e
             }
             // DONE, and S5 was told the filing the record carried (the sweep's done-mark, FW2): the body's own
             // `work`, so the mark and the record cannot disagree. A pick moved on the phone while this job ran is
             // the sweep's to send (Album.needsRefile), not this job's to guess.
+            if (go != null && !PublicRooms.done(ctx, id, names, saved)) return Result.success()
             AsIsUpload.setState(ctx, id, "done", readingsNote, image = landed.isNotEmpty() || (held && frames.isNotEmpty()),
                 told = AsIsUpload.Told(body["work"] as Int?))
             // THE PUBLIC COPY: nothing else runs a sync after a send, so this one does -- its public leg marks the

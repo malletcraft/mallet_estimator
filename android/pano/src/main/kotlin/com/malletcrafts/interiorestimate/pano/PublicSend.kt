@@ -12,6 +12,8 @@ package com.malletcrafts.interiorestimate.pano
  */
 object PublicSend {
     const val PREFIX = "/api/public/rooms/" // text:value S5's public address, never shown
+    /** The account's own captures, as a list. */
+    const val LIST = "/api/public/rooms" // text:value S5's public address, never shown
     const val BEARER = "Bearer " // text:value the Authorization header's scheme, never shown
 
     /** The record as sent: S5 refuses a longer one (413). Checked in BYTES here, the stricter count. */
@@ -191,13 +193,25 @@ object PublicSend {
     const val UNKNOWN = "?" // text:value a stored marker, never shown
 
     /**
-     * THE FACES WHOSE PICTURE GOES: of those that can be cut now ([keys]: face -> what it is cut by, SurveyPrep.Frame.key),
-     * the ones S5 holds none of, or one cut by other lines ([there]: face -> what the picture there was cut by). A picture
-     * S5 has is not sent again. [auto]: the job queued itself, so a picture there of [UNKNOWN] lines is left alone; a
-     * Save sends it once more, and it is known from then on.
+     * THE FACES WHOSE PICTURE GOES, of those that can be cut now ([keys]: face -> what it is cut by, SurveyPrep.Frame.key).
+     * Always each S5 holds none of ([there]: face -> what the picture there was cut by). After a SAVE ([saved]) each cut by
+     * other lines too, [UNKNOWN] being other than any. BY ITSELF lines moved since the last Save wait for the next -- unless
+     * the record goes ([record]), which says how the faces lie now: a picture and its record always agree. A picture that
+     * was over S5's limit ([large]) is not made again until its lines move.
      */
-    fun faces(keys: Map<String, String>, there: Map<String, String>, auto: Boolean): Set<String> =
-        keys.filter { (s, key) -> there[s].let { it == null || it != key && !(auto && it == UNKNOWN) } }.keys
+    fun faces(keys: Map<String, String>, there: Map<String, String>, large: Map<String, String>, saved: Boolean = false, record: Boolean = false): Set<String> =
+        keys.filter { (s, key) -> large[s] != key && there[s].let { it == null || it != key && (saved || record && it != UNKNOWN) } }.keys
+
+    /**
+     * WHICH ROOMS THAT S5 HAD NO SPACE FOR ARE TRIED AGAIN NOW. [refused]: each such room and when S5 said so, the oldest
+     * room first; [taken]: when S5 last took a room of this phone's. Taken one since: there is space again, so all of
+     * them. Else one, after [FULL_WAIT_MS], to find out -- nobody tells the phone when MCFT makes room, and the rest
+     * wait for its answer.
+     */
+    fun full(refused: Map<String, Long>, taken: Long, now: Long): List<String> {
+        val last = refused.values.maxOrNull() ?: return emptyList()
+        return if (taken > last) refused.keys.toList() else if (now - last > FULL_WAIT_MS) refused.keys.take(1) else emptyList()
+    }
 
     private fun line(v: Any?): String = ClientNames.fold(v as? String ?: "").take(ClientNames.MAX)
 
@@ -237,6 +251,58 @@ object PublicSend {
             !(k in still && Readings.same(still[k], p.set[k])) && (codes == null || k.substringBefore('.') in codes)
         }
         return if (keys.size == p.set.size) p else Readings.Push(keys.associateWith { p.set[it] }, keys.associateWith { p.base[it] })
+    }
+
+    /**
+     * WHAT THIS PHONE KNOWS OF A CAPTURE AT S5 before it looks (PublicRooms in :app keeps it): the record's [version] and the
+     * one the person said may be replaced ([allowed]); the pictures there, by what each was cut by ([faces]; null: never
+     * noted), and those that were too [large]; whether a Save of the person's waits ([saved]); and whether the record goes
+     * once more though nothing changed ([last]: an older capture of the room was sent after it).
+     */
+    class Known(val version: String? = null, val allowed: String? = null, val faces: Map<String, String>? = null,
+                val large: Map<String, String> = emptyMap(), val saved: Boolean = false, val last: Boolean = false)
+
+    /**
+     * WHICH PICTURES S5 HAS OF THE CAPTURE, where this phone can say it: none, when S5 has no such capture ([absent]); those
+     * it noted, while the record there is the one it knows -- or S5 gives nothing back to compare. Null when only S5's list
+     * can say it: an earlier build sent them, somebody else sent the record since, or MCFT has worked on it. The list says
+     * which there are, never what they were cut by ([UNKNOWN]).
+     */
+    fun pictures(absent: Boolean, stored: Stored?, known: Known): Map<String, String>? = when {
+        absent -> emptyMap()
+        stored == null -> known.faces.orEmpty()
+        stored.held || stored.version != known.version -> null
+        else -> known.faces
+    }
+
+    /**
+     * WHAT A JOB SENDS OF A CAPTURE: its [record] or not; the [faces] whose picture goes; and, where S5 keeps MCFT's record,
+     * the [codes] whose figures still may. [ask]: nothing at all goes, the person decides. [without]: the faces that can be
+     * cut and will have no picture there, which the record must not claim.
+     */
+    class Plan(val may: Record, val record: Boolean, val faces: Set<String>, val without: Set<String>, val codes: Set<String>?, val ask: Boolean)
+
+    /**
+     * THE PLAN, from what S5 holds now ([stored]; null: no such capture, or an S5 that gives nothing back), what this phone
+     * [known], and the pictures [there]. [file] is the survey prep, [body] its record as it would go with its [surfaces],
+     * [keys] what each face can be cut by; [unsent]: it has figures S5 was not sent.
+     *
+     * A Save sends the record; without one it goes only where S5's says something else ([differs]). Where the person has to
+     * be asked and nothing of this phone's waits, there is nothing to ask. Where MCFT's record stays, a picture that is
+     * there stays with it: only those S5 has none of go.
+     */
+    fun plan(stored: Stored?, known: Known, there: Map<String, String>, file: Map<String, Any?>, body: Map<String, Any?>,
+             surfaces: Map<String, Any?>, keys: Map<String, String>, unsent: Boolean): Plan {
+        val may = record(stored, known.version, known.allowed, marks(file).keys)
+        val missing = faces(keys, there, known.large)
+        val without = keys.keys - missing - there.keys
+        val mine = surfaces.mapValues { (s, v) -> if (s in without) asMap(v).orEmpty() + ("image" to false) else v } // text:value the record's key
+        val says = stored == null || known.saved || known.last || differs(body, mine, stored.record)
+        return when (may) {
+            Record.SEND -> Plan(may, says, faces(keys, there, known.large, known.saved, says), without, null, false)
+            Record.MCFT -> Plan(may, false, missing, without, shared(file, stored!!.prep), false)
+            Record.ASK -> Plan(may, false, emptySet(), without, null, says || missing.isNotEmpty() || unsent)
+        }
     }
 
     // ---- how much of a room is there ----

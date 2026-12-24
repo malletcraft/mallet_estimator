@@ -1497,6 +1497,7 @@ signin.drawer.sign_out	signin_drawer_sign_out	static	-
 signin.drawer.bring_back	signin_drawer_bring_back	static	-
 signin.stage	signin_stage	static	-
 send.photos_x_x	send_photos_x_x	template	sent: String · all: String
+send.part_x	send_part_x	template	why: String
 send.why_lines_x	send_why_lines_x	template	faces: String
 send.why_shape_x	send_why_shape_x	template	faces: String
 send.why_large_x	send_why_large_x	template	faces: String
@@ -1514,6 +1515,8 @@ ask.room.figures_title	ask_room_figures_title	static	-
 ask.room.figures_x_x	ask_room_figures_x_x	template	room: String · list: String
 ask.room.figures_leave	ask_room_figures_leave	static	-
 ask.room.figures_send	ask_room_figures_send	static	-
+ask.client.title_x	ask_client_title_x	template	project: String
+ask.client.body	ask_client_body	static	-
 site.bungalow	site_bungalow	static	-
 site.flat	site_flat	static	-
 site.office	site_office	static	-

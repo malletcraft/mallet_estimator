@@ -13236,6 +13236,19 @@
    "phone-text"
   ]
  },
+ "send.part_x": {
+  "en": "Not all of it is with MCFT: {why}",
+  "where": [
+   "S2 APK phone text · UploadNote.kt roomLine (the sign-in-once and rooms-back slice, 25 Dec 2026) · the room line of a public copy whose send ended before everything was there, where S5 has a part of the room; with nothing there the line is app.not_on_web_x (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "why": "the stored note, through UploadNote.line"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
  "send.why_lines_x": {
   "en": "{faces}: the four lines are not set yet",
   "where": [
@@ -13427,6 +13440,29 @@
   "en": "Send them to MCFT",
   "where": [
    "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the other answer (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.client.title_x": {
+  "en": "Which client is {project} for?",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt NameClientDialog (the sign-in-once and rooms-back slice, 25 Dec 2026) · the question about a project that came back from S5 without its client's name (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "project": "the project's title, as it is"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.client.body": {
+  "en": "Its rooms came back from MCFT without a client's name, so MCFT reads the client as “not given”. Name the client here and the rooms are sent once more with the name.",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt NameClientDialog (the sign-in-once and rooms-back slice, 25 Dec 2026) · the same question's text (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [

@@ -170,19 +170,26 @@ object ReadingsSync {
         }
     }
 
+    /** The edits of [local] this phone has not sent, each with its base: what [push] would send. */
+    fun unsent(context: Context, id: String, local: Map<String, Double>): Readings.Push =
+        Readings.push(local, update(context, id) { it.seen.toMap() })
+
     /**
      * The upload job's half: PATCH the unsent edits with their bases, to THIS capture (by its device id: the
      * job has just put the record under it, so S5's C3 has renamed any older row and the PATCH needs no second
      * name). Written keys become seen; conflicts wait in the state for survey prep to apply (the server value
      * wins). Returns a note for the screen, or null. A refusal is thrown as it came: the job reads a 404 as the
      * capture gone from the web (RecordMissing) and any other 4xx as a note.
+     *
+     * THE PUBLIC COPY leaves out what does not go by itself (PublicRooms.going; DESIGN-public-signin.md section 26) -- and,
+     * with [codes], every figure of another mark -- and keeps a figure S5 answered nothing about as one it does not have.
      */
     fun push(context: Context, id: String, auth: String, project: String, room: String, capture: String,
-             local: Map<String, Double>): String? {
+             local: Map<String, Double>, codes: Set<String>? = null): String? {
         // THE DEMO NEVER REACHES S5 (port 61c §31): its readings stay on the phone
         if (TourDemo.isDemoCapture(capture) || TourDemo.isDemoCapture(id)) return null
         val seen = update(context, id) { it.seen.toMap() }
-        val p = Readings.push(local, seen)
+        val p = Readings.push(local, seen).let { if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.going(context, id, it, codes) else it }
         if (p.isEmpty()) return null
         // S5'S PUBLIC ROUTE TAKES 500 FIGURES A REQUEST (its docs/public-send.md): the public copy sends the edits
         // in parts, each after the answer to the one before, and what a part wrote is kept before the next goes.
@@ -206,6 +213,7 @@ object ReadingsSync {
                 }
                 st.conflicts.putAll(clash)
             }
+            if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.figures(context, id, part.set, written, clash.keys)
             conflicts.putAll(clash)
         }
         // THE PUSH PATH'S NOTE IS STORED ENGLISH FOR GOOD, re-rendered by Readings.conflictNoteLine (port 61c

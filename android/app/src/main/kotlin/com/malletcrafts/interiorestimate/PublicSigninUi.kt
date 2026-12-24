@@ -55,18 +55,21 @@ private val PS_OUTLINE = Color(0xFF3A3E35)
 private val PS_TILE = Color(0xFF23261F)
 
 /**
- * The drawer's one Google row, for the Storage & app group: "Sign in with Google" while the phone has no account (it
- * opens the welcome page), "Sign out of Google" with the shortened e-mail once it has. Empty on a staff build
- * ([pub] null), so the drawer there is exactly what it was.
+ * The drawer's Google rows, for the Storage & app group: "Sign in with Google" while the phone has no account (it
+ * opens the welcome page), "Sign out of Google" with the shortened e-mail once it has -- and before it, for an approved
+ * account, "Bring back my rooms" (DESIGN-public-signin.md section 26), which also brings back what was deleted on this
+ * phone. Empty on a staff build ([pub] null), so the drawer there is exactly what it was.
  */
-fun signinDrawerLines(pub: PublicSigninState?, tx: Tx, onSignOut: () -> Unit): List<DrawerLine> {
+fun signinDrawerLines(pub: PublicSigninState?, tx: Tx, onSignOut: () -> Unit, onRoomsBack: () -> Unit): List<DrawerLine> {
     if (pub == null) return emptyList()
     return if (pub.phase == PublicSignin.Phase.SIGNED_OUT) {
         listOf(DrawerLine(tx.signin_drawer_sign_in, icon = R.drawable.ic_mcft_info,
             onClick = { pub.open(PublicSigninState.Screen.WELCOME) }))
     } else {
-        listOf(DrawerLine(tx.signin_drawer_sign_out, value = PublicSignin.masked(pub.account.email),
-            icon = R.drawable.ic_mcft_out, onClick = onSignOut))
+        listOfNotNull(
+            if (PublicSignin.canSend(pub.phase)) DrawerLine(tx.signin_drawer_bring_back, icon = R.drawable.ic_mcft_down, onClick = onRoomsBack) else null,
+            DrawerLine(tx.signin_drawer_sign_out, value = PublicSignin.masked(pub.account.email),
+                icon = R.drawable.ic_mcft_out, onClick = onSignOut))
     }
 }
 
@@ -156,7 +159,7 @@ private fun ClosedScreen(pub: PublicSigninState) {
 fun SigninBanner(pub: PublicSigninState) {
     val tx = LocalTx.current
     val scope = rememberCoroutineScope()
-    val b = PublicSignin.banner(pub.phase, pub.account.email, tx) ?: return
+    val b = PublicSignin.banner(pub.phase, pub.account.email, tx, publicNews()) ?: return
     val bg = when (b.tone) {
         PublicSignin.Tone.AMBER -> PS_AMBER_BG
         PublicSignin.Tone.GREEN -> PS_GREEN_BG
@@ -200,6 +203,30 @@ fun SigninBanner(pub: PublicSigninState) {
             ) {
                 Text(if (pub.busy) tx.signin_checking else label, color = PS_BG, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
             }
+        }
+    }
+}
+
+/** A room that is filed under no client (DESIGN-public-signin.md section 26), said on the list of clients with the one way on: naming it. */
+@Composable
+fun NoClientBanner(onName: () -> Unit) {
+    val tx = LocalTx.current
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(10.dp)).background(PS_AMBER_BG)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(PS_AMBER))
+        Spacer(Modifier.width(10.dp))
+        Text(tx.signin_banner_no_client, Modifier.weight(1f), color = PS_TEXT, fontSize = 11.5.sp)
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(PS_AMBER)
+                .clickable(role = Role.Button, onClick = onName).padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(tx.signin_banner_name_client, color = PS_BG, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

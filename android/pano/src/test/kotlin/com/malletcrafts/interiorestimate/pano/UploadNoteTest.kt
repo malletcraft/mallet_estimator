@@ -187,11 +187,10 @@ class UploadNoteTest {
             UploadNote.PUBLIC_RECORD_LARGE to "this room's record is too large to send",
             UploadNote.PUBLIC_IMAGE_LARGE to "a picture of this room is too large to send",
             // what S5 holds of the room (24 Dec 2026; DESIGN-public-signin §26)
-            UploadNote.PUBLIC_MCFT to "MCFT has worked on this room, so its marks can no longer be changed from this app. Photograph the room again to change them",
             UploadNote.PUBLIC_NEWER to "this room was changed by MCFT or by another phone since this phone last sent it. Open the room to choose which copy stays",
             UploadNote.PUBLIC_LEFT to "you left MCFT's copy of this room as it is",
         )
-        assertEquals(13, pins.size, "thirteen notes, each its own sentence")
+        assertEquals(12, pins.size, "twelve notes, each its own sentence")
         for ((stored, want) in pins) {
             assertEquals(want, stored)
             assertEquals(stored, UploadNote.line(Tx.EN, stored), "the English table holds the stored bytes")
@@ -240,6 +239,9 @@ class UploadNoteTest {
         assertEquals("Waiting to upload · 0 of 6 photos", of(st("waiting"), UploadNote.Room(photos(0))))
         assertEquals("Not on web: storage full: 199.9 MB of 200 MB used · 2 of 6 photos",
             of(st("refused", UploadNote.storageFull(209_715_199, 209_715_200)), UploadNote.Room(photos(2))))
+        assertEquals("Not all of it is with MCFT: storage full: 199.9 MB of 200 MB used · 2 of 6 photos",
+            of(st("refused", UploadNote.storageFull(209_715_199, 209_715_200)), UploadNote.Room(photos(2), part = true)), "never 'not on web' of a room that is there in part")
+        assertEquals("Waiting to upload · 2 of 6 photos", of(st("waiting"), UploadNote.Room(photos(2), part = true)))
         // a single photo has one face: nothing "of 1" is said of it, and it is called Photo
         assertEquals("On web ✓ 14:05", of(st("done", hm = "14:05"), UploadNote.Room(photos(1, 1))))
         assertEquals("On web ✓ 14:05 · Photo: the four lines do not enclose a face",
@@ -254,7 +256,6 @@ class UploadNoteTest {
         val held = "MCFT has worked on this room, so its marks can no longer be changed from this app. Photograph the room again to change them"
         assertEquals("On web ✓ 14:05 · 6 of 6 photos · $held · 2 figures on this phone only",
             of(st("done", hm = "14:05"), UploadNote.Room(photos(6), held = true, figures = 2)))
-        assertEquals("Not on web: $held · 6 of 6 photos", of(st("refused", UploadNote.PUBLIC_MCFT), UploadNote.Room(photos(6), held = true)), "not said twice")
         assertEquals("On web ✓ 14:05 · 1 figure on this phone only", of(st("done", hm = "14:05"), UploadNote.Room(null, figures = 1)))
     }
 }

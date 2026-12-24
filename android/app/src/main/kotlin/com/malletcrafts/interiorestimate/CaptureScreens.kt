@@ -59,6 +59,9 @@ data class CaptureCard(
      *  ("{marks} marks · {read} read · tap to open", or "Not done yet · tap to set its four lines and mark it";
      *  DESIGN-imagemeter §38). "" for a photo filed to a work. */
     val survey: String = "",
+    /** In a public copy, how much of the room is with MCFT and why the rest is not (PublicRooms.line); [amiss]: something of it needs a look. */
+    val web: String = "",
+    val amiss: Boolean = false,
     /** WHERE THE CAPTURE IS FILED (v61c, Amit 27 Oct 2026: photos are filed by
      *  work): 0 the Quote journey, one of the sixteen work ids, or null for
      *  not filed to a work. Always [Album.workOfCapture] over the stored row --
@@ -345,6 +348,7 @@ private fun CaptureTile(c: CaptureCard, onOpen: (CaptureCard) -> Unit, onDetails
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                WebLine(c)
             }
             return@Column
         }
@@ -376,8 +380,16 @@ private fun CaptureTile(c: CaptureCard, onOpen: (CaptureCard) -> Unit, onDetails
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            WebLine(c)
         }
     }
+}
+
+/** A public copy's line under a tile, whole: a reason that is cut off is no reason. Nothing in a staff build. */
+@Composable
+private fun WebLine(c: CaptureCard) {
+    if (c.web.isNotBlank()) Text(c.web, style = MaterialTheme.typography.bodySmall,
+        color = if (c.amiss) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** One fact about a capture: a square token, a title, a reason -- tappable
@@ -464,6 +476,10 @@ fun CaptureScreen(
     onRemoveLocal: (() -> Unit)? = null,
     /** How much the kept copy takes, for that button. */
     localSize: String = "",
+    /** A public copy's room that MCFT has something of: a delete here leaves that with MCFT, and the question says so. */
+    withMcft: Boolean = false,
+    /** A room S5 gave back has its surfaces' pictures and no 360 (FaceFile), and the picture's title says so. */
+    restored: Boolean = false,
 ) {
     val tx = LocalTx.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -540,7 +556,7 @@ fun CaptureScreen(
             Text(folder, Modifier.padding(horizontal = 16.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            onDelete?.let { DeleteRow(it, serverId) }
+            onDelete?.let { DeleteRow(it, serverId, withMcft) }
             Spacer(Modifier.height(28.dp))
             return@Column
         }
@@ -553,7 +569,7 @@ fun CaptureScreen(
                 target = 900, contentDescription = tx.app_aria_original_360)
             Scrim()
             Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
-                Text(tx.app_original_360, color = Color.White,
+                Text(if (restored) tx.app_original_from_mcft else tx.app_original_360, color = Color.White,
                     style = MaterialTheme.typography.titleSmall)
                 Text("${capture.deviceId}.jpg", color = Color.White.copy(alpha = .85f), // text:value the kept 360's file name, as the prototype prints it
                     fontSize = 10.sp)
@@ -580,7 +596,7 @@ fun CaptureScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         onRemoveLocal?.let { RemoveLocalRow(it, localSize) }
-        onDelete?.let { DeleteRow(it, serverId) }
+        onDelete?.let { DeleteRow(it, serverId, withMcft) }
         Spacer(Modifier.height(28.dp))
     }
 }
@@ -616,7 +632,7 @@ private fun RemoveLocalRow(onRemove: () -> Unit, size: String) {
  *  BOTTOM of the screen and behind a confirm: it is the one control here
  *  that destroys something. */
 @Composable
-private fun DeleteRow(onDelete: () -> Unit, serverId: String = "") {
+private fun DeleteRow(onDelete: () -> Unit, serverId: String = "", withMcft: Boolean = false) {
     val tx = LocalTx.current
     var confirm by remember { mutableStateOf(false) }
     if (confirm) {
@@ -631,7 +647,8 @@ private fun DeleteRow(onDelete: () -> Unit, serverId: String = "") {
                     // reassurance that is no longer true is worse than none:
                     // it is the sentence a person reads just before losing
                     // the office's only copy.
-                    Text(if (serverId.isBlank()) tx.app_goes_phone_queue_row
+                    Text(if (withMcft) tx.app_goes_phone_mcft_keeps
+                         else if (serverId.isBlank()) tx.app_goes_phone_queue_row
                          else tx.app_goes_phone_erpnext_everyone)
                     if (serverId.isNotBlank()) {
                         Spacer(Modifier.height(10.dp))

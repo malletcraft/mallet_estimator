@@ -17,14 +17,16 @@ import java.util.Locale
  */
 object FaceFile {
     private const val MARK = "MCFTFACE" // text:value the file's own mark, never shown
+    /** A picture that is no face's, for a room S5 has no picture of: something for a tile to draw. */
+    const val NONE = "none" // text:value a name in the file's index, never shown
     /** The index's length in eight hex digits, then [MARK]. */
     private const val FOOT = 16
     private const val INDEX_MAX = 512
     private val CS = Charsets.US_ASCII
 
-    /** Writes [faces] (surface name, its JPEG), in that order, to [out] and does not return before the phone's storage has them. */
+    /** Writes [faces] (a surface's name, or [NONE], and its JPEG), in that order, to [out] and does not return before the phone's storage has them. */
     fun write(out: File, faces: List<Pair<String, File>>) {
-        require(faces.isNotEmpty() && faces.all { it.first in SurveyPrep.SURFACES }) { "no face, or not a surface" } // text:value a programming error, never shown
+        require(faces.isNotEmpty() && faces.all { it.first in SurveyPrep.SURFACES || it.first == NONE }) { "no face, or not a surface" } // text:value a programming error, never shown
         FileOutputStream(out).use { file ->
             val index = faces.joinToString(";") { (s, f) ->
                 val n = f.inputStream().use { it.copyTo(file) }
@@ -54,7 +56,7 @@ object FaceFile {
         for (part in String(text, CS).split(";")) {
             val name = part.substringBefore("=")
             val size = part.substringAfter("=", "").toIntOrNull() ?: return null
-            if (name !in SurveyPrep.SURFACES || out.any { it.first == name } || size <= 0 || at + size > end - n) return null
+            if (name !in SurveyPrep.SURFACES && name != NONE || out.any { it.first == name } || size <= 0 || at + size > end - n) return null
             out.add(Triple(name, at, size))
             at += size
         }
@@ -62,7 +64,7 @@ object FaceFile {
     }
 
     private fun <T> open(f: File, how: (RandomAccessFile, List<Triple<String, Long, Int>>) -> T): T? = try {
-        RandomAccessFile(f, "r").use { r -> index(r)?.let { how(r, it) } }
+        RandomAccessFile(f, "r").use { r -> index(r)?.let { how(r, it.filter { (name, _, _) -> name != NONE }) } }
     } catch (e: IOException) {
         null
     }

@@ -281,6 +281,7 @@ class PublicSigninState(private val context: Context) {
     suspend fun signOut() {
         val session = PublicSession.forget()
         PublicToken.forget()
+        RoomsBack.forget(context)
         save(PublicAccount(welcomed = true))
         verdict = null
         none = null

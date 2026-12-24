@@ -51,6 +51,8 @@ data class QueueRow(
     val subtitle: String,
     /** SYNCED / SYNCING / ERROR / anything else = still on the phone. */
     val state: String,
+    /** The room's own line in a public copy (PublicRooms.line): how much of it is with MCFT, and what it waits for. */
+    val note: String = "",
 )
 
 data class SearchHit(
@@ -246,6 +248,8 @@ private fun QueueLine(q: QueueRow) {
                 Text(q.subtitle, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (q.note.isNotBlank()) Text(q.note, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(8.dp))
             Pill(

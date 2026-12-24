@@ -97,6 +97,8 @@
 # name_client, signin.drawer.bring_back), a public copy's room line (send.*, app.note.public_mcft / newer / left), the two questions about a
 # room S5 holds otherwise (ask.room.*), and what a room without its 360 and a delete in a public copy say (app.original_from_mcft,
 # app.goes_phone_mcft_keeps). 383 rows in all.
+# Sign in once, send by itself, rooms come back, second part (25 Dec 2026) added 3 (DESIGN-public-signin.md §26): a room of which S5 has
+# a part (send.part_x), and the question whose client a project is that came back without one (ask.client.*). 386 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -481,3 +483,6 @@ ask.room.figures_title	Figures MCFT does not have
 ask.room.figures_x_x	{room}: MCFT does not hold these figures. They never reached it, or they were taken out since: {list}
 ask.room.figures_leave	Keep them on this phone only
 ask.room.figures_send	Send them to MCFT
+send.part_x	Not all of it is with MCFT: {why}
+ask.client.title_x	Which client is {project} for?
+ask.client.body	Its rooms came back from MCFT without a client's name, so MCFT reads the client as “not given”. Name the client here and the rooms are sent once more with the name.

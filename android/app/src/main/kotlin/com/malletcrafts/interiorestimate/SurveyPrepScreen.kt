@@ -383,6 +383,9 @@ internal fun SurveyPrepDialog(
     // is ONE surface -- its tab alone, no 3 · 360 step, no Plan, and no room size asked, shown or invented
     // (roomSize is three NaN for it: nothing below may round one).
     val single = previewPano.flat
+    // A ROOM S5 GAVE BACK (DESIGN-public-signin.md §26) has its surfaces' own pictures and no 360: its six tabs are a room's,
+    // and like a photo it has nothing to turn, and nothing beyond a picture's edge to cut
+    val turns = !single && previewPano.faces == null
     var prep by remember {
         mutableStateOf(loaded ?: if (single) SurveyPrep.freshPhoto(previewPano.width, previewPano.height)
             else SurveyPrep.fresh(roomSize[0], roomSize[1], roomSize[2]))
@@ -595,6 +598,11 @@ internal fun SurveyPrepDialog(
     var noteStays by remember { mutableStateOf(false) }
     fun say(t: String) { note = t; noteStays = false; noteSeq++ }
     fun sayStay(t: String) { note = t; noteStays = true; noteSeq++ }
+    // MCFT HAS WORKED ON THIS ROOM (a public copy; DESIGN-public-signin.md §26): said as it opens, not first when a Save
+    // of it could change nothing at S5
+    LaunchedEffect(Unit) {
+        if (BuildConfig.PUBLIC_SIGNIN && withContext(Dispatchers.IO) { PublicRooms.read(context, id)?.held == true }) sayStay(tx.app_note_public_mcft)
+    }
     /** The next touch -- on the photo, the 360 or a tool -- takes a note that stayed. */
     fun touched() { if (noteStays) { noteStays = false; note = null } }
     LaunchedEffect(noteSeq) { if (note != null && !noteStays) { delay(SurveyPrepEdit.SAY_MS); note = null } }
@@ -696,7 +704,7 @@ internal fun SurveyPrepDialog(
     LaunchedEffect(Unit) {
         if (SurveyPrepFile.saveOnOpen(opened)) {
             val ok = store.save(id, prep, roomSize[0], roomSize[1], roomSize[2])
-            if (ok && SurveyPrepFile.convertedOf(opened) && AsIsUpload.status(context, id) != null) AsIsUpload.enqueue(context, id)
+            if (ok && SurveyPrepFile.convertedOf(opened) && AsIsUpload.status(context, id) != null) AsIsUpload.enqueue(context, id, saved = false)
         }
     }
     // Closing the screen inside that moment must not lose the last change.
@@ -704,6 +712,9 @@ internal fun SurveyPrepDialog(
 
     // ---- the as-is upload to MCFT Interior Estimate's web half: queued on Save, its state read back here
     var webState by remember { mutableStateOf(AsIsUpload.status(context, id)) }
+    // the public copy's own line of the room (PublicRooms.line), or null
+    val roomRow = remember(webState?.state) { if (BuildConfig.PUBLIC_SIGNIN) CaptureStore(context).all().filter { it.deviceId == id } else emptyList() }
+    val roomLine = roomLines(roomRow)[id]
     // S5's words for a re-file by work it refused (WorkRefile; FW2 review), read beside the state, or null
     var refileRefused by remember { mutableStateOf(AsIsUpload.refileRefused(context, id)) }
     // the pull's line and its colour KIND (Readings.NoteKind, port 61c slice M3b): the colour reads the kind
@@ -1112,7 +1123,7 @@ internal fun SurveyPrepDialog(
         // a conflict on a reading whose mark was deleted or cleared here is not put back as an orphan: the delete
         // stands and is sent again (Readings.orphans), so the upload is queued for it (v52 slice 8 review)
         val (applied, moved, orphans) = ReadingsSync.merge(context, id, prep.actual, remote) { k -> prep.ownerOf(k) != null }
-        if (orphans.isNotEmpty() && AsIsUpload.status(context, id) != null) AsIsUpload.enqueue(context, id)
+        if (orphans.isNotEmpty() && AsIsUpload.status(context, id) != null) AsIsUpload.enqueue(context, id, saved = false)
         // AN EDGE READING THAT ARRIVED NOW (a web reading not seen before, or a conflict handing the server's
         // value back) is converted to the centre like the ones on opening -- or it would sit under l / s for
         // good, unasked by the checklist. normPoints converts only what still carries an edge key, so this is
@@ -1123,7 +1134,7 @@ internal fun SurveyPrepDialog(
             for (line in fix.log) android.util.Log.i("SurveyPrep", "$id: $line")
             prep = fix.prep
             val ok = store.save(id, prep, roomSize[0], roomSize[1], roomSize[2])
-            if (ok && AsIsUpload.status(context, id) != null) AsIsUpload.enqueue(context, id)
+            if (ok && AsIsUpload.status(context, id) != null) AsIsUpload.enqueue(context, id, saved = false)
         }
         if (moved || fix.changed) changed()
         // readings came or went under the pick: what is gold must still be asked (Pick.settle)
@@ -1179,7 +1190,7 @@ internal fun SurveyPrepDialog(
     LaunchedEffect(tab, mode, dirty, cutHere != null) {
         if (mode != StepRoute.LINES || !StepRoute.isFace(tab) || SurveyPrep.isPlan(tab)) return@LaunchedEffect
         // a single photo is flat: there is no angle to reach further into, so its one cut stands (DESIGN-imagemeter §35)
-        if (single) return@LaunchedEffect
+        if (!turns) return@LaunchedEffect
         val s = tab
         delay(150)
         val have = views[s] ?: return@LaunchedEffect
@@ -1809,7 +1820,7 @@ internal fun SurveyPrepDialog(
         // in every phase, in the words it always was (Pick row 28; PhaseTools.routeAsk): nothing changes -- not the step,
         // the pick or the gold. The open step itself, or a thumb under the strip routed to it, is no change at all (row 26).
         // a single photo has no 360 to turn: its strip shows no 3 · 360, and nothing else may open it (DESIGN-imagemeter §35)
-        if (single && m == StepRoute.PANO) return
+        if (!turns && m == StepRoute.PANO) return
         val ask = PhaseTools.routeAsk(m, quoteStage) { StepRoute.isFace(tab) && frameOf(tab) != null }
         if (ask == PhaseTools.Ask.LINES_OPEN) say(PhaseTools.routeRefusal(tx))
         val o = Pick.step(pick, mode, m, tab, ask)
@@ -1878,7 +1889,7 @@ internal fun SurveyPrepDialog(
         if (!StepRoute.showStrip(tab)) null
         else StepRoute.stepFor(x.toDouble(), y.toDouble(),
             // ... of the steps the strip draws now: a step the phase hides keeps no touch area (slice L4)
-            PhaseTools.routeSteps(quoteStage).filter { !single || it != StepRoute.PANO }.mapNotNull { k ->
+            PhaseTools.routeSteps(quoteStage).filter { turns || it != StepRoute.PANO }.mapNotNull { k ->
                 stepBoxes[k]?.let { r -> StepRoute.Step(k, r.left.toDouble(), r.top.toDouble(), r.right.toDouble(), r.bottom.toDouble()) } },
             stripAt.y.toDouble(), dens.density.toDouble())
     // The long-lived pointer handlers below read these, so a handler started on an earlier frame acts on this one.
@@ -2324,7 +2335,7 @@ internal fun SurveyPrepDialog(
             // THE THREE STEPS (port 63 slice I1): 1 · Lines, 2 · Mark, 3 · 360 -- those the phase shows, each keeping its
             // own number (PhaseTools.routeSteps; port 62 slice L4)
             // (a single photo has no 3 · 360: there is no 360 to turn; DESIGN-imagemeter §35)
-            PhaseTools.routeSteps(quoteStage).filter { !single || it != StepRoute.PANO }.forEachIndexed { n, k ->
+            PhaseTools.routeSteps(quoteStage).filter { turns || it != StepRoute.PANO }.forEachIndexed { n, k ->
                 val i = StepRoute.routeIndex(k)
                 if (n > 0) Box(Modifier.weight(1f).height(1.5.dp).background(SP_JOIN))
                 val on = i == ci
@@ -2982,9 +2993,10 @@ internal fun SurveyPrepDialog(
         webState?.let { st ->
             // the line renders in the live language at draw time (UploadNote.statusLine, port 61c slice M2);
             // the colour reads the state and the ok flag, never the rendered string ("waiting" is the stored value)
-            Text(UploadNote.statusLine(tx, st),
-                color = if (st.ok) SP_OK else if (st.state == "waiting") SP_MUTED else SP_AMB, fontSize = 11.sp, lineHeight = 14.sp,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
+            // (a public copy says how much of the room is there and why the rest is not, whole; PublicRooms.line)
+            Text(roomLine?.first ?: UploadNote.statusLine(tx, st),
+                color = if (st.ok && roomLine?.second != true) SP_OK else if (st.state == "waiting") SP_MUTED else SP_AMB, fontSize = 11.sp, lineHeight = 14.sp,
+                maxLines = if (roomLine != null) 8 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp))
         }
         // a re-file by work S5 refused (FW2 review): the phone files the capture one way and S5 another until
         // the sweep's next ask lands -- said here, in S5's own words, not only in logcat

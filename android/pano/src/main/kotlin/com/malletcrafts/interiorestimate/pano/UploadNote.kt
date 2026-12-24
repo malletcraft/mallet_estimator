@@ -72,8 +72,7 @@ object UploadNote {
     const val PUBLIC_RECORD_LARGE = "this room's record is too large to send" // text:value a stored note, shown through tx.app_note_public_record_large
     const val PUBLIC_IMAGE_LARGE = "a picture of this room is too large to send" // text:value a stored note, shown through tx.app_note_public_image_large
 
-    // what S5 holds of the room decides these three (PublicSend.record; DESIGN-public-signin.md §26)
-    const val PUBLIC_MCFT = "MCFT has worked on this room, so its marks can no longer be changed from this app. Photograph the room again to change them" // text:value a stored note, shown through tx.app_note_public_mcft
+    // what S5 holds of the room decides these two (PublicSend.record; DESIGN-public-signin.md §26)
     const val PUBLIC_NEWER = "this room was changed by MCFT or by another phone since this phone last sent it. Open the room to choose which copy stays" // text:value a stored note, shown through tx.app_note_public_newer
     const val PUBLIC_LEFT = "you left MCFT's copy of this room as it is" // text:value a stored note, shown through tx.app_note_public_left
 
@@ -160,7 +159,6 @@ object UploadNote {
         PUBLIC_ROOM_NAME -> tx.app_note_public_room_name
         PUBLIC_RECORD_LARGE -> tx.app_note_public_record_large
         PUBLIC_IMAGE_LARGE -> tx.app_note_public_image_large
-        PUBLIC_MCFT -> tx.app_note_public_mcft
         PUBLIC_NEWER -> tx.app_note_public_newer
         PUBLIC_LEFT -> tx.app_note_public_left
         else -> when {
@@ -223,9 +221,10 @@ object UploadNote {
      * WHAT A PUBLIC COPY'S ROOM SAYS OF ITSELF beyond its upload state (DESIGN-public-signin.md §26): how many of its
      * pictures S5 has, and for a face that cannot go why, by the face's own name; that MCFT has worked on it ([held]);
      * how many of its figures S5 does not have ([figures]); and that no client is named for it ([noClient]) -- which MCFT
-     * reads as "not given", and which this phone never fills in by itself.
+     * reads as "not given", and which this phone never fills in by itself. [part]: S5 has something of the room, so a send
+     * that ended early is not told as one of which nothing is there.
      */
-    class Room(val photos: PublicSend.Photos?, val held: Boolean = false, val figures: Int = 0, val noClient: Boolean = false)
+    class Room(val photos: PublicSend.Photos?, val held: Boolean = false, val figures: Int = 0, val noClient: Boolean = false, val part: Boolean = false)
 
     private fun photosLine(tx: Tx, p: PublicSend.Photos): String {
         val one = p.of == 1
@@ -244,9 +243,12 @@ object UploadNote {
 
     /** The whole line of a public copy's room: its upload state as [statusLine] draws it ([s]; null: never queued), then what [Room] adds. '' when there is nothing to say. */
     fun roomLine(tx: Tx, s: Status?, room: Room): String = listOfNotNull(
-        s?.let { statusLine(tx, Status(it.state, it.hm, it.note, image = true, ok = it.ok)) },
+        s?.let {
+            if (room.part && it.state == "refused") tx.send_part_x(why = it.note?.let { n -> line(tx, n) }.orEmpty()) // text:value an upload state, compared, never shown
+            else statusLine(tx, Status(it.state, it.hm, it.note, image = true, ok = it.ok))
+        },
         room.photos?.takeIf { s != null }?.let { photosLine(tx, it) }?.takeIf { it.isNotEmpty() },
-        tx.app_note_public_mcft.takeIf { room.held && s?.note != PUBLIC_MCFT },
+        tx.app_note_public_mcft.takeIf { room.held },
         room.figures.takeIf { it > 0 }?.let { tx.send_figures_here_x(it) },
         tx.send_no_client.takeIf { room.noClient },
     ).joinToString(" · ") // text:value the " · " join

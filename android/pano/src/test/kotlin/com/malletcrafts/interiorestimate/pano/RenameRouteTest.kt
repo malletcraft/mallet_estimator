@@ -409,7 +409,8 @@ class RenameRouteTest {
         val reload = here.indexOf("reload()")
         assertTrue(renamed in 0 until rekey && rekey < write && write < reload, "renamed, re-keyed, written, and only then re-read")
         assertTrue(between(here, "if (t.kind != \"site\") {", "WishSync.renameLocal(").contains("for (c in store.all()) {"), "every capture is asked; a site rename changes none")
-        assertTrue(here.contains("val was = TreeKeep.Cap(c.project, c.customerName, c.projectTitle, sent = c.state == \"SYNCED\")") && here.contains("val now = rekey(was)"), "which captures is :pano's answer")
+        // (a public copy's captures are followed when sent too: their own records are all S5 has of the names, and go once more -- DESIGN-public-signin §26)
+        assertTrue(here.contains("val was = TreeKeep.Cap(c.project, c.customerName, c.projectTitle, sent = c.state == \"SYNCED\" && !BuildConfig.PUBLIC_SIGNIN)") && here.contains("val now = rekey(was)"), "which captures is :pano's answer")
         assertEquals(1, Regex("store\\.setNames\\(").findAll(main).count(), "one writer of a capture's names")
         // the store's write: the two name columns of one row, and nothing else
         val set = between(app("CaptureStore.kt"), "fun setNames(deviceId: String, customerName: String, projectTitle: String) {", "fun setState(")

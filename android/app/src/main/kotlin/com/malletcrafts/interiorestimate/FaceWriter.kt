@@ -12,6 +12,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.provider.MediaStore
 import com.malletcrafts.interiorestimate.pano.AlbumShot
+import com.malletcrafts.interiorestimate.pano.FaceFile
 import com.malletcrafts.interiorestimate.pano.FaceNote
 import com.malletcrafts.interiorestimate.pano.Handover
 import com.malletcrafts.interiorestimate.pano.Panorama
@@ -462,13 +463,20 @@ object FaceWriter {
     fun previewPano(file: File, flat: Boolean = false): Panorama.Image = decodePano(file, PREVIEW_PANO_WIDTH, flat)
 
     /** Decode the pano down to at most `maxWidth`, as packed 0xRRGGBB. [flat]: the file is a single photo, read as
-     *  the flat picture it is and never as a sphere (Panorama.Image.flat; DESIGN-imagemeter §35). */
+     *  the flat picture it is and never as a sphere (Panorama.Image.flat; DESIGN-imagemeter §35). A room S5 gave back
+     *  (FaceFile; DESIGN-public-signin.md §26) has no pano: each surface's own squared picture is read instead. */
     private fun decodePano(file: File, maxWidth: Int, flat: Boolean = false): Panorama.Image {
+        val faces = FaceFile.read(file) ?: return decode(maxWidth, flat) { BitmapFactory.decodeFile(file.path, it) }
+        return Panorama.Image(1, 1, IntArray(1), flat, if (flat) null else faces.mapValues { (_, jpeg) ->
+            decode(maxWidth / 2, flat = true) { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size, it) } })
+    }
+
+    private fun decode(maxWidth: Int, flat: Boolean, read: (BitmapFactory.Options) -> Bitmap?): Panorama.Image {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.path, bounds)
+        read(bounds)
         var sample = 1
         while (bounds.outWidth / sample > maxWidth) sample *= 2
-        val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply {
+        val bitmap = read(BitmapFactory.Options().apply {
             inSampleSize = sample
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }) ?: throw FaceNote.Refused(FaceNote.Kind.DECODE_SELECTED)

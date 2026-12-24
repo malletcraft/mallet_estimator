@@ -1,0 +1,119 @@
+package com.malletcrafts.interiorestimate
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.malletcrafts.interiorestimate.pano.ClientNames
+import com.malletcrafts.interiorestimate.pano.PublicSignin
+import com.malletcrafts.interiorestimate.pano.i18n.Masters
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/*
+ * THE PUBLIC COPY: what a room says of itself, and the questions only the person can answer (24 Dec 2026;
+ * DESIGN-public-signin.md §26). What is true of a room is PublicRooms', the words are :pano's (UploadNote.roomLine).
+ */
+
+/** Each room's line in a public copy, and whether something is amiss with it (PublicRooms.line): read off the main thread, and again whenever one changes. Empty in a staff build. */
+@Composable
+fun roomLines(rows: List<CaptureStore.Capture>): Map<String, Pair<String, Boolean>> {
+    if (!BuildConfig.PUBLIC_SIGNIN) return emptyMap()
+    val tx = LocalTx.current
+    val context = LocalContext.current
+    return produceState(emptyMap<String, Pair<String, Boolean>>(), rows, tx, PublicRooms.tick) {
+        value = withContext(Dispatchers.IO) { rows.associate { it.deviceId to PublicRooms.line(context, tx, it) } }
+    }.value
+}
+
+/** What the banner of an approved account has to say besides: its rooms on their way back, or its space with MCFT full. */
+@Composable
+fun publicNews(): PublicSignin.News {
+    val context = LocalContext.current
+    val full by produceState<Pair<String, String>?>(null, PublicRooms.tick) { value = withContext(Dispatchers.IO) { PublicRooms.full(context) } }
+    return PublicSignin.News(back = RoomsBack.progress, full = full)
+}
+
+/**
+ * THE QUESTION A ROOM HAS WAITING, asked as it is opened, the safe answer first: S5's record of it is newer than the one
+ * this phone knows (docs/public-send.md, "Notes for the phone"), or it has figures that S5 does not. A tap beside it
+ * decides nothing, and it is asked again the next time.
+ */
+@Composable
+fun RoomQuestion(row: CaptureStore.Capture) {
+    val tx = LocalTx.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val id = row.deviceId
+    var later by remember(id) { mutableStateOf(false) }
+    val q by produceState<PublicRooms.Question?>(null, id, PublicRooms.tick) { value = withContext(Dispatchers.IO) { PublicRooms.question(context, id) } }
+    val ask = q ?: return
+    if (later) return
+    fun answer(what: () -> Unit) { scope.launch(Dispatchers.IO) { what() } }
+    val room = Masters.room(tx, row.room) + " · " + row.captureDate // text:value the glyph and a date
+    if (ask.newer) Choice(
+        title = tx.ask_room_newer_title, text = tx.ask_room_newer_x(room),
+        safe = tx.ask_room_newer_leave, other = tx.ask_room_newer_replace, onDismiss = { later = true },
+        onSafe = { answer { PublicRooms.answerNewer(context, id, replace = false) } },
+        onOther = { answer { PublicRooms.answerNewer(context, id, replace = true) } })
+    else Choice(
+        title = tx.ask_room_figures_title,
+        text = tx.ask_room_figures_x_x(room = room, list = ask.figures.joinToString(", ") { (k, v) -> k + " " + v.roundToInt() + " mm" }), // text:value a mark's code, its figure and the unit
+        safe = tx.ask_room_figures_leave, other = tx.ask_room_figures_send, onDismiss = { later = true },
+        onSafe = { answer { PublicRooms.answerFigures(context, id, send = false) } },
+        onOther = { answer { PublicRooms.answerFigures(context, id, send = true) } })
+}
+
+@Composable
+private fun Choice(title: String, text: String, safe: String, other: String, onDismiss: () -> Unit, onSafe: () -> Unit, onOther: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                TextButton(onClick = onSafe) { Text(safe) }
+                TextButton(onClick = onOther) { Text(other) }
+            }
+        })
+}
+
+/**
+ * WHOSE PROJECT IS IT (Amit, 23 Dec 2026: "there will always be a client as this is how apk is designed"): [project] came
+ * back from S5 with no client this phone may trust (PublicRestore.client), and only the person knows. Never filled in for
+ * them, the sender's own name least of all.
+ */
+@Composable
+fun NameClientDialog(project: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val tx = LocalTx.current
+    var typed by remember(project) { mutableStateOf("") }
+    val name = ClientNames.typed(typed)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tx.ask_client_title_x(project)) },
+        text = {
+            Column {
+                Text(tx.ask_client_body)
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(typed, { typed = it }, label = { Text(tx.common_client) }, singleLine = true)
+            }
+        },
+        confirmButton = { TextButton(onClick = { name?.let(onSave) }, enabled = name != null) { Text(tx.common_save) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tx.export_not_now) } })
+}

@@ -62,6 +62,12 @@ class FaceFileTest {
         assertNull(FaceFile.read(File(d, "name.jpg").also { it.writeBytes(text.toByteArray(Charsets.ISO_8859_1)) }))
     }
 
+    @Test fun `a room S5 has no picture of is a file with no face in it, not an ordinary picture`() = inDir { d ->
+        val out = File(d, "a.jpg")
+        FaceFile.write(out, listOf(FaceFile.NONE to faces(d, "front")[0].second))
+        assertEquals(emptyList(), FaceFile.names(out)); assertEquals(emptyMap(), FaceFile.read(out))
+    }
+
     @Test fun `only surfaces are written, and at least one`() = inDir { d ->
         assertFailsWith<IllegalArgumentException> { FaceFile.write(File(d, "x.jpg"), emptyList()) }
         assertFailsWith<IllegalArgumentException> { FaceFile.write(File(d, "x.jpg"), listOf("photo" to faces(d, "front")[0].second)) }

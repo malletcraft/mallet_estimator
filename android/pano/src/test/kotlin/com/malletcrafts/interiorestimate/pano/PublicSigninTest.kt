@@ -383,7 +383,7 @@ class PublicSigninTest {
     @Test fun `an approval is noticed by itself - as the app opens, when the network is back, before a send`() {
         val sync = app("SyncWorker.kt")
         val leg = sync.substringAfter("private suspend fun publicLeg(store: CaptureStore) {").substringBefore("\n    }\n")
-        assertTrue(leg.indexOf("PublicSession.look()") in 0 until leg.indexOf("AsIsUpload.requeueSignInRefused("), "S5 is asked first, and what waited goes in the same pass")
+        assertTrue(leg.indexOf("PublicSession.look()") in 0 until leg.indexOf("PublicRooms.queue(ctx, store)"), "S5 is asked first, and what waited goes in the same pass")
         val m = app("MainActivity.kt")
         val start = m.substringAfter("override fun onStart() {").substringBefore("override fun onStop() {")
         assertTrue("SyncWorker.syncNow(this)" in start && "registerDefaultNetworkCallback(online)" in start, "on coming on screen, and from then on when the network returns")

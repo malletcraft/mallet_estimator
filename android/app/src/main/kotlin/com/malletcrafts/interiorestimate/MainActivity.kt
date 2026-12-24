@@ -79,6 +79,7 @@ import com.malletcrafts.interiorestimate.pano.CaptureGeometry
 import com.malletcrafts.interiorestimate.pano.ClientNames
 import com.malletcrafts.interiorestimate.pano.DeleteRoute
 import com.malletcrafts.interiorestimate.pano.Deletes
+import com.malletcrafts.interiorestimate.pano.FaceFile
 import com.malletcrafts.interiorestimate.pano.FaceNote
 import com.malletcrafts.interiorestimate.pano.Features
 import com.malletcrafts.interiorestimate.pano.Handover
@@ -383,6 +384,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
     // every SKU code, so one minted on this phone would fork the prefix the
     // moment a second phone spelled it differently. Null when closed.
     var addRoom by remember { mutableStateOf(false) }
+    // the project whose client is being named (NameClientDialog; DESIGN-public-signin section 26), or null
+    var clientOf by remember { mutableStateOf<String?>(null) }
     var chooseRooms by remember { mutableStateOf(false) }
     // A 360 that has been split but NOT yet accepted. Holds everything the
     // commit needs, so approving it writes the gallery and the queue without
@@ -673,6 +676,17 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 }
             },
             onCancel = { _, size -> surveyKept = null; keepRoomSize(k.row.deviceId, size); surveyTick++ })
+        // what this room waits for the person to decide, asked as it opens (a public copy; DESIGN-public-signin section 26)
+        if (BuildConfig.PUBLIC_SIGNIN) RoomQuestion(k.row)
+    }
+    // a project that came back from S5 without its client is given one, and its records then go once more (section 26)
+    clientOf?.let { title ->
+        NameClientDialog(title, onDismiss = { clientOf = null }) { name ->
+            clientOf = null
+            PublicRooms.nameClient(context, cat, store, title, name)
+            reload()
+            SyncWorker.syncNow(context)
+        }
     }
     surveyAskDims?.let { row ->
         SurveyDimsDialog(
@@ -874,6 +888,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
             .getWorkInfosForUniqueWorkFlow("mcft-sync")
             .collect { infos -> if (infos.any { it.state.isFinished }) reload() }
     }
+    // A PUBLIC COPY'S ROOMS COMING BACK (RoomsBack; DESIGN-public-signin section 26): each is in the tree as soon as it is
+    // filed, and the person who asked for them is told how it went.
+    LaunchedEffect(RoomsBack.tick) { if (RoomsBack.tick > 0) reload() }
+    LaunchedEffect(RoomsBack.said) { RoomsBack.said?.let { words -> lastResult = words; RoomsBack.said = null } }
 
     // ONE parse per data change, not one per row per frame. Keyed on both
     // masters (what the server sent) and dataTick (what was typed here).
@@ -1022,7 +1040,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
         }
     }
 
-    val rooms = cat.rooms(masters)
+    // A public copy's list is the phone's own; a room S5 gave back may be named what the list has not (section 26)
+    val rooms = cat.rooms(masters).let { all ->
+        if (!BuildConfig.PUBLIC_SIGNIN) all else all + queue.map { it.room }.distinct().filter { r -> all.none { it.equals(r, true) } }
+    }
     fun siteTypeOf(client: String, site: String) =
         cs.sitesOf(client).firstOrNull { it.name.equals(site, true) }?.type.orEmpty()
 
@@ -1560,6 +1581,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
         lastResult = { tx -> tx.app_msg_moved_to_x(Masters.site_name(tx, name)) }
         renameBusy = false
         closeRename()
+        if (BuildConfig.PUBLIC_SIGNIN) SyncWorker.syncNow(context)
     }
     // THE LOCAL MOVE: the phone's own row, and the phone's copy of a bootstrap entry S5 does not list -- CHECKED, as
     // the local rename is: a move that moved nothing is a failure, never "Moved".
@@ -1746,7 +1768,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
             // no project id. A site rename changes no capture: a capture carries no site.
             val rekey = Renames.rekey(t.kind, t.client, t.project, newName)
             for (c in store.all()) {
-                val was = TreeKeep.Cap(c.project, c.customerName, c.projectTitle, sent = c.state == "SYNCED") // text:value the store's state
+                // in a public copy no server's record names a capture but its own, which is sent once more with the new name
+                // (section 26): a capture S5 holds follows the rename too
+                val was = TreeKeep.Cap(c.project, c.customerName, c.projectTitle, sent = c.state == "SYNCED" && !BuildConfig.PUBLIC_SIGNIN) // text:value the store's state
                 val now = rekey(was)
                 if (now != was) store.setNames(c.deviceId, now.client, now.title)
             }
@@ -1774,6 +1798,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
         }
         lastResult = { tx -> tx.app_msg_renamed_x(newName) }
         closeRename()
+        if (BuildConfig.PUBLIC_SIGNIN) SyncWorker.syncNow(context)
     }
 
     // A CLIENT'S SAVE WHEN S5 LISTS ITS PROJECTS (port 63 slice 5, 24 Nov 2026; Amit: "Client rename"). A name S5
@@ -2289,7 +2314,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 onLaserTest = { laserTest = true },
                 tours = remember(tx) { TourFlows.shipped(tx).size },
                 onHelp = { helpOpen = true },
-                signin = signinDrawerLines(pub, tx, onSignOut = { scope.launch { pub?.signOut() } }),
+                signin = signinDrawerLines(pub, tx, onSignOut = { scope.launch { pub?.signOut() } }, onRoomsBack = {
+                    RoomsBack.start(context, asked = true)
+                    lastResult = { tx -> tx.signin_checking }
+                }),
             ))
     }
 
@@ -2363,8 +2391,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
                                 navCapture = null; navFace = null
                             })
                     } else {
+                        val notes = roomLines(queue.filter { it.state != "SYNCED" })
                         QueueScreen(
-                            waiting = queue.filter { it.state != "SYNCED" }.map { queueRow(tx, it) } +
+                            waiting = queue.filter { it.state != "SYNCED" }.map { queueRow(tx, it).copy(note = notes[it.deviceId]?.first.orEmpty()) } +
                                 cat.localSkus().map { skuQueueRow(it) },
                             // never the demo's own capture while the Demo Client is not a row of the tree (TreeKeep.listsCapture)
                             sent = queue.filter { it.state == "SYNCED" && TreeKeep.listsCapture(it.deviceId) }.take(12).map { queueRow(tx, it) },
@@ -2866,6 +2895,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
                         // client's sites or a project's rooms (Amit, 2026-09-21: "update app is not a client / project
                         // thing"; DESIGN-public-signin section 25, choice 5). The drawer line carries it everywhere else.
                         if (client == null && proj == null) PlayUpdateBanner()
+                        val unnamed = queue.firstOrNull { !ClientNames.named(it.customerName) }?.projectTitle
+                        if (client == null && proj == null && unnamed != null) NoClientBanner { clientOf = unnamed }
                     } else if (!configured) {
                         Banner(tx.app_sign_erp_email_password)
                     } else if (s5Refused != null) {
@@ -3263,8 +3294,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
             val openSurvey: (() -> Unit)? =
                 if (cap.kind == "360" || photoMarks(cap)) ({ openSurveyFor(cap.deviceId) }) else null
             // Only once the bench has its own copy: before that the kept file is the upload.
+            // Never in a public copy: S5 has the surfaces' pictures and not the 360, so nobody would have it any more.
             val removeLocal: (() -> Unit)? =
-                if (keptRow != null && keptFile != null && SurveyPrep.localCopyRemovable(keptRow.state)) ({
+                if (!BuildConfig.PUBLIC_SIGNIN && keptRow != null && keptFile != null && SurveyPrep.localCopyRemovable(keptRow.state)) ({
                     runCatching { keptFile.delete() }
                     SurveyPrepStore(context).delete(cap.deviceId)
                     surveyTick++
@@ -3306,6 +3338,12 @@ private fun AppScreenBody(onLang: () -> Unit) {
                         // the delete were interrupted; the row first leaves an
                         // orphan file, which costs disk and nothing else.
                         val q = queue.firstOrNull { it.deviceId == cap.deviceId }
+                        // a public copy: remembered as deleted here BEFORE the row goes, so that it does not come back by
+                        // itself, and nothing of it is sent any more (DESIGN-public-signin section 26)
+                        if (BuildConfig.PUBLIC_SIGNIN) {
+                            RoomsBack.deleted(context, cap.deviceId)
+                            AsIsUpload.forget(context, cap.deviceId)
+                        }
                         // its project's S5 key and client are remembered before the row goes (S5Keys; the review of F4)
                         S5Keys.learn(context, queue)
                         store.delete(cap.deviceId)
@@ -3393,7 +3431,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     },
                     onRemoveLocal = removeLocal,
                     // the number alone: the button's key carries the unit (app.remove_local_copy_x)
-                    localSize = keptFile?.let { "%.1f".format(java.util.Locale.ROOT, it.length() / 1024.0 / 1024.0) } ?: "")
+                    localSize = keptFile?.let { "%.1f".format(java.util.Locale.ROOT, it.length() / 1024.0 / 1024.0) } ?: "",
+                    withMcft = BuildConfig.PUBLIC_SIGNIN && remember(cap.deviceId) { PublicRooms.sent(context, cap.deviceId) },
+                    restored = BuildConfig.PUBLIC_SIGNIN && remember(cap.deviceId) { FaceFile.names(File(cap.panoPath)) != null })
             }
         }
 
@@ -3515,6 +3555,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
         queue.filter { it.room == roomName && (it.kind == "360" || photoMarks(it)) }
             .associate { it.deviceId to surveyLine(context, tx, it) }
     }
+    val webLines = roomLines(queue.filter { it.room == roomName && it.projectTitle.equals(navProject?.title ?: "", true) })
     val roomCaptures = queue.filter {
         it.room == roomName &&
             it.projectTitle.equals(navProject?.title ?: "", true)
@@ -3531,6 +3572,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
             state = c.state,
             kind = c.kind,
             survey = surveyLines[c.deviceId].orEmpty(),
+            web = webLines[c.deviceId]?.first.orEmpty(), amiss = webLines[c.deviceId]?.second == true,
             // Matched on the DOCNAME, which is what the column holds, with the
             // code as a fallback for a tag made before the bench had the row.
             sku = projSkus.firstOrNull { it.name == c.sku }?.code ?: c.sku,
