@@ -1718,6 +1718,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
     fun renameRoute(t: RenameTarget, listRead: Boolean = false): RenameRoute {
         // a client whose projects S5 lists is S5's to rename (port 63 slice 5); null: the routes a client had, below
         clientRoute(t, listRead)?.let { return it }
+        // ... and the folder of a public copy's rooms that came back without one is no client (DESIGN-public-signin section 26)
+        if (BuildConfig.PUBLIC_SIGNIN && t.kind == "client") Renames.bucket(tx, t.client)?.let { return it }
         val isSite = t.kind == "site"
         val ids: List<String> = if (!isSite) emptyList() else (renameIds ?: cat.s5ProjectsOf(masters, t.client, t.site))
         // Until S5's list has been read on this phone, "S5Sites names no project of the site" is not S5's answer

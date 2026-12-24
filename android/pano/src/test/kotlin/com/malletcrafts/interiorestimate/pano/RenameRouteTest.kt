@@ -238,10 +238,12 @@ class RenameRouteTest {
         assertEquals("Could not rename: (no client)",
             assertIs<RenameRoute.Blocked>(Renames.route(en, "client", "(no client)", "", false, emptyList(), true, false, false)).reason)
         // ... and where a public copy filed projects in it (25 Dec 2026), a new name would give them all, whosever they are, to one client
-        val bucket = assertIs<RenameRoute.Blocked>(Renames.route(en, "client", "(No client)", "", true, emptyList(), false, false, false))
+        val bucket = assertIs<RenameRoute.Blocked>(Renames.bucket(en, "(No client)"))
         assertEquals(RenameRoute.Line.SHUT, bucket.line); assertTrue("Name the client" in bucket.reason, "with the way on")
-        assertEquals(RenameRoute.Local, Renames.route(en, "client", "Asha", "", true, emptyList(), false, false, false), "a client's own name is changed as ever")
-        assertEquals(RenameRoute.Local, Renames.route(en, "project", "2BHK", "", true, emptyList(), false, false, false), "and so is one project, whatever folder it is in")
+        assertNull(Renames.bucket(en, "Asha"), "a client's own name is changed as ever")
+        val asked = "if (BuildConfig.PUBLIC_SIGNIN && t.kind == \"client\") Renames.bucket(tx, t.client)?.let { return it }"
+        val main = java.io.File("../app/src/main/kotlin/com/malletcrafts/interiorestimate/MainActivity.kt").readText().substringAfter("fun renameRoute(t: RenameTarget, listRead: Boolean = false): RenameRoute {")
+        assertTrue(main.indexOf(asked) in 0 until main.indexOf("return Renames.route("), "by a public copy alone, before a row of this phone's can make it Local")
     }
 
     // ---- port 63 slice F4b: a rename that cannot work says so before Save, and never forks ----------------------

@@ -185,15 +185,19 @@ object Renames {
         // holds would stay under the old name beside a copy under the new one -- two clients, and a second S5 project
         // at the next capture. Shut, with the reason, until S5 can be told a client's or a project's name.
         if (onS5 || minted(id)) return RenameRoute.Blocked(heldByS5(tx, kind), RenameRoute.Line.SHUT)
-        // THE "(no client)" FOLDER HAS NO NAME TO CHANGE, whatever is filed in it (25 Dec 2026): a public copy's rooms that came
-        // back without a client have their project's row there, and a rename would give every one of them to one client.
-        // (In the staff build no row of this phone's is ever there.)
-        if (hasLocalRow && kind == "client" && !ClientNames.named(name)) return RenameRoute.Blocked(tx.ask_client_bucket, RenameRoute.Line.SHUT)
         if (hasLocalRow) return RenameRoute.Local
         // No docname and no row on this phone (the demo client or project, the "(no client)" bucket): nothing a
         // rename could change, so it is not reported as one.
         return RenameRoute.Blocked(nothingRenamed(tx, kind, name), RenameRoute.Line.PHONE)
     }
+
+    /**
+     * A PUBLIC COPY'S "(no client)" FOLDER HAS NO NAME TO CHANGE, whatever is filed in it (25 Dec 2026): the projects of
+     * rooms that came back without a client have a row of this phone's there, so [route] would take it for a client made
+     * here, and one new name would give every one of them, whosever they are, to one client. Asked before the route, by a
+     * public copy alone; null: [name] is a client's own.
+     */
+    fun bucket(tx: Tx, name: String): RenameRoute? = if (ClientNames.named(name)) null else RenameRoute.Blocked(tx.ask_client_bucket, RenameRoute.Line.SHUT)
 
     /**
      * The line for a local rename with no row of this phone's to rename -- known before Save for a client or a
