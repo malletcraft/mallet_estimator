@@ -465,11 +465,11 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             return Result.retry()
         }
 
-        // ONE TRANSPORT SEAM, CHOSEN BY BUILD (DESIGN-public-signin.md §24). The PUBLIC copy sends with a Google
-        // ID token to S5's write-only routes, and only for an account MCFT has approved (PublicSignin.canSend):
-        // anyone else's room STAYS ON THE PHONE and the job ENDS saying why in plain words -- no retry, the sync
-        // re-queues it once the account can send (requeueSignInRefused). The token is held in memory only
-        // (PublicToken); with none, and no screen to ask Google through, the job ends "sign in again to send".
+        // ONE TRANSPORT SEAM, CHOSEN BY BUILD (DESIGN-public-signin.md §24, §26). The PUBLIC copy sends to S5's public
+        // routes with S5's own session, or Google's ID token where there is none (PublicToken.current), and only for an
+        // account MCFT has approved (PublicSignin.canSend): anyone else's room STAYS ON THE PHONE and the job ENDS
+        // saying why in plain words -- no retry, the sync re-queues it once the account can send
+        // (requeueSignInRefused). With neither, and no screen to ask Google through, it ends "sign in again to send".
         var auth: String = if (BuildConfig.PUBLIC_SIGNIN) {
             PublicSession.load(ctx)
             var account = PublicAccount.read(ctx)
@@ -712,7 +712,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // what it froze. They are not sent (RoomFreeze.sendsPhotos, on the freeze as last read), and a refusal of
             // one under a freeze read stale is HELD, not the job's end (RoomFreeze.photoHeld): no surface is marked
             // missing, the record is not sent again, and the job goes on to the Survey figures, which S5 still takes.
-            // THE PUBLIC COPY keeps no freeze (it reads nothing from S5): its pictures are always sent, and a
+            // THE PUBLIC COPY keeps no freeze (S5 does not tell it of one): its pictures are always sent, and a
             // frozen room's 409 ends the job with S5's own sentence (PublicSend).
             var held = !BuildConfig.PUBLIC_SIGNIN && !RoomFreeze.sendsPhotos(LayerSync.cached(ctx, c.project, c.webRoom), prep)
             // the public copy: the pictures S5 has already are landed, and are not sent again (PublicSend.faces)
@@ -813,9 +813,9 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
         } catch (e: AsIsUpload.HttpError) {
             // THE PUBLIC COPY (S5 QUOTE's docs/public-send.md, "What the phone does"): a 401 that one fresh token
             // did not cure, a 403 naming the account's state and the storage 413 end the job in the phone's own
-            // words. The 403's state is kept, so nothing is sent again until "Check again" reads the account let
-            // in; the 401 and the 403 are queued again by the sync once the phone may send (requeueSignInRefused),
-            // the full store only by saving the room again. Every other refusal is S5's sentence, below.
+            // words. The 403's state is kept, so nothing is sent again until the account reads as let in; the 401 and
+            // the 403 are queued again by the sync once the phone may send (requeueSignInRefused), the full store when
+            // S5 may have space again (PublicSend.full) or by a Save. Every other refusal is S5's sentence, below.
             val end = publicEnd(e)
             if (end != null) {
                 if (e.code == 401) PublicToken.refused()

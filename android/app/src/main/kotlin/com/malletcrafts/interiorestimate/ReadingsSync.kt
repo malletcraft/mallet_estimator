@@ -140,7 +140,7 @@ object ReadingsSync {
 
     /**
      * The capture's readings on the web: …/<project>/<room>/c/<capture>/readings (AsIsPath), each segment encoded once.
-     * The public copy's figures go to S5's write-only public route (PublicSend): the same address without the project.
+     * The public copy's figures go to S5's public route (PublicSend), which only takes them: the same address without the project.
      */
     private fun url(project: String, room: String, capture: String) =
         BuildConfig.WEB_URL.trimEnd('/') +
