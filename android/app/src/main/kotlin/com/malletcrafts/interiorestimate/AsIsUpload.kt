@@ -633,8 +633,8 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // reaches the web named and an upload never renames one (that is PUT …/site, the rename dialog's).
             val body = AsIsPath.body(
                 project = c.project, customer = customer,
-                // a room that came back without a project is filed under a bucket of this phone's, which is no title (section 26)
-                projectTitle = if (BuildConfig.PUBLIC_SIGNIN && c.projectTitle == PublicRestore.NO_TITLE) "" else c.projectTitle,
+                // a public copy's project may be filed here under another title than S5 has for it (PublicRooms.title; section 26)
+                projectTitle = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.title(ctx, c) else c.projectTitle,
                 site = Catalogue(ctx).siteFor(CaptureStore(ctx).masters(), c.project, c.customerName, c.projectTitle),
                 // the room as S5 knows it: the record's `room` is its address's (S5 refuses a record that names another)
                 room = c.webRoom,

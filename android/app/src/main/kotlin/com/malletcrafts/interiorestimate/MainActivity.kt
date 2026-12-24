@@ -682,7 +682,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
     }
     // a project that came back from S5 without its client is given one, and its records then go once more (section 26)
     clientOf?.let { title ->
-        NameClientDialog(title, onDismiss = { clientOf = null }) { name ->
+        NameClientDialog(title, cat.localSiteFor(TreeNav.NO_CLIENT, title), PublicRooms.unnamed(queue, title), onDismiss = { clientOf = null }) { name ->
             clientOf = null
             PublicRooms.nameClient(context, cat, store, title, name)
             reload()

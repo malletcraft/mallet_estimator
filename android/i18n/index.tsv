@@ -1523,6 +1523,8 @@ ask.room.account_leave	ask_room_account_leave	static	-
 ask.room.account_send	ask_room_account_send	static	-
 ask.client.title_x	ask_client_title_x	template	project: String
 ask.client.body	ask_client_body	static	-
+ask.client.rooms_x	ask_client_rooms_x	template	rooms: String
+ask.client.bucket	ask_client_bucket	static	-
 site.bungalow	site_bungalow	static	-
 site.flat	site_flat	static	-
 site.office	site_office	static	-

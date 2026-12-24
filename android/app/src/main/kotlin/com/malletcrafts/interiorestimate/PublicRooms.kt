@@ -56,6 +56,8 @@ internal object PublicRooms {
         val large: MutableMap<String, String> = LinkedHashMap()
         /** The client, the site and the project the room went under ([names]). */
         var names: String? = null
+        /** What S5 calls the room's project, by the title this phone files it under, where that is another (PublicRestore.apart). */
+        var titles: Map<String, String> = emptyMap()
         /** When the person last saved the room, until that Save is with S5; 0: nothing saved waits. */
         var save = 0L
         /** Its record goes once more though nothing changed: an older capture of the room was sent after it. */
@@ -100,6 +102,7 @@ internal object PublicRooms {
                 faces = if (it["faces"] == null) null else texts(it["faces"])
                 large.putAll(texts(it["large"]))
                 names = it["names"] as? String
+                titles = texts(it["titles"])
                 save = (it["save"] as? Number)?.toLong() ?: 0L
                 last = it["last"] == true
                 ask = it["ask"] as? String
@@ -119,7 +122,7 @@ internal object PublicRooms {
     fun <T> change(context: Context, id: String, how: (Kept) -> T): T = synchronized(LOCK) {
         val k = read(context, id) ?: Kept().also { if (AsIsUpload.stateOf(context, id) == "done") it.sent = true else it.save = 1L } // text:value an upload state, never shown
         val out = how(k)
-        val o = linkedMapOf<String, Any?>("account" to k.account, "sent" to k.sent, "not" to k.not, "sending" to k.sending, "version" to k.version, "held" to k.held, "faces" to k.faces, "large" to k.large, "names" to k.names, // text:value the file's own keys
+        val o = linkedMapOf<String, Any?>("account" to k.account, "sent" to k.sent, "not" to k.not, "sending" to k.sending, "version" to k.version, "held" to k.held, "faces" to k.faces, "large" to k.large, "names" to k.names, "titles" to k.titles, // text:value the file's own keys
             "save" to k.save, "last" to k.last, "ask" to k.ask, "allowed" to k.allowed, "still" to k.still, "unsure" to k.unsure, "rest" to k.rest) // text:value the file's own keys
         val f = file(context, id)
         val tmp = File(f.path + ".tmp")
@@ -162,11 +165,15 @@ internal object PublicRooms {
 
     // ---- the room as this phone has it now ----
 
+    /** The title S5 has, or is to have, for the project of [c]: the phone's own, but where the phone had to file it under another one, and '' where it has none. */
+    fun title(context: Context, c: CaptureStore.Capture): String =
+        (read(context, c.deviceId)?.titles?.get(c.projectTitle) ?: c.projectTitle).let { if (it == PublicRestore.NO_TITLE) "" else it }
+
     /** What the room is called, as its record says it: one text, to see whether S5 was told. */
     fun names(context: Context, c: CaptureStore.Capture): String = listOf(
         ClientNames.recordName(c.customerName, "").orEmpty(),
         Renames.recordSite(Catalogue(context).siteFor(CaptureStore(context).masters(), c.project, c.customerName, c.projectTitle)).orEmpty(),
-        c.projectTitle,
+        title(context, c),
     ).joinToString("\n") // text:value a separator no name holds
 
     /** A capture's faces by S5's name, each with the phone's own. */
@@ -216,17 +223,35 @@ internal object PublicRooms {
     private fun stays(k: Kept?, prep: SurveyPrep.Prep?): List<Pair<String, Double>> =
         k?.still.orEmpty().mapNotNull { (key, v) -> v?.takeIf { Readings.same(it, prep?.actual?.get(key)) }?.let { key to it } }
 
+    /** The captures of the project [title] that no client is named for: those the question is about, and no other. */
+    fun unnamed(all: List<CaptureStore.Capture>, title: String): List<CaptureStore.Capture> =
+        all.filter { !ClientNames.named(it.customerName) && it.projectTitle.equals(title, true) }
+
     /**
      * A PROJECT THAT CAME BACK WITHOUT ITS CLIENT IS [name]'s: this [title] alone -- the others of the bucket may be other
-     * clients' -- on its own row and on its captures; the sync then finds the names S5 was not told ([queue]) and sends
-     * their records once more. Where the client has a project of this title on the phone already, the rooms are that one's.
+     * clients' -- on its own row and on its captures ([unnamed]); the sync then finds the names S5 was not told ([queue])
+     * and sends their records once more. It takes the title S5 has it under again. Where the client has a project of that
+     * title on the phone already, the rooms are that one's when it stands at the same site, or one of the two has none;
+     * at another site it is another project, and is kept apart from it here too.
      */
     fun nameClient(context: Context, cat: Catalogue, store: CaptureStore, title: String, name: String) {
-        val to = cat.clients(store.masters()).firstOrNull { it.equals(name, true) } ?: name
-        if (cat.localSiteFor(to, title).isNotEmpty())
-            cat.removeLocal("project", TreeNav.NO_CLIENT, cat.localSiteFor(TreeNav.NO_CLIENT, title), title) // text:value the wire kind
-        else cat.followClient(TreeNav.NO_CLIENT, title, to, "")
-        for (c in store.all()) if (!ClientNames.named(c.customerName) && c.projectTitle.equals(title, true)) store.setNames(c.deviceId, to, c.projectTitle)
+        val masters = store.masters()
+        val to = cat.clients(masters).firstOrNull { it.equals(name, true) } ?: name
+        val rooms = unnamed(store.all(), title)
+        val site = cat.localSiteFor(TreeNav.NO_CLIENT, title)
+        val own = rooms.firstNotNullOfOrNull { read(context, it.deviceId)?.titles?.get(it.projectTitle) } ?: title
+        val theirs = cat.projects(masters).filter { it.client.equals(to, true) }.map { it.title to it.site }
+        val there = cat.localSiteFor(to, own)
+        val now = if (!Renames.named(site) || there == Catalogue.NO_SITE) own else PublicRestore.apart(own, site, theirs)
+        if (cat.localSiteFor(to, now).isNotEmpty()) cat.removeLocal("project", TreeNav.NO_CLIENT, site, title) // text:value the wire kind
+        else {
+            cat.followClient(TreeNav.NO_CLIENT, title, to, "")
+            if (now != title) cat.renameLocal("project", to, site, title, now) // text:value the wire kind
+        }
+        for (c in rooms) {
+            change(context, c.deviceId) { it.titles = if (now == own) emptyMap() else mapOf(now to own) }
+            store.setNames(c.deviceId, to, now)
+        }
         moved()
     }
 

@@ -3,6 +3,8 @@ package com.malletcrafts.interiorestimate
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.malletcrafts.interiorestimate.pano.ClientNames
 import com.malletcrafts.interiorestimate.pano.PublicSignin
+import com.malletcrafts.interiorestimate.pano.Renames
 import com.malletcrafts.interiorestimate.pano.i18n.Masters
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -102,21 +105,23 @@ private fun Choice(title: String, text: String, safe: String, other: String, onD
 }
 
 /**
- * WHOSE PROJECT IS IT (Amit, 23 Dec 2026: "there will always be a client as this is how apk is designed"): [project] came
- * back from S5 with no client this phone may trust (PublicRestore.client), and only the person knows. Never filled in for
- * them, the sender's own name least of all.
+ * WHOSE PROJECT IS IT (Amit, 23 Dec 2026: "there will always be a client as this is how apk is designed"): [project] at
+ * [site] came back from S5 with no client this phone may trust (PublicRestore.client), and only the person knows. Never
+ * filled in for them, the sender's own name least of all. [rooms] are the ones that take the name, said one by one.
  */
 @Composable
-fun NameClientDialog(project: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+fun NameClientDialog(project: String, site: String, rooms: List<CaptureStore.Capture>, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     val tx = LocalTx.current
     var typed by remember(project) { mutableStateOf("") }
     val name = ClientNames.typed(typed)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tx.ask_client_title_x(project)) },
+        title = { Text(tx.ask_client_title_x(listOf(project, site).filter { Renames.named(it) }.joinToString(" · "))) }, // text:value the glyph between two names
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(tx.ask_client_body)
+                Spacer(Modifier.height(8.dp))
+                Text(tx.ask_client_rooms_x(rooms.joinToString(", ") { Masters.room(tx, it.room) + " · " + it.captureDate })) // text:value a list's comma, the glyph and a date
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(typed, { typed = it }, label = { Text(tx.common_client) }, singleLine = true)
             }

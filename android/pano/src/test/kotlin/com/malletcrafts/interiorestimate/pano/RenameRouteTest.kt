@@ -237,6 +237,11 @@ class RenameRouteTest {
         // the client bucket is named as the tree names it
         assertEquals("Could not rename: (no client)",
             assertIs<RenameRoute.Blocked>(Renames.route(en, "client", "(no client)", "", false, emptyList(), true, false, false)).reason)
+        // ... and where a public copy filed projects in it (25 Dec 2026), a new name would give them all, whosever they are, to one client
+        val bucket = assertIs<RenameRoute.Blocked>(Renames.route(en, "client", "(No client)", "", true, emptyList(), false, false, false))
+        assertEquals(RenameRoute.Line.SHUT, bucket.line); assertTrue("Name the client" in bucket.reason, "with the way on")
+        assertEquals(RenameRoute.Local, Renames.route(en, "client", "Asha", "", true, emptyList(), false, false, false), "a client's own name is changed as ever")
+        assertEquals(RenameRoute.Local, Renames.route(en, "project", "2BHK", "", true, emptyList(), false, false, false), "and so is one project, whatever folder it is in")
     }
 
     // ---- port 63 slice F4b: a rename that cannot work says so before Save, and never forks ----------------------

@@ -18,6 +18,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.malletcrafts.interiorestimate.pano.AsIsPath
+import com.malletcrafts.interiorestimate.pano.ClientNames
 import com.malletcrafts.interiorestimate.pano.FaceFile
 import com.malletcrafts.interiorestimate.pano.PublicRestore
 import com.malletcrafts.interiorestimate.pano.PublicSend
@@ -222,7 +223,8 @@ internal object RoomsBack {
     /**
      * THE ROOM IS FILED: its picture, its survey prep, its figures and what S5 has of it -- none of which anything reads
      * while the capture has no row -- then its project's row and its own, on the main thread, where every other row of this
-     * phone is written. A row that is there meanwhile stays as it is.
+     * phone is written. A row that is there meanwhile stays as it is. A room without a client is filed with the others of its
+     * project, never with another site's project that has the same title (PublicRestore.apart).
      */
     private suspend fun file(context: Context, id: String, room: PublicRestore.Room, files: Map<String, File>, dir: File): Boolean = withContext(Dispatchers.IO) {
         val store = CaptureStore(context)
@@ -241,15 +243,19 @@ internal object RoomsBack {
             val prep = preps.load(id) ?: throw IOException("the marks could not be read back") // text:value a failed call's note, never shown
             PublicRooms.restored(context, id, PublicAccount.read(context).who, room, prep, preps.loadSize(id), files.keys.map { AsIsPath.ownSurface(it) }.toSet())
             val inches = SurveyPrep.inches(doubleArrayOf(room.l, room.w, room.h)).map { if (it.isFinite()) it else 0.0 }
-            val row = CaptureStore.Capture(
+            val made = CaptureStore.Capture(
                 deviceId = id, project = "", projectTitle = room.title, customerName = room.client ?: TreeNav.NO_CLIENT, room = room.room, stage = "",
                 captureDate = room.date, panoPath = pano.path, createdAt = room.taken.toEpochMilli(), state = "SYNCED", serverName = null, error = null, // text:value the store's state, a wire value
                 kind = room.kind, fov = 0.0, roomLengthIn = inches[0], roomWidthIn = inches[1], roomHeightIn = inches[2], work = room.work)
             withContext(Dispatchers.Main) {
                 val cat = Catalogue(context)
+                val site = room.site.ifEmpty { Catalogue.NO_SITE }
+                val row = if (room.client != null) made else made.copy(projectTitle = PublicRestore.apart(room.title, site,
+                    cat.projects(store.masters()).filter { !ClientNames.named(it.client) }.map { it.title to it.site }))
+                if (row.projectTitle != room.title) PublicRooms.change(context, id) { it.titles = mapOf(row.projectTitle to room.title) }
                 // a project of this client and title that is here already takes the room, at whatever site it stands
                 if (cat.localSiteFor(row.customerName, row.projectTitle).isEmpty())
-                    cat.addLocal(row.customerName, room.site.ifEmpty { Catalogue.NO_SITE }, row.projectTitle)
+                    cat.addLocal(row.customerName, site, row.projectTitle)
                 store.insert(row)
                 PublicRooms.change(context, id) { it.names = PublicRooms.names(context, row) }
                 prefs(context).edit().putStringSet(KEY_GONE, gone(context) - id).apply()

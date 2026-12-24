@@ -185,6 +185,10 @@ object Renames {
         // holds would stay under the old name beside a copy under the new one -- two clients, and a second S5 project
         // at the next capture. Shut, with the reason, until S5 can be told a client's or a project's name.
         if (onS5 || minted(id)) return RenameRoute.Blocked(heldByS5(tx, kind), RenameRoute.Line.SHUT)
+        // THE "(no client)" FOLDER HAS NO NAME TO CHANGE, whatever is filed in it (25 Dec 2026): a public copy's rooms that came
+        // back without a client have their project's row there, and a rename would give every one of them to one client.
+        // (In the staff build no row of this phone's is ever there.)
+        if (hasLocalRow && kind == "client" && !ClientNames.named(name)) return RenameRoute.Blocked(tx.ask_client_bucket, RenameRoute.Line.SHUT)
         if (hasLocalRow) return RenameRoute.Local
         // No docname and no row on this phone (the demo client or project, the "(no client)" bucket): nothing a
         // rename could change, so it is not reported as one.
