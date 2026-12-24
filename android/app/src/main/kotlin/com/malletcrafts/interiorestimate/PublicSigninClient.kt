@@ -61,6 +61,8 @@ data class PublicAccount(
     val email: String = "",
     val status: PublicSignin.Status? = null,
     val requestedAt: Long? = null,
+    /** Which account it is (PublicSignin.account): what a room is kept under. Null until Google has said, for one signed in under an earlier build. */
+    val who: String? = null,
 ) {
     val signedIn: Boolean get() = email.isNotBlank()
 
@@ -76,6 +78,7 @@ data class PublicAccount(
                 email = p.getString("email", "") ?: "",
                 status = PublicSignin.Status.of(p.getString("status", null)),
                 requestedAt = if (p.contains("requested_at")) p.getLong("requested_at", 0L) else null,
+                who = p.getString("who", null),
             )
         }
 
@@ -87,14 +90,16 @@ data class PublicAccount(
             e.putString("email", a.email)
             if (status != null) e.putString("status", status.wire) else e.remove("status")
             if (at != null) e.putLong("requested_at", at) else e.remove("requested_at")
+            if (a.who != null) e.putString("who", a.who) else e.remove("who")
             e.apply()
         }
 
         /**
          * S5's answer [v] about [email], kept: its status, and when this phone first saw it pending. Another account
-         * than the one held starts afresh; an answer that gave no status changes nothing (PublicSignin.next).
+         * than the one held starts afresh; an answer that gave no status changes nothing (PublicSignin.next). [who]: the
+         * account Google's token was for, where one was sent; else it is the one held, under whatever e-mail S5 has for it.
          */
-        fun heard(context: Context, v: PublicSignin.Verdict, email: String) {
+        fun heard(context: Context, v: PublicSignin.Verdict, email: String, who: String? = null) {
             val was = read(context)
             val same = was.email.equals(email, ignoreCase = true)
             val before = if (same) was.status else null
@@ -105,6 +110,7 @@ data class PublicAccount(
                 email = said.ifBlank { email },
                 status = after,
                 requestedAt = PublicSignin.requestedAt(if (same) was.requestedAt else null, before, after, System.currentTimeMillis()),
+                who = who ?: if (same) was.who else null,
             ))
         }
 
@@ -220,6 +226,7 @@ class PublicSigninState(private val context: Context) {
             email = t.email,
             status = if (same) account.status else null,
             requestedAt = if (same) account.requestedAt else null,
+            who = PublicSignin.account(t.idToken),
         ))
         screen = null
         // An account S5 knows already is signed in now, by this one tap; one it does not is on nobody's list until "Send to MCFT".

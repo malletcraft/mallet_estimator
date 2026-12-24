@@ -63,11 +63,14 @@ object PublicRestore {
      */
     val CLIENT_TRUSTED: Instant = Instant.parse("2026-12-23T16:56:00Z") // text:value a moment, never shown
 
+    /** Whether the client of a record stored at [version] is the phone's own word ([CLIENT_TRUSTED]); a version that cannot be read says nothing. */
+    fun clientTrusted(version: String): Boolean = instant(version)?.isBefore(CLIENT_TRUSTED) == false
+
     /** The client a record names, or null -- it names none, or one S5 may have put there itself ([CLIENT_TRUSTED]): the phone then says so and asks, and never files the room under the sender. */
     fun client(record: Map<String, Any?>, version: String, name: String, email: String): String? {
         val said = ClientNames.recordName(record[ClientNames.KEY] as? String, "") ?: return null
         val sender = listOf(name, email).any { it.isNotBlank() && ClientNames.fold(it).equals(said, ignoreCase = true) }
-        return said.takeUnless { sender && instant(version).let { it == null || it.isBefore(CLIENT_TRUSTED) } }
+        return said.takeUnless { sender && !clientTrusted(version) }
     }
 
     /** The folder of a room whose record names no project: a bucket, as the client's is; never sent as a title. */

@@ -51,9 +51,9 @@ fun publicNews(): PublicSignin.News {
 }
 
 /**
- * THE QUESTION A ROOM HAS WAITING, asked as it is opened, the safe answer first: S5's record of it is newer than the one
- * this phone knows (docs/public-send.md, "Notes for the phone"), or it has figures that S5 does not. A tap beside it
- * decides nothing, and it is asked again the next time.
+ * THE QUESTION A ROOM HAS WAITING, asked as it is opened, the safe answer first: it was saved with another Google account
+ * than the one signed in now; S5's record of it is not the one this phone knows (docs/public-send.md, "Notes for the
+ * phone"); or it has figures that S5 does not. A tap beside it decides nothing, and it is asked again the next time.
  */
 @Composable
 fun RoomQuestion(row: CaptureStore.Capture) {
@@ -67,17 +67,24 @@ fun RoomQuestion(row: CaptureStore.Capture) {
     if (later) return
     fun answer(what: () -> Unit) { scope.launch(Dispatchers.IO) { what() } }
     val room = Masters.room(tx, row.room) + " · " + row.captureDate // text:value the glyph and a date
-    if (ask.newer) Choice(
-        title = tx.ask_room_newer_title, text = tx.ask_room_newer_x(room),
-        safe = tx.ask_room_newer_leave, other = tx.ask_room_newer_replace, onDismiss = { later = true },
-        onSafe = { answer { PublicRooms.answerNewer(context, id, replace = false) } },
-        onOther = { answer { PublicRooms.answerNewer(context, id, replace = true) } })
-    else Choice(
-        title = tx.ask_room_figures_title,
-        text = tx.ask_room_figures_x_x(room = room, list = ask.figures.joinToString(", ") { (k, v) -> k + " " + v.roundToInt() + " mm" }), // text:value a mark's code, its figure and the unit
-        safe = tx.ask_room_figures_leave, other = tx.ask_room_figures_send, onDismiss = { later = true },
-        onSafe = { answer { PublicRooms.answerFigures(context, id, send = false) } },
-        onOther = { answer { PublicRooms.answerFigures(context, id, send = true) } })
+    when (ask.ask) {
+        PublicRooms.Ask.ACCOUNT -> Choice(
+            title = tx.ask_room_account_title, text = tx.ask_room_account_x(room),
+            safe = tx.ask_room_account_leave, other = tx.ask_room_account_send, onDismiss = { later = true },
+            onSafe = { answer { PublicRooms.answerAccount(context, id, send = false) } },
+            onOther = { answer { PublicRooms.answerAccount(context, id, send = true) } })
+        PublicRooms.Ask.NEWER -> Choice(
+            title = tx.ask_room_newer_title, text = tx.ask_room_newer_x(room),
+            safe = tx.ask_room_newer_leave, other = tx.ask_room_newer_replace, onDismiss = { later = true },
+            onSafe = { answer { PublicRooms.answerNewer(context, id, replace = false) } },
+            onOther = { answer { PublicRooms.answerNewer(context, id, replace = true) } })
+        PublicRooms.Ask.FIGURES -> Choice(
+            title = tx.ask_room_figures_title,
+            text = tx.ask_room_figures_x_x(room = room, list = ask.figures.joinToString(", ") { (k, v) -> k + " " + v.roundToInt() + " mm" }), // text:value a mark's code, its figure and the unit
+            safe = tx.ask_room_figures_leave, other = tx.ask_room_figures_send, onDismiss = { later = true },
+            onSafe = { answer { PublicRooms.answerFigures(context, id, send = false) } },
+            onOther = { answer { PublicRooms.answerFigures(context, id, send = true) } })
+    }
 }
 
 @Composable

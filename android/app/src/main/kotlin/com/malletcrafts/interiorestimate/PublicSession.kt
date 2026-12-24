@@ -70,7 +70,7 @@ internal object PublicSession {
             val context = app
             if (epoch != at || context == null) me.session
             else {
-                PublicAccount.heard(context, v, email)
+                PublicAccount.heard(context, v, email, PublicSignin.account(idToken))
                 me.session?.let { put(it) }
                 null
             }

@@ -171,23 +171,90 @@ object PublicSend {
         return out
     }
 
-    /** What becomes of a capture's record: it goes; MCFT's work keeps S5's, and the pictures and figures alone go on; or the person is asked. */
-    enum class Record { SEND, MCFT, ASK }
+    // ---- whose a room is, and what it says
 
     /**
-     * MAY THIS PHONE'S RECORD TAKE THE PLACE OF THE ONE S5 HOLDS NOW ([stored]; null: it holds none)? A record replaces
-     * the stored one whole, so a newer one -- from another phone of the account, or MCFT's -- is never replaced without
-     * a yes. [version] is the one this phone last read or sent, null when it knows none (an earlier build sent the room,
-     * or the answer to its last send never came): then the marks are compared, and every mark S5 has must be among
-     * [mine]. [allowed] is the version the person said may be replaced -- that one, and no later one.
+     * WHETHER A ROOM MAY GO TO S5 UNDER THE ACCOUNT [now] BY ITSELF, from the one it is kept under on this phone ([account]:
+     * the one signed in when it was last saved or sent). Each account has its own project at S5, so what was saved under
+     * one person's sign-in never goes to the next one's without a yes. Null: nobody was signed in, or an earlier build did
+     * not note it -- the account that is signed in takes it.
      */
-    fun record(stored: Stored?, version: String?, allowed: String?, mine: Set<String>): Record = when {
-        stored == null -> Record.SEND
+    fun mine(account: String?, now: String?): Boolean = account == null || account == now
+
+    /** [v] as one text, however it was written: 5 and 5.0 are one number, to a millionth as a figure is (Readings.same), a key that holds nothing is not there, and the keys are in one order. */
+    private fun plain(v: Any?): String = when (v) {
+        is Number -> Math.round(v.toDouble() * 1e6).toString()
+        is Map<*, *> -> v.entries.filter { it.value != null }.map { plain(it.key) + plain(it.value) }.sorted().joinToString(",", "{", "}") // text:value marks between values, never shown
+        is List<*> -> v.joinToString(",", "[", "]") { plain(it) } // text:value marks between values, never shown
+        is String -> v.length.toString() + "'" + v // text:value a mark between values, never shown
+        else -> v.toString()
+    }
+
+    /**
+     * WHAT A [record] SAYS OF ITS ROOM, as one text: the room's three sizes, each surface's own, and every mark, line and
+     * chain whole -- where it lies, its corners, its note, whatever it carries. Not the four lines nor what holds them:
+     * they are pixels of the picture they were set on, and what they come to is the surface's size. Not the figures, which
+     * S5 keeps one by one (ReadingsSync), and not which pictures are there.
+     */
+    private fun content(record: Map<String, Any?>): String {
+        val surfaces = asMap(record["surfaces"]).orEmpty().mapValues { (_, v) -> asMap(v).orEmpty().filterKeys { it == "a" || it == "b" } } // text:value the record's keys
+        val marks = asMap(asMap(record[KEY_PREP])?.get(KEY_W)).orEmpty().mapValues { (_, v) ->
+            LISTS.associateWith { k -> (asMap(v)?.get(k) as? List<*>).orEmpty().map { plain(it) }.sorted() }.filterValues { it.isNotEmpty() }
+        }.filterValues { it.isNotEmpty() }
+        return plain(listOf(record["L"], record["W"], record["H"], surfaces, marks)) // text:value the record's keys
+    }
+
+    private val NAMES = listOf(ClientNames.KEY, "site", "project_title") // text:value the record's keys
+
+    /** What a [record] says, its names included, as a mark to know it by when it comes back from S5 (PublicRooms.Kept.sending). */
+    fun print(record: Map<String, Any?>): String = ClientNames.digest(content(record) + NAMES.map { line(record[it]) })
+
+    /**
+     * WHETHER S5'S RECORD SAYS WHAT [mine] DOES, so that nothing is lost when mine takes its place: its content is the same,
+     * and no name of the room is another. A name that only one of the two has is no difference; nor is a client that S5 may
+     * have put there itself (PublicRestore.clientTrusted).
+     */
+    private fun same(stored: Stored, mine: Map<String, Any?>): Boolean = content(stored.record) == content(mine) && NAMES.all { k ->
+        val a = line(mine[k]); val b = line(stored.record[k])
+        a == b || a.isEmpty() || b.isEmpty() || k == ClientNames.KEY && !PublicRestore.clientTrusted(stored.version)
+    }
+
+    /** Whether S5's record is this phone's own last one: the version it knows, or what it was [Known.sending] when no answer came. */
+    private fun own(stored: Stored, known: Known): Boolean =
+        stored.version == known.version || known.sending != null && known.sending == print(stored.record)
+
+    /**
+     * What becomes of a capture's record: it goes; MCFT's work keeps S5's, and the pictures and figures alone go on; the
+     * person is asked before anything does; or nothing goes, for S5 has nothing of a room it was given before.
+     */
+    enum class Record { SEND, MCFT, ASK, GONE }
+
+    /**
+     * MAY THIS PHONE'S RECORD [mine] TAKE THE PLACE OF WHAT S5 HOLDS NOW ([stored]; null: nothing it gives)? A record
+     * replaces the stored one whole, so one that is not this phone's own ([own]) and says anything else ([same]) -- another
+     * phone's of the account, MCFT's, or an earlier build's of this phone that nothing was noted of -- is never replaced
+     * without a yes: [Known.allowed] is the version the person said may go, that one and no later one.
+     *
+     * And a job without a Save never PUTS A ROOM BACK that S5 was given before and does not have: MCFT deleted it there, or
+     * it was sent under another Google account, which an earlier build did not note. Only a Save sends it again.
+     */
+    fun record(stored: Stored?, known: Known, mine: Map<String, Any?>): Record = when {
+        stored == null -> if (known.sent && !known.saved) Record.GONE else Record.SEND
         stored.held -> Record.MCFT
-        stored.version == version || stored.version == allowed -> Record.SEND
-        version == null && marks(stored.prep).keys.all { it in mine } -> Record.SEND
+        own(stored, known) || stored.version == known.allowed || same(stored, mine) -> Record.SEND
         else -> Record.ASK
     }
+
+    /** The names S5's [stored] record has and [mine] has none for: they go back with it, so that no Save takes a site off a room. Not the client's, which only a person names. */
+    fun kept(mine: Map<String, Any?>, stored: Map<String, Any?>): Map<String, Any?> =
+        (NAMES - ClientNames.KEY).filter { line(mine[it]).isEmpty() && line(stored[it]).isNotEmpty() }.associateWith { stored[it] }
+
+    /**
+     * What this phone last saw synced ([seen]), beside the figures S5 [stored]: one S5 has no more keeps its value and
+     * loses its `at`, so that the same mark measured anew goes as a new figure -- on the old `at` S5 would take none.
+     */
+    fun bases(seen: Map<String, Readings.Seen>, stored: Map<String, Readings.Remote>): Map<String, Readings.Seen> =
+        seen.mapValues { (k, s) -> if (k in stored) s else Readings.Seen(s.v, null) }
 
     /** A face's picture that S5 holds from a build that did not note which lines it was cut by. */
     const val UNKNOWN = "?" // text:value a stored marker, never shown
@@ -218,15 +285,15 @@ object PublicSend {
 
     /**
      * WHETHER THE SYNC STARTS A ROOM'S UPLOAD BY ITSELF, from its [state] (null: never queued) and what is left of its
-     * [job]. One that waits starts with the internet, without the sync -- but where no job is left, nothing would ever
-     * start it: a job that ended in the middle left it waiting. One that failed starts now, unless it runs already.
-     * One that is done starts when it is [short] of something.
+     * [job], asked for only where it counts. One that waits starts with the internet, without the sync -- but where no job
+     * is left, nothing would ever start it: a job that ended in the middle left it waiting. One that failed starts now,
+     * unless it runs already. One that ended, done or refused, starts when it is [short] of something.
      */
-    fun due(state: String?, job: Job, short: Boolean): Boolean = when (state) {
+    inline fun due(state: String?, short: Boolean, job: () -> Job): Boolean = when (state) {
         null -> true
-        "waiting" -> job == Job.NONE // text:value an upload state, never shown
-        "error" -> job != Job.RUNS // text:value an upload state, never shown
-        "done" -> short // text:value an upload state, never shown
+        "waiting" -> job() == Job.NONE // text:value an upload state, never shown
+        "error" -> job() != Job.RUNS // text:value an upload state, never shown
+        "done", "refused" -> short // text:value upload states, never shown
         else -> false
     }
 
@@ -271,54 +338,61 @@ object PublicSend {
     }
 
     /**
-     * WHAT THIS PHONE KNOWS OF A CAPTURE AT S5 before it looks (PublicRooms in :app keeps it): the record's [version] and the
-     * one the person said may be replaced ([allowed]); the pictures there, by what each was cut by ([faces]; null: never
-     * noted), and those that were too [large]; whether a Save of the person's waits ([saved]); and whether the record goes
-     * once more though nothing changed ([last]: an older capture of the room was sent after it).
+     * WHAT THIS PHONE KNOWS OF A CAPTURE AT S5 before it looks (PublicRooms in :app keeps it): whether S5 was ever given it
+     * ([sent]); the record's [version], the one the person said may be replaced ([allowed]), and the [print] of a record
+     * whose answer never came ([sending]); the pictures there, by what each was cut by ([faces]; null: never noted), and
+     * those that were too [large]; whether a Save of the person's waits ([saved]); whether the client, the site or the
+     * project was [renamed] since; and whether the record goes once more though nothing changed ([last]: an older capture
+     * of the room was sent after it).
      */
     class Known(val version: String? = null, val allowed: String? = null, val faces: Map<String, String>? = null,
-                val large: Map<String, String> = emptyMap(), val saved: Boolean = false, val last: Boolean = false)
+                val large: Map<String, String> = emptyMap(), val saved: Boolean = false, val last: Boolean = false,
+                val sent: Boolean = false, val sending: String? = null, val renamed: Boolean = false)
 
     /**
      * WHICH PICTURES S5 HAS OF THE CAPTURE, where this phone can say it: none, when S5 has no such capture ([absent]); those
-     * it noted, while the record there is the one it knows -- or S5 gives nothing back to compare. Null when only S5's list
-     * can say it: an earlier build sent them, somebody else sent the record since, or MCFT has worked on it. The list says
-     * which there are, never what they were cut by ([UNKNOWN]).
+     * it noted, while the record there is this phone's own last one -- or S5 gives nothing back to compare. Null when only
+     * S5's list can say it: an earlier build sent them, somebody else sent the record since, or MCFT has worked on it. The
+     * list says which there are, never what they were cut by ([UNKNOWN]).
      */
     fun pictures(absent: Boolean, stored: Stored?, known: Known): Map<String, String>? = when {
         absent -> emptyMap()
         stored == null -> known.faces.orEmpty()
-        stored.held || stored.version != known.version -> null
+        stored.held || !own(stored, known) -> null
         else -> known.faces
     }
 
     /**
      * WHAT A JOB SENDS OF A CAPTURE: its [record] or not; the [faces] whose picture goes; and, where S5 keeps MCFT's record,
-     * the [codes] whose figures still may. [ask]: nothing at all goes, the person decides. [without]: the faces that can be
-     * cut and will have no picture there, which the record must not claim.
+     * the [codes] whose figures still may. Where [may] is [Record.ASK] or [Record.GONE] nothing at all goes; [ask]: the
+     * person decides. [without]: the faces that can be cut and will have no picture there, which the record must not claim.
+     * [ours]: S5's version may be noted as the one this phone knows -- its own, or one that says the same.
      */
-    class Plan(val may: Record, val record: Boolean, val faces: Set<String>, val without: Set<String>, val codes: Set<String>?, val ask: Boolean)
+    class Plan(val may: Record, val record: Boolean, val faces: Set<String>, val without: Set<String>, val codes: Set<String>?, val ask: Boolean, val ours: Boolean)
 
     /**
      * THE PLAN, from what S5 holds now ([stored]; null: no such capture, or an S5 that gives nothing back), what this phone
-     * [known], and the pictures [there]. [file] is the survey prep, [body] its record as it would go with its [surfaces],
-     * [keys] what each face can be cut by; [unsent]: it has figures S5 was not sent.
+     * [known], and the pictures [there]. [mine] is this phone's record as it would go, [keys] what each face can be cut
+     * by; [unsent]: it has figures S5 was not sent.
      *
-     * A Save sends the record; without one it goes only where S5's says something else ([differs]). Where the person has to
-     * be asked and nothing of this phone's waits, there is nothing to ask. Where MCFT's record stays, a picture that is
-     * there stays with it: only those S5 has none of go.
+     * A Save sends the record; without one it goes only where S5's says something else ([differs]). Where S5's is another
+     * one, a Save or a new name asks, and so does whatever else waits here once this phone knew a version of it. When it
+     * never did -- an earlier build sent the room -- the difference may be this phone's own marks, not saved yet: nothing
+     * goes and nothing is asked until the Save. Where MCFT's record stays, a picture that is there stays with it: only
+     * those S5 has none of go.
      */
-    fun plan(stored: Stored?, known: Known, there: Map<String, String>, file: Map<String, Any?>, body: Map<String, Any?>,
-             surfaces: Map<String, Any?>, keys: Map<String, String>, unsent: Boolean): Plan {
-        val may = record(stored, known.version, known.allowed, marks(file).keys)
+    fun plan(stored: Stored?, known: Known, there: Map<String, String>, mine: Map<String, Any?>, keys: Map<String, String>, unsent: Boolean): Plan {
+        val may = record(stored, known, mine)
         val missing = faces(keys, there, known.large)
         val without = keys.keys - missing - there.keys
-        val mine = surfaces.mapValues { (s, v) -> if (s in without) asMap(v).orEmpty() + ("image" to false) else v } // text:value the record's key
-        val says = stored == null || known.saved || known.last || differs(body, mine, stored.record)
+        val surfaces = asMap(mine["surfaces"]).orEmpty().mapValues { (s, v) -> if (s in without) asMap(v).orEmpty() + ("image" to false) else v } // text:value the record's keys
+        val says = stored == null || known.saved || known.last || differs(mine, surfaces, stored.record)
+        val ours = stored != null && (own(stored, known) || same(stored, mine))
         return when (may) {
-            Record.SEND -> Plan(may, says, faces(keys, there, known.large, known.saved, says), without, null, false)
-            Record.MCFT -> Plan(may, false, missing, without, shared(file, stored!!.prep), false)
-            Record.ASK -> Plan(may, false, emptySet(), without, null, says || missing.isNotEmpty() || unsent)
+            Record.SEND -> Plan(may, says, faces(keys, there, known.large, known.saved, says), without, null, false, ours)
+            Record.MCFT -> Plan(may, false, missing, without, shared(asMap(mine[KEY_PREP]).orEmpty(), stored!!.prep), false, ours)
+            Record.ASK -> Plan(may, false, emptySet(), without, null, known.saved || known.renamed || known.version != null && (missing.isNotEmpty() || unsent), false)
+            Record.GONE -> Plan(may, false, emptySet(), without, null, false, false)
         }
     }
 

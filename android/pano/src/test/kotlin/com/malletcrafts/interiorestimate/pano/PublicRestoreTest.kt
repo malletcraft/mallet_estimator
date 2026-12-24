@@ -258,8 +258,8 @@ class PublicRestoreTest {
             pp["w"] = LinkedHashMap(pp["w"] as Map<String, Any?>).also { ww -> ww["front"] = LinkedHashMap(ww["front"] as Map<String, Any?>).also { it["els"] = els + odd } } } }
         val part = assertNotNull(back(rec2, pic))
         assertNull(part.version)
-        assertEquals(PublicSend.Record.ASK, PublicSend.record(stored(rec2), part.version, null,
-            PublicSend.marks(SurveyPrepFile.encode(part.prep, l, w, h)).keys), "and so the person is asked before it is replaced")
+        assertEquals(PublicSend.Record.ASK, PublicSend.record(stored(rec2), PublicSend.Known(part.version, sent = true, saved = true),
+            record(part.prep, "MCAP-0a1b2c3d4e5f", "Hall", faces = setOf("front"))), "and so the person is asked before it is replaced")
     }
 
     @Test fun `what is no capture this phone can show is not filed at all`() {
@@ -376,7 +376,7 @@ class RoomsBackPinsTest {
         assertTrue("k.faces = LinkedHashMap(keys(prep, size) { it in pictured })" in restored, "what each picture is cut by, from the prep as it was read back")
         assertTrue("k.version = room.version" in restored && "k.held = room.held" in restored && "k.still.putAll(room.unsure)" in restored && "\"done\"" in restored)
         assertFalse("enqueue" in restored, "nothing of it is sent")
-        order(app("RoomsBack.kt"), "preps.save(id, room.prep, room.l, room.w, room.h)", "val prep = preps.load(id)", "PublicRooms.restored(context, id, room, prep, preps.loadSize(id),")
+        order(app("RoomsBack.kt"), "preps.save(id, room.prep, room.l, room.w, room.h)", "val prep = preps.load(id)", "PublicRooms.restored(context, id, PublicAccount.read(context).who, room, prep, preps.loadSize(id),")
         // the picture of a face is squared only where there is one: the job and the sync ask the same function
         assertEquals(1, count(app("AsIsUpload.kt"), "val pictured = AsIsUpload.pictured(c, prep)")); assertEquals(2, count(rooms, "AsIsUpload.pictured(c, prep)"))
     }

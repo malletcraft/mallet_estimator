@@ -275,29 +275,109 @@ class PublicSendTest {
         assertFalse(PublicSend.stored(map("""{"updated_at":"v1","record":{}}"""))!!.held)
     }
 
-    @Test fun `a record replaces S5's only when this phone knows that one, or the person said so`() {
-        val mine = setOf("m1", "m2")
-        fun ask(stored: PublicSend.Stored?, version: String?, allowed: String? = null) = PublicSend.record(stored, version, allowed, mine)
-        assertEquals(PublicSend.Record.SEND, ask(null, "v1"), "S5 holds none: there is nothing to replace")
-        assertEquals(PublicSend.Record.SEND, ask(s5("v1"), "v1"), "the one this phone read or sent last")
-        assertEquals(PublicSend.Record.ASK, ask(s5("v2"), "v1"), "another phone or MCFT sent it since, whatever its marks are")
-        assertEquals(PublicSend.Record.SEND, ask(s5("v2"), "v1", allowed = "v2"), "the person said that one may go")
-        assertEquals(PublicSend.Record.ASK, ask(s5("v3"), "v1", allowed = "v2"), "a yes is for one version, never for a later one")
-        assertEquals(PublicSend.Record.MCFT, ask(s5("v1", held = true), "v1"), "MCFT's work is never replaced")
-        assertEquals(PublicSend.Record.MCFT, ask(s5("v2", held = true), "v1", allowed = "v2"), "not by a yes either: S5 would refuse it")
+    // whose a room is, and what a record says
+
+    @Test fun `a room goes by itself to the account it was saved or sent under, and to no other`() {
+        assertTrue(PublicSend.mine("one", "one")); assertFalse(PublicSend.mine("one", "two"), "each account has its own project at S5")
+        assertTrue(PublicSend.mine(null, "two"), "saved while nobody was signed in, or under an earlier build: whoever signs in takes it")
+        assertFalse(PublicSend.mine("one", null), "nobody is signed in, or it cannot be told who"); assertTrue(PublicSend.mine(null, null))
     }
 
-    @Test fun `with no version to compare the marks decide - each S5 has must be on this phone too`() {
-        val mine = PublicSend.marks(map(prepOf("m1" to "D1", "m2" to "D2"))).keys
-        fun ask(prep: String) = PublicSend.record(s5("v9", prep), null, null, mine)
-        assertEquals(PublicSend.Record.SEND, ask(prepOf("m1" to "D1")))
-        assertEquals(PublicSend.Record.SEND, ask("{}"), "S5 has no mark to lose")
-        assertEquals(PublicSend.Record.ASK, ask(prepOf("m1" to "D1", "m7" to "D3")), "a mark only S5 has would go")
-        assertEquals(PublicSend.Record.ASK, ask("""{"w":{"front":{"els":[{"code":"D1"}]}}}"""), "a mark without an id is nobody's here")
-        // lines and chains count as marks do, on every surface
-        assertEquals(PublicSend.Record.ASK, ask("""{"w":{"floor":{"els":[],"meas":[{"id":"l1","code":"G-M1"}]}}}"""))
-        assertEquals(PublicSend.Record.ASK, ask("""{"w":{"photo":{"chains":[{"id":"k1","code":"FK1"}]}}}"""))
-        assertEquals(mapOf("m1" to "D1", "m2" to "D2"), PublicSend.marks(map(prepOf("m1" to "D1", "m2" to "D2"))))
+    private val whole = """{"v":1,"L":3319,"W":2678,"H":2677,"client_name":"Asha","site":"Flat 9","project_title":"2 BHK","app_version":"1",
+        "surfaces":{"front":{"a":2678,"b":2677,"image":true},"right":{"a":3319,"b":2677,"image":false}},
+        "prep":{"v":1,"seqs":{"FD":2},"actual":{"FD1.w":905},"w":{"front":{"t":[[0,0],[9,0]],"set":{"t":true},"lk":true,"ref":{"on":true,"w":840},
+          "els":[{"id":"m1","t":"D","code":"FD1","x0":300,"x1":1200,"y0":0,"y1":2053,"note":"damp","quad":[[0,0],[1,0.1],[1,1],[0,1]]},
+                 {"id":"m2","t":"W","code":"FW1","x0":1400,"x1":2000,"y0":900,"y1":2100}],
+          "meas":[{"id":"l1","code":"F-M1","kind":"line","pts":[[0,0],[1000,0]]}],
+          "chains":[{"id":"c1","code":"FK1","axis":"x","nodes":[[0,5],[900,5]]}]},"left":{"els":[],"meas":[]}}}}"""
+    private val since = "2026-12-24T10:00:00.000Z"
+
+    /** S5's record of the room, [change]d from the one this phone would send, at [version]. */
+    private fun theirs(version: String = since, change: (String) -> String = { it }) =
+        PublicSend.stored(map("""{"updated_at":"$version","held":false,"record":${change(whole)},"readings":{}}"""))!!
+
+    @Test fun `a record this phone knows no version of is replaced only when it says the same - all it says`() {
+        fun of(stored: PublicSend.Stored, mine: String = whole) = PublicSend.record(stored, PublicSend.Known(sent = true, saved = true), map(mine))
+        assertEquals(PublicSend.Record.SEND, of(theirs()))
+        // another phone's change of any of these is lost when an older copy takes its place: a comparison of the marks' ids saw none of the first nine
+        val said = linkedMapOf("a mark moved" to ("\"x0\":300" to "\"x0\":420"), "made taller" to ("\"y1\":2053" to "\"y1\":2100"), "its note" to ("\"damp\"" to "\"dry\""),
+            "its corners, by a millimetre" to ("[1,0.1]" to "[1,0.1005]"), "its code" to ("\"FW1\"" to "\"FW2\""), "a line's end" to ("[1000,0]" to "[1010,0]"), "a chain's point" to ("[900,5]" to "[950,5]"),
+            "the room's size" to ("\"L\":3319" to "\"L\":3419"), "a wall's size" to ("\"a\":2678" to "\"a\":2500"),
+            "the client" to ("\"Asha\"" to "\"Asha Rao\""), "the site" to ("\"Flat 9\"" to "\"Flat 10\""), "the project" to ("\"2 BHK\"" to "\"3 BHK\""),
+            "a mark more" to ("\"left\":{\"els\":[]" to "\"left\":{\"els\":[{\"id\":\"m9\",\"t\":\"D\",\"code\":\"LD1\",\"x0\":1,\"x1\":2,\"y0\":0,\"y1\":3}]"),
+            "a mark's own key of a later build" to ("\"t\":\"W\"" to "\"t\":\"W\",\"later\":7"))
+        for ((what, x) in said) {
+            val change = { s: String -> s.replaceFirst(x.first, x.second).also { assertTrue(it != s, what) } }
+            assertEquals(PublicSend.Record.ASK, of(theirs(change = change)), "S5 has it otherwise: $what")
+            assertEquals(PublicSend.Record.ASK, of(theirs(), mine = change(whole)), "this phone has it otherwise -- which of the two is newer nobody can tell: $what")
+        }
+        // and none of these is a difference
+        val same = linkedMapOf("a number is a number" to ("\"x0\":300" to "\"x0\":300.0"), "however it was worked out" to ("\"a\":2678" to "\"a\":2677.9999999999995"), "zero has no sign" to ("\"y0\":0" to "\"y0\":-0.0"), "a key that holds nothing" to ("\"t\":\"W\"" to "\"t\":\"W\",\"life\":null"),
+            "the order of the keys" to ("\"t\":\"W\",\"code\":\"FW1\"" to "\"code\":\"FW1\",\"t\":\"W\""), "the lines, pixels of another picture" to ("[[0,0],[9,0]]" to "[[5,5],[90,5]]"),
+            "their lock" to (",\"lk\":true" to ""), "what squared them" to ("\"w\":840" to "\"w\":2678"), "the figures, which S5 keeps one by one" to ("\"FD1.w\":905" to "\"FD1.w\":910"),
+            "which pictures are there" to ("\"image\":false" to "\"image\":true"), "the build" to ("\"app_version\":\"1\"" to "\"app_version\":\"2\""),
+            "a site S5 was never told" to ("\"site\":\"Flat 9\"," to ""), "a client named on one line" to ("\"Asha\"" to "\" Asha\\n\""))
+        for ((what, x) in same) assertEquals(PublicSend.Record.SEND, of(theirs { s -> s.replaceFirst(x.first, x.second).also { assertTrue(it != s, what) } }), what)
+        // until 22:26 IST on 23 Dec 2026 S5 could write the sender in the client's place: that name says nothing of the phone's
+        val sender = { s: String -> s.replace("\"Asha\"", "\"Mira Test\"") }
+        assertEquals(PublicSend.Record.SEND, of(theirs("2026-12-23T16:55:59.999Z", sender))); assertEquals(PublicSend.Record.ASK, of(theirs("2026-12-23T16:56:00.000Z", sender)))
+    }
+
+    @Test fun `a record replaces S5's only when this phone knows that one, or the person said so`() {
+        fun ask(stored: PublicSend.Stored?, known: PublicSend.Known) = PublicSend.record(stored, known, map(whole))
+        fun other(version: String) = theirs(version) { it.replace("damp", "dry") }
+        assertEquals(PublicSend.Record.SEND, ask(other("v1"), PublicSend.Known("v1")), "the one this phone read or sent last")
+        assertEquals(PublicSend.Record.ASK, ask(other("v2"), PublicSend.Known("v1")), "another phone or MCFT sent it since")
+        assertEquals(PublicSend.Record.SEND, ask(other("v2"), PublicSend.Known("v1", allowed = "v2")), "the person said that one may go")
+        assertEquals(PublicSend.Record.ASK, ask(other("v3"), PublicSend.Known("v1", allowed = "v2")), "a yes is for one version, never for a later one")
+        assertEquals(PublicSend.Record.MCFT, ask(s5("v1", held = true), PublicSend.Known("v1")), "MCFT's work is never replaced")
+        assertEquals(PublicSend.Record.MCFT, ask(s5("v2", held = true), PublicSend.Known("v1", allowed = "v2")), "not by a yes either: S5 would refuse it")
+    }
+
+    @Test fun `a record whose answer never came is known by what it said, and the version before it is not forgotten`() {
+        val sent = whole.replace("damp", "damp here")                       // the Save that was on its way
+        val now = sent.replace(Regex(""",\s*\{"id":"m2"[^}]*\}"""), "")      // and then a mark deleted here
+        assertTrue(now != sent)
+        val known = PublicSend.Known("v1", faces = cut, saved = true, sent = true, sending = PublicSend.print(map(sent)))
+        fun of(stored: PublicSend.Stored) = PublicSend.record(stored, known, map(now))
+        assertEquals(PublicSend.Record.SEND, of(theirs("v1")), "it never arrived: S5 has the one this phone knows")
+        val landed = theirs("v2") { sent }
+        assertEquals(PublicSend.Record.SEND, of(landed), "it did arrive: nobody else changed anything")
+        assertEquals(cut, PublicSend.pictures(false, landed, known), "and the pictures there are the ones this phone noted")
+        assertTrue(PublicSend.plan(landed, known, cut, map(now), cut, false).ours, "so that version is noted as this phone's")
+        assertEquals(PublicSend.Record.ASK, of(theirs("v3") { sent.replace("\"x0\":300", "\"x0\":420") }), "another phone moved a mark meanwhile")
+        assertEquals(PublicSend.Record.ASK, of(theirs("v3") { sent.replace("\"Asha\"", "\"Asha Rao\"") }), "or gave the room another client")
+        assertEquals(PublicSend.Record.ASK, PublicSend.record(landed, PublicSend.Known("v1", saved = true, sent = true), map(now)), "without its mark it would be asked about")
+    }
+
+    @Test fun `a room S5 has nothing of goes with a Save, or when it was never sent - and never comes back by itself`() {
+        fun may(sent: Boolean, saved: Boolean, last: Boolean = false, renamed: Boolean = false) =
+            PublicSend.record(null, PublicSend.Known(faces = cut, sent = sent, saved = saved, last = last, renamed = renamed), map(whole))
+        assertEquals(PublicSend.Record.GONE, may(sent = true, saved = false), "MCFT deleted it there, or it went under another Google account")
+        assertEquals(PublicSend.Record.GONE, may(sent = true, saved = false, last = true, renamed = true), "whatever else the sync found to say")
+        assertEquals(PublicSend.Record.SEND, may(sent = true, saved = true), "the person's Save sends it again")
+        assertEquals(PublicSend.Record.SEND, may(sent = false, saved = false), "it was never there: it goes, as every room does")
+        val p = PublicSend.plan(null, PublicSend.Known(version = "v1", faces = cut, sent = true, last = true), emptyMap(), mine(), cut, unsent = true)
+        assertFalse(p.record); assertTrue(p.faces.isEmpty()); assertFalse(p.ask); assertFalse(p.ours)
+    }
+
+    @Test fun `a name only S5 has goes back with the record, and a client is only ever a person's`() {
+        val there = mapOf("client_name" to "Asha", "site" to "Flat 9", "project_title" to "2 BHK")
+        assertEquals(mapOf("site" to "Flat 9"), PublicSend.kept(mapOf("client_name" to "Piya", "project_title" to "Flat"), there), "a room whose project this phone lists nowhere has no site to send")
+        assertEquals(mapOf("project_title" to "2 BHK"), PublicSend.kept(mapOf("site" to "Flat 10", "project_title" to " "), there))
+        assertEquals(emptyMap(), PublicSend.kept(there, there)); assertEquals(emptyMap(), PublicSend.kept(emptyMap(), mapOf("site" to "", "client_name" to "Asha")))
+    }
+
+    @Test fun `a figure S5 has no more is measured anew as a new one`() {
+        // S5's own rule for a figure (asis.js): a first write needs no base and no row, a change the row's own `at`
+        fun takes(rows: Map<String, Readings.Remote>, p: Readings.Push) = p.set.keys.filter { p.base[it] == rows[it]?.at }
+        val rows = mapOf("FD1.h" to Readings.Remote(2050.0, "", "t2"))             // MCFT took FD1.w out
+        val seen = mapOf("FD1.w" to Readings.Seen(900.0, "t1"), "FD1.h" to Readings.Seen(2050.0, "t2"))
+        val measured = mapOf("FD1.w" to 912.0, "FD1.h" to 2060.0)
+        assertEquals(listOf("FD1.h"), takes(rows, Readings.push(measured, seen)), "on the old `at` S5 takes none, however often it is measured")
+        val now = PublicSend.bases(seen, rows)
+        assertEquals(listOf("FD1.h", "FD1.w"), takes(rows, Readings.push(measured, now)).sorted())
+        assertTrue(Readings.push(mapOf("FD1.w" to 900.0, "FD1.h" to 2050.0), now).isEmpty(), "and nothing goes by itself: the figure reads as it did when MCFT took it out")
     }
 
     @Test fun `a picture goes when S5 has none of the face or, after a Save, one cut by other lines`() {
@@ -320,18 +400,20 @@ class PublicSendTest {
 
     // the whole plan of a job, from what S5 holds now
 
-    private val two = map(prepOf("m1" to "D1", "m2" to "D2"))
     private val names = mapOf("client_name" to "Asha", "site" to "Flat 9", "project_title" to "2 BHK")
     private fun walls(vararg image: Pair<String, Boolean>) = image.toMap().mapValues { mapOf<String, Any?>("a" to 2678.0, "b" to 2677.0, "image" to it.value) }
     private val cut = mapOf("front" to "a", "right" to "b")
     private val both = walls("front" to true, "right" to true)
 
     /** S5's record of the room as this phone would send it, at [version], its [prep] with these marks. */
-    private fun holds(version: String, prep: String = prepOf("m1" to "D1", "m2" to "D2"), held: Boolean = false, surfaces: String = """{"front":{"a":2678,"b":2677,"image":true},"right":{"a":2678,"b":2677,"image":true}}""") =
-        s5(version, prep, held, ""","client_name":"Asha","site":"Flat 9","project_title":"2 BHK","surfaces":$surfaces""")
+    private fun holds(version: String, prep: String = prepOf("m1" to "D1", "m2" to "D2"), held: Boolean = false, surfaces: String = """{"front":{"a":2678,"b":2677,"image":true},"right":{"a":2678,"b":2677,"image":true}}""", client: String = "Asha") =
+        s5(version, prep, held, ""","client_name":"$client","site":"Flat 9","project_title":"2 BHK","surfaces":$surfaces""")
+
+    /** This phone's record of the same room. */
+    private fun mine(named: Map<String, Any?> = names, prep: String = prepOf("m1" to "D1", "m2" to "D2")): Map<String, Any?> = named + mapOf("prep" to map(prep), "surfaces" to both)
 
     private fun plan(stored: PublicSend.Stored?, known: PublicSend.Known, there: Map<String, String> = known.faces.orEmpty(), body: Map<String, Any?> = names,
-                     surfaces: Map<String, Any?> = both, unsent: Boolean = false) = PublicSend.plan(stored, known, there, two, body, surfaces, cut, unsent)
+                     unsent: Boolean = false, prep: String = prepOf("m1" to "D1", "m2" to "D2")) = PublicSend.plan(stored, known, there, mine(body, prep), cut, unsent)
 
     @Test fun `a room that is all there sends nothing by itself, and a figure alone goes without the record`() {
         val done = PublicSend.Known(version = "v1", faces = cut)
@@ -348,22 +430,40 @@ class PublicSendTest {
         plan(holds("v1"), PublicSend.Known(version = "v1", faces = mapOf("front" to "a"))).let { assertFalse(it.record, "the record names it already"); assertEquals(setOf("right"), it.faces) }
     }
 
-    @Test fun `a room S5 does not have goes whole, whatever this phone noted of it`() {
-        val p = plan(null, PublicSend.Known(version = "v1", faces = cut), there = PublicSend.pictures(true, null, PublicSend.Known("v1", faces = cut))!!)
+    @Test fun `a room S5 does not have goes whole with a Save, whatever this phone noted of it`() {
+        val known = PublicSend.Known(version = "v1", faces = cut, sent = true, saved = true)
+        val p = plan(null, known, there = PublicSend.pictures(true, null, known)!!)
         assertTrue(p.record); assertEquals(cut.keys, p.faces); assertFalse(p.ask)
     }
 
     @Test fun `a record of another phone's or of MCFT's is asked about before anything goes - and only when something waits`() {
-        val known = PublicSend.Known(version = "v1", faces = cut)
-        for (waits in listOf(PublicSend.Known("v1", faces = cut, saved = true) to false, known to true)) plan(holds("v2"), waits.first, unsent = waits.second).let {
-            assertTrue(it.ask); assertFalse(it.record); assertTrue(it.faces.isEmpty(), "no picture, no record, no figure"); assertNull(it.codes)
+        val known = PublicSend.Known(version = "v1", faces = cut, sent = true)
+        val other = holds("v2", prepOf("m1" to "D1", "m7" to "D3"))
+        for (waits in listOf(PublicSend.Known("v1", faces = cut, sent = true, saved = true) to false, PublicSend.Known("v1", faces = cut, sent = true, renamed = true) to false,
+                PublicSend.Known("v1", faces = mapOf("front" to "a"), sent = true) to false, known to true)) plan(other, waits.first, unsent = waits.second).let {
+            assertEquals(PublicSend.Record.ASK, it.may); assertTrue(it.ask, "a Save, a new name, a picture, a figure")
+            assertFalse(it.record); assertTrue(it.faces.isEmpty(), "no picture, no record, no figure"); assertNull(it.codes); assertFalse(it.ours, "and that version is not noted as this phone's")
         }
-        assertTrue(plan(holds("v2"), known, body = names + ("site" to "Flat 10")).ask, "a rename waits for the answer too")
-        assertFalse(plan(holds("v2"), known).ask, "nothing of this phone's waits: there is nothing to ask")
+        assertFalse(plan(other, known).ask, "nothing of this phone's waits: there is nothing to ask")
         // the person's yes sends the room whole: the pictures there are the other phone's
-        val yes = PublicSend.Known(version = "v1", allowed = "v2", faces = cut, saved = true)
-        assertNull(PublicSend.pictures(false, holds("v2"), yes), "S5's list says which there are")
-        plan(holds("v2"), yes, there = mapOf("front" to PublicSend.UNKNOWN)).let { assertTrue(it.record); assertEquals(cut.keys, it.faces) }
+        val yes = PublicSend.Known(version = "v1", allowed = "v2", faces = cut, saved = true, sent = true)
+        assertNull(PublicSend.pictures(false, other, yes), "S5's list says which there are")
+        plan(other, yes, there = mapOf("front" to PublicSend.UNKNOWN)).let { assertTrue(it.record); assertEquals(cut.keys, it.faces); assertFalse(it.ours, "until the record has gone") }
+        // what says the same is no other record, whoever sent it: it is taken for this phone's, and nothing goes
+        plan(holds("v2"), known).let { assertEquals(PublicSend.Record.SEND, it.may); assertFalse(it.record); assertTrue(it.ours) }
+    }
+
+    @Test fun `a room an earlier build sent changes nothing at S5 by itself where the two copies differ - its Save asks`() {
+        val noted = PublicSend.Known(sent = true)                                    // what an update finds: it was sent, and no more is known
+        assertNull(PublicSend.pictures(false, holds("v9"), noted))
+        val there = mapOf("front" to PublicSend.UNKNOWN)                             // and S5 lacks a picture this phone could send
+        for (unsent in listOf(false, true)) plan(holds("v9", prepOf("m1" to "D1")), noted, there = there, unsent = unsent).let {
+            assertFalse(it.record); assertTrue(it.faces.isEmpty()); assertFalse(it.ask, "the other copy may be this phone's own of before: nothing is claimed"); assertFalse(it.ours, "and the version stays unknown")
+        }
+        assertTrue(plan(holds("v9", prepOf("m1" to "D1")), PublicSend.Known(sent = true, saved = true), there = there).ask)
+        assertTrue(plan(holds("v9", prepOf("m1" to "D1")), PublicSend.Known(sent = true, renamed = true), there = there).ask)
+        // where they say the same it is completed: the picture that is missing goes, and the client S5 had written itself is put right
+        plan(holds("2026-12-22T10:00:00.000Z", client = "Mira Test"), noted, there = there).let { assertTrue(it.record); assertEquals(setOf("right"), it.faces); assertTrue(it.ours) }
     }
 
     @Test fun `MCFT's work keeps its record - the pictures it lacks and the figures of its own marks go on`() {
@@ -383,11 +483,11 @@ class PublicSendTest {
     }
 
     @Test fun `which pictures are there is this phone's own note only while the record is the one it knows`() {
-        val noted = PublicSend.Known(version = "v1", faces = cut)
+        val noted = PublicSend.Known(version = "v1", faces = cut, sent = true)
         assertEquals(cut, PublicSend.pictures(false, holds("v1"), noted))
         assertNull(PublicSend.pictures(false, holds("v2"), noted)); assertNull(PublicSend.pictures(false, holds("v1", held = true), noted))
         assertNull(PublicSend.pictures(false, holds("v1"), PublicSend.Known("v1")), "an earlier build sent it")
-        assertNull(PublicSend.pictures(false, holds("v1"), PublicSend.Known(null, faces = cut)), "the answer to the last send never came")
+        assertNull(PublicSend.pictures(false, holds("v1"), PublicSend.Known(null, faces = cut)), "no version of it is known here")
         assertEquals(emptyMap(), PublicSend.pictures(true, null, noted), "S5 has no such capture, so none of its pictures")
         assertEquals(cut, PublicSend.pictures(false, null, noted), "an S5 that gives nothing back: this phone's note is all there is")
         assertEquals(emptyMap(), PublicSend.pictures(false, null, PublicSend.Known()))
@@ -404,12 +504,13 @@ class PublicSendTest {
     }
 
     @Test fun `the sync starts a room nothing else would start - and none whose job runs, or starts with the internet`() {
-        fun due(state: String?, short: Boolean = false) = PublicSend.Job.entries.filter { PublicSend.due(state, it, short) }
+        fun due(state: String?, short: Boolean = false) = PublicSend.Job.entries.filter { job -> PublicSend.due(state, short) { job } }
         assertEquals(PublicSend.Job.entries.toList(), due(null), "never queued")
         assertEquals(listOf(PublicSend.Job.NONE), due("waiting"), "its job ended in the middle, or was never kept: without this the room waits for good")
         assertEquals(listOf(PublicSend.Job.NONE, PublicSend.Job.WAITS), due("error"), "there is internet: it does not wait out its half hour")
         assertEquals(emptyList(), due("done")); assertEquals(PublicSend.Job.entries.toList(), due("done", short = true))
-        assertEquals(emptyList(), due("refused", short = true), "a refusal waits for a Save, a sign-in or space")
+        assertEquals(emptyList(), due("refused"), "a refusal waits for a Save, a sign-in or space")
+        assertEquals(PublicSend.Job.entries.toList(), due("refused", short = true), "S5 was asked for it under another account than the one signed in now")
     }
 
     @Test fun `a record goes by itself only when it says something else - a name, a size, a picture`() {
@@ -564,7 +665,7 @@ class PublicSendTest {
         val taken = app("AsIsUpload.kt").substringAfter("val token = try { PublicToken.current() ?: PublicToken.fresh() } catch (e: java.io.IOException) {").substringBefore("PublicSend.BEARER + token")
         val again = taken.substringBefore("} ?: run {")
         assertTrue("AsIsUpload.setState(ctx, id, \"error\", UploadNote.WEB_UNREACHABLE)" in again && "return Result.retry()" in again, again)
-        assertEquals(1, count(app("PublicRooms.kt"), "if (PublicSend.due(state, job(context, id), short)) AsIsUpload.enqueue(context, id, saved = false)"))
+        assertEquals(1, count(app("PublicRooms.kt"), "if (PublicSend.due(state, short) { job(context, id) }) AsIsUpload.enqueue(context, id, saved = false)"))
         // some phones refuse the callback itself: the app opens and syncs all the same
         val main = app("MainActivity.kt")
         assertEquals(1, count(main, "runCatching { getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(online) }"))
@@ -580,7 +681,11 @@ class PublicSendTest {
         assertTrue(up.substring(ask, record).contains("UploadNote.PUBLIC_NEWER") && up.substring(ask, record).contains("return Result.failure()"), "asked about: nothing goes")
         assertEquals(1, count(up, "if (go != null && s !in go.faces) continue"), "no picture the plan does not name")
         assertEquals(1, count(up, "c.deviceId, figures, go?.codes)"), "and no figure of another mark")
-        assertEquals(1, count(up, "PublicRooms.recorded(ctx, c) { send() }"), "the version is noted around every record PUT")
+        assertEquals(1, count(up, "PublicRooms.recorded(ctx, c, who, whole) { send() }"), "what goes is noted around every record PUT, the record as it goes")
+        // a room S5 has nothing of any more ends there, before the record; one whose record is another's goes to its end with nothing sent
+        val gone = "if (go?.may == PublicSend.Record.GONE) {"
+        assertEquals(1, count(up, gone)); assertTrue(up.indexOf(gone) in look until ask && "UploadNote.PUBLIC_GONE" in up.substring(up.indexOf(gone), ask) && "return Result.failure()" in up.substring(up.indexOf(gone), ask))
+        assertTrue(up.indexOf("if (go?.may == PublicSend.Record.ASK) null else try {") in record until up.indexOf("ReadingsSync.push(ctx, id, auth,"), "the plan has no record and no picture for it, and here no figure")
         // the Save a job answers to is read before the survey prep it sends, so one made meanwhile is never taken for sent
         assertTrue(up.indexOf("PublicRooms.saved(ctx, id)") in 0 until up.indexOf("SurveyPrepStore(ctx).loadText(id)"))
         assertTrue(up.indexOf("if (go != null && !PublicRooms.done(ctx, id, names, saved)) return Result.success()") in 0 until up.indexOf("AsIsUpload.setState(ctx, id, \"done\","))
@@ -593,10 +698,40 @@ class PublicSendTest {
             assertEquals(1, count(rooms, rule), rule)
         assertTrue(rooms.contains("if (got.body != null && stored == null) unread()"), "an answer that cannot be read is no 'S5 has none'")
         assertTrue(rooms.contains("if (got.absent) ReadingsSync.forget(context, id)"), "a capture deleted there gets every figure again")
+        assertTrue(rooms.indexOf("if (plan.may == PublicSend.Record.GONE) return plan") in 0 until rooms.indexOf("if (got.absent) ReadingsSync.forget(context, id)"), "when it goes again: until then nothing of it is touched")
+        // the version this phone knows moves in three places: S5's record is its own, S5 took its record, the room came back
+        assertEquals(3, count(rooms, "k.version = ")); assertTrue(rooms.contains("if (plan.ours) { k.version = stored?.version; k.sending = null }"))
+        val put = rooms.substringAfter("fun recorded(").substringBefore("\n    }\n")
+        assertTrue(put.indexOf("it.sending = PublicSend.print(SurveyPrepStore.toMap(record))") in 0 until put.indexOf("put()"), "noted before it goes")
+        assertEquals(1, count(put, "if (e.refused) change(context, id) { it.sending = null }"), "and only S5's own no takes it away")
         // an older capture's record that went by itself took the newest one's place on staff's page: the newest goes after it,
         // also when it waits already and has nothing else to say
         assertTrue(rooms.contains("if (byItself) CaptureStore(context).all().firstOrNull { it.webRoom == c.webRoom && sent(context, it.deviceId) } else null"))
         assertTrue(rooms.contains("if (newest != null && newest.createdAt > c.createdAt) change(context, newest.deviceId) { it.last = true }"))
+    }
+
+    @Test fun `a room is one account's - in the sync, in its job, in what it says and in who is asked`() {
+        val rooms = app("PublicRooms.kt")
+        assertEquals(1, count(rooms, "val rows = store.all().asReversed().filter { mine(context, it.deviceId) }"), "the sync goes round the account's own rooms")
+        assertEquals(1, count(rooms, "CaptureStore(context).all().filter { mine(context, it.deviceId) }"), "whose space is full")
+        assertTrue(rooms.substringAfter("private fun sent(context: Context, id: String): Boolean =").trimStart().startsWith("mine(context, id) && "), "and which capture is the newest one S5 has")
+        // noted at the first Save or send, and never moved to another account by a Save: only by the person's own yes
+        val queued = rooms.substringAfter("fun queued(").substringBefore("\n    }\n")
+        assertTrue("if (k.account == null && (saved || !k.sent)) k.account = who(context)" in queued, queued)
+        assertEquals(setOf("fun queued(", "suspend fun look(", "fun recorded(", "fun restored(", "fun answerAccount(", "suspend fun queue("), listOf("fun queued(", "suspend fun look(", "fun recorded(", "fun restored(", "fun answerAccount(", "fun answerNewer(", "fun done(", "suspend fun queue(")
+            .filter { Regex("""\b(k|it)\.account = """).containsMatchIn(rooms.substringAfter(it).substringBefore("\n    }\n")) }.toSet())
+        assertTrue("if (stored != null) { k.sent = true; k.account = who }" in rooms, "S5 gave it to this account: it is this one's")
+        assertTrue("if (who != null && state != null && state != \"done\" && read(context, id)?.let { it.sent || it.account != null } != true) change(context, id) { it.account = who }" in rooms, "one that waits and is nobody's yet, and no other")
+        // the job of another account's room -- WorkManager kept it -- ends before anything is read or sent, and is that account's again when it is back
+        val up = app("AsIsUpload.kt")
+        val other = up.indexOf("if (!PublicRooms.mine(ctx, id)) {")
+        assertTrue(other in up.indexOf("PublicToken.current() ?: PublicToken.fresh()") until up.indexOf("PublicRooms.saved(ctx, id)")); assertEquals(1, count(up, "if (!PublicRooms.mine(ctx, id)) {"))
+        assertTrue("signIn = true)\n                return Result.failure()" in up.substring(other).substringBefore("who = PublicAccount.read(ctx).who"))
+        // a sign-in of another account while a job runs: its new credential is not this job's
+        val fresh = up.substringAfter("suspend fun fresh(): Boolean {").substringBefore("\n        }\n")
+        assertTrue(fresh.indexOf("if (PublicAccount.read(ctx).who != who) throw") in 0 until fresh.indexOf("auth = PublicSend.BEARER + t"))
+        // the safe answer is the first one, here too
+        assertTrue("safe = tx.ask_room_account_leave, other = tx.ask_room_account_send" in app("PublicRoomsUi.kt"))
     }
 
     @Test fun `the public address stands in pano alone and the token is held in memory only`() {

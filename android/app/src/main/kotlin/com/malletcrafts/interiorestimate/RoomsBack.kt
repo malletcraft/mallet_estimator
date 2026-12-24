@@ -239,7 +239,7 @@ internal object RoomsBack {
             if (!preps.save(id, room.prep, room.l, room.w, room.h)) throw IOException("the marks could not be kept") // text:value a failed call's note, never shown
             // read back: what the pictures are cut by is what every later look at this file finds
             val prep = preps.load(id) ?: throw IOException("the marks could not be read back") // text:value a failed call's note, never shown
-            PublicRooms.restored(context, id, room, prep, preps.loadSize(id), files.keys.map { AsIsPath.ownSurface(it) }.toSet())
+            PublicRooms.restored(context, id, PublicAccount.read(context).who, room, prep, preps.loadSize(id), files.keys.map { AsIsPath.ownSurface(it) }.toSet())
             val inches = SurveyPrep.inches(doubleArrayOf(room.l, room.w, room.h)).map { if (it.isFinite()) it else 0.0 }
             val row = CaptureStore.Capture(
                 deviceId = id, project = "", projectTitle = room.title, customerName = room.client ?: TreeNav.NO_CLIENT, room = room.room, stage = "",

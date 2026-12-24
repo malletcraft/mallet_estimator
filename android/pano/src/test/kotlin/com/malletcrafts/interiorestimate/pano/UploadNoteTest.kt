@@ -187,10 +187,11 @@ class UploadNoteTest {
             UploadNote.PUBLIC_RECORD_LARGE to "this room's record is too large to send",
             UploadNote.PUBLIC_IMAGE_LARGE to "a picture of this room is too large to send",
             // what S5 holds of the room (24 Dec 2026; DESIGN-public-signin §26)
-            UploadNote.PUBLIC_NEWER to "this room was changed by MCFT or by another phone since this phone last sent it. Open the room to choose which copy stays",
+            UploadNote.PUBLIC_NEWER to "MCFT has a different copy of this room. Open the room to choose which copy stays",
             UploadNote.PUBLIC_LEFT to "you left MCFT's copy of this room as it is",
+            UploadNote.PUBLIC_GONE to "MCFT does not have this room under this Google account. Open the room and save it to send it",
         )
-        assertEquals(12, pins.size, "twelve notes, each its own sentence")
+        assertEquals(13, pins.size, "thirteen notes, each its own sentence")
         for ((stored, want) in pins) {
             assertEquals(want, stored)
             assertEquals(stored, UploadNote.line(Tx.EN, stored), "the English table holds the stored bytes")
@@ -241,7 +242,13 @@ class UploadNoteTest {
             of(st("refused", UploadNote.storageFull(209_715_199, 209_715_200)), UploadNote.Room(photos(2))))
         assertEquals("Not all of it is with MCFT: storage full: 199.9 MB of 200 MB used · 2 of 6 photos",
             of(st("refused", UploadNote.storageFull(209_715_199, 209_715_200)), UploadNote.Room(photos(2), part = true)), "never 'not on web' of a room that is there in part")
+        assertEquals("Not all of it is with MCFT: web answered 503 · 6 of 6 photos", of(st("error", "web answered 503"), UploadNote.Room(photos(6), part = true)), "nor while a later send waits out a failure")
+        assertEquals("Not on web: web answered 503 · 0 of 6 photos", of(st("error", "web answered 503"), UploadNote.Room(photos(0))))
         assertEquals("Waiting to upload · 2 of 6 photos", of(st("waiting"), UploadNote.Room(photos(2), part = true)))
+        // why the account cannot send is said as it is now, not as it was when the room was refused
+        assertEquals("Not on web: MCFT declined the request to sync", of(st("refused", UploadNote.PUBLIC_PENDING), UploadNote.Room(null, waits = UploadNote.PUBLIC_DECLINED)))
+        assertEquals("Not all of it is with MCFT: MCFT has ended sync for this account", of(st("refused", UploadNote.PUBLIC_NEWER), UploadNote.Room(null, part = true, waits = UploadNote.PUBLIC_REMOVED)))
+        assertEquals("On web ✓ 14:05", of(st("done", hm = "14:05"), UploadNote.Room(null, part = true, waits = UploadNote.PUBLIC_REMOVED)), "what is there is there")
         // a single photo has one face: nothing "of 1" is said of it, and it is called Photo
         assertEquals("On web ✓ 14:05", of(st("done", hm = "14:05"), UploadNote.Room(photos(1, 1))))
         assertEquals("On web ✓ 14:05 · Photo: the four lines do not enclose a face",

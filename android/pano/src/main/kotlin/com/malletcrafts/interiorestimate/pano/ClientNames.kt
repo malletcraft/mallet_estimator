@@ -304,10 +304,12 @@ object ClientNames {
     fun owner(s5Login: String?, erpKey: String?): String {
         val s = s5Login?.trim()?.lowercase().orEmpty()
         val k = erpKey?.trim().orEmpty()
-        val who = if (s.isNotEmpty()) "s5:$s" else if (k.isNotEmpty()) "erp:$k" else return "" // text:value the two kinds of login, hashed
-        val d = java.security.MessageDigest.getInstance("SHA-256").digest(who.toByteArray(Charsets.UTF_8)) // text:value the digest's name
-        return d.joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }.take(24)
+        return digest(if (s.isNotEmpty()) "s5:$s" else if (k.isNotEmpty()) "erp:$k" else return "") // text:value the two kinds of login, hashed
     }
+
+    /** [text] as a mark that says nothing of it and is only ever compared. */
+    internal fun digest(text: String): String = java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8)) // text:value the digest's name
+        .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }.take(24)
 
     /**
      * Whether names read by [heldBy] (the mark kept with them; null when none is) may be SHOWN TO, AND SENT FOR,

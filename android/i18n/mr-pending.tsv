@@ -99,6 +99,8 @@
 # app.goes_phone_mcft_keeps). 383 rows in all.
 # Sign in once, send by itself, rooms come back, second part (25 Dec 2026) added 3 (DESIGN-public-signin.md §26): a room of which S5 has
 # a part (send.part_x), and the question whose client a project is that came back without one (ask.client.*). 386 rows in all.
+# A room is one Google account's (25 Dec 2026, after the review of the sign-in-once build) added 6 (DESIGN-public-signin.md §26): a room S5
+# has nothing of any more (app.note.public_gone), and one saved with another account (send.other_account, ask.room.account_*). 392 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -453,7 +455,7 @@ app.update_downloading	Downloading update…
 app.update_now	Update
 app.update_restart	Restart to update
 app.note.public_mcft	MCFT has worked on this room, so its marks can no longer be changed from this app. Photograph the room again to change them
-app.note.public_newer	this room was changed by MCFT or by another phone since this phone last sent it. Open the room to choose which copy stays
+app.note.public_newer	MCFT has a different copy of this room. Open the room to choose which copy stays
 app.note.public_left	you left MCFT's copy of this room as it is
 app.original_from_mcft	Came back from MCFT, without its 360 view
 app.goes_phone_mcft_keeps	It goes from this phone: the original picture, its marks and its figures. What MCFT already has stays with MCFT, and Bring back my rooms in the menu can bring that copy back.
@@ -475,8 +477,8 @@ send.no_client	no client is named for this room
 send.rooms_back_x	{n} room{pl} came back from MCFT
 send.rooms_none	Every room MCFT holds for you is already on this phone.
 send.rooms_later	Some of your rooms have not come back yet. They are tried again when there is internet.
-ask.room.newer_title	This room was changed elsewhere
-ask.room.newer_x	{room}: MCFT, or another phone signed in as you, has changed this room since this phone last sent it. What you have here stays on this phone either way. To take MCFT's copy instead, delete this capture on this phone, then tap Bring back my rooms in the menu.
+ask.room.newer_title	MCFT has a different copy of this room
+ask.room.newer_x	{room}: MCFT's copy is not the one this phone knows. MCFT, or another phone signed in as you, may have changed it. What you have here stays on this phone either way. To take MCFT's copy instead, delete this capture on this phone, then tap Bring back my rooms in the menu.
 ask.room.newer_leave	Leave MCFT's copy as it is
 ask.room.newer_replace	Replace it with this phone's copy
 ask.room.figures_title	Figures MCFT does not have
@@ -486,3 +488,9 @@ ask.room.figures_send	Send them to MCFT
 send.part_x	Not all of it is with MCFT: {why}
 ask.client.title_x	Which client is {project} for?
 ask.client.body	Its rooms came back from MCFT without a client's name, so MCFT reads the client as “not given”. Name the client here and the rooms are sent once more with the name.
+app.note.public_gone	MCFT does not have this room under this Google account. Open the room and save it to send it
+send.other_account	Saved with another Google account. It is not sent with this one.
+ask.room.account_title	Saved with another Google account
+ask.room.account_x	{room} was saved while another Google account was signed in on this phone. Should it be sent with the account that is signed in now? It is kept with that account from then on.
+ask.room.account_leave	Do not send it with this account
+ask.room.account_send	Send it with this account

@@ -94,6 +94,15 @@ object PublicSignin {
      */
     fun known(s: Status?): Boolean = s != null && s != Status.NEW
 
+    /**
+     * WHICH GOOGLE ACCOUNT [idToken] IS FOR, as a mark this phone tells its accounts apart by: every room is kept under the
+     * one it was saved or sent with (PublicSend.mine). Made of Google's own id of the account, never of its e-mail, which
+     * may change while S5 goes on giving the account its rooms; and a digest, for it lies beside the rooms, which a backup
+     * carries. Null for a token that cannot be read.
+     */
+    fun account(idToken: String): String? = runCatching { String(java.util.Base64.getUrlDecoder().decode(idToken.split('.')[1]), Charsets.UTF_8) }.getOrNull()
+        ?.let { Regex("\"sub\"\\s*:\\s*\"([^\"]+)\"").find(it) }?.let { ClientNames.digest(it.groupValues[1]) } // text:value a claim of Google's token
+
     /** When this phone first saw its account pending: the moment it enters PENDING, else what was kept; S5 sends no date. */
     fun requestedAt(was: Long?, before: Status?, after: Status?, now: Long): Long? = when {
         after == Status.PENDING && before != Status.PENDING -> now

@@ -3433,7 +3433,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     onRemoveLocal = removeLocal,
                     // the number alone: the button's key carries the unit (app.remove_local_copy_x)
                     localSize = keptFile?.let { "%.1f".format(java.util.Locale.ROOT, it.length() / 1024.0 / 1024.0) } ?: "",
-                    withMcft = BuildConfig.PUBLIC_SIGNIN && remember(cap.deviceId) { PublicRooms.sent(context, cap.deviceId) },
+                    withMcft = BuildConfig.PUBLIC_SIGNIN && remember(cap.deviceId) { PublicRooms.there(context, cap.deviceId) },
                     restored = BuildConfig.PUBLIC_SIGNIN && remember(cap.deviceId) { FaceFile.names(File(cap.panoPath)) != null })
             }
         }

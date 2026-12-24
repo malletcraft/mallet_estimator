@@ -470,6 +470,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
         // account MCFT has approved (PublicSignin.canSend): anyone else's room STAYS ON THE PHONE and the job ENDS
         // saying why in plain words -- no retry, the sync re-queues it once the account can send
         // (requeueSignInRefused). With neither, and no screen to ask Google through, it ends "sign in again to send".
+        var who: String? = null   // the public copy: the Google account this job sends for
         var auth: String = if (BuildConfig.PUBLIC_SIGNIN) {
             PublicSession.load(ctx)
             var account = PublicAccount.read(ctx)
@@ -489,6 +490,12 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 AsIsUpload.setState(ctx, id, "refused", UploadNote.PUBLIC_SIGN_IN_AGAIN, signIn = true)
                 return Result.failure()
             }
+            // saved or sent under another Google account: it waits for that one, or for the person's yes (PublicRooms.question)
+            if (!PublicRooms.mine(ctx, id)) {
+                AsIsUpload.setState(ctx, id, "refused", UploadNote.PUBLIC_SIGN_IN_AGAIN, signIn = true)
+                return Result.failure()
+            }
+            who = PublicAccount.read(ctx).who
             PublicSend.BEARER + token
         } else {
             // A session near its 12 h end is renewed BEFORE the first JPEG goes out, rather than
@@ -510,6 +517,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
         fun expired(e: Exception): Boolean = BuildConfig.PUBLIC_SIGNIN && (e as? AsIsUpload.HttpError)?.code == 401
         suspend fun fresh(): Boolean {
             val t = PublicToken.fresh(auth.removePrefix(PublicSend.BEARER)) ?: return false
+            if (PublicAccount.read(ctx).who != who) throw java.io.IOException("another account signed in meanwhile") // text:value a failed call's note; the next run sees whose room it is
             auth = PublicSend.BEARER + t
             return true
         }
@@ -654,13 +662,18 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             suspend fun look(): PublicSend.Plan {
                 val figures = PublicSend.figures(prep.actual.toMap(), PublicSend.vendorCodes(SurveyPrepStore.toMap(prepJson)))
                 val unsent = !PublicSend.going(ReadingsSync.unsent(ctx, id, figures), PublicRooms.read(ctx, id)?.still.orEmpty(), null).isEmpty()
-                return PublicRooms.look(ctx, c, recordUrl, BuildConfig.WEB_URL.trimEnd('/') + PublicSend.LIST, body, SurveyPrepStore.toMap(prepJson),
+                return PublicRooms.look(ctx, c, who, names, recordUrl, BuildConfig.WEB_URL.trimEnd('/') + PublicSend.LIST, body,
                     surfaces, frames.mapValues { it.value.key() }, unsent) { address ->
                     PublicSend.freshOnce({ expired(it) }, { fresh() }) { AsIsUpload.send("GET", address, auth, null, null) }
                 }
             }
             if (BuildConfig.PUBLIC_SIGNIN) body.putAll(PublicRooms.read(ctx, id)?.rest.orEmpty())
             var go: PublicSend.Plan? = if (BuildConfig.PUBLIC_SIGNIN) look() else null
+            // S5 has nothing of a room that was sent before, and no Save waits: nothing of it goes, and the room says so
+            if (go?.may == PublicSend.Record.GONE) {
+                AsIsUpload.setState(ctx, id, "refused", UploadNote.PUBLIC_GONE)
+                return Result.failure()
+            }
             if (go?.ask == true) {
                 AsIsUpload.setState(ctx, id, "refused", UploadNote.PUBLIC_NEWER)
                 return Result.failure()
@@ -686,11 +699,12 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 val named = CaptureStore(ctx).all().firstOrNull { it.deviceId == id }?.customerName ?: c.customerName
                 val sent = ClientNames.recordName(named, customer)
                 if (sent == null) body.remove(ClientNames.KEY) else body[ClientNames.KEY] = sent
-                val record = JSONObject(body as Map<*, *>).toString().toByteArray(Charsets.UTF_8)
+                val whole = JSONObject(body as Map<*, *>)
+                val record = whole.toString().toByteArray(Charsets.UTF_8)
                 // the PUBLIC routes take a record of 2,097,152 characters at most: a larger one is not sent, and the room says so
                 if (BuildConfig.PUBLIC_SIGNIN && record.size > PublicSend.RECORD_MAX) throw AsIsUpload.HttpError(413, UploadNote.PUBLIC_RECORD_LARGE)
                 fun send() = JSONObject(AsIsUpload.send("PUT", recordUrl, auth, record, "application/json; charset=utf-8"))
-                val answer = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.recorded(ctx, c) { send() } else send()
+                val answer = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.recorded(ctx, c, who, whole) { send() } else send()
                 val created = answer.optBoolean("created", false)
                 if (created) ReadingsSync.forget(ctx, id)
             }
@@ -785,7 +799,8 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // the whole request for one such key and does not check a code against the record -- PublicSend).
             val figures = if (BuildConfig.PUBLIC_SIGNIN)
                 PublicSend.figures(actual, PublicSend.vendorCodes(SurveyPrepStore.toMap(prepJson))) else actual
-            val readingsNote: String? = try {
+            // (S5's record is another one than this phone's, and nothing here is asked about yet: no figure goes to its marks either)
+            val readingsNote: String? = if (go?.may == PublicSend.Record.ASK) null else try {
                 PublicSend.freshOnce({ expired(it) }, { fresh() }) {
                     ReadingsSync.push(ctx, id, auth, c.project, c.webRoom, c.deviceId, figures, go?.codes)
                 }
@@ -824,7 +839,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             val end = publicEnd(e)
             if (end != null) {
                 if (e.code == 401) PublicToken.refused()
-                end.status?.let { s -> PublicAccount.write(ctx, PublicAccount.read(ctx).copy(status = s)) }
+                end.status?.let { s -> PublicAccount.read(ctx).let { if (it.who == who) PublicAccount.write(ctx, it.copy(status = s)) } }
                 AsIsUpload.setState(ctx, id, "refused", end.note, signIn = end.again)
                 return Result.failure()
             }

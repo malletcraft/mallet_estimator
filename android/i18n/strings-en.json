@@ -2614,7 +2614,7 @@
   ]
  },
  "app.note.public_newer": {
-  "en": "this room was changed by MCFT or by another phone since this phone last sent it. Open the room to choose which copy stays",
+  "en": "MCFT has a different copy of this room. Open the room to choose which copy stays",
   "where": [
    "S2 APK phone text · UploadNote.kt line (the sign-in-once and rooms-back slice, 25 Dec 2026) · the room line of a public copy whose record on S5 is newer than the one this phone knows; stored in English in asisupload/<id>.json (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
@@ -2627,6 +2627,16 @@
   "en": "you left MCFT's copy of this room as it is",
   "where": [
    "S2 APK phone text · UploadNote.kt line (the sign-in-once and rooms-back slice, 25 Dec 2026) · the room line of a public copy after the safe answer to the question about a newer copy; stored in English in asisupload/<id>.json (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_gone": {
+  "en": "MCFT does not have this room under this Google account. Open the room and save it to send it",
+  "where": [
+   "S2 APK phone text · UploadNote.kt line (the sign-in-once and rooms-back slice, 25 Dec 2026) · the stored note of a room that was sent before and that S5 has nothing of now: MCFT deleted it, or it went under another Google account. It is not sent again by itself (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [
@@ -13325,6 +13335,16 @@
    "phone-text"
   ]
  },
+ "send.other_account": {
+  "en": "Saved with another Google account. It is not sent with this one.",
+  "where": [
+   "S2 APK phone text · PublicRooms.kt line (the sign-in-once and rooms-back slice, 25 Dec 2026) · the whole line of a room that was last saved or sent while another Google account was signed in on this phone (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "send.rooms_back_x": {
   "en": "{n} room{pl} came back from MCFT",
   "where": [
@@ -13360,7 +13380,7 @@
   ]
  },
  "ask.room.newer_title": {
-  "en": "This room was changed elsewhere",
+  "en": "MCFT has a different copy of this room",
   "where": [
    "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the question before this phone's record takes the place of a newer one on S5 (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
@@ -13370,7 +13390,7 @@
   ]
  },
  "ask.room.newer_x": {
-  "en": "{room}: MCFT, or another phone signed in as you, has changed this room since this phone last sent it. What you have here stays on this phone either way. To take MCFT's copy instead, delete this capture on this phone, then tap Bring back my rooms in the menu.",
+  "en": "{room}: MCFT's copy is not the one this phone knows. MCFT, or another phone signed in as you, may have changed it. What you have here stays on this phone either way. To take MCFT's copy instead, delete this capture on this phone, then tap Bring back my rooms in the menu.",
   "where": [
    "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the same question's text (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
@@ -13440,6 +13460,49 @@
   "en": "Send them to MCFT",
   "where": [
    "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the other answer (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.account_title": {
+  "en": "Saved with another Google account",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the question a room asks when it was last saved or sent while another Google account was signed in on this phone (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.account_x": {
+  "en": "{room} was saved while another Google account was signed in on this phone. Should it be sent with the account that is signed in now? It is kept with that account from then on.",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the same question's text (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "room": "the room's name through its master, and the date it was taken"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.account_leave": {
+  "en": "Do not send it with this account",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the safe answer: nothing goes to this account (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.account_send": {
+  "en": "Send it with this account",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the other answer: the room goes to the account that is signed in now (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [

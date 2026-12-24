@@ -337,9 +337,23 @@ class PublicSigninTest {
         assertTrue("\"Bearer \$credential\"" in c, "what is held goes out as a bearer header and nowhere else")
         assertTrue("private const val PREFS = \"public_signin\"" in c, "the phone's file for it")
         val kept = Regex("put(?:String|Boolean|Long|Int)\\(\"([^\"]*)\"").findAll(c).map { it.groupValues[1] }.toSet()
-        assertEquals(setOf("welcomed", "email", "status", "requested_at", "asking"), kept, "what the phone keeps; asking: Google's sheet is open")
+        assertEquals(setOf("welcomed", "email", "status", "requested_at", "who", "asking"), kept, "what the phone keeps; who: a mark of the account (PublicSignin.account); asking: Google's sheet is open")
         assertFalse(kept.any { "token" in it.lowercase() }, "no token is kept")
         assertFalse(c.lines().any { "Log." in it && ("idToken" in it || "credential" in it || "session" in it) }, "neither a token nor the session is logged")
+    }
+
+    @Test fun `an account is known by Google's own id of it - under a new e-mail too, and by a mark that names nobody`() {
+        fun token(claims: String) = listOf("""{"alg":"RS256"}""", claims, "signature").joinToString(".") { java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(it.toByteArray()) }
+        val one = PublicSignin.account(token("""{"iss":"x","sub":"110022","email":"mira@example.test","name":"Mira"}"""))
+        assertEquals(24, one?.length); assertFalse("110022" in one!!, "it lies beside the rooms, which a backup carries")
+        assertEquals(one, PublicSignin.account(token("""{ "email" : "mira.rao@example.test" , "sub" : "110022" }""")), "the same account, whatever its e-mail is now")
+        assertEquals(one, PublicSignin.account(token("""{"name":"\"sub\":\"9\"","sub":"110022"}""")), "a name cannot pass for the id")
+        assertTrue(PublicSignin.account(token("""{"sub":"110023"}""")) != one)
+        for (no in listOf("", "x", "a.b.c", token("""{"email":"mira@example.test"}"""), token("{}"))) assertNull(PublicSignin.account(no), no)
+        // it is taken from every token that signs somebody in, and kept while S5 says anything of the account without one
+        val state = app("PublicSigninClient.kt")
+        assertTrue("who = PublicSignin.account(t.idToken)," in state.substringAfter("suspend fun signIn() = once {")); assertTrue("who = who ?: if (same) was.who else null," in state)
+        assertEquals(1, count(app("PublicSession.kt"), "PublicAccount.heard(context, v, email, PublicSignin.account(idToken))"))
     }
 
     @Test fun `S5's session has one home, which no backup carries, no log prints and only a 401 or a sign-out empties`() {
