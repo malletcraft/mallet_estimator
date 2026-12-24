@@ -297,7 +297,8 @@ internal object PublicRooms {
      * answer gives the new one. Answered `created`: S5 had no such capture, so it has no picture of it either.
      *
      * A record sent makes its capture the room's current one on the web, which is the newest one's place: where [c]'s went
-     * BY ITSELF, with no Save, and a newer capture of the same room was sent, that one's goes once more ([Kept.last]).
+     * BY ITSELF, with no Save, and S5 has a newer capture of the same room, that one's goes once more ([Kept.last]) -- by a
+     * job that waits already, which may have had nothing else to say, or by the next sync.
      */
     fun recorded(context: Context, c: CaptureStore.Capture, put: () -> JSONObject): JSONObject {
         val id = c.deviceId
@@ -315,7 +316,7 @@ internal object PublicRooms {
             if (answer.optBoolean("created", false)) k.faces = LinkedHashMap() // text:value S5's wire key
             k.save == 0L
         }
-        val newest = if (byItself) CaptureStore(context).all().firstOrNull { it.webRoom == c.webRoom && AsIsUpload.stateOf(context, it.deviceId) == "done" } else null // text:value an upload state, never shown
+        val newest = if (byItself) CaptureStore(context).all().firstOrNull { it.webRoom == c.webRoom && sent(context, it.deviceId) } else null
         if (newest != null && newest.createdAt > c.createdAt) change(context, newest.deviceId) { it.last = true }
         return answer
     }

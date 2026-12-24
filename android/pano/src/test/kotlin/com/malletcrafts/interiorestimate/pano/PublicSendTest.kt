@@ -572,6 +572,10 @@ class PublicSendTest {
             assertEquals(1, count(rooms, rule), rule)
         assertTrue(rooms.contains("if (got.body != null && stored == null) unread()"), "an answer that cannot be read is no 'S5 has none'")
         assertTrue(rooms.contains("if (got.absent) ReadingsSync.forget(context, id)"), "a capture deleted there gets every figure again")
+        // an older capture's record that went by itself took the newest one's place on staff's page: the newest goes after it,
+        // also when it waits already and has nothing else to say
+        assertTrue(rooms.contains("if (byItself) CaptureStore(context).all().firstOrNull { it.webRoom == c.webRoom && sent(context, it.deviceId) } else null"))
+        assertTrue(rooms.contains("if (newest != null && newest.createdAt > c.createdAt) change(context, newest.deviceId) { it.last = true }"))
     }
 
     @Test fun `the public address stands in pano alone and the token is held in memory only`() {

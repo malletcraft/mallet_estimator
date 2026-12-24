@@ -738,8 +738,11 @@ times, as the staff build and with `-PappEnv=stage` and `-PappEnv=prod`, each wi
 `PublicRestoreTest` (a synthetic 360 squared as the phone squares it, sent, given back and squared again: the same
 pictures, sizes and marks) and `RoomsBackPinsTest`; `PublicSendTest`, `PublicSigninTest` and `UploadNoteTest` hold the
 rest of the rules, and pins on the `:app` sources hold the order in which a room is filed, the one ask of Google, and
-what a job may send. **Not run:** the app itself, on a phone or an emulator; Google's sheet; any request to S5; a release
-bundle.
+what a job may send. The stage debug APK was assembled as CI does. The upload job, the sync's public leg, the session
+and `RoomsBack` were also RUN, as they stand, on the Mac against a small stand-in for S5 written from its two contract
+files and stand-ins for the few Android classes they touch: 26 cases, 472 checks, none failed at the end (one had found
+that an older capture could stay the room's current one). That harness is not part of the repository. **Not run:** the
+app itself, on a phone or an emulator; any screen; Google's sheet; any request to S5 or its code; a release bundle.
 
 To try on a phone once Amit's setup is done and CI has built the stage APK:
 1. Install it beside today's app; the label says "(Stage)" and the welcome page has the STAGE ribbon.
