@@ -150,6 +150,7 @@ class SyncWorker(context: Context, params: WorkerParameters) :
      */
     private suspend fun publicLeg(store: CaptureStore) {
         val ctx = applicationContext
+        PublicSession.load(ctx)
         PublicSession.look()
         for (c in store.all()) {
             if (c.state != "SYNCED" && AsIsUpload.status(ctx, c.deviceId)?.ok == true) store.setState(c.deviceId, "SYNCED") // text:value the store's state, a wire value

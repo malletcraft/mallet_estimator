@@ -112,11 +112,11 @@ object PublicRestore {
         val file = SurveyPrepFile.decode(LinkedHashMap(if (photo) AsIsPath.photoFile(sent) else sent).also { it["L"] = l; it["W"] = w; it["H"] = h }) ?: return null
         val prep = file.prep
         lay(prep, photo, pictures, map(record["surfaces"]).orEmpty(), l, w, h) // text:value the record's key
-        val seen = LinkedHashMap<String, Readings.Seen>()
-        for ((k, r) in stored.readings) if (r.v != null) seen[k] = Readings.Seen(r.v, r.at)
-        val unsure = prep.actual.filterKeys { it !in stored.readings }
+        // a figure S5 says was taken out ("v": null) is gone here too, and its `at` is the base of one typed anew
+        val seen = stored.readings.mapValues { (_, r) -> Readings.Seen(r.v, r.at) }
+        val unsure = prep.actual.filterKeys { it !in seen }
         prep.actual.clear()
-        for ((k, s) in seen) prep.actual[k] = s.v!!
+        for ((k, s) in seen) s.v?.let { prep.actual[k] = it }
         prep.actual.putAll(unsure)
         val taken = instant(record["captured_at"]) ?: instant(stored.version) ?: Instant.EPOCH // text:value the record's key
         val extra = LinkedHashMap(record.filterKeys { it !in WRITTEN })

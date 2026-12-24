@@ -10,6 +10,7 @@ import com.malletcrafts.interiorestimate.pano.AsIsPath
 import com.malletcrafts.interiorestimate.pano.ClientNames
 import com.malletcrafts.interiorestimate.pano.PublicRestore
 import com.malletcrafts.interiorestimate.pano.PublicSend
+import com.malletcrafts.interiorestimate.pano.PublicSignin
 import com.malletcrafts.interiorestimate.pano.Readings
 import com.malletcrafts.interiorestimate.pano.Renames
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
@@ -153,8 +154,16 @@ internal object PublicRooms {
         return out
     }
 
-    /** The room's line (UploadNote.roomLine), and whether something is amiss with it. Reads the phone's storage: off the main thread. */
+    /**
+     * The room's line (UploadNote.roomLine), and whether something is amiss that the person can see to: a send that was
+     * refused, a face that cannot go as its lines are, a figure or a client only they can decide about. Faces they have not
+     * set lines on, MCFT's own work on the room, and an account that is not let in yet are said and are not. Someone who
+     * uses the app without signing in is told nothing of sending, here as in the banner. Reads the phone's storage: off
+     * the main thread.
+     */
     fun line(context: Context, tx: Tx, c: CaptureStore.Capture): Pair<String, Boolean> {
+        val phase = PublicAccount.read(context).let { PublicSignin.phase(it.signedIn, it.status) }
+        if (phase == PublicSignin.Phase.SIGNED_OUT) return "" to false
         val status = AsIsUpload.status(context, c.deviceId)
         val k = read(context, c.deviceId)
         val store = SurveyPrepStore(context)
@@ -168,8 +177,9 @@ internal object PublicRooms {
         }
         val room = UploadNote.Room(photos, held = k?.held == true, figures = stays(k, prep).size, noClient = !ClientNames.named(c.customerName),
             part = k != null && (k.version != null || !k.faces.isNullOrEmpty()))
-        val short = status?.ok == true && photos != null && photos.sent < photos.of
-        return UploadNote.roomLine(tx, status, room) to (status?.state == "refused" || short || room.held || room.figures > 0 || room.noClient) // text:value an upload state, never shown
+        val refused = status?.state == "refused" && PublicSignin.canSend(phase) // text:value an upload state, never shown
+        val stuck = photos?.why.orEmpty().keys.any { it == PublicSend.Why.SHAPE || it == PublicSend.Why.LARGE }
+        return UploadNote.roomLine(tx, status, room) to (refused || stuck || room.figures > 0 || room.noClient)
     }
 
     /** The figures that are on this phone alone: kept back ([Kept.still]), and reading as they did then. */

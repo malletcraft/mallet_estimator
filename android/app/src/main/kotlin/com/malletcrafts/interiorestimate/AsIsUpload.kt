@@ -471,6 +471,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
         // re-queues it once the account can send (requeueSignInRefused). The token is held in memory only
         // (PublicToken); with none, and no screen to ask Google through, the job ends "sign in again to send".
         var auth: String = if (BuildConfig.PUBLIC_SIGNIN) {
+            PublicSession.load(ctx)
             var account = PublicAccount.read(ctx)
             // not approved as far as this phone knows: S5 is asked, quietly, before the room is told to wait (section 26)
             if (!PublicSignin.canSend(PublicSignin.phase(account.signedIn, account.status)) && PublicSession.look() != null) account = PublicAccount.read(ctx)

@@ -36,7 +36,7 @@ internal object PublicSession {
 
     private fun prefs() = app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Once, as the process of a public copy starts (SitePhotosApp), so a job with no screen has it too. */
+    /** As the process of a public copy starts (SitePhotosApp), and at the head of each of its jobs: WorkManager may start one before that. */
     fun load(context: Context) = synchronized(LOCK) {
         app = context.applicationContext
         held = prefs()?.getString(KEY, null)?.takeIf { it.isNotBlank() }

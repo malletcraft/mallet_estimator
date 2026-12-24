@@ -3,6 +3,7 @@ package com.malletcrafts.interiorestimate
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.ConnectivityManager
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,7 +66,7 @@ internal object RoomsBack {
     var tick by mutableIntStateOf(0)
         private set
 
-    /** What the person is told once the rooms they asked for are here, or could not come; the screen takes it. */
+    /** What the person who asked is told: that S5 is being asked, then that the rooms are here, or could not come. The banner says it and takes it away. */
     var said by mutableStateOf<((Tx) -> String)?>(null)
 
     /** They were told that some have not come: once for each time they ask, however often the job tries again. */
@@ -78,6 +79,8 @@ internal object RoomsBack {
         if (asked) {
             saidLater = false
             prefs(context).edit().putBoolean(KEY_ASKED, true).apply()
+            said = { it.signin_checking }
+            if (context.getSystemService(ConnectivityManager::class.java)?.activeNetwork == null) later(context)
         } else if (prefs(context).getString(KEY_DONE, null) == PublicAccount.read(context).email) return
         val req = OneTimeWorkRequestBuilder<RoomsBackWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -148,6 +151,7 @@ internal object RoomsBack {
 
     /** Every room that is wanted, one after another. True when none is left to come. */
     private suspend fun run(context: Context): Boolean {
+        PublicSession.load(context)
         if (!PublicToken.ready) throw Shut()
         val me = PublicSession.look(now = true) ?: throw IOException("S5 did not say whose rooms") // text:value a failed call's note, tried again later
         if (!PublicSignin.canSend(PublicSignin.phase(true, me.status))) return true

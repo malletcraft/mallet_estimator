@@ -714,7 +714,7 @@ internal fun SurveyPrepDialog(
     var webState by remember { mutableStateOf(AsIsUpload.status(context, id)) }
     // the public copy's own line of the room (PublicRooms.line), or null
     val roomRow = remember(webState?.state) { if (BuildConfig.PUBLIC_SIGNIN) CaptureStore(context).all().filter { it.deviceId == id } else emptyList() }
-    val roomLine = roomLines(roomRow)[id]
+    val roomLine = roomLines(roomRow)[id]?.takeIf { it.first.isNotEmpty() }
     // S5's words for a re-file by work it refused (WorkRefile; FW2 review), read beside the state, or null
     var refileRefused by remember { mutableStateOf(AsIsUpload.refileRefused(context, id)) }
     // the pull's line and its colour KIND (Readings.NoteKind, port 61c slice M3b): the colour reads the kind

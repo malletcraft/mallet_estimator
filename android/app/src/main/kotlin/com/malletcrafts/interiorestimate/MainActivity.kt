@@ -888,10 +888,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
             .getWorkInfosForUniqueWorkFlow("mcft-sync")
             .collect { infos -> if (infos.any { it.state.isFinished }) reload() }
     }
-    // A PUBLIC COPY'S ROOMS COMING BACK (RoomsBack; DESIGN-public-signin section 26): each is in the tree as soon as it is
-    // filed, and the person who asked for them is told how it went.
+    // A PUBLIC COPY'S ROOMS COMING BACK (RoomsBack; DESIGN-public-signin section 26): each is in the tree as soon as it is filed.
     LaunchedEffect(RoomsBack.tick) { if (RoomsBack.tick > 0) reload() }
-    LaunchedEffect(RoomsBack.said) { RoomsBack.said?.let { words -> lastResult = words; RoomsBack.said = null } }
 
     // ONE parse per data change, not one per row per frame. Keyed on both
     // masters (what the server sent) and dataTick (what was typed here).
@@ -2315,8 +2313,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 tours = remember(tx) { TourFlows.shipped(tx).size },
                 onHelp = { helpOpen = true },
                 signin = signinDrawerLines(pub, tx, onSignOut = { scope.launch { pub?.signOut() } }, onRoomsBack = {
+                    // the banner over the lists says how it goes, so that is where the person is taken
                     RoomsBack.start(context, asked = true)
-                    lastResult = { tx -> tx.signin_checking }
+                    tab = "browse" // text:value the tab's id
+                    scope.launch { drawerState.close() }
                 }),
             ))
     }

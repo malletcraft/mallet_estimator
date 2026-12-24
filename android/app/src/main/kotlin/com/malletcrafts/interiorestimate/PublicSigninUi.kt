@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.malletcrafts.interiorestimate.pano.PlayUpdatePrompt
 import com.malletcrafts.interiorestimate.pano.PublicSignin
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
@@ -188,6 +189,11 @@ fun SigninBanner(pub: PublicSigninState) {
             Text(b.title, color = PS_TEXT, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
             Text(b.sub, color = PS_SECOND, fontSize = 11.sp)
             pub.line(tx)?.let { Text(it, color = PS_AMBER, fontSize = 11.sp) }
+            // the answer to "Bring back my rooms", for as long as it takes to read
+            RoomsBack.said?.let { words ->
+                LaunchedEffect(words) { delay(SAID_MS); if (RoomsBack.said === words) RoomsBack.said = null }
+                Text(words(tx), color = PS_TEXT, fontSize = 11.sp)
+            }
         }
         // AN APPROVED ACCOUNT WHOSE GOOGLE SIGN-IN NO LONGER HOLDS (PublicToken; S5's 401 that one fresh token did not
         // cure, or a silent ask that gave nothing): its rooms wait, and the one way on is this pill -- a tap asks Google
@@ -206,6 +212,8 @@ fun SigninBanner(pub: PublicSigninState) {
         }
     }
 }
+
+private const val SAID_MS = 12_000L
 
 /** A room that is filed under no client (DESIGN-public-signin.md section 26), said on the list of clients with the one way on: naming it. */
 @Composable

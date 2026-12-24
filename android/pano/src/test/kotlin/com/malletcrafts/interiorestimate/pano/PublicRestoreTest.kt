@@ -195,7 +195,7 @@ class PublicRestoreTest {
         val s5 = mapOf("FD1.w" to Readings.Remote(910.0, "", "t9"), "FD1.h" to Readings.Remote(2053.0, mail, "t2"), "FD1.p" to Readings.Remote(null, "", "t3"))
         val r = assertNotNull(back(rec, mapOf("front" to sent(sphere, p, "front")), stored(rec, readings = s5)))
         assertEquals(mapOf("FD1.w" to 910.0, "FD1.h" to 2053.0, "FD1.l" to 300.0), r.prep.actual.toMap(), "MCFT's corrected figure, not the record's old copy")
-        assertEquals(mapOf("FD1.w" to "t9", "FD1.h" to "t2"), r.seen.mapValues { it.value.at })
+        assertEquals(mapOf("FD1.w" to "t9", "FD1.h" to "t2", "FD1.p" to "t3"), r.seen.mapValues { it.value.at }, "one taken out keeps its at, for the figure typed there next")
         assertEquals(mapOf("FD1.l" to 300.0), r.unsure, "S5 cannot say whether it was never taken or taken out")
         // nothing goes by itself: the push it would make is all of it unsure
         val push = Readings.push(r.prep.actual, r.seen)
@@ -302,5 +302,93 @@ class PublicRestoreTest {
 
     @Test fun `the moment S5 stopped writing the sender is the contract's`() {
         assertEquals(Instant.parse("2026-12-23T16:56:00Z"), PublicRestore.CLIENT_TRUSTED)
+    }
+}
+
+/**
+ * The half of it that is in :app (RoomsBack, PublicRooms), read as text: what a phone would have to be filled, crashed and
+ * filled again to see. What each step is for is DESIGN-public-signin §26.
+ */
+class RoomsBackPinsTest {
+    private fun app(name: String): String = java.io.File("../app/src/main/kotlin/com/malletcrafts/interiorestimate/$name").readText()
+    private fun count(text: String, needle: String): Int = text.split(needle).size - 1
+    /** The needles stand in [text], each after the one before. */
+    private fun order(text: String, vararg needles: String) {
+        var at = -1
+        for (n in needles) { val i = text.indexOf(n, at + 1); assertTrue(i > at, "'$n' does not follow (at $i, after $at)"); at = i }
+    }
+
+    @Test fun `a room is filed whole or not at all - its row goes in last, and one that is there is never touched`() {
+        val src = app("RoomsBack.kt")
+        val file = src.substringAfter("private suspend fun file(").substringBefore("/** A small black picture")
+        order(file, "if (there()) return@withContext false", "if (!part.renameTo(pano))", "preps.save(id, room.prep, room.l, room.w, room.h)", "PublicRooms.restored(",
+            "withContext(Dispatchers.Main) {", "cat.addLocal(", "store.insert(row)", "catch (e: Exception)", "if (!there()) {", "pano.delete()")
+        assertEquals(1, count(src, "store.insert("), "one row for each room, in one place")
+        assertFalse(Regex("""store\.(setNames|setState|setRoomSize|setWork|setProject|delete)\(""").containsMatchIn(src), "no row that is there is changed")
+        assertTrue("captureDate = room.date" in file && "createdAt = room.taken.toEpochMilli()" in file, "at the moment it was taken, not the moment it came")
+        assertTrue("customerName = room.client ?: TreeNav.NO_CLIENT" in file, "a room without a client is filed under none -- never under the sender")
+        // the catalogue is read, changed and written whole: only the main thread writes it, as for every row typed by hand
+        assertTrue(file.indexOf("withContext(Dispatchers.Main) {") < file.indexOf("Catalogue(context)"))
+    }
+
+    @Test fun `what is asked for is the pure rule's, one request at a time, and a 401 is answered once`() {
+        val src = app("RoomsBack.kt")
+        assertEquals(1, count(src, "PublicRestore.wanted(rows, here, gone(context), asked)"))
+        assertEquals(1, count(src, "val here = CaptureStore(context).all().map { it.deviceId }.toSet()"))
+        assertEquals(1, count(src, "AsIsUpload.PUBLIC_GATE.withLock { call(PublicSend.BEARER + with) }"), "on the line the uploads take")
+        for (call in listOf("AsIsUpload.send(", "AsIsUpload.fetchBytes(")) {
+            assertEquals(1, count(src, call), call)
+            assertTrue(src.substring(0, src.indexOf(call)).substringAfterLast("\n    /**").contains("ask {"), "$call goes through ask")
+        }
+        assertEquals(1, count(src, "PublicSend.freshOnce("))
+        assertTrue("if (e.code == 401 || e.code == 403) throw Shut()" in src, "a sign-in that is over or an account not let in stops it")
+        // the account's own name is S5's word of this moment: a client that equals it may be S5's doing
+        order(src, "val me = PublicSession.look(now = true)", "PublicRestore.room(row, stored, sizes, me.name, me.email,")
+    }
+
+    @Test fun `what was deleted on this phone is noted before its row goes, in the file no backup carries`() {
+        val main = app("MainActivity.kt")
+        val del = main.substringAfter("onDelete = {\n                        // The row and the files, then back to the room.").substringBefore("navCapture = null; navFace = null")
+        order(del, "RoomsBack.deleted(context, cap.deviceId)", "AsIsUpload.forget(context, cap.deviceId)", "store.delete(cap.deviceId)")
+        val src = app("RoomsBack.kt")
+        assertTrue("private const val PREFS = \"public_signin\"" in src, "a new phone has deleted nothing, and asks for its rooms")
+        assertTrue("putStringSet(KEY_GONE, gone(context) + id)" in src && "putStringSet(KEY_GONE, gone(context) - id)" in src, "until it was brought back on purpose")
+        // a sign-out ends a run and lets the next sign-in ask again; what was deleted stays deleted
+        val forget = src.substringAfter("fun forget(context: Context) {").substringBefore("\n    }\n")
+        assertTrue("remove(KEY_DONE)" in forget && "KEY_GONE" !in forget)
+        assertTrue("RoomsBack.forget(context)" in app("PublicSigninClient.kt").substringAfter("suspend fun signOut() {"))
+    }
+
+    @Test fun `it starts by itself once for each sign-in, and when the person asks`() {
+        val leg = app("SyncWorker.kt").substringAfter("private suspend fun publicLeg(store: CaptureStore) {").substringBefore("\n    }\n")
+        order(leg, "PublicSession.look()", "PublicRooms.queue(ctx, store)", "if (AsIsUpload.publicCanSend(ctx)) RoomsBack.start(ctx)")
+        val src = app("RoomsBack.kt")
+        assertTrue("if (prefs(context).getString(KEY_DONE, null) == PublicAccount.read(context).email) return" in src)
+        assertTrue("if (asked) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP" in src)
+        val ui = app("PublicSigninUi.kt")
+        assertTrue("if (PublicSignin.canSend(pub.phase)) DrawerLine(tx.signin_drawer_bring_back," in ui, "a row in the drawer, for an account that is let in")
+        assertTrue("RoomsBack.start(context, asked = true)" in app("MainActivity.kt"))
+    }
+
+    @Test fun `a room that came back counts as sent, by the same measure the sync asks again with`() {
+        val rooms = app("PublicRooms.kt")
+        val restored = rooms.substringAfter("fun restored(").substringBefore("\n    }\n")
+        assertTrue("k.faces = LinkedHashMap(keys(prep, size) { it in pictured })" in restored, "what each picture is cut by, from the prep as it was read back")
+        assertTrue("k.version = room.version" in restored && "k.held = room.held" in restored && "k.still.putAll(room.unsure)" in restored && "\"done\"" in restored)
+        assertFalse("enqueue" in restored, "nothing of it is sent")
+        order(app("RoomsBack.kt"), "preps.save(id, room.prep, room.l, room.w, room.h)", "val prep = preps.load(id)", "PublicRooms.restored(context, id, room, prep, preps.loadSize(id),")
+        // the picture of a face is squared only where there is one: the job and the sync ask the same function
+        assertEquals(1, count(app("AsIsUpload.kt"), "val pictured = AsIsUpload.pictured(c, prep)")); assertEquals(2, count(rooms, "AsIsUpload.pictured(c, prep)"))
+    }
+
+    @Test fun `a question is asked with the safe answer first, and a room's 360 is not thrown away for a copy S5 does not have`() {
+        val ui = app("PublicRoomsUi.kt")
+        order(ui.substringAfter("private fun Choice("), "TextButton(onClick = onSafe)", "TextButton(onClick = onOther)")
+        assertTrue("safe = tx.ask_room_newer_leave, other = tx.ask_room_newer_replace" in ui && "safe = tx.ask_room_figures_leave, other = tx.ask_room_figures_send" in ui)
+        assertEquals(1, count(app("MainActivity.kt"), "if (!BuildConfig.PUBLIC_SIGNIN && keptRow != null && keptFile != null && SurveyPrep.localCopyRemovable(keptRow.state)) ({"))
+        // a room with no 360 shows no step that turns one
+        val prep = app("SurveyPrepScreen.kt")
+        assertEquals(1, count(prep, "val turns = !single && previewPano.faces == null")); assertEquals(2, count(prep, ".filter { turns || it != StepRoute.PANO }"))
+        assertEquals(1, count(prep, "if (!turns && m == StepRoute.PANO) return"))
     }
 }
