@@ -249,7 +249,7 @@ internal object PublicRooms {
             if (now != title) cat.renameLocal("project", to, site, title, now) // text:value the wire kind
         }
         for (c in rooms) {
-            change(context, c.deviceId) { it.titles = if (now == own) emptyMap() else mapOf(now to own) }
+            runCatching { change(context, c.deviceId) { it.titles = if (now == own) emptyMap() else mapOf(now to own) } }
             store.setNames(c.deviceId, to, now)
         }
         moved()
@@ -495,9 +495,11 @@ internal object PublicRooms {
     fun answerAccount(context: Context, id: String, send: Boolean) {
         val who = who(context)
         if (!send) return change(context, id) { it.not = who }
+        // what is the room's own goes with it; what S5 has of it under the other account does not count here
+        val was = read(context, id)
         ReadingsSync.forget(context, id)
         forget(context, id)
-        change(context, id) { it.account = who }
+        change(context, id) { it.account = who; it.titles = was?.titles.orEmpty(); it.rest = was?.rest.orEmpty() }
         AsIsUpload.enqueue(context, id)
     }
 

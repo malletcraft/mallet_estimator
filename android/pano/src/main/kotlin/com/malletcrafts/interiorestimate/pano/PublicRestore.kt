@@ -119,7 +119,7 @@ object PublicRestore {
      * [l] [w] [h] are mm, NaN for a single photo's. [prep] lies on the pictures that came. [seen] is each figure with its
      * `at`, the base of the next PATCH. [unsure] are the figures that are in the record's own copy and not among S5's:
      * never taken, or taken out since -- kept, shown as not sent, asked about. [version] is null when this build could
-     * not read the whole record, so that its marks are compared before a record of this phone's takes its place.
+     * not read the whole record: the two are then not the same (PublicSend.record), and a Save asks before it replaces S5's.
      * [extra] is what the record holds that this build does not write, to go back with the next one.
      */
     class Room(
