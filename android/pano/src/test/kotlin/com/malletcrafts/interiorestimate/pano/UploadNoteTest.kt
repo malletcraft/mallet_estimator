@@ -3,6 +3,7 @@ package com.malletcrafts.interiorestimate.pano
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /**
  * THE AS-IS UPLOAD'S STORED NOTES AND THEIR LINES (port 61c slice M2). Three contracts:
@@ -185,8 +186,12 @@ class UploadNoteTest {
             UploadNote.PUBLIC_ROOM_NAME to "the room's name cannot be sent - 140 characters at most",
             UploadNote.PUBLIC_RECORD_LARGE to "this room's record is too large to send",
             UploadNote.PUBLIC_IMAGE_LARGE to "a picture of this room is too large to send",
+            // what S5 holds of the room (24 Dec 2026; DESIGN-public-signin §26)
+            UploadNote.PUBLIC_MCFT to "MCFT has worked on this room, so its marks can no longer be changed from this app. Photograph the room again to change them",
+            UploadNote.PUBLIC_NEWER to "this room was changed by MCFT or by another phone since this phone last sent it. Open the room to choose which copy stays",
+            UploadNote.PUBLIC_LEFT to "you left MCFT's copy of this room as it is",
         )
-        assertEquals(10, pins.size, "ten notes, each its own sentence")
+        assertEquals(13, pins.size, "thirteen notes, each its own sentence")
         for ((stored, want) in pins) {
             assertEquals(want, stored)
             assertEquals(stored, UploadNote.line(Tx.EN, stored), "the English table holds the stored bytes")
@@ -216,5 +221,40 @@ class UploadNoteTest {
         // a note that only starts like one is drawn as stored
         for (odd in listOf("storage full: ", "storage full: 12 MB", "storage full: 12 MB of 200", "storage full:  MB of  MB used"))
             assertEquals(odd, UploadNote.line(Tx.MR, odd), odd)
+    }
+
+    @Test fun `the storage note's two figures are read back for the banner, and from no other note`() {
+        assertEquals("199.9" to "200", UploadNote.storage(UploadNote.storageFull(used = 209_715_199, quota = 209_715_200)))
+        for (no in listOf(null, "", UploadNote.PUBLIC_FULL, "storage full: 12 MB of 200", "web answered 413: Storage limit reached")) assertNull(UploadNote.storage(no), "$no")
+    }
+
+    // ---- a public copy's room line (DESIGN-public-signin §26) ----
+
+    private fun photos(sent: Int, of: Int = 6, vararg why: Pair<PublicSend.Why, List<String>>) = PublicSend.Photos(sent, of, mapOf(*why))
+
+    @Test fun `the room line says how many photos are there and why a face is not`() {
+        fun of(s: UploadNote.Status?, r: UploadNote.Room) = UploadNote.roomLine(Tx.EN, s, r)
+        assertEquals("On web ✓ 14:05 · 6 of 6 photos", of(st("done", hm = "14:05"), UploadNote.Room(photos(6))))
+        assertEquals("On web ✓ 14:05 · 2 of 6 photos · Right wall, Floor: the four lines are not set yet · Ceiling: the picture is too large to send",
+            of(st("done", hm = "14:05"), UploadNote.Room(photos(2, 6, PublicSend.Why.LINES to listOf("right", "floor"), PublicSend.Why.LARGE to listOf("ceil")))))
+        assertEquals("Waiting to upload · 0 of 6 photos", of(st("waiting"), UploadNote.Room(photos(0))))
+        assertEquals("Not on web: storage full: 199.9 MB of 200 MB used · 2 of 6 photos",
+            of(st("refused", UploadNote.storageFull(209_715_199, 209_715_200)), UploadNote.Room(photos(2))))
+        // a single photo has one face: nothing "of 1" is said of it, and it is called Photo
+        assertEquals("On web ✓ 14:05", of(st("done", hm = "14:05"), UploadNote.Room(photos(1, 1))))
+        assertEquals("On web ✓ 14:05 · Photo: the four lines do not enclose a face",
+            of(st("done", hm = "14:05"), UploadNote.Room(photos(0, 1, PublicSend.Why.SHAPE to listOf("front")))))
+        // a room never queued says nothing of its photos, and a room with nothing to say has no line
+        assertEquals("", of(null, UploadNote.Room(photos(0))))
+        assertEquals("no client is named for this room", of(null, UploadNote.Room(photos(0), noClient = true)))
+    }
+
+    @Test fun `the room line says what S5 will not take or does not have - once each`() {
+        fun of(s: UploadNote.Status?, r: UploadNote.Room) = UploadNote.roomLine(Tx.EN, s, r)
+        val held = "MCFT has worked on this room, so its marks can no longer be changed from this app. Photograph the room again to change them"
+        assertEquals("On web ✓ 14:05 · 6 of 6 photos · $held · 2 figures on this phone only",
+            of(st("done", hm = "14:05"), UploadNote.Room(photos(6), held = true, figures = 2)))
+        assertEquals("Not on web: $held · 6 of 6 photos", of(st("refused", UploadNote.PUBLIC_MCFT), UploadNote.Room(photos(6), held = true)), "not said twice")
+        assertEquals("On web ✓ 14:05 · 1 figure on this phone only", of(st("done", hm = "14:05"), UploadNote.Room(null, figures = 1)))
     }
 }

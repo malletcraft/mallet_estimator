@@ -1413,6 +1413,16 @@
   "where": "v53build/app.js:582 · job",
   "kind": "static"
  },
+ "app.goes_phone_mcft_keeps": {
+  "en": "It goes from this phone: the original picture, its marks and its figures. What MCFT already has stays with MCFT, and Bring back my rooms in the menu can bring that copy back.",
+  "where": [
+   "S2 APK phone text · CaptureScreens.kt DeleteRow (the sign-in-once and rooms-back slice, 25 Dec 2026) · the delete question of a public copy, which deletes nothing at MCFT (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "app.height_floor_ceiling": {
   "en": "Height floor→ceiling",
   "where": "v53build/app.js:323 · tx",
@@ -2593,6 +2603,36 @@
    "phone-text"
   ]
  },
+ "app.note.public_mcft": {
+  "en": "MCFT has worked on this room, so its marks can no longer be changed from this app. Photograph the room again to change them",
+  "where": [
+   "S2 APK phone text · UploadNote.kt line and roomLine (the sign-in-once and rooms-back slice, 25 Dec 2026) · the room line of a public copy, and survey prep as it opens, when S5 keeps MCFT's own work on the capture; stored in English in asisupload/<id>.json (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_newer": {
+  "en": "this room was changed by MCFT or by another phone since this phone last sent it. Open the room to choose which copy stays",
+  "where": [
+   "S2 APK phone text · UploadNote.kt line (the sign-in-once and rooms-back slice, 25 Dec 2026) · the room line of a public copy whose record on S5 is newer than the one this phone knows; stored in English in asisupload/<id>.json (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_left": {
+  "en": "you left MCFT's copy of this room as it is",
+  "where": [
+   "S2 APK phone text · UploadNote.kt line (the sign-in-once and rooms-back slice, 25 Dec 2026) · the room line of a public copy after the safe answer to the question about a newer copy; stored in English in asisupload/<id>.json (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "app.note.readings_not_sent_x": {
   "en": "readings not sent: {why}",
   "where": [
@@ -2844,6 +2884,16 @@
   "en": "The original 360 and its survey prep — lines, marks and readings — go from this phone to free space. The capture, its faces in the gallery and the copy on the bench stay. Survey prep can no longer be opened for it here.",
   "where": "v53build/app.js:586 · srv",
   "kind": "static"
+ },
+ "app.original_from_mcft": {
+  "en": "Came back from MCFT, without its 360 view",
+  "where": [
+   "S2 APK phone text · CaptureScreens.kt CaptureScreen (the sign-in-once and rooms-back slice, 25 Dec 2026) · over the picture of a room S5 gave back, where a room taken here says Original 360 (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
  },
  "app.over_x": {
   "en": " over {pl}",
@@ -12861,6 +12911,64 @@
    "phone-text"
   ]
  },
+ "signin.banner.full": {
+  "en": "Your space with MCFT is full",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt banner (the sign-in-once and rooms-back slice, 25 Dec 2026) · the slim banner of an approved account S5 has no space left for (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.banner.full_x_x": {
+  "en": "{used} MB of {quota} MB used. New work stays on this phone and is tried again later.",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt banner (the sign-in-once and rooms-back slice, 25 Dec 2026) · under that title (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "used": "the MB the account holds with MCFT, from S5's answer (a figure)",
+   "quota": "the MB it may hold, from S5's answer (a figure)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.banner.back_x_x": {
+  "en": "Your rooms are coming back from MCFT: {here} of {all}",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt banner (the sign-in-once and rooms-back slice, 25 Dec 2026) · the slim banner's small line while an approved account's own rooms are read back (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "here": "how many are on this phone by now (a figure)",
+   "all": "how many are coming (a figure)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.banner.no_client": {
+  "en": "Some rooms have no client named. MCFT reads them as “not given”.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt NoClientBanner (the sign-in-once and rooms-back slice, 25 Dec 2026) · a slim line on the list of clients while a room is filed under no client (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.banner.name_client": {
+  "en": "Name the client",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt NoClientBanner (the sign-in-once and rooms-back slice, 25 Dec 2026) · that line's pill: it opens the client's own rename (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "signin.pending.title": {
   "en": "Waiting for approval",
   "where": [
@@ -13011,6 +13119,26 @@
    "phone-text"
   ]
  },
+ "signin.err.closed": {
+  "en": "Google sign-in closed before it finished. Tap to try again.",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt message (the sign-in-once and rooms-back slice, 25 Dec 2026) · under the button when Google's sheet went away without an account: a Back, a tap beside it or the phone itself, which Google's answer does not tell apart (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.err.no_account": {
+  "en": "There is no Google account on this phone to sign in with. Add one in the phone's settings, then try again.",
+  "where": [
+   "S2 APK phone text · PublicSignin.kt message (the sign-in-once and rooms-back slice, 25 Dec 2026) · under the button when Google has no account to offer (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "signin.err.offline": {
   "en": "Could not reach Mallet Crafts. Check the connection and try again. The app keeps working on this phone.",
   "where": [
@@ -13074,10 +13202,231 @@
    "phone-text"
   ]
  },
+ "signin.drawer.bring_back": {
+  "en": "Bring back my rooms",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt signinDrawerLines (the sign-in-once and rooms-back slice, 25 Dec 2026) · the drawer of an approved account: its own rooms are read back from S5, those deleted on this phone too (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "signin.stage": {
   "en": "STAGE",
   "where": [
    "S2 APK phone text · PublicSigninUi.kt StageRibbon (the public sign-in stage slice, 19 Dec 2026) · the yellow corner ribbon of the stage copy on P1, P3 and P5 (P6) (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.photos_x_x": {
+  "en": "{sent} of {all} photos",
+  "where": [
+   "S2 APK phone text · UploadNote.kt roomLine (the sign-in-once and rooms-back slice, 25 Dec 2026) · the room line of a public copy: how many of the room's pictures S5 has (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "sent": "how many S5 has (a figure)",
+   "all": "how many faces the room has (a figure)"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.why_lines_x": {
+  "en": "{faces}: the four lines are not set yet",
+  "where": [
+   "S2 APK phone text · UploadNote.kt roomLine (the sign-in-once and rooms-back slice, 25 Dec 2026) · why a face has no picture on S5 (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "faces": "the faces' own names, joined with commas (Masters.surface), or Photo"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.why_shape_x": {
+  "en": "{faces}: the four lines do not enclose a face",
+  "where": [
+   "S2 APK phone text · UploadNote.kt roomLine (the sign-in-once and rooms-back slice, 25 Dec 2026) · why a face has no picture on S5 (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "faces": "the faces' own names, joined with commas (Masters.surface), or Photo"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.why_large_x": {
+  "en": "{faces}: the picture is too large to send",
+  "where": [
+   "S2 APK phone text · UploadNote.kt roomLine (the sign-in-once and rooms-back slice, 25 Dec 2026) · why a face has no picture on S5 (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "faces": "the faces' own names, joined with commas (Masters.surface), or Photo"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.why_gone_x": {
+  "en": "{faces}: no picture on this phone",
+  "where": [
+   "S2 APK phone text · UploadNote.kt roomLine (the sign-in-once and rooms-back slice, 25 Dec 2026) · why a face has no picture on S5 (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "faces": "the faces' own names, joined with commas (Masters.surface), or Photo"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.figures_here_x": {
+  "en": "{n} figure{pl} on this phone only",
+  "where": [
+   "S2 APK phone text · UploadNote.kt roomLine (the sign-in-once and rooms-back slice, 25 Dec 2026) · figures S5 does not hold and this phone does not send by itself (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "n",
+   "pl": "n===1?'':'s'"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.no_client": {
+  "en": "no client is named for this room",
+  "where": [
+   "S2 APK phone text · UploadNote.kt roomLine (the sign-in-once and rooms-back slice, 25 Dec 2026) · a room filed under no client; the phone never fills one in (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.rooms_back_x": {
+  "en": "{n} room{pl} came back from MCFT",
+  "where": [
+   "S2 APK phone text · PublicRestore.kt (the sign-in-once and rooms-back slice, 25 Dec 2026) · the result line after Bring back my rooms (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "n",
+   "pl": "n===1?'':'s'"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.rooms_none": {
+  "en": "Every room MCFT holds for you is already on this phone.",
+  "where": [
+   "S2 APK phone text · PublicRestore.kt (the sign-in-once and rooms-back slice, 25 Dec 2026) · the result line after Bring back my rooms when there is nothing to bring (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.rooms_later": {
+  "en": "Some of your rooms have not come back yet. They are tried again when there is internet.",
+  "where": [
+   "S2 APK phone text · PublicRestore.kt (the sign-in-once and rooms-back slice, 25 Dec 2026) · the result line after Bring back my rooms when a room could not be read (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.newer_title": {
+  "en": "This room was changed elsewhere",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the question before this phone's record takes the place of a newer one on S5 (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.newer_x": {
+  "en": "{room}: MCFT, or another phone signed in as you, has changed this room since this phone last sent it. What you have here stays on this phone either way. To take MCFT's copy instead, delete this capture on this phone, then tap Bring back my rooms in the menu.",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the same question's text (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "room": "the room's name (Masters.room) and the day it was photographed"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.newer_leave": {
+  "en": "Leave MCFT's copy as it is",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the safe answer, first (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.newer_replace": {
+  "en": "Replace it with this phone's copy",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the other answer (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.figures_title": {
+  "en": "Figures MCFT does not have",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the question about figures that came back in a room's record and not among S5's own (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.figures_x_x": {
+  "en": "{room}: MCFT does not hold these figures. They never reached it, or they were taken out since: {list}",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the same question's text (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "room": "the room's name (Masters.room) and the day it was photographed",
+   "list": "the figures, each by its mark code and measure with its mm"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.figures_leave": {
+  "en": "Keep them on this phone only",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the safe answer, first (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.room.figures_send": {
+  "en": "Send them to MCFT",
+  "where": [
+   "S2 APK phone text · PublicRoomsUi.kt RoomQuestion (the sign-in-once and rooms-back slice, 25 Dec 2026) · the other answer (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [

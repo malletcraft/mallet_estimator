@@ -41,6 +41,39 @@ class PublicSigninTest {
         assertEquals("", assertIs<Verdict.Answered>(verdict(200, """{"status":"pending"}""")).me.email, "an e-mail S5 did not send reads as none")
     }
 
+    @Test fun `a sign-in hands the phone S5's own session, and anything else under the key is none`() {
+        val session = "s5p_" + "0123456789abcdef".repeat(4)
+        fun of(s: String?) = assertIs<Verdict.Answered>(verdict(200, """{"status":"approved","email":"$mira","name":"Mira"${if (s == null) "" else ",\"session\":" + s}}""")).me
+        assertEquals(session, of("\"$session\"").session); assertEquals("Mira", of(null).name)
+        assertNull(of(null).session, "an S5 from before sessions: Google's token goes on")
+        for (no in listOf("\"\"", "7", "\"s5p_\"", "\"" + session.dropLast(1) + "\"", "\"" + session.uppercase() + "\"", "\"mie_" + session.drop(4) + "\"", "\"" + session + "0\""))
+            assertNull(of(no).session, no)
+        assertFalse(of("\"$session\"").toString().contains("s5p_"), "nothing that prints the answer prints the session")
+    }
+
+    @Test fun `only an account S5 already knows is signed in without its Send to MCFT`() {
+        assertFalse(PublicSignin.known(null)); assertFalse(PublicSignin.known(Status.NEW), "signin would put it on MCFT's list")
+        for (s in Status.values().filter { it != Status.NEW }) assertTrue(PublicSignin.known(s), "$s")
+    }
+
+    @Test fun `a Google sign-in that gives no account says so in one line, whatever ended it`() {
+        val said = PublicSignin.NoAccount.values().map { PublicSignin.message(it, tx) }
+        assertEquals(said.size, said.toSet().size, "each its own")
+        assertEquals("Google sign-in closed before it finished. Tap to try again.", PublicSignin.message(PublicSignin.NoAccount.CLOSED, tx))
+        assertTrue(said.none { it.isBlank() || "\n" in it })
+    }
+
+    @Test fun `an approved account's banner says its space is full, or that its rooms are coming back`() {
+        fun of(p: Phase, news: PublicSignin.News) = PublicSignin.banner(p, mira, tx, news)!!
+        val full = of(Phase.APPROVED, PublicSignin.News(back = 1 to 3, full = "199.9" to "200"))
+        assertEquals(Tone.AMBER, full.tone); assertEquals("Your space with MCFT is full", full.title)
+        assertTrue("199.9 MB of 200 MB used" in full.sub); assertNull(full.button)
+        val back = of(Phase.APPROVED, PublicSignin.News(back = 2 to 5))
+        assertEquals(Tone.GREEN, back.tone); assertEquals("Your rooms are coming back from MCFT: 2 of 5", back.sub)
+        for (p in listOf(Phase.NOT_ASKED, Phase.PENDING, Phase.CLOSED))
+            assertEquals(PublicSignin.banner(p, mira, tx)!!.sub, of(p, PublicSignin.News(back = 2 to 5, full = "1" to "2")).sub, "$p: nothing of it is an approved account's")
+    }
+
     @Test fun `a 200 that is not S5's is no answer`() {
         assertIs<Verdict.Offline>(verdict(200, """{"status":"maybe","email":"$mira"}"""))
         assertIs<Verdict.Offline>(verdict(200, """{"email":"$mira"}"""))

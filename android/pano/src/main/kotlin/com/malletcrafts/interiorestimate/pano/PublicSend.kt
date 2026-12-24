@@ -27,9 +27,15 @@ object PublicSend {
     private const val KEY_ACTUAL = "actual" // text:value a key of the prep file, never shown
     private const val KEY_CODE = "code" // text:value a key of a mark, never shown
     private const val KEY_T = "t" // text:value a key of a mark, never shown
+    private const val KEY_ID = "id" // text:value a key of a mark, never shown
     private const val KEY_STATUS = "status" // text:value S5's wire key
     private const val KEY_QUOTA = "quota" // text:value S5's wire key
     private const val KEY_USED = "used" // text:value S5's wire key
+    private const val KEY_PREP = "prep" // text:value the record's key
+    private const val KEY_VERSION = "updated_at" // text:value S5's wire key
+    private const val KEY_HELD = "held" // text:value S5's wire key
+    private const val KEY_RECORD = "record" // text:value S5's wire key
+    private const val KEY_READINGS = "readings" // text:value S5's wire key
     private val LISTS = listOf(Layers.ELS, Layers.MEAS, Layers.CHAIN_LIST)
 
     /**
@@ -130,6 +136,139 @@ object PublicSend {
         return out
     }
 
+    // ---- what S5 holds of a capture, read before its record is sent (docs/public-send.md §4; DESIGN-public-signin §26)
+
+    /** S5's answer to a capture's GET: the record's [version], whether S5 would refuse a new one ([held]: MCFT has worked
+     *  on it), the [record] as stored and the figures, S5's own. */
+    class Stored(val version: String, val held: Boolean, val record: Map<String, Any?>, val readings: Map<String, Readings.Remote>) {
+        val prep: Map<String, Any?> get() = asMap(record[KEY_PREP]) ?: emptyMap()
+    }
+
+    /** [body], as plain maps, read as that answer; null when it is not one. */
+    fun stored(body: Map<String, Any?>?): Stored? {
+        val version = body?.get(KEY_VERSION) as? String ?: return null
+        val record = asMap(body[KEY_RECORD]) ?: return null
+        val figures = LinkedHashMap<String, Readings.Remote>()
+        for ((k, v) in asMap(body[KEY_READINGS]).orEmpty()) {
+            val m = asMap(v) ?: continue
+            figures[k] = Readings.Remote((m["v"] as? Number)?.toDouble(), m["by"] as? String ?: "", m["at"] as? String ?: continue) // text:value S5's wire keys
+        }
+        return Stored(version, body[KEY_HELD] == true, record, figures)
+    }
+
+    /** Every mark, line and chain of a prep [file], its id and its code. An item without an id is under '', which no phone's file has. */
+    fun marks(file: Map<String, Any?>): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for (v in asMap(file[KEY_W])?.values.orEmpty()) {
+            val s = asMap(v) ?: continue
+            for (k in LISTS) for (e in (s[k] as? List<*>).orEmpty()) {
+                val m = asMap(e) ?: continue
+                out[m[KEY_ID] as? String ?: ""] = m[KEY_CODE] as? String ?: ""
+            }
+        }
+        return out
+    }
+
+    /** What becomes of a capture's record: it goes; MCFT's work keeps S5's, and the pictures and figures alone go on; or the person is asked. */
+    enum class Record { SEND, MCFT, ASK }
+
+    /**
+     * MAY THIS PHONE'S RECORD TAKE THE PLACE OF THE ONE S5 HOLDS NOW ([stored]; null: it holds none)? A record replaces
+     * the stored one whole, so a newer one -- from another phone of the account, or MCFT's -- is never replaced without
+     * a yes. [version] is the one this phone last read or sent, null when it knows none (an earlier build sent the room,
+     * or the answer to its last send never came): then the marks are compared, and every mark S5 has must be among
+     * [mine]. [allowed] is the version the person said may be replaced -- that one, and no later one.
+     */
+    fun record(stored: Stored?, version: String?, allowed: String?, mine: Set<String>): Record = when {
+        stored == null -> Record.SEND
+        stored.held -> Record.MCFT
+        stored.version == version || stored.version == allowed -> Record.SEND
+        version == null && marks(stored.prep).keys.all { it in mine } -> Record.SEND
+        else -> Record.ASK
+    }
+
+    /** A face's picture that S5 holds from a build that did not note which lines it was cut by. */
+    const val UNKNOWN = "?" // text:value a stored marker, never shown
+
+    /**
+     * THE FACES WHOSE PICTURE GOES: of those that can be cut now ([keys]: face -> what it is cut by, SurveyPrep.Frame.key),
+     * the ones S5 holds none of, or one cut by other lines ([there]: face -> what the picture there was cut by). A picture
+     * S5 has is not sent again. [auto]: the job queued itself, so a picture there of [UNKNOWN] lines is left alone; a
+     * Save sends it once more, and it is known from then on.
+     */
+    fun faces(keys: Map<String, String>, there: Map<String, String>, auto: Boolean): Set<String> =
+        keys.filter { (s, key) -> there[s].let { it == null || it != key && !(auto && it == UNKNOWN) } }.keys
+
+    private fun line(v: Any?): String = ClientNames.fold(v as? String ?: "").take(ClientNames.MAX)
+
+    /**
+     * WHETHER A RECORD THAT GOES BY ITSELF HAS ANYTHING TO SAY: S5's [stored] record names the room's client, site or
+     * project otherwise than [mine] does -- a name this phone does not have is no difference -- or its surfaces are not
+     * the ones [mine] carries (their size, and which have a picture). A record sent makes its capture the room's current
+     * one, so nothing else sends one unasked.
+     */
+    fun differs(mine: Map<String, Any?>, surfaces: Map<String, Any?>, stored: Map<String, Any?>): Boolean {
+        for (k in listOf(ClientNames.KEY, "site", "project_title")) line(mine[k]).let { if (it.isNotEmpty() && it != line(stored[k])) return true } // text:value the record's keys
+        val theirs = asMap(stored["surfaces"]).orEmpty() // text:value the record's key
+        fun size(m: Map<String, Any?>?, k: String) = (m?.get(k) as? Number)?.toDouble()
+        return surfaces.any { (s, v) ->
+            val a = asMap(v); val b = asMap(theirs[s])
+            !Readings.same(size(a, "a"), size(b, "a")) || !Readings.same(size(a, "b"), size(b, "b")) ||
+                (a?.get("image") == true) != (b?.get("image") == true) // text:value the record's keys
+        }
+    }
+
+    /**
+     * WHERE S5 KEEPS MCFT'S RECORD ([stored]), the codes whose figures may still go: a mark that is the same mark, by its
+     * id AND its code, on both. A mark drawn here since has a code that may be another mark's there.
+     */
+    fun shared(mine: Map<String, Any?>, stored: Map<String, Any?>): Set<String> {
+        val theirs = marks(stored)
+        return marks(mine).filter { (id, code) -> id.isNotEmpty() && code.isNotEmpty() && theirs[id] == code }.values.toSet()
+    }
+
+    /**
+     * [p] WITHOUT WHAT DOES NOT GO BY ITSELF: a figure of [still] that reads as it did when it was put there (one S5 may
+     * have taken out, or keeps another figure for and does not tell: §26) -- changed since, it goes -- and, with [codes],
+     * every figure of another mark.
+     */
+    fun going(p: Readings.Push, still: Map<String, Double?>, codes: Set<String>?): Readings.Push {
+        val keys = p.set.keys.filter { k ->
+            !(k in still && Readings.same(still[k], p.set[k])) && (codes == null || k.substringBefore('.') in codes)
+        }
+        return if (keys.size == p.set.size) p else Readings.Push(keys.associateWith { p.set[it] }, keys.associateWith { p.base[it] })
+    }
+
+    // ---- how much of a room is there ----
+
+    /** Why a face has no picture on S5: its four lines are not set, they enclose nothing that can be squared, its picture is over S5's limit, or this phone has none to cut it from. */
+    enum class Why { LINES, SHAPE, LARGE, GONE }
+
+    /** [sent] of the room's [of] faces have a picture on S5; [why] names the faces that cannot go as they are, by reason. */
+    class Photos(val sent: Int, val of: Int, val why: Map<Why, List<String>>)
+
+    /**
+     * How much of a room is on S5, face by face in the one surface order. [faces]: the room's (six, or a single photo's
+     * one). [done]: its four lines are set. [keys]: what each can be cut by now. [there] and [large]: what S5 holds, and
+     * what was too large, by what it was cut by. [has]: this phone has a picture to cut it from.
+     */
+    fun photos(faces: List<String>, done: (String) -> Boolean, keys: Map<String, String>, there: Map<String, String>,
+               large: Map<String, String>, has: (String) -> Boolean): Photos {
+        val why = LinkedHashMap<Why, MutableList<String>>()
+        for (s in faces) {
+            if (s in there) continue
+            val w = when {
+                !has(s) -> Why.GONE
+                !done(s) -> Why.LINES
+                keys[s] == null -> Why.SHAPE
+                large[s] == keys[s] -> Why.LARGE
+                else -> continue
+            }
+            why.getOrPut(w) { ArrayList() }.add(s)
+        }
+        return Photos(faces.count { it in there }, faces.size, why)
+    }
+
     /** [local] without the figures of the [vendor] marks (a reading's key is `<mark code>.<measure>`). */
     fun <V> figures(local: Map<String, V>, vendor: Set<String>): Map<String, V> =
         if (vendor.isEmpty()) local else local.filterKeys { it.substringBefore('.') !in vendor }
@@ -183,6 +322,16 @@ object PublicSend {
         }
         else -> null
     }
+
+    /**
+     * A record's 409 THAT MAY BE MCFT'S OWN WORK (docs/public-send.md, "Every answer"): it names no freeze. With
+     * `layer` it is MCFT's vendor review for certain; with neither key the capture is read again, and its `held` says
+     * whether it is MCFT's work -- the record alone ends then, its pictures and figures go on -- or a refusal of the room.
+     */
+    fun mcft409(r: AlbumWire.Read, code: Int, body: Any?): Boolean = code == 409 && r.field(body, "frozen") != true // text:value S5's wire key
+
+    /** How long a room S5 had no space for waits before it is tried again by itself: MCFT makes the room, and nobody says when. */
+    const val FULL_WAIT_MS = 6L * 60 * 60 * 1000
 
     /**
      * ONE fresh token for a 401, then the same request ONCE more - never a loop: [call] runs; when it

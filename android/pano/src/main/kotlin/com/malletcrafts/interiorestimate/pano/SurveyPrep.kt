@@ -132,7 +132,7 @@ object SurveyPrep {
     fun cutView(pano: Panorama.Image, s: String): Panorama.Image {
         val (w, h) = dimOf(s).let { it[0] to it[1] }
         val out = IntArray(w * h)
-        val flat = if (pano.flat) Flat(pano) else null
+        val flat = flatOf(pano, s)
         for (y in 0 until h) for (x in 0 until w) {
             out[y * w + x] = if (flat != null) flat.at(x + 0.5, y + 0.5) else WallCorners.sample(pano, ray(s, x + 0.5, y + 0.5))
         }
@@ -145,17 +145,29 @@ object SurveyPrep {
     // they are) and sent to S5 as `photo` (AsIsPath.photoPrep). It is a FLAT picture: where a 360 is read by direction,
     // the photo is laid WHOLE into the wall view, centred, one scale both ways, and whatever is beside it is black.
 
-    /** Where a flat photo of [w] x [h] pixels lies in the wall view, in view px: left, top, right, bottom. */
-    fun photoRect(w: Int, h: Int): DoubleArray {
-        val k = fitScale(VW.toDouble(), VH.toDouble(), w.toDouble(), h.toDouble())
-        val x0 = (VW - w * k) / 2
-        val y0 = (VH - h * k) / 2
+    /** Where a flat picture of [w] x [h] lies in the view of [s] -- a single photo's is the wall view -- in view px: left, top, right, bottom. */
+    fun photoRect(w: Double, h: Double, s: String = PHOTO_SURFACE): DoubleArray {
+        val vw = dimOf(s)[0].toDouble()
+        val vh = dimOf(s)[1].toDouble()
+        val k = fitScale(vw, vh, w, h)
+        val x0 = (vw - w * k) / 2
+        val y0 = (vh - h * k) / 2
         return doubleArrayOf(x0, y0, x0 + w * k, y0 + h * k)
     }
 
-    /** A flat photo read at a point of the wall view: bilinear, the edge pixel held at the edge, black beside it. */
-    private class Flat(val p: Panorama.Image) {
-        private val r = photoRect(p.width, p.height)
+    fun photoRect(w: Int, h: Int): DoubleArray = photoRect(w.toDouble(), h.toDouble())
+
+    /** What a surface of [pano] is read from when it is no sphere: the single photo, or the picture S5 gave back for [s]
+     *  (Panorama.Image.faces) -- one black pixel where it gave none. Null: a 360, read by direction. */
+    private fun flatOf(pano: Panorama.Image, s: String): Flat? = when {
+        pano.faces != null -> Flat(pano.faces[s] ?: Panorama.Image(1, 1, IntArray(1)), s)
+        pano.flat -> Flat(pano, PHOTO_SURFACE)
+        else -> null
+    }
+
+    /** A flat picture read at a point of the view of [s]: bilinear, the edge pixel held at the edge, black beside it. */
+    private class Flat(val p: Panorama.Image, s: String) {
+        private val r = photoRect(p.width.toDouble(), p.height.toDouble(), s)
         private val k = (r[2] - r[0]) / p.width
         fun at(px: Double, py: Double): Int {
             if (px < r[0] || py < r[1] || px >= r[2] || py >= r[3]) return 0
@@ -202,14 +214,20 @@ object SurveyPrep {
         val r = photoRect(w, h)
         val dx = (r[2] - r[0]) * inset
         val dy = (r[3] - r[1]) * inset
-        val x0 = r[0] + dx; val x1 = r[2] - dx; val y0 = r[1] + dy; val y1 = r[3] - dy
-        fun at(ax: Double, ay: Double, bx: Double, by: Double, t: Double) = doubleArrayOf(ax + (bx - ax) * t, ay + (by - ay) * t)
-        val lines = base.surface(PHOTO_SURFACE).lines
-        lines["bottom"] = arrayOf(at(x0, y1, x1, y1, .25), at(x0, y1, x1, y1, .75))
-        lines["top"] = arrayOf(at(x0, y0, x1, y0, .25), at(x0, y0, x1, y0, .75))
-        lines["left"] = arrayOf(at(x0, y1, x0, y0, .3), at(x0, y1, x0, y0, .7))
-        lines["right"] = arrayOf(at(x1, y1, x1, y0, .3), at(x1, y1, x1, y0, .7))
+        base.surface(PHOTO_SURFACE).lines.putAll(edgeLines(doubleArrayOf(r[0] + dx, r[1] + dy, r[2] - dx, r[3] - dy)))
         return Prep(base.surfaces, base.actual, mapOf(KEY_PHOTO to true))
+    }
+
+    /** The four lines along the edges of [r] (left, top, right, bottom, view px), each held by two points inside its edge. */
+    fun edgeLines(r: DoubleArray): Map<String, Array<DoubleArray>> {
+        val x0 = r[0]; val y0 = r[1]; val x1 = r[2]; val y1 = r[3]
+        fun at(ax: Double, ay: Double, bx: Double, by: Double, t: Double) = doubleArrayOf(ax + (bx - ax) * t, ay + (by - ay) * t)
+        return mapOf(
+            "bottom" to arrayOf(at(x0, y1, x1, y1, .25), at(x0, y1, x1, y1, .75)),
+            "top" to arrayOf(at(x0, y0, x1, y0, .25), at(x0, y0, x1, y0, .75)),
+            "left" to arrayOf(at(x0, y1, x0, y0, .3), at(x0, y1, x0, y0, .7)),
+            "right" to arrayOf(at(x1, y1, x1, y0, .3), at(x1, y1, x1, y0, .7)),
+        )
     }
 
     /**
@@ -339,7 +357,7 @@ object SurveyPrep {
         val w = ext[2] - ext[0]; val h = ext[3] - ext[1]
         require(w > 0 && h > 0) { "empty cut ${ext.joinToString()}" }
         val out = IntArray(w * h)
-        val flat = if (pano.flat) Flat(pano) else null
+        val flat = flatOf(pano, s)
         for (y in 0 until h) {
             onRow()
             for (x in 0 until w) out[y * w + x] =
@@ -658,7 +676,7 @@ object SurveyPrep {
                clip: DoubleArray = lim(s)): Panorama.Image {
         val out = IntArray(sq.width * sq.height)
         val pt = DoubleArray(2)
-        val flat = if (pano.flat) Flat(pano) else null
+        val flat = flatOf(pano, s)
         for (row in 0 until sq.height) {
             val my = sq.mmY((if (flipY) sq.height - 1 - row else row) + 0.5)
             for (col in 0 until sq.width) {

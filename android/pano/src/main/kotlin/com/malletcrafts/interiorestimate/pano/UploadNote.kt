@@ -1,5 +1,6 @@
 package com.malletcrafts.interiorestimate.pano
 
+import com.malletcrafts.interiorestimate.pano.i18n.Masters
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 
 /**
@@ -71,6 +72,11 @@ object UploadNote {
     const val PUBLIC_RECORD_LARGE = "this room's record is too large to send" // text:value a stored note, shown through tx.app_note_public_record_large
     const val PUBLIC_IMAGE_LARGE = "a picture of this room is too large to send" // text:value a stored note, shown through tx.app_note_public_image_large
 
+    // what S5 holds of the room decides these three (PublicSend.record; DESIGN-public-signin.md §26)
+    const val PUBLIC_MCFT = "MCFT has worked on this room, so its marks can no longer be changed from this app. Photograph the room again to change them" // text:value a stored note, shown through tx.app_note_public_mcft
+    const val PUBLIC_NEWER = "this room was changed by MCFT or by another phone since this phone last sent it. Open the room to choose which copy stays" // text:value a stored note, shown through tx.app_note_public_newer
+    const val PUBLIC_LEFT = "you left MCFT's copy of this room as it is" // text:value a stored note, shown through tx.app_note_public_left
+
     // the storage refusal: ONE composer and ONE parser, both here, over the same constants
     private const val STORAGE_FULL_HEAD = "storage full: " // text:value a stored note's head, shown through tx.app_note_public_storage_full_x
     private const val STORAGE_FULL_MID = " MB of " // text:value the stored note's middle, shown through tx.app_note_public_storage_full_x
@@ -87,12 +93,11 @@ object UploadNote {
     fun storageFull(used: Long, quota: Long): String =
         STORAGE_FULL_HEAD + mb(used) + STORAGE_FULL_MID + mb(quota) + STORAGE_FULL_TAIL
 
-    private fun storageFullLine(tx: Tx, note: String): String? {
-        val rest = note.removePrefix(STORAGE_FULL_HEAD)
-        if (!rest.endsWith(STORAGE_FULL_TAIL)) return null
-        val parts = rest.removeSuffix(STORAGE_FULL_TAIL).split(STORAGE_FULL_MID)
-        if (parts.size != 2 || parts.any { it.isEmpty() }) return null
-        return tx.app_note_public_storage_full_x(used = parts[0], quota = parts[1])
+    /** The figures of a stored storage refusal, `used` and `quota` in MB as they are shown; null for any other note. */
+    fun storage(note: String?): Pair<String, String>? {
+        if (note == null || !note.startsWith(STORAGE_FULL_HEAD) || !note.endsWith(STORAGE_FULL_TAIL)) return null
+        val parts = note.removePrefix(STORAGE_FULL_HEAD).removeSuffix(STORAGE_FULL_TAIL).split(STORAGE_FULL_MID)
+        return if (parts.size != 2 || parts.any { it.isEmpty() }) null else parts[0] to parts[1]
     }
 
     // the only-staff refusal: ONE composer and ONE parser, both here, over the same constants —
@@ -155,9 +160,12 @@ object UploadNote {
         PUBLIC_ROOM_NAME -> tx.app_note_public_room_name
         PUBLIC_RECORD_LARGE -> tx.app_note_public_record_large
         PUBLIC_IMAGE_LARGE -> tx.app_note_public_image_large
+        PUBLIC_MCFT -> tx.app_note_public_mcft
+        PUBLIC_NEWER -> tx.app_note_public_newer
+        PUBLIC_LEFT -> tx.app_note_public_left
         else -> when {
             note.startsWith(ONLY_STAFF_IS) -> onlyStaffLine(tx, note)
-            note.startsWith(STORAGE_FULL_HEAD) -> storageFullLine(tx, note) ?: note
+            note.startsWith(STORAGE_FULL_HEAD) -> storage(note)?.let { tx.app_note_public_storage_full_x(used = it.first, quota = it.second) } ?: note
             note.startsWith(SIGN_AGAIN_PREFIX) ->
                 tx.app_note_sign_again_x(line(tx, note.substring(SIGN_AGAIN_PREFIX.length)))
             note.startsWith(READINGS_NOT_SENT_PREFIX) ->
@@ -210,4 +218,36 @@ object UploadNote {
         else -> tx.common_waiting_upload +
             (s.note?.takeIf { it.isNotBlank() }?.let { " · " + line(tx, it) } ?: "") // text:value the " · " join
     }
+
+    /**
+     * WHAT A PUBLIC COPY'S ROOM SAYS OF ITSELF beyond its upload state (DESIGN-public-signin.md §26): how many of its
+     * pictures S5 has, and for a face that cannot go why, by the face's own name; that MCFT has worked on it ([held]);
+     * how many of its figures S5 does not have ([figures]); and that no client is named for it ([noClient]) -- which MCFT
+     * reads as "not given", and which this phone never fills in by itself.
+     */
+    class Room(val photos: PublicSend.Photos?, val held: Boolean = false, val figures: Int = 0, val noClient: Boolean = false)
+
+    private fun photosLine(tx: Tx, p: PublicSend.Photos): String {
+        val one = p.of == 1
+        val head = if (one) emptyList() else listOf(tx.send_photos_x_x(sent = p.sent.toString(), all = p.of.toString()))
+        val why = p.why.map { (w, faces) ->
+            val names = if (one) tx.common_photo_2 else faces.joinToString(", ") { Masters.surface(tx, SurveyPrep.NAME.getValue(it)) } // text:value the list separator
+            when (w) {
+                PublicSend.Why.LINES -> tx.send_why_lines_x(names)
+                PublicSend.Why.SHAPE -> tx.send_why_shape_x(names)
+                PublicSend.Why.LARGE -> tx.send_why_large_x(names)
+                PublicSend.Why.GONE -> tx.send_why_gone_x(names)
+            }
+        }
+        return (head + why).joinToString(" · ") // text:value the " · " join
+    }
+
+    /** The whole line of a public copy's room: its upload state as [statusLine] draws it ([s]; null: never queued), then what [Room] adds. '' when there is nothing to say. */
+    fun roomLine(tx: Tx, s: Status?, room: Room): String = listOfNotNull(
+        s?.let { statusLine(tx, Status(it.state, it.hm, it.note, image = true, ok = it.ok)) },
+        room.photos?.takeIf { s != null }?.let { photosLine(tx, it) }?.takeIf { it.isNotEmpty() },
+        tx.app_note_public_mcft.takeIf { room.held && s?.note != PUBLIC_MCFT },
+        room.figures.takeIf { it > 0 }?.let { tx.send_figures_here_x(it) },
+        tx.send_no_client.takeIf { room.noClient },
+    ).joinToString(" · ") // text:value the " · " join
 }

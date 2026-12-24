@@ -184,6 +184,7 @@ app.generate_both_your_user	app_generate_both_your_user	static	-
 app.gmail_simulated	-	skipped	prototype-only
 app.goes_phone_erpnext_everyone	app_goes_phone_erpnext_everyone	static	-
 app.goes_phone_queue_row	app_goes_phone_queue_row	static	-
+app.goes_phone_mcft_keeps	app_goes_phone_mcft_keeps	static	-
 app.height_floor_ceiling	app_height_floor_ceiling	static	-
 app.height_floor_ceiling_required	app_height_floor_ceiling_required	static	-
 app.height_mm_1829_6096	app_height_mm_1829_6096	static	-
@@ -319,6 +320,9 @@ app.note.public_room_name	app_note_public_room_name	static	-
 app.note.public_sign_in	app_note_public_sign_in	static	-
 app.note.public_sign_in_again	app_note_public_sign_in_again	static	-
 app.note.public_storage_full_x	app_note_public_storage_full_x	template	used: String · quota: String
+app.note.public_mcft	app_note_public_mcft	static	-
+app.note.public_newer	app_note_public_newer	static	-
+app.note.public_left	app_note_public_left	static	-
 app.note.readings_not_sent_x	app_note_readings_not_sent_x	template	why: String
 app.note.sign_again_x	app_note_sign_again_x	template	why: String
 app.note.signed_out_meanwhile	app_note_signed_out_meanwhile	static	-
@@ -347,6 +351,7 @@ app.opening_360	app_opening_360	static	-
 app.original	app_original	static	-
 app.original_360	app_original_360	static	-
 app.original_360_survey_prep	app_original_360_survey_prep	static	-
+app.original_from_mcft	app_original_from_mcft	static	-
 app.over_x	app_over_x	template	plN: Int
 app.pack_export	app_pack_export	static	-
 app.pack_export_client	app_pack_export_client	static	-
@@ -1461,6 +1466,11 @@ signin.banner.signed_in_as_x	signin_banner_signed_in_as_x	template	who: String
 signin.banner.send	signin_banner_send	static	-
 signin.banner.approved	signin_banner_approved	static	-
 signin.banner.sign_again	signin_banner_sign_again	static	-
+signin.banner.full	signin_banner_full	static	-
+signin.banner.full_x_x	signin_banner_full_x_x	template	used: String · quota: String
+signin.banner.back_x_x	signin_banner_back_x_x	template	here: String · all: String
+signin.banner.no_client	signin_banner_no_client	static	-
+signin.banner.name_client	signin_banner_name_client	static	-
 signin.pending.title	signin_pending_title	static	-
 signin.pending.body	signin_pending_body	static	-
 signin.row.signed_in_as	signin_row_signed_in_as	static	-
@@ -1476,13 +1486,34 @@ signin.closed.body	signin_closed_body	static	-
 signin.closed.back	signin_closed_back	static	-
 signin.signout	signin_signout	static	-
 signin.err.unavailable	signin_err_unavailable	static	-
+signin.err.closed	signin_err_closed	static	-
+signin.err.no_account	signin_err_no_account	static	-
 signin.err.offline	signin_err_offline	static	-
 signin.err.not_ready	signin_err_not_ready	static	-
 signin.err.again	signin_err_again	static	-
 signin.err.refused_x	signin_err_refused_x	template	code: String
 signin.drawer.sign_in	signin_drawer_sign_in	static	-
 signin.drawer.sign_out	signin_drawer_sign_out	static	-
+signin.drawer.bring_back	signin_drawer_bring_back	static	-
 signin.stage	signin_stage	static	-
+send.photos_x_x	send_photos_x_x	template	sent: String · all: String
+send.why_lines_x	send_why_lines_x	template	faces: String
+send.why_shape_x	send_why_shape_x	template	faces: String
+send.why_large_x	send_why_large_x	template	faces: String
+send.why_gone_x	send_why_gone_x	template	faces: String
+send.figures_here_x	send_figures_here_x	template	n: Int
+send.no_client	send_no_client	static	-
+send.rooms_back_x	send_rooms_back_x	template	n: Int
+send.rooms_none	send_rooms_none	static	-
+send.rooms_later	send_rooms_later	static	-
+ask.room.newer_title	ask_room_newer_title	static	-
+ask.room.newer_x	ask_room_newer_x	template	room: String
+ask.room.newer_leave	ask_room_newer_leave	static	-
+ask.room.newer_replace	ask_room_newer_replace	static	-
+ask.room.figures_title	ask_room_figures_title	static	-
+ask.room.figures_x_x	ask_room_figures_x_x	template	room: String · list: String
+ask.room.figures_leave	ask_room_figures_leave	static	-
+ask.room.figures_send	ask_room_figures_send	static	-
 site.bungalow	site_bungalow	static	-
 site.flat	site_flat	static	-
 site.office	site_office	static	-

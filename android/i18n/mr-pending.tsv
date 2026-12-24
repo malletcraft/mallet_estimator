@@ -92,6 +92,11 @@
 # drawer line that Google Play's update brings -- the pill (app.update_now), the line while it downloads (app.update_downloading), the
 # line once it is on the phone (app.update_downloaded) and the tap that restarts into it (app.update_restart). 352 rows in all: 348
 # stood before these four, the 349 above being one too many.
+# Sign in once, send by itself, rooms come back (25 Dec 2026) added 31 (DESIGN-public-signin.md §26): why Google's sign-in ended without
+# an account (signin.err.closed / no_account), what an approved account's banner and drawer say (signin.banner.full*, back_x_x, no_client,
+# name_client, signin.drawer.bring_back), a public copy's room line (send.*, app.note.public_mcft / newer / left), the two questions about a
+# room S5 holds otherwise (ask.room.*), and what a room without its 360 and a delete in a public copy say (app.original_from_mcft,
+# app.goes_phone_mcft_keeps). 383 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -445,3 +450,34 @@ app.update_downloaded	Update downloaded
 app.update_downloading	Downloading update…
 app.update_now	Update
 app.update_restart	Restart to update
+app.note.public_mcft	MCFT has worked on this room, so its marks can no longer be changed from this app. Photograph the room again to change them
+app.note.public_newer	this room was changed by MCFT or by another phone since this phone last sent it. Open the room to choose which copy stays
+app.note.public_left	you left MCFT's copy of this room as it is
+app.original_from_mcft	Came back from MCFT, without its 360 view
+app.goes_phone_mcft_keeps	It goes from this phone: the original picture, its marks and its figures. What MCFT already has stays with MCFT, and Bring back my rooms in the menu can bring that copy back.
+signin.err.closed	Google sign-in closed before it finished. Tap to try again.
+signin.err.no_account	There is no Google account on this phone to sign in with. Add one in the phone's settings, then try again.
+signin.banner.full	Your space with MCFT is full
+signin.banner.full_x_x	{used} MB of {quota} MB used. New work stays on this phone and is tried again later.
+signin.banner.back_x_x	Your rooms are coming back from MCFT: {here} of {all}
+signin.banner.no_client	Some rooms have no client named. MCFT reads them as “not given”.
+signin.banner.name_client	Name the client
+signin.drawer.bring_back	Bring back my rooms
+send.photos_x_x	{sent} of {all} photos
+send.why_lines_x	{faces}: the four lines are not set yet
+send.why_shape_x	{faces}: the four lines do not enclose a face
+send.why_large_x	{faces}: the picture is too large to send
+send.why_gone_x	{faces}: no picture on this phone
+send.figures_here_x	{n} figure{pl} on this phone only
+send.no_client	no client is named for this room
+send.rooms_back_x	{n} room{pl} came back from MCFT
+send.rooms_none	Every room MCFT holds for you is already on this phone.
+send.rooms_later	Some of your rooms have not come back yet. They are tried again when there is internet.
+ask.room.newer_title	This room was changed elsewhere
+ask.room.newer_x	{room}: MCFT, or another phone signed in as you, has changed this room since this phone last sent it. What you have here stays on this phone either way. To take MCFT's copy instead, delete this capture on this phone, then tap Bring back my rooms in the menu.
+ask.room.newer_leave	Leave MCFT's copy as it is
+ask.room.newer_replace	Replace it with this phone's copy
+ask.room.figures_title	Figures MCFT does not have
+ask.room.figures_x_x	{room}: MCFT does not hold these figures. They never reached it, or they were taken out since: {list}
+ask.room.figures_leave	Keep them on this phone only
+ask.room.figures_send	Send them to MCFT

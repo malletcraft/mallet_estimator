@@ -565,6 +565,10 @@
  "app.goes_phone_queue_row": {
   "mr": "हे या फोनवरून जाते — रांगेतील ओळ, मूळ फोटो आणि गॅलरीतील बाजू. ते सर्व्हरवर पोहोचलेच नाही, त्यामुळे तिथे काढण्यासारखे काही नाही."
  },
+ "app.goes_phone_mcft_keeps": {
+  "mr": "It goes from this phone: the original picture, its marks and its figures. What MCFT already has stays with MCFT, and Bring back my rooms in the menu can bring that copy back.",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "app.height_floor_ceiling": {
   "mr": "उंची जमीन→छत"
  },
@@ -1008,6 +1012,18 @@
   "mr": "storage full: {used} MB of {quota} MB used",
   "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "app.note.public_mcft": {
+  "mr": "MCFT has worked on this room, so its marks can no longer be changed from this app. Photograph the room again to change them",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_newer": {
+  "mr": "this room was changed by MCFT or by another phone since this phone last sent it. Open the room to choose which copy stays",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_left": {
+  "mr": "you left MCFT's copy of this room as it is",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "app.note.readings_not_sent_x": {
   "mr": "रीडिंग पाठवले नाहीत: {why}"
  },
@@ -1092,6 +1108,10 @@
  },
  "app.original_360_survey_prep": {
   "mr": "मूळ 360 आणि त्याची सर्व्हे तयारी — रेषा, मार्क आणि रीडिंग — या फोनवरून काढून जागा मोकळी होईल. कॅप्चर, गॅलरीतील त्याच्या बाजू आणि बेंचवरची प्रत राहतील. त्यासाठी सर्व्हे तयारी इथे पुन्हा उघडता येणार नाही."
+ },
+ "app.original_from_mcft": {
+  "mr": "Came back from MCFT, without its 360 view",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "app.over_x": {
   "mr": " · {pl}",
@@ -4954,6 +4974,26 @@
   "mr": "Sign in again to send",
   "note": "the public send slice (21 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "signin.banner.full": {
+  "mr": "Your space with MCFT is full",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.banner.full_x_x": {
+  "mr": "{used} MB of {quota} MB used. New work stays on this phone and is tried again later.",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.banner.back_x_x": {
+  "mr": "Your rooms are coming back from MCFT: {here} of {all}",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.banner.no_client": {
+  "mr": "Some rooms have no client named. MCFT reads them as “not given”.",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.banner.name_client": {
+  "mr": "Name the client",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "signin.pending.title": {
   "mr": "Waiting for approval",
   "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
@@ -5014,6 +5054,14 @@
   "mr": "Google sign-in is not available on this phone right now.",
   "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "signin.err.closed": {
+  "mr": "Google sign-in closed before it finished. Tap to try again.",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "signin.err.no_account": {
+  "mr": "There is no Google account on this phone to sign in with. Add one in the phone's settings, then try again.",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "signin.err.offline": {
   "mr": "Could not reach Mallet Crafts. Check the connection and try again. The app keeps working on this phone.",
   "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
@@ -5038,9 +5086,85 @@
   "mr": "Sign out of Google",
   "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "signin.drawer.bring_back": {
+  "mr": "Bring back my rooms",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "signin.stage": {
   "mr": "STAGE",
   "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.photos_x_x": {
+  "mr": "{sent} of {all} photos",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.why_lines_x": {
+  "mr": "{faces}: the four lines are not set yet",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.why_shape_x": {
+  "mr": "{faces}: the four lines do not enclose a face",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.why_large_x": {
+  "mr": "{faces}: the picture is too large to send",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.why_gone_x": {
+  "mr": "{faces}: no picture on this phone",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.figures_here_x": {
+  "mr": "{n} figure{pl} on this phone only",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.no_client": {
+  "mr": "no client is named for this room",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.rooms_back_x": {
+  "mr": "{n} room{pl} came back from MCFT",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.rooms_none": {
+  "mr": "Every room MCFT holds for you is already on this phone.",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.rooms_later": {
+  "mr": "Some of your rooms have not come back yet. They are tried again when there is internet.",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.room.newer_title": {
+  "mr": "This room was changed elsewhere",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.room.newer_x": {
+  "mr": "{room}: MCFT, or another phone signed in as you, has changed this room since this phone last sent it. What you have here stays on this phone either way. To take MCFT's copy instead, delete this capture on this phone, then tap Bring back my rooms in the menu.",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.room.newer_leave": {
+  "mr": "Leave MCFT's copy as it is",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.room.newer_replace": {
+  "mr": "Replace it with this phone's copy",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.room.figures_title": {
+  "mr": "Figures MCFT does not have",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.room.figures_x_x": {
+  "mr": "{room}: MCFT does not hold these figures. They never reached it, or they were taken out since: {list}",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.room.figures_leave": {
+  "mr": "Keep them on this phone only",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.room.figures_send": {
+  "mr": "Send them to MCFT",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "site.bungalow": {
   "mr": "बंगला"

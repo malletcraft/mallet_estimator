@@ -163,6 +163,16 @@ object SurveyRef {
 
     private fun qList(q: List<DoubleArray>) = q.map { listOf(it[0], it[1]) }
 
+    /**
+     * THE REFERENCE OF A FACE THAT CAME BACK FROM S5 ALREADY SQUARED (DESIGN-public-signin §26), as stored: the whole
+     * picture -- [r] is where it lies in the face's view, left, top, right, bottom -- is [a] x [b] mm, as S5's record
+     * says. It holds a size the laser's L, W and H do not give (the face was squared through a reference on the phone
+     * that sent it). Hidden and locked: there is nothing on this picture for a hand to lay it on.
+     */
+    fun ofPicture(r: DoubleArray, a: Double, b: Double): Map<String, Any?> = linkedMapOf(
+        "on" to true, "q" to listOf(listOf(r[0], r[3]), listOf(r[2], r[3]), listOf(r[2], r[1]), listOf(r[0], r[1])),
+        "w" to a, "h" to b, "shown" to false, "locked" to true)
+
     // ------------------------------------------------------------ the frame
 
     private fun mul3(a: DoubleArray, b: DoubleArray): DoubleArray = DoubleArray(9) { k ->

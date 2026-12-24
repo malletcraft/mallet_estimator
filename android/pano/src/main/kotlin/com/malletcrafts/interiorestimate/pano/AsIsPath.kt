@@ -99,6 +99,22 @@ object AsIsPath {
         return o
     }
 
+    /** THE WAY BACK of [photoPrep]: a single photo's `prep` as S5 gives it, as the phone's own file has it -- its one
+     *  surface under [SurveyPrep.PHOTO_SURFACE], with the phone's marker, every other key as it came. */
+    fun photoFile(sent: Map<String, Any?>): LinkedHashMap<String, Any?> {
+        val o = LinkedHashMap(sent)
+        o["w"] = LinkedHashMap<String, Any?>().also { it[SurveyPrep.PHOTO_SURFACE] = (sent["w"] as? Map<*, *>)?.get(PHOTO) }
+        o[SurveyPrep.KEY_PHOTO] = true
+        return o
+    }
+
+    /** THE WAY BACK of [roomOf]: the phone's name of the room S5 files [capture] under -- a single photo's without exactly
+     *  the tail [roomOf] put there. Null when [roomOf] would not give [sent] again: such a name could not be sent back. */
+    fun phoneRoom(kind: String, sent: String, capture: String): String? {
+        val room = if (kind == KIND_PHOTO) sent.removeSuffix(roomOf(kind, "", capture)) else sent
+        return room.takeIf { it.isNotBlank() && roomOf(kind, it, capture) == sent }
+    }
+
     /**
      * A single photo's `surfaces` AS SENT: `photo` alone, with the frame its lines and marks are placed in -- [a] across
      * and [b] up, each above 0 (S5 refuses a photo without them) -- and `image`, as a face's. [a] and [b] are the

@@ -50,8 +50,12 @@ object Panorama {
      *
      * [flat] marks the ONE other source survey prep reads (DESIGN-imagemeter §35): a single captured photo, a FLAT
      * picture and no sphere -- it is laid whole into the wall view (SurveyPrep.photoRect) and never read by direction.
+     *
+     * [faces] marks A ROOM THAT CAME BACK FROM S5 (DESIGN-public-signin §26): S5 never held its 360, only one squared
+     * picture for each surface. Each stands here under its surface's name and is laid flat, as a single photo is; a
+     * surface with none is black. The image's own pixels are then the first of those pictures and are never read as a 360.
      */
-    class Image(val width: Int, val height: Int, val pixels: IntArray, val flat: Boolean = false) {
+    class Image(val width: Int, val height: Int, val pixels: IntArray, val flat: Boolean = false, val faces: Map<String, Image>? = null) {
         init {
             require(pixels.size == width * height) {
                 "expected ${width * height} pixels, got ${pixels.size}"
