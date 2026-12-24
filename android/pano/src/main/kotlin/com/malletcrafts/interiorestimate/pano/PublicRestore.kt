@@ -50,12 +50,32 @@ object PublicRestore {
 
     /**
      * The captures to bring back, the newest first: those whose id no capture on this phone has ([here]) -- WHAT IS ON THE
-     * PHONE STAYS, not even partly replaced -- and that were not deleted on this phone ([gone]), unless the person
-     * [asked] for them.
+     * PHONE STAYS, not even partly replaced -- and that were not deleted on this phone since the person last asked for all
+     * of them ([gone]; RoomsBack.start).
      */
-    fun wanted(rows: List<Row>, here: Set<String>, gone: Set<String>, asked: Boolean): List<Row> =
-        rows.filter { it.capture !in here && (asked || it.capture !in gone) }.distinctBy { it.capture }
+    fun wanted(rows: List<Row>, here: Set<String>, gone: Set<String>): List<Row> =
+        rows.filter { it.capture !in here && it.capture !in gone }.distinctBy { it.capture }
             .sortedByDescending { it.at ?: Instant.EPOCH }
+
+    /**
+     * WHETHER THEY COME BY THEMSELVES, or are offered: they come when the person [asked] for them or has just [signedIn],
+     * and to a phone that holds none ([empty]). On an update over a phone that holds rooms already, what is not here may
+     * have been deleted here before anything noted it.
+     */
+    fun comes(asked: Boolean, signedIn: Boolean, empty: Boolean): Boolean = asked || signedIn || empty
+
+    /**
+     * WHOSE ROOM IT IS NOW, where its client was renamed on this phone and the room stayed behind under the old name: until
+     * 25 Dec 2026 a room S5 had did not follow a rename. That is known where the room's [client] has no project here any
+     * more, and one project alone has its [title] at the site S5's [record] has for it. Null: it is not known -- the project
+     * may have been deleted here -- and nothing is changed.
+     */
+    fun renamed(client: String, title: String, record: Map<String, Any?>, projects: List<TreeNav.P>): String? {
+        fun same(a: String, b: String) = Renames.key(a) == Renames.key(b)
+        val site = Renames.recordSite(record["site"] as? String) ?: return null // text:value the record's key
+        if (!ClientNames.named(client) || projects.any { same(it.client, client) }) return null
+        return projects.filter { same(it.title, title) }.singleOrNull { same(it.site, site) }?.client?.takeIf { ClientNames.named(it) }
+    }
 
     /**
      * UNTIL THIS MOMENT S5 COULD WRITE THE SENDER AS THE CLIENT (22:26 IST, 23 Dec 2026): a record stored before it whose

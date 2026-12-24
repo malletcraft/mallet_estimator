@@ -178,7 +178,8 @@ class Catalogue(context: Context) {
                 .put("project", it.project).put("site_type", it.siteType)
                 .put("job_type", it.jobType).put("address", it.address))
         }
-        prefs.edit().putString("local_sites", arr.toString()).apply()
+        // a public copy's tree is these rows and nothing else: they are on disk before a capture is filed under one (RoomsBack)
+        prefs.edit().putString("local_sites", arr.toString()).let { if (BuildConfig.PUBLIC_SIGNIN) it.commit() else it.apply() }
     }
 
     /** Remember a site typed on site. Idempotent, and case-insensitive so a

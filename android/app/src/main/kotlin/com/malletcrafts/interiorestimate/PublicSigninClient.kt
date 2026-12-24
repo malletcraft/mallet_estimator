@@ -228,6 +228,7 @@ class PublicSigninState(private val context: Context) {
             requestedAt = if (same) account.requestedAt else null,
             who = PublicSignin.account(t.idToken),
         ))
+        RoomsBack.signedIn(context)
         screen = null
         // An account S5 knows already is signed in now, by this one tap; one it does not is on nobody's list until "Send to MCFT".
         val v = PublicApi.me(t.idToken)

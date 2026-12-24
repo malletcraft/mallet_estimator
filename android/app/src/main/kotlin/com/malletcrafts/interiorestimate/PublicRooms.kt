@@ -362,6 +362,9 @@ internal object PublicRooms {
         if (got.absent) ReadingsSync.forget(context, id)
         if (got.absent) change(context, id) { k -> if (!k.unsure) k.still.clear() }
         if (stored != null) ReadingsSync.update(context, id) { st -> st.seen.putAll(PublicSend.bases(st.seen, stored.readings)) }
+        // its client was renamed here while it stayed behind: it follows now, and the next sync sends the name ([queue])
+        if (stored != null) PublicRestore.renamed(c.customerName, c.projectTitle, stored.record,
+            Catalogue(context).projects(CaptureStore(context).masters()).map { TreeNav.P("", it.client, it.site, it.title) })?.let { CaptureStore(context).setNames(id, it, c.projectTitle) }
         return plan
     }
 

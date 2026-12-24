@@ -296,14 +296,33 @@ class PublicRestoreTest {
             {"room":"Bed","capture":"../../etc","images":[]},{"room":"","capture":"MCAP-4"},{"capture":"MCAP-5"},"x"]}"""))
         assertEquals(listOf("MCAP-1", "MCAP-2", "MCAP-3"), rows.map { it.capture }, "a row that could not be asked for, or whose id is no file name, is left out")
         assertEquals(listOf("front", "photo"), rows[0].images)
-        fun want(here: Set<String> = emptySet(), gone: Set<String> = emptySet(), asked: Boolean = false) = PublicRestore.wanted(rows, here, gone, asked).map { it.capture }
+        fun want(here: Set<String> = emptySet(), gone: Set<String> = emptySet()) = PublicRestore.wanted(rows, here, gone).map { it.capture }
         assertEquals(listOf("MCAP-3", "MCAP-1", "MCAP-2"), want(), "10:01 IST before 10:00 IST: the moments are compared, not their text")
         assertEquals(listOf("MCAP-3", "MCAP-2"), want(here = setOf("MCAP-1")), "what is on the phone stays")
         assertEquals(listOf("MCAP-1", "MCAP-2"), want(gone = setOf("MCAP-3")), "what was deleted here does not come back by itself")
-        assertEquals(listOf("MCAP-3", "MCAP-2"), want(here = setOf("MCAP-1"), gone = setOf("MCAP-3", "MCAP-1"), asked = true), "asked for, it does; what is here still stays")
+        assertEquals(listOf("MCAP-2"), want(here = setOf("MCAP-1"), gone = setOf("MCAP-3", "MCAP-1")), "asking empties that list (the pin below), so one deleted since stays away though the run still goes on")
         assertNull(list("""{"error":"No such endpoint"}"""), "an S5 that does not read back gives no list")
         assertNull(PublicRestore.rows(null))
         assertEquals(emptyList(), list("""{"rooms":[]}"""))
+    }
+
+    @Test fun `rooms come by themselves after a sign-in and to an empty phone - over rooms that are here an update only offers them`() {
+        assertTrue(PublicRestore.comes(asked = false, signedIn = true, empty = false)); assertTrue(PublicRestore.comes(asked = false, signedIn = false, empty = true))
+        assertTrue(PublicRestore.comes(asked = true, signedIn = false, empty = false), "the person asked")
+        assertFalse(PublicRestore.comes(asked = false, signedIn = false, empty = false), "one of them may have been deleted here, by a build that noted no deletes")
+    }
+
+    @Test fun `a room follows the client it was renamed to only where nothing else can be meant`() {
+        fun p(client: String, site: String, title: String) = TreeNav.P("", client, site, title)
+        val record = mapOf("site" to "Flat 17", "client_name" to "Asha", "project_title" to "2BHK")
+        fun now(vararg projects: TreeNav.P, r: Map<String, Any?> = record, client: String = "Asha") = PublicRestore.renamed(client, "2BHK", r, projects.toList())
+        assertEquals("Asha Rao", now(p("Asha Rao", " flat 17", "2bhk"), p("Meera", "Sea View", "Shop")))
+        assertNull(now(p("Asha Rao", "Flat 17", "2BHK"), p("asha", "Elsewhere", "Shop")), "the client is still here: her project was deleted, or given another title")
+        assertNull(now(p("Meera", "Sea View", "2BHK")), "somebody else's project of that title: a room is never given to another client by its title alone")
+        assertNull(now(p("Asha Rao", "Flat 17", "2BHK"), p("Meera", "Flat 17", "2BHK")), "two it could be")
+        assertNull(now(p("Asha Rao", "Flat 17", "2BHK"), r = record - "site")); assertNull(now(p("Asha Rao", Renames.NO_SITE, "2BHK"), r = record + ("site" to Renames.NO_SITE)), "no site says nothing")
+        assertNull(now(p(TreeNav.NO_CLIENT, "Flat 17", "2BHK")), "no client is no name"); assertNull(now(p("Asha Rao", "Flat 17", "2BHK"), client = TreeNav.NO_CLIENT), "and one without a client is asked about")
+        assertNull(now())
     }
 
     @Test fun `a capture's id is a safe file name`() {
@@ -333,7 +352,14 @@ class RoomsBackPinsTest {
         val src = app("RoomsBack.kt")
         val file = src.substringAfter("private suspend fun file(").substringBefore("/** A small black picture")
         order(file, "if (there()) return@withContext false", "if (!part.renameTo(pano))", "preps.save(id, room.prep, room.l, room.w, room.h)", "PublicRooms.restored(",
-            "withContext(Dispatchers.Main) {", "cat.addLocal(", "store.insert(row)", "catch (e: Exception)", "if (!there()) {", "pano.delete()")
+            "withContext(Dispatchers.Main) {", "cat.addLocal(", "store.insert(row)", "catch (e: Exception)", "if (shell != null || !there()) {", "pano.delete()")
+        // a row that had lost both its picture and its marks (an earlier build's "Remove local copy") is given them, at its own
+        // place and under its own names: it is no room that is there, and no second row is made of it
+        assertTrue("fun there() = store.all().any { it.deviceId == id && whole(context, it) }" in file && "val shell = store.all().firstOrNull { it.deviceId == id }" in file)
+        assertTrue("shell?.let { File(it.panoPath) } ?:" in file && "val row = shell ?:" in file && "if (shell == null) store.insert(row)" in file)
+        assertEquals(1, count(src, "private fun whole(context: Context, c: CaptureStore.Capture): Boolean = File(c.panoPath).exists() || SurveyPrepStore(context).exists(c.deviceId)"))
+        // the project's row is on disk before the capture's is, so no kill in between leaves a room the tree does not list
+        assertEquals(1, count(app("Catalogue.kt"), "prefs.edit().putString(\"local_sites\", arr.toString()).let { if (BuildConfig.PUBLIC_SIGNIN) it.commit() else it.apply() }"))
         assertEquals(1, count(src, "store.insert("), "one row for each room, in one place")
         assertFalse(Regex("""store\.(setNames|setState|setRoomSize|setWork|setProject|delete)\(""").containsMatchIn(src), "no row that is there is changed")
         assertTrue("captureDate = room.date" in file && "createdAt = room.taken.toEpochMilli()" in file, "at the moment it was taken, not the moment it came")
@@ -359,8 +385,8 @@ class RoomsBackPinsTest {
 
     @Test fun `what is asked for is the pure rule's, one request at a time, and a 401 is answered once`() {
         val src = app("RoomsBack.kt")
-        assertEquals(1, count(src, "PublicRestore.wanted(rows, here, gone(context), asked)"))
-        assertEquals(1, count(src, "val here = CaptureStore(context).all().map { it.deviceId }.toSet()"))
+        assertEquals(1, count(src, "PublicRestore.wanted(rows, here, gone(context))"))
+        assertEquals(1, count(src, "val here = all.filter { whole(context, it) }.map { it.deviceId }.toSet()"), "every room that is on the phone and can be opened there")
         assertEquals(1, count(src, "AsIsUpload.PUBLIC_GATE.withLock { call(PublicSend.BEARER + with) }"), "on the line the uploads take")
         for (call in listOf("AsIsUpload.send(", "AsIsUpload.fetchBytes(")) {
             assertEquals(1, count(src, call), call)
@@ -382,6 +408,9 @@ class RoomsBackPinsTest {
         // a sign-out ends a run and lets the next sign-in ask again; what was deleted stays deleted
         val forget = src.substringAfter("fun forget(context: Context) {").substringBefore("\n    }\n")
         assertTrue("remove(KEY_DONE)" in forget && "KEY_GONE" !in forget)
+        // a tap asks for them all: the list starts again, so one deleted while the run waits stays away -- and the request stays until it is answered
+        val start = src.substringAfter("fun start(context: Context, asked: Boolean = false) {").substringBefore("\n    }\n")
+        assertTrue("putBoolean(KEY_ASKED, true).remove(KEY_DONE).remove(KEY_GONE)" in start.substringBefore("} else if (")); assertEquals(2, count(src, "remove(KEY_ASKED)"), "answered, or signed out")
         assertTrue("RoomsBack.forget(context)" in app("PublicSigninClient.kt").substringAfter("suspend fun signOut() {"))
     }
 
@@ -391,6 +420,13 @@ class RoomsBackPinsTest {
         val src = app("RoomsBack.kt")
         assertTrue("if (prefs(context).getString(KEY_DONE, null) == PublicAccount.read(context).email) return" in src)
         assertTrue("if (asked) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP" in src)
+        // over rooms that are here an update counts and offers, before anything of a room is asked for; the person's own sign-in brings them
+        val run = src.substringAfter("private suspend fun run(context: Context): Boolean {").substringBefore("\n    }\n")
+        order(run, "PublicRestore.wanted(", "if (!PublicRestore.comes(asked, prefs(context).getBoolean(KEY_DUE, false), all.isEmpty()) && wanted.isNotEmpty()) {", "putInt(KEY_OFFER, wanted.size)", "return true", "bring(context, row, me)")
+        assertEquals(1, count(app("PublicSigninClient.kt"), "RoomsBack.signedIn(context)")); assertTrue("RoomsBack.signedIn(context)" in app("PublicSigninClient.kt").substringAfter("suspend fun signIn() = once {").substringBefore("/** \"Send to MCFT\""))
+        assertEquals(1, count(app("MainActivity.kt"), "if (client == null && proj == null) RoomsOfferBanner()"), "offered over the list of clients")
+        // rooms that are here and listed nowhere are listed again only when the person asks for their rooms: the project may have been deleted
+        assertEquals(1, count(run, "if (asked) relist(context) else 0"))
         val ui = app("PublicSigninUi.kt")
         assertTrue("if (PublicSignin.canSend(pub.phase)) DrawerLine(tx.signin_drawer_bring_back," in ui, "a row in the drawer, for an account that is let in")
         assertTrue("RoomsBack.start(context, asked = true)" in app("MainActivity.kt"))

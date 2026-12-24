@@ -2898,6 +2898,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                         if (client == null && proj == null) PlayUpdateBanner()
                         val unnamed = queue.firstOrNull { !ClientNames.named(it.customerName) }?.projectTitle
                         if (client == null && proj == null && unnamed != null) NoClientBanner { clientOf = unnamed }
+                        if (client == null && proj == null) RoomsOfferBanner()
                     } else if (!configured) {
                         Banner(tx.app_sign_erp_email_password)
                     } else if (s5Refused != null) {

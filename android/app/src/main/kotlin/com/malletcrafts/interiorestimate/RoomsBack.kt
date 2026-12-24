@@ -24,6 +24,7 @@ import com.malletcrafts.interiorestimate.pano.PublicRestore
 import com.malletcrafts.interiorestimate.pano.PublicSend
 import com.malletcrafts.interiorestimate.pano.PublicSignin
 import com.malletcrafts.interiorestimate.pano.SurveyPrep
+import com.malletcrafts.interiorestimate.pano.TourDemo
 import com.malletcrafts.interiorestimate.pano.TreeNav
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import java.io.File
@@ -47,7 +48,8 @@ import org.json.JSONObject
  * last, in one step. A job that ends in the middle leaves no half room, and the pictures it had are not fetched again.
  *
  * It runs once for each sign-in by itself ([start], from the sync), and whenever the person asks for it in the drawer. What
- * was deleted on this phone comes back only when asked for ([deleted]).
+ * was deleted on this phone comes back only when asked for ([deleted]) -- so after an update from a build that noted no
+ * deletes, on a phone that holds rooms already, they are counted and offered ([offer]), and wait for the tap.
  */
 internal object RoomsBack {
 
@@ -57,6 +59,8 @@ internal object RoomsBack {
     private const val PREFS = "public_signin" // text:value a prefs file name, never shown
     private const val KEY_DONE = "rooms_back" // text:value a stored key, never shown
     private const val KEY_ASKED = "rooms_asked" // text:value a stored key, never shown
+    private const val KEY_DUE = "rooms_due" // text:value a stored key, never shown
+    private const val KEY_OFFER = "rooms_offer" // text:value a stored key, never shown
     private const val KEY_GONE = "rooms_deleted" // text:value a stored key, never shown
 
     /** How many of the rooms on their way are here; null when none is coming. */
@@ -75,11 +79,16 @@ internal object RoomsBack {
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** [asked]: by the drawer's row. By itself ([asked] false) once for each sign-in, and a run that is on goes on. */
+    /**
+     * [asked]: by the drawer's row, or the offer's button -- for every room, those deleted here until now with them; one
+     * deleted from now on stays away, and the request stays until it is answered, whatever ends a run in between. By itself
+     * ([asked] false) once for each sign-in, and a run that is on goes on.
+     */
     fun start(context: Context, asked: Boolean = false) {
         if (asked) {
             saidLater = false
-            prefs(context).edit().putBoolean(KEY_ASKED, true).apply()
+            prefs(context).edit().putBoolean(KEY_ASKED, true).remove(KEY_DONE).remove(KEY_GONE).remove(KEY_OFFER).apply()
+            tick++
             said = { it.signin_checking }
             if (context.getSystemService(ConnectivityManager::class.java)?.activeNetwork == null) later(context)
         } else if (prefs(context).getString(KEY_DONE, null) == PublicAccount.read(context).email) return
@@ -90,10 +99,22 @@ internal object RoomsBack {
         WorkManager.getInstance(context).enqueueUniqueWork(WORK, if (asked) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, req)
     }
 
+    /** The person has just signed in with an account: its rooms come by themselves (PublicRestore.comes). */
+    fun signedIn(context: Context) = prefs(context).edit().putBoolean(KEY_DUE, true).apply()
+
+    /** How many rooms MCFT has that are not on this phone, while they are offered; 0: none are. Moves with [tick]. */
+    fun offer(context: Context): Int = prefs(context).getInt(KEY_OFFER, 0)
+
+    /** "Not now": the drawer keeps its row. */
+    fun notNow(context: Context) {
+        prefs(context).edit().remove(KEY_OFFER).apply()
+        tick++
+    }
+
     /** Sign out: the next sign-in asks for its rooms again. What was deleted here stays deleted. */
     fun forget(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(WORK)
-        prefs(context).edit().remove(KEY_DONE).remove(KEY_ASKED).apply()
+        prefs(context).edit().remove(KEY_DONE).remove(KEY_ASKED).remove(KEY_DUE).remove(KEY_OFFER).apply()
         progress = null
     }
 
@@ -150,6 +171,20 @@ internal object RoomsBack {
     private fun bounds(f: File): IntArray? = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         .also { BitmapFactory.decodeFile(f.path, it) }.takeIf { it.outWidth > 0 && it.outHeight > 0 }?.let { intArrayOf(it.outWidth, it.outHeight) }
 
+    /** Whether [c] can be opened on this phone: "Remove local copy" of the builds before 25 Dec 2026 left a row with neither its picture nor its marks. */
+    private fun whole(context: Context, c: CaptureStore.Capture): Boolean = File(c.panoPath).exists() || SurveyPrepStore(context).exists(c.deviceId)
+
+    /**
+     * THE ROOMS THAT ARE HERE AND LISTED NOWHERE are listed again, each under its own client and project (the person asked
+     * for their rooms): in the builds before 25 Dec 2026 a room S5 had stayed behind when its project was renamed. How many.
+     */
+    private suspend fun relist(context: Context): Int = withContext(Dispatchers.Main) {
+        val store = CaptureStore(context)
+        val cat = Catalogue(context)
+        store.all().filter { c -> !TourDemo.isDemoCapture(c.deviceId) && cat.projects(store.masters()).none { it.client.equals(c.customerName, true) && it.title.equals(c.projectTitle, true) } }
+            .onEach { cat.addLocal(it.customerName, Catalogue.NO_SITE, it.projectTitle) }.size
+    }
+
     /** Every room that is wanted, one after another. True when none is left to come. */
     private suspend fun run(context: Context): Boolean {
         PublicSession.load(context)
@@ -163,9 +198,16 @@ internal object RoomsBack {
             if (asked) finished(context, null, asked) { it.send_rooms_later }
             return true
         }
-        val here = CaptureStore(context).all().map { it.deviceId }.toSet()
-        val wanted = PublicRestore.wanted(rows, here, gone(context), asked)
-        var came = 0
+        val all = CaptureStore(context).all()
+        val here = all.filter { whole(context, it) }.map { it.deviceId }.toSet()
+        val wanted = PublicRestore.wanted(rows, here, gone(context))
+        if (!PublicRestore.comes(asked, prefs(context).getBoolean(KEY_DUE, false), all.isEmpty()) && wanted.isNotEmpty()) {
+            prefs(context).edit().putInt(KEY_OFFER, wanted.size).apply()
+            finished(context, PublicAccount.read(context).email, asked) { it.send_rooms_none }
+            tick++
+            return true
+        }
+        var came = if (asked) relist(context) else 0
         var left = 0
         for ((n, row) in wanted.withIndex()) {
             progress = n to wanted.size
@@ -185,7 +227,7 @@ internal object RoomsBack {
     }
 
     private fun finished(context: Context, done: String?, asked: Boolean, words: (Tx) -> String) {
-        prefs(context).edit().apply { if (done != null) putString(KEY_DONE, done) }.remove(KEY_ASKED).apply()
+        prefs(context).edit().apply { if (done != null) putString(KEY_DONE, done) }.remove(KEY_ASKED).remove(KEY_DUE).apply()
         if (asked) said = words
     }
 
@@ -223,15 +265,17 @@ internal object RoomsBack {
     /**
      * THE ROOM IS FILED: its picture, its survey prep, its figures and what S5 has of it -- none of which anything reads
      * while the capture has no row -- then its project's row and its own, on the main thread, where every other row of this
-     * phone is written. A row that is there meanwhile stays as it is. A room without a client is filed with the others of its
-     * project, never with another site's project that has the same title (PublicRestore.apart).
+     * phone is written. A row that is there meanwhile stays as it is; one that had lost its picture and its marks ([whole])
+     * is given both, and keeps the names it has here. A room without a client is filed with the others of its project, never
+     * with another site's project that has the same title (PublicRestore.apart).
      */
     private suspend fun file(context: Context, id: String, room: PublicRestore.Room, files: Map<String, File>, dir: File): Boolean = withContext(Dispatchers.IO) {
         val store = CaptureStore(context)
         val preps = SurveyPrepStore(context)
-        fun there() = store.all().any { it.deviceId == id }
+        fun there() = store.all().any { it.deviceId == id && whole(context, it) }
         if (there()) return@withContext false
-        val pano = File(File(context.filesDir, "panos").apply { mkdirs() }, "$id.jpg")
+        val shell = store.all().firstOrNull { it.deviceId == id }
+        val pano = shell?.let { File(it.panoPath) } ?: File(File(context.filesDir, "panos").apply { mkdirs() }, "$id.jpg")
         try {
             val photo = files[AsIsPath.PHOTO].takeIf { room.kind == AsIsPath.KIND_PHOTO }
             val part = File(pano.path + ".part")
@@ -250,24 +294,24 @@ internal object RoomsBack {
             withContext(Dispatchers.Main) {
                 val cat = Catalogue(context)
                 val site = room.site.ifEmpty { Catalogue.NO_SITE }
-                val row = if (room.client != null) made else made.copy(projectTitle = PublicRestore.apart(room.title, site,
+                val row = shell ?: if (room.client != null) made else made.copy(projectTitle = PublicRestore.apart(room.title, site,
                     cat.projects(store.masters()).filter { !ClientNames.named(it.client) }.map { it.title to it.site }))
-                if (row.projectTitle != room.title) PublicRooms.change(context, id) { it.titles = mapOf(row.projectTitle to room.title) }
+                if (shell == null && row.projectTitle != room.title) PublicRooms.change(context, id) { it.titles = mapOf(row.projectTitle to room.title) }
                 // a project of this client and title that is here already takes the room, at whatever site it stands
                 if (cat.localSiteFor(row.customerName, row.projectTitle).isEmpty())
                     cat.addLocal(row.customerName, site, row.projectTitle)
-                store.insert(row)
-                PublicRooms.change(context, id) { it.names = PublicRooms.names(context, row) }
+                if (shell == null) store.insert(row)
+                if (shell == null) PublicRooms.change(context, id) { it.names = PublicRooms.names(context, row) }
                 prefs(context).edit().putStringSet(KEY_GONE, gone(context) - id).apply()
                 tick++
             }
             true
         } catch (e: Exception) {
             // nothing of it was ever seen: what was written goes, unless the capture is here after all
-            if (!there()) {
+            if (shell != null || !there()) {
                 runCatching { pano.delete() }
                 preps.delete(id)
-                AsIsUpload.forget(context, id)
+                if (shell == null) AsIsUpload.forget(context, id)
             }
             throw e
         }

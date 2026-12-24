@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -219,6 +220,22 @@ private const val SAID_MS = 12_000L
 @Composable
 fun NoClientBanner(onName: () -> Unit) {
     val tx = LocalTx.current
+    AskBanner(tx.signin_banner_no_client, tx.signin_banner_name_client, onName)
+}
+
+/** Rooms MCFT has that are not on this phone, offered after an update and not brought by themselves (RoomsBack.offer): the tap brings them, "Not now" puts the line away for good. */
+@Composable
+fun RoomsOfferBanner() {
+    val tx = LocalTx.current
+    val context = LocalContext.current
+    val n = remember(RoomsBack.tick) { RoomsBack.offer(context) }
+    if (n > 0) AskBanner(tx.signin_banner_rooms_x(n), tx.signin_banner_bring_back, { RoomsBack.start(context, asked = true) }) { RoomsBack.notNow(context) }
+}
+
+/** One amber line with the one thing to tap, and "Not now" where [onNot] can put it away. */
+@Composable
+private fun AskBanner(text: String, button: String, onButton: () -> Unit, onNot: (() -> Unit)? = null) {
+    val tx = LocalTx.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(10.dp)).background(PS_AMBER_BG)
@@ -227,14 +244,15 @@ fun NoClientBanner(onName: () -> Unit) {
     ) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(PS_AMBER))
         Spacer(Modifier.width(10.dp))
-        Text(tx.signin_banner_no_client, Modifier.weight(1f), color = PS_TEXT, fontSize = 11.5.sp)
+        Text(text, Modifier.weight(1f), color = PS_TEXT, fontSize = 11.5.sp)
+        if (onNot != null) Text(tx.export_not_now, Modifier.clip(RoundedCornerShape(15.dp)).clickable(role = Role.Button, onClick = onNot).padding(horizontal = 8.dp, vertical = 8.dp), color = PS_SECOND, fontSize = 11.5.sp)
         Spacer(Modifier.width(10.dp))
         Box(
             Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(PS_AMBER)
-                .clickable(role = Role.Button, onClick = onName).padding(horizontal = 12.dp),
+                .clickable(role = Role.Button, onClick = onButton).padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(tx.signin_banner_name_client, color = PS_BG, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+            Text(button, color = PS_BG, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -1472,6 +1472,8 @@ signin.banner.full_x_x	signin_banner_full_x_x	template	used: String · quota: St
 signin.banner.back_x_x	signin_banner_back_x_x	template	here: String · all: String
 signin.banner.no_client	signin_banner_no_client	static	-
 signin.banner.name_client	signin_banner_name_client	static	-
+signin.banner.rooms_x	signin_banner_rooms_x	template	n: Int
+signin.banner.bring_back	signin_banner_bring_back	static	-
 signin.pending.title	signin_pending_title	static	-
 signin.pending.body	signin_pending_body	static	-
 signin.row.signed_in_as	signin_row_signed_in_as	static	-

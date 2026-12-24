@@ -12979,6 +12979,30 @@
    "phone-text"
   ]
  },
+ "signin.banner.rooms_x": {
+  "en": "MCFT has {n} room{pl} of yours not on this phone.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt RoomsOfferBanner (the sign-in-once and rooms-back slice, 25 Dec 2026) · the line over the list of clients after an update, on a phone that holds rooms already: they are not brought back by themselves, for the person may have deleted them here (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "n": "n",
+   "pl": "n===1?'':'s'"
+  },
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "signin.banner.bring_back": {
+  "en": "Bring back",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt RoomsOfferBanner (the sign-in-once and rooms-back slice, 25 Dec 2026) · its button, which does what the drawer's Bring back my rooms does (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "signin.pending.title": {
   "en": "Waiting for approval",
   "where": [
