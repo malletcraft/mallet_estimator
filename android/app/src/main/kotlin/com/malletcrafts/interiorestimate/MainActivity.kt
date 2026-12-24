@@ -88,6 +88,7 @@ import com.malletcrafts.interiorestimate.pano.OldStages
 import com.malletcrafts.interiorestimate.pano.Panorama
 import com.malletcrafts.interiorestimate.pano.Phases
 import com.malletcrafts.interiorestimate.pano.PlayUpdatePrompt
+import com.malletcrafts.interiorestimate.pano.PublicSignin
 import com.malletcrafts.interiorestimate.pano.QuoteStage
 import com.malletcrafts.interiorestimate.pano.QuoteView
 import com.malletcrafts.interiorestimate.pano.RenameRoute
@@ -2900,7 +2901,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                         if (client == null && proj == null) PlayUpdateBanner()
                         val unnamed = queue.firstOrNull { !ClientNames.named(it.customerName) }?.projectTitle
                         if (client == null && proj == null && unnamed != null) NoClientBanner { clientOf = unnamed }
-                        if (client == null && proj == null) RoomsOfferBanner()
+                        if (client == null && proj == null && PublicSignin.canSend(pub.phase)) RoomsOfferBanner()
                     } else if (!configured) {
                         Banner(tx.app_sign_erp_email_password)
                     } else if (s5Refused != null) {

@@ -4753,7 +4753,7 @@ class Tx private constructor(val lang: Lang, private val tab: Array<String>) {
     /** `signin.banner.name_client` — Name the client */
     val signin_banner_name_client: String get() = tab[1415]
 
-    /** `signin.banner.rooms_x` — MCFT has {n} room{pl} of yours not on this phone.
+    /** `signin.banner.rooms_x` — MCFT has {n} room{pl} of yours that you cannot open on this phone.
      * @param n a count */
     fun signin_banner_rooms_x(n: Int): String = f(tab[1416], "n", n.toString(), "pl", suf(n, "", "s"))
 

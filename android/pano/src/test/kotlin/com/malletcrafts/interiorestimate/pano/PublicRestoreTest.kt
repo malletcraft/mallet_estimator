@@ -422,9 +422,10 @@ class RoomsBackPinsTest {
         assertTrue("if (asked) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP" in src)
         // over rooms that are here an update counts and offers, before anything of a room is asked for; the person's own sign-in brings them
         val run = src.substringAfter("private suspend fun run(context: Context): Boolean {").substringBefore("\n    }\n")
-        order(run, "PublicRestore.wanted(", "if (!PublicRestore.comes(asked, prefs(context).getBoolean(KEY_DUE, false), all.isEmpty()) && wanted.isNotEmpty()) {", "putInt(KEY_OFFER, wanted.size)", "return true", "bring(context, row, me)")
+        order(run, "PublicRestore.wanted(", "val offered = closed(context, rows.map { it.capture }.toSet())",
+            "if (!PublicRestore.comes(asked, prefs(context).getBoolean(KEY_DUE, false), all.isEmpty()) && offered.isNotEmpty()) {", "putStringSet(KEY_OFFER, offered)", "return true", "bring(context, row, me)")
         assertEquals(1, count(app("PublicSigninClient.kt"), "RoomsBack.signedIn(context)")); assertTrue("RoomsBack.signedIn(context)" in app("PublicSigninClient.kt").substringAfter("suspend fun signIn() = once {").substringBefore("/** \"Send to MCFT\""))
-        assertEquals(1, count(app("MainActivity.kt"), "if (client == null && proj == null) RoomsOfferBanner()"), "offered over the list of clients")
+        assertEquals(1, count(app("MainActivity.kt"), "if (client == null && proj == null && PublicSignin.canSend(pub.phase)) RoomsOfferBanner()"), "offered over the list of clients")
         // a room follows its renamed client once, at the first look at an earlier build's: from then on a rename moves it by itself
         assertEquals(1, count(app("PublicRooms.kt"), "if (stored != null && was.names == null) PublicRestore.renamed("))
         // rooms that are here and listed nowhere are listed again only when the person asks for their rooms: the project may have been deleted

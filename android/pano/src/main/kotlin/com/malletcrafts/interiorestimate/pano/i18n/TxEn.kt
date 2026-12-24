@@ -1442,7 +1442,7 @@ internal object TxEn {
         a[1413] = "Your rooms are coming back from MCFT: {here} of {all}"
         a[1414] = "Some rooms have no client named. MCFT reads them as “not given”."
         a[1415] = "Name the client"
-        a[1416] = "MCFT has {n} room{pl} of yours not on this phone."
+        a[1416] = "MCFT has {n} room{pl} of yours that you cannot open on this phone."
         a[1417] = "Bring back"
         a[1418] = "Waiting for approval"
         a[1419] = "Your request has gone to the Mallet Crafts team. They will let you know when sync is open for you."

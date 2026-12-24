@@ -4999,7 +4999,7 @@
   "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "signin.banner.rooms_x": {
-  "mr": "MCFT has {n} room{pl} of yours not on this phone.",
+  "mr": "MCFT has {n} room{pl} of yours that you cannot open on this phone.",
   "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "signin.banner.bring_back": {

@@ -25,8 +25,10 @@ import androidx.compose.ui.unit.sp
 import com.malletcrafts.interiorestimate.pano.PlayUpdatePrompt
 import com.malletcrafts.interiorestimate.pano.PublicSignin
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
 /*
@@ -228,7 +230,7 @@ fun NoClientBanner(onName: () -> Unit) {
 fun RoomsOfferBanner() {
     val tx = LocalTx.current
     val context = LocalContext.current
-    val n = remember(RoomsBack.tick) { RoomsBack.offer(context) }
+    val n by produceState(0, RoomsBack.tick, PublicRooms.tick) { value = withContext(Dispatchers.IO) { RoomsBack.offer(context) } }
     if (n > 0) AskBanner(tx.signin_banner_rooms_x(n), tx.signin_banner_bring_back, { RoomsBack.start(context, asked = true) }) { RoomsBack.notNow(context) }
 }
 

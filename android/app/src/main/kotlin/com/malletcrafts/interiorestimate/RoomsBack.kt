@@ -102,8 +102,8 @@ internal object RoomsBack {
     /** The person has just signed in with an account: its rooms come by themselves (PublicRestore.comes). */
     fun signedIn(context: Context) = prefs(context).edit().putBoolean(KEY_DUE, true).apply()
 
-    /** How many rooms MCFT has that are not on this phone, while they are offered; 0: none are. Moves with [tick]. */
-    fun offer(context: Context): Int = prefs(context).getInt(KEY_OFFER, 0)
+    /** How many of the rooms that are offered still cannot be opened on this phone; 0: nothing is offered. Moves with [tick]. Reads the phone's storage: off the main thread. */
+    fun offer(context: Context): Int = prefs(context).getStringSet(KEY_OFFER, null).orEmpty().let { ids -> if (ids.isEmpty()) 0 else closed(context, ids).size }
 
     /** "Not now": the drawer keeps its row. */
     fun notNow(context: Context) {
@@ -174,15 +174,20 @@ internal object RoomsBack {
     /** Whether [c] can be opened on this phone: "Remove local copy" of the builds before 25 Dec 2026 left a row with neither its picture nor its marks. */
     private fun whole(context: Context, c: CaptureStore.Capture): Boolean = File(c.panoPath).exists() || SurveyPrepStore(context).exists(c.deviceId)
 
-    /**
-     * THE ROOMS THAT ARE HERE AND LISTED NOWHERE are listed again, each under its own client and project (the person asked
-     * for their rooms): in the builds before 25 Dec 2026 a room S5 had stayed behind when its project was renamed. How many.
-     */
-    private suspend fun relist(context: Context): Int = withContext(Dispatchers.Main) {
+    /** The rooms that are here and in no project the tree lists, so nobody can open them: in the builds before 25 Dec 2026 a room S5 had stayed behind when its project was renamed. */
+    private fun hidden(context: Context): List<CaptureStore.Capture> {
         val store = CaptureStore(context)
-        val cat = Catalogue(context)
-        store.all().filter { c -> !TourDemo.isDemoCapture(c.deviceId) && cat.projects(store.masters()).none { it.client.equals(c.customerName, true) && it.title.equals(c.projectTitle, true) } }
-            .onEach { cat.addLocal(it.customerName, Catalogue.NO_SITE, it.projectTitle) }.size
+        val listed = Catalogue(context).projects(store.masters())
+        return store.all().filter { c -> !TourDemo.isDemoCapture(c.deviceId) && listed.none { it.client.equals(c.customerName, true) && it.title.equals(c.projectTitle, true) } }
+    }
+
+    /** Those of [ids] that cannot be opened here: not on this phone, not whole, or in no project the tree lists -- but not one that was deleted here. */
+    private fun closed(context: Context, ids: Set<String>): Set<String> = ids - gone(context) -
+        (CaptureStore(context).all().filter { whole(context, it) } - hidden(context).toSet()).map { it.deviceId }.toSet()
+
+    /** The hidden ones listed again, each under its own client and project, for a person who asked for their rooms. How many. */
+    private suspend fun relist(context: Context): Int = withContext(Dispatchers.Main) {
+        hidden(context).onEach { Catalogue(context).addLocal(it.customerName, Catalogue.NO_SITE, it.projectTitle) }.size
     }
 
     /** Every room that is wanted, one after another. True when none is left to come. */
@@ -201,8 +206,9 @@ internal object RoomsBack {
         val all = CaptureStore(context).all()
         val here = all.filter { whole(context, it) }.map { it.deviceId }.toSet()
         val wanted = PublicRestore.wanted(rows, here, gone(context))
-        if (!PublicRestore.comes(asked, prefs(context).getBoolean(KEY_DUE, false), all.isEmpty()) && wanted.isNotEmpty()) {
-            prefs(context).edit().putInt(KEY_OFFER, wanted.size).apply()
+        val offered = closed(context, rows.map { it.capture }.toSet())
+        if (!PublicRestore.comes(asked, prefs(context).getBoolean(KEY_DUE, false), all.isEmpty()) && offered.isNotEmpty()) {
+            prefs(context).edit().putStringSet(KEY_OFFER, offered).apply()
             finished(context, PublicAccount.read(context).email, asked) { it.send_rooms_none }
             tick++
             return true
@@ -275,7 +281,7 @@ internal object RoomsBack {
         fun there() = store.all().any { it.deviceId == id && whole(context, it) }
         if (there()) return@withContext false
         val shell = store.all().firstOrNull { it.deviceId == id }
-        val pano = shell?.let { File(it.panoPath) } ?: File(File(context.filesDir, "panos").apply { mkdirs() }, "$id.jpg")
+        val pano = (shell?.let { File(it.panoPath) } ?: File(File(context.filesDir, "panos"), "$id.jpg")).also { it.parentFile?.mkdirs() }
         try {
             val photo = files[AsIsPath.PHOTO].takeIf { room.kind == AsIsPath.KIND_PHOTO }
             val part = File(pano.path + ".part")

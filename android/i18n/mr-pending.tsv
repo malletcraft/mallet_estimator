@@ -500,5 +500,5 @@ ask.room.account_leave	Do not send it with this account
 ask.room.account_send	Send it with this account
 ask.client.rooms_x	These rooms take the name: {rooms}
 ask.client.bucket	This is not a client. It holds the projects whose client is not named yet. Tap Name the client above the list of clients to name one.
-signin.banner.rooms_x	MCFT has {n} room{pl} of yours not on this phone.
+signin.banner.rooms_x	MCFT has {n} room{pl} of yours that you cannot open on this phone.
 signin.banner.bring_back	Bring back
