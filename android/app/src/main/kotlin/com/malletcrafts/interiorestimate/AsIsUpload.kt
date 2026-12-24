@@ -480,7 +480,12 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 AsIsUpload.setState(ctx, id, "refused", PublicSend.waiting(phase, account.status), signIn = true)
                 return Result.failure()
             }
-            val token = PublicToken.current() ?: PublicToken.fresh() ?: run {
+            // S5 not answering the sign-in is a failed call like any other: it is tried again. Thrown out of here the job
+            // would end for good, and the room go on saying that it waits (WorkManager tries no job again that threw)
+            val token = try { PublicToken.current() ?: PublicToken.fresh() } catch (e: java.io.IOException) {
+                AsIsUpload.setState(ctx, id, "error", UploadNote.WEB_UNREACHABLE)
+                return Result.retry()
+            } ?: run {
                 AsIsUpload.setState(ctx, id, "refused", UploadNote.PUBLIC_SIGN_IN_AGAIN, signIn = true)
                 return Result.failure()
             }

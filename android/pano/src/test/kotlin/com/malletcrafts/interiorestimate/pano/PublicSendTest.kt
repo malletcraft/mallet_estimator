@@ -403,6 +403,15 @@ class PublicSendTest {
         assertEquals(emptyList(), PublicSend.full(emptyMap(), 9, 9_999_999_999))
     }
 
+    @Test fun `the sync starts a room nothing else would start - and none whose job runs, or starts with the internet`() {
+        fun due(state: String?, short: Boolean = false) = PublicSend.Job.entries.filter { PublicSend.due(state, it, short) }
+        assertEquals(PublicSend.Job.entries.toList(), due(null), "never queued")
+        assertEquals(listOf(PublicSend.Job.NONE), due("waiting"), "its job ended in the middle, or was never kept: without this the room waits for good")
+        assertEquals(listOf(PublicSend.Job.NONE, PublicSend.Job.WAITS), due("error"), "there is internet: it does not wait out its half hour")
+        assertEquals(emptyList(), due("done")); assertEquals(PublicSend.Job.entries.toList(), due("done", short = true))
+        assertEquals(emptyList(), due("refused", short = true), "a refusal waits for a Save, a sign-in or space")
+    }
+
     @Test fun `a record goes by itself only when it says something else - a name, a size, a picture`() {
         val there = map("""{"client_name":"Asha","site":"Flat 9","project_title":"2 BHK","surfaces":{
             "front":{"a":2678,"b":2677.0,"image":true},"right":{"a":3319,"b":2677,"image":false}}}""")
@@ -548,6 +557,18 @@ class PublicSendTest {
         // the staff build's own rules are still read only by the staff build
         assertTrue(up.contains("if (c.project.isBlank() && !BuildConfig.PUBLIC_SIGNIN) {"))
         assertTrue(up.contains("if (e.code == 409 && !BuildConfig.PUBLIC_SIGNIN) LayerSync.keepRefused("))
+    }
+
+    @Test fun `a sign-in S5 does not answer is tried again, and no room is left waiting with nothing to start it`() {
+        // WorkManager ends a job that throws as FAILED and never runs it again: the credential is taken inside a catch
+        val taken = app("AsIsUpload.kt").substringAfter("val token = try { PublicToken.current() ?: PublicToken.fresh() } catch (e: java.io.IOException) {").substringBefore("PublicSend.BEARER + token")
+        val again = taken.substringBefore("} ?: run {")
+        assertTrue("AsIsUpload.setState(ctx, id, \"error\", UploadNote.WEB_UNREACHABLE)" in again && "return Result.retry()" in again, again)
+        assertEquals(1, count(app("PublicRooms.kt"), "if (PublicSend.due(state, job(context, id), short)) AsIsUpload.enqueue(context, id, saved = false)"))
+        // some phones refuse the callback itself: the app opens and syncs all the same
+        val main = app("MainActivity.kt")
+        assertEquals(1, count(main, "runCatching { getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(online) }"))
+        assertEquals(1, count(main, "runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(online) }"))
     }
 
     @Test fun `the uploader looks at what S5 holds before a record goes, and sends no more than the plan says`() {

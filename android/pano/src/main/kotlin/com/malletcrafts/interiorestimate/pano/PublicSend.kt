@@ -213,6 +213,23 @@ object PublicSend {
         return if (taken > last) refused.keys.toList() else if (now - last > FULL_WAIT_MS) refused.keys.take(1) else emptyList()
     }
 
+    /** What WorkManager still has of a room's upload: nothing, a job that waits -- for the internet, or out a failure -- or one that runs. */
+    enum class Job { NONE, WAITS, RUNS }
+
+    /**
+     * WHETHER THE SYNC STARTS A ROOM'S UPLOAD BY ITSELF, from its [state] (null: never queued) and what is left of its
+     * [job]. One that waits starts with the internet, without the sync -- but where no job is left, nothing would ever
+     * start it: a job that ended in the middle left it waiting. One that failed starts now, unless it runs already.
+     * One that is done starts when it is [short] of something.
+     */
+    fun due(state: String?, job: Job, short: Boolean): Boolean = when (state) {
+        null -> true
+        "waiting" -> job == Job.NONE // text:value an upload state, never shown
+        "error" -> job != Job.RUNS // text:value an upload state, never shown
+        "done" -> short // text:value an upload state, never shown
+        else -> false
+    }
+
     private fun line(v: Any?): String = ClientNames.fold(v as? String ?: "").take(ClientNames.MAX)
 
     /**

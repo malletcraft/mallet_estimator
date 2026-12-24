@@ -213,7 +213,7 @@ internal object PublicRooms {
      * is sent last. A room is queued here when
      *  - its survey prep was never sent;
      *  - its send ended for want of an approval or a sign-in, or S5 had no space and may have it now (PublicSend.full);
-     *  - its send waits out a failure while there is internet: it starts now;
+     *  - its send waits out a failure while there is internet, or waits with no job left to start it: it starts now;
      *  - it is done, but a face with its four lines has no picture there; or its client, site or project was renamed here;
      *    or an earlier build sent it and nothing is known of what S5 has.
      * None of these is a Save: a job queued here sends a record only where S5's says something else (PublicSend.differs).
@@ -228,23 +228,27 @@ internal object PublicRooms {
             val id = c.deviceId
             val prep = preps.load(id) ?: continue
             val state = AsIsUpload.stateOf(context, id)
-            if (state == null) AsIsUpload.enqueue(context, id, saved = false)
-            else if (can) when (state) {
-                "error" -> if (WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(AsIsUpload.workName(id)).first().none { it.state == WorkInfo.State.RUNNING }) // text:value an upload state, never shown
-                    AsIsUpload.enqueue(context, id, saved = false)
-                "refused" -> AsIsUpload.fullSince(context, id)?.let { full[id] = it } // text:value an upload state, never shown
-                "done" -> { // text:value an upload state, never shown
-                    // noted now, so that the job knows it for one the sync queued and not for a Save of an earlier build's
-                    val k = read(context, id) ?: change(context, id) { it }
-                    val there = k.faces
-                    val short = there != null && PublicSend.faces(keys(prep, preps.loadSize(id), AsIsUpload.pictured(c, prep)), there, k.large).isNotEmpty()
-                    if (there == null || short || k.last || k.names != null && k.names != names(context, c)) AsIsUpload.enqueue(context, id, saved = false)
-                }
+            if (state != null && !can) continue
+            AsIsUpload.fullSince(context, id)?.let { full[id] = it }
+            var short = false
+            if (state == "done") { // text:value an upload state, never shown
+                // noted now, so that the job knows it for one the sync queued and not for a Save of an earlier build's
+                val k = read(context, id) ?: change(context, id) { it }
+                val there = k.faces
+                short = there == null || k.last || k.names != null && k.names != names(context, c) ||
+                    PublicSend.faces(keys(prep, preps.loadSize(id), AsIsUpload.pictured(c, prep)), there, k.large).isNotEmpty()
             }
+            if (PublicSend.due(state, job(context, id), short)) AsIsUpload.enqueue(context, id, saved = false)
         }
         AsIsUpload.requeueSignInRefused(context, rows.map { it.deviceId })
         val taken = if (full.isEmpty()) 0L else rows.maxOf { AsIsUpload.doneAt(context, it.deviceId) }
         for (id in PublicSend.full(full, taken, System.currentTimeMillis())) AsIsUpload.enqueue(context, id, saved = false)
+    }
+
+    /** What is left of [id]'s upload job. */
+    private suspend fun job(context: Context, id: String): PublicSend.Job {
+        val left = WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(AsIsUpload.workName(id)).first().map { it.state }.filterNot { it.isFinished }
+        return if (WorkInfo.State.RUNNING in left) PublicSend.Job.RUNS else if (left.isEmpty()) PublicSend.Job.NONE else PublicSend.Job.WAITS
     }
 
     // ---- the look at S5 before a record goes ----

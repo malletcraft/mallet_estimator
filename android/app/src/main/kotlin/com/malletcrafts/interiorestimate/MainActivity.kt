@@ -143,13 +143,14 @@ class MainActivity : ComponentActivity() {
             PublicToken.attach(this)
             SyncWorker.syncNow(this)
             PlayUpdate.check(this)
-            getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(online)
+            // a phone that will not have this one (its own Android refuses it) opens all the same, and syncs as it opens
+            runCatching { getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(online) }
         }
     }
 
     override fun onStop() {
         if (BuildConfig.PUBLIC_SIGNIN) PublicToken.detach(this)
-        if (BuildConfig.PUBLIC_SIGNIN) getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(online)
+        if (BuildConfig.PUBLIC_SIGNIN) runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(online) }
         super.onStop()
     }
 
