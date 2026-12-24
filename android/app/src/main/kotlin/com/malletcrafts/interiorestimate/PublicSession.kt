@@ -30,6 +30,9 @@ internal object PublicSession {
     /** Moves with every sign-out: a sign-in still on its way then writes nothing back. */
     private var epoch = 0
 
+    /** The sign-in as it stands, to be handed back by what takes a while ([begin]): another one means that somebody signed out meanwhile. */
+    fun turn(): Int = synchronized(LOCK) { epoch }
+
     /** The session held now, or null. */
     @Volatile var held: String? = null
         private set
@@ -60,10 +63,11 @@ internal object PublicSession {
      * ONE GOOGLE SIGN-IN: S5 is told who [email] is by Google's [idToken], and answers what it holds of the account and a
      * session, both kept. An S5 from before sessions answers none, and Google's token goes on being sent. S5 records an
      * account it does not know as asking for approval, so this is called for one it knows (PublicSignin.known) or on the
-     * person's own tap to ask. A sign-out meanwhile stands: nothing of the answer is kept, and S5 is told to end it.
+     * person's own tap to ask. A sign-out meanwhile stands -- since [at], where the tap was -- : nothing is asked any more,
+     * nothing of an answer is kept, and S5 is told to end it.
      */
-    suspend fun begin(idToken: String, email: String): PublicSignin.Verdict {
-        val at = synchronized(LOCK) { epoch }
+    suspend fun begin(idToken: String, email: String, at: Int = turn()): PublicSignin.Verdict {
+        if (turn() != at) return PublicSignin.Verdict.SignInAgain
         val v = PublicApi.signin(idToken)
         val me = (v as? PublicSignin.Verdict.Answered)?.me ?: return v
         val stale = synchronized(LOCK) {

@@ -385,13 +385,29 @@ class PublicSigninTest {
         assertFalse(Regex("""\b(while|repeat|for)\b\s*\(""").containsMatchIn(fresh), "nothing here goes round")
         val state = app("PublicSigninClient.kt")
         val signIn = state.substringAfter("suspend fun signIn() = once {").substringBefore("/** \"Send to MCFT\"")
-        assertTrue("if (v is PublicSignin.Verdict.Answered && PublicSignin.known(v.me.status)) heard(PublicSession.begin(t.idToken, t.email))" in signIn,
+        assertTrue("if (v is PublicSignin.Verdict.Answered && PublicSignin.known(v.me.status)) heard(PublicSession.begin(t.idToken, t.email, at), at)" in signIn,
             "Continue with Google signs in an account S5 knows; signin is never called for one it does not")
         assertEquals(1, count(signIn, "PublicSession.begin(")); assertFalse("PublicApi.signin(" in state.substringAfter("class PublicSigninState"), "the session is begun in one place")
         val home = app("PublicSession.kt")
         for (guard in listOf("PublicToken.current() ?: (if (knows) PublicToken.fresh() else null) ?: return null", "if (v === PublicSignin.Verdict.SignInAgain && knows)",
             "if (held == null && google != null && PublicSignin.known(me.status)) begin(google, a.email)"))
             assertEquals(1, count(home, guard), "the quiet look puts nobody on MCFT's list: $guard")
+    }
+
+    @Test fun `a sign-out stands, whatever was still on its way - nothing is kept, Google is not asked, no session is begun`() {
+        val home = app("PublicSession.kt"); val state = app("PublicSigninClient.kt")
+        assertEquals(1, count(home, "fun turn(): Int = synchronized(LOCK) { epoch }")); assertTrue("epoch++" in home.substringAfter("fun forget(): String? = synchronized(LOCK) {").substringBefore("\n    }\n"), "a sign-out moves it")
+        val begin = home.substringAfter("suspend fun begin(").substringBefore("\n    }\n")
+        assertTrue(begin.indexOf("if (turn() != at) return") in 0 until begin.indexOf("PublicApi.signin(idToken)"), "S5 is told nothing of somebody who has left")
+        // each tap takes the turn before anything else, and hands it to every step after a wait
+        for (op in listOf("suspend fun signIn() = once {", "private suspend fun talk() = once {"))
+            assertTrue(state.substringAfter(op).trimStart().startsWith("val at = PublicSession.turn()"), op)
+        assertFalse(Regex("""PublicSession\.begin\([^)]*email\)""").containsMatchIn(state), "no session is begun without it"); assertFalse(Regex("""token\(silentFirst = (true|false)\)""").containsMatchIn(state))
+        val token = state.substringAfter("private suspend fun token(").substringBefore("\n    }\n")
+        assertEquals(2, count(token, "if (PublicSession.turn() != at) return null"), "before Google is asked, and before its answer is held")
+        assertTrue(token.lastIndexOf("if (PublicSession.turn() != at) return null") in token.lastIndexOf("GoogleIdentity.idToken(") until token.indexOf("PublicToken.hold("))
+        assertTrue("if (it is PublicSignin.Verdict.Answered && PublicSession.turn() == at) PublicAccount.heard(" in state)
+        assertTrue(state.substringAfter("private fun heard(v: PublicSignin.Verdict, at: Int) {").trimStart().startsWith("if (PublicSession.turn() != at) return"))
     }
 
     @Test fun `an approval is noticed by itself - as the app opens, when the network is back, before a send`() {

@@ -425,6 +425,8 @@ class RoomsBackPinsTest {
         order(run, "PublicRestore.wanted(", "if (!PublicRestore.comes(asked, prefs(context).getBoolean(KEY_DUE, false), all.isEmpty()) && wanted.isNotEmpty()) {", "putInt(KEY_OFFER, wanted.size)", "return true", "bring(context, row, me)")
         assertEquals(1, count(app("PublicSigninClient.kt"), "RoomsBack.signedIn(context)")); assertTrue("RoomsBack.signedIn(context)" in app("PublicSigninClient.kt").substringAfter("suspend fun signIn() = once {").substringBefore("/** \"Send to MCFT\""))
         assertEquals(1, count(app("MainActivity.kt"), "if (client == null && proj == null) RoomsOfferBanner()"), "offered over the list of clients")
+        // a room follows its renamed client once, at the first look at an earlier build's: from then on a rename moves it by itself
+        assertEquals(1, count(app("PublicRooms.kt"), "if (stored != null && was.names == null) PublicRestore.renamed("))
         // rooms that are here and listed nowhere are listed again only when the person asks for their rooms: the project may have been deleted
         assertEquals(1, count(run, "if (asked) relist(context) else 0"))
         val ui = app("PublicSigninUi.kt")

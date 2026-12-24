@@ -139,7 +139,9 @@ data class PublicAccount(
  *  - A call that gave no status ([PublicSignin.Verdict.Offline], 503, 401 …), and a Google sign-in that gave no
  *    account, change nothing but the line under the button ([line]); the app, the export and Share never wait on it.
  *
- * The operations run from the UI's scope and are guarded against a second tap while one is running.
+ * The operations run from the UI's scope and are guarded against a second tap while one is running. "Sign out" waits for
+ * none of them: what is still on its way then ends where it is (PublicSession.turn) -- its answer is not kept, Google is
+ * not asked, and no session is begun.
  */
 class PublicSigninState(private val context: Context) {
 
@@ -196,9 +198,11 @@ class PublicSigninState(private val context: Context) {
     /**
      * A Google ID token from the phone's Google account: [silentFirst] tries the account this app was already
      * signed in with, without a page; the chooser opens only when that finds none, or when the person tapped
-     * "Continue with Google". Null when Google gave no account, and [line] then says why.
+     * "Continue with Google". Null when Google gave no account, and [line] then says why -- or when the person signed out
+     * since [at].
      */
-    private suspend fun token(silentFirst: Boolean): GoogleResult.Token? {
+    private suspend fun token(silentFirst: Boolean, at: Int): GoogleResult.Token? {
+        if (PublicSession.turn() != at) return null
         none = null
         val id = BuildConfig.GOOGLE_WEB_CLIENT_ID
         val first: GoogleResult? = if (silentFirst) GoogleIdentity.idToken(context, id, silent = true) else null
@@ -206,6 +210,7 @@ class PublicSigninState(private val context: Context) {
             PublicAccount.asking(context, true)
             GoogleIdentity.idToken(context, id, silent = false).also { PublicAccount.asking(context, false) }
         } else first
+        if (PublicSession.turn() != at) return null
         return when (r) {
             // Kept in memory (PublicToken): it begins S5's session, and stands in for it with an S5 that gives none.
             is GoogleResult.Token -> r.also { PublicToken.hold(it.idToken) }
@@ -218,7 +223,8 @@ class PublicSigninState(private val context: Context) {
 
     /** "Continue with Google": learns the account, and asks MCFT nothing. The same e-mail keeps the status this phone knows. */
     suspend fun signIn() = once {
-        val t = token(silentFirst = false) ?: return@once
+        val at = PublicSession.turn()
+        val t = token(silentFirst = false, at) ?: return@once
         val same = account.email.equals(t.email, ignoreCase = true)
         verdict = null
         save(PublicAccount(
@@ -232,7 +238,7 @@ class PublicSigninState(private val context: Context) {
         screen = null
         // An account S5 knows already is signed in now, by this one tap; one it does not is on nobody's list until "Send to MCFT".
         val v = PublicApi.me(t.idToken)
-        if (v is PublicSignin.Verdict.Answered && PublicSignin.known(v.me.status)) heard(PublicSession.begin(t.idToken, t.email))
+        if (v is PublicSignin.Verdict.Answered && PublicSignin.known(v.me.status)) heard(PublicSession.begin(t.idToken, t.email, at), at)
     }
 
     /** "Send to MCFT": asks S5 for sync, once; S5 answers with the account's status. */
@@ -247,20 +253,22 @@ class PublicSigninState(private val context: Context) {
      * tap -- and S5 once more.
      */
     private suspend fun talk() = once {
+        val at = PublicSession.turn()
         val session = PublicSession.held
         var v: PublicSignin.Verdict? =
-            if (session != null) PublicApi.me(session).also { if (it is PublicSignin.Verdict.Answered) PublicAccount.heard(context, it, account.email) }
-            else PublicToken.google()?.let { PublicSession.begin(it, account.email) }
+            if (session != null) PublicApi.me(session).also { if (it is PublicSignin.Verdict.Answered && PublicSession.turn() == at) PublicAccount.heard(context, it, account.email) }
+            else PublicToken.google()?.let { PublicSession.begin(it, account.email, at) }
         if (v == null || v === PublicSignin.Verdict.SignInAgain) {
             session?.let { PublicSession.drop(it) }
-            val t = token(silentFirst = true) ?: return@once
-            v = PublicSession.begin(t.idToken, t.email)
+            val t = token(silentFirst = true, at) ?: return@once
+            v = PublicSession.begin(t.idToken, t.email, at)
         }
-        heard(v)
+        heard(v, at)
     }
 
-    /** What S5 said (it is kept already); and, when it gave a status, the page that status calls for. */
-    private fun heard(v: PublicSignin.Verdict) {
+    /** What S5 said (it is kept already); and, when it gave a status, the page that status calls for. Nothing, where the person signed out since [at]. */
+    private fun heard(v: PublicSignin.Verdict, at: Int) {
+        if (PublicSession.turn() != at) return
         verdict = v
         account = PublicAccount.read(context)
         if (v === PublicSignin.Verdict.Full) save(account.copy(status = PublicSignin.next(account.status, v)))
