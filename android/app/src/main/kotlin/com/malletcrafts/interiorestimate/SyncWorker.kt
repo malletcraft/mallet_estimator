@@ -153,7 +153,8 @@ class SyncWorker(context: Context, params: WorkerParameters) :
         PublicSession.load(ctx)
         PublicSession.look()
         for (c in store.all()) {
-            if (c.state != "SYNCED" && AsIsUpload.status(ctx, c.deviceId)?.ok == true) store.setState(c.deviceId, "SYNCED") // text:value the store's state, a wire value
+            // (one that is being deleted at MCFT waits for S5's answer, whatever became of its last send)
+            if (c.state != "SYNCED" && AsIsUpload.status(ctx, c.deviceId)?.ok == true && !PublicRooms.dropping(ctx, c.deviceId)) store.setState(c.deviceId, "SYNCED") // text:value the store's state, a wire value
         }
         PublicRooms.queue(ctx, store)
         if (AsIsUpload.publicCanSend(ctx)) RoomsBack.start(ctx)

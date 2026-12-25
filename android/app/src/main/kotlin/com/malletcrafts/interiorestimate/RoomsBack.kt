@@ -66,9 +66,11 @@ internal object RoomsBack {
     var progress by mutableStateOf<Pair<Int, Int>?>(null)
         private set
 
-    /** Moves whenever a room was filed: the tree is read again. */
+    /** Moves whenever a room was filed, or went with MCFT's copy of it: the tree is read again. */
     var tick by mutableIntStateOf(0)
         private set
+
+    fun moved() { tick++ }
 
     /** What the person who asked is told: that S5 is being asked, then that the rooms are here, or could not come. The banner says it and takes it away. */
     var said by mutableStateOf<((Tx) -> String)?>(null)

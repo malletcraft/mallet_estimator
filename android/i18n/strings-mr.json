@@ -569,6 +569,22 @@
   "mr": "It goes from this phone: the original picture, its marks and its figures. What MCFT already has stays with MCFT, and Bring back my rooms in the menu can bring that copy back.",
   "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "app.goes_mcft_too": {
+  "mr": "If you delete it at MCFT as well, MCFT's copy goes too: its pictures, its marks and its figures. This cannot be undone, and nobody can bring it back.",
+  "note": "the delete-at-MCFT slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.delete_phone_only": {
+  "mr": "Delete from this phone",
+  "note": "the delete-at-MCFT slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.delete_here_and_mcft": {
+  "mr": "Delete here and at MCFT",
+  "note": "the delete-at-MCFT slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.keep_capture": {
+  "mr": "Keep this capture",
+  "note": "the delete-at-MCFT slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "app.height_floor_ceiling": {
   "mr": "उंची जमीन→छत"
  },
@@ -1027,6 +1043,14 @@
  "app.note.public_gone": {
   "mr": "MCFT does not have this room under this Google account. Open the room and save it to send it",
   "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_stays_held": {
+  "mr": "MCFT has worked on this capture, so only MCFT can delete it",
+  "note": "the delete-at-MCFT slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "app.note.public_stays_frozen": {
+  "mr": "MCFT has frozen this room for the estimate, so this capture cannot be deleted now. Ask MCFT to open the room first",
+  "note": "the delete-at-MCFT slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "app.note.readings_not_sent_x": {
   "mr": "रीडिंग पाठवले नाहीत: {why}"
@@ -5141,6 +5165,14 @@
  "send.other_account": {
   "mr": "Saved with another Google account. It is not sent with this one.",
   "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.drop": {
+  "mr": "Being deleted here and at MCFT. It goes as soon as MCFT can be reached",
+  "note": "the delete-at-MCFT slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "send.not_deleted_x": {
+  "mr": "Not deleted: {why}",
+  "note": "the delete-at-MCFT slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "send.rooms_back_x": {
   "mr": "{n} room{pl} came back from MCFT",

@@ -102,8 +102,15 @@ object AsIsUpload {
         // THE DEMO NEVER REACHES S5 (port 61c §31, TourDemo's one rule). SyncWorker's prep
         // sweep comes through this enqueue too, so this one line covers both.
         if (TourDemo.isDemoCapture(captureId)) return
+        // one the person deletes here and at MCFT is sent by nothing but a Save, which takes the delete back (PublicRooms.drop)
+        if (BuildConfig.PUBLIC_SIGNIN && !saved && PublicRooms.read(context, captureId)?.drop == true) return
         if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.queued(context, captureId, saved)
         setState(context, captureId, "waiting", null)
+        start(context, captureId)
+    }
+
+    /** The job of [captureId], in the place of the one it has: a send still queued goes, and one that runs ends with the request it is in. */
+    internal fun start(context: Context, captureId: String) {
         val req = OneTimeWorkRequestBuilder<AsIsUploadWorker>()
             .setConstraints(Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED).build())
@@ -350,7 +357,7 @@ object AsIsUpload {
     /**
      * One request to the web, returning the answer WITHOUT judging its status -- for the
      * caller that has to read a refusal's body (the wish list's 409 carries S5's rows).
-     * [method] is GET, POST, PUT or PATCH. A network failure still throws (IOException).
+     * [method] is GET, POST, PUT, PATCH or DELETE. A network failure still throws (IOException).
      *
      * [auth] is either an ERP key ("token key:secret", sent as Authorization) or an S5
      * session ("mie_s=<id>", sent as Cookie) -- S5's identify() tries the header first,
@@ -364,6 +371,7 @@ object AsIsUpload {
             "POST" -> b.post(rb ?: ByteArray(0).toRequestBody(null))
             "PUT" -> b.put(rb ?: ByteArray(0).toRequestBody(null))
             "PATCH" -> b.patch(rb ?: ByteArray(0).toRequestBody(null))
+            "DELETE" -> b.delete()
             else -> b.get()
         }
         return http.newCall(b.build()).execute().use { resp ->
@@ -442,7 +450,7 @@ object AsIsUpload {
         return HttpError(a.code, UploadNote.WEB_ANSWERED_PREFIX + a.code + if (clean.isNotBlank()) ": $clean" else "", a.body)
     }
 
-    /** One request to the web; the answer's body. [method] is GET, POST, PUT or PATCH. A refusal throws [HttpError]. */
+    /** One request to the web; the answer's body. [method] as for [exchange]. A refusal throws [HttpError]. */
     internal fun send(method: String, url: String, auth: String, body: ByteArray?, contentType: String?): String {
         val a = exchange(method, url, auth, body, contentType)
         if (a.ok) return a.body
@@ -531,6 +539,28 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
         // What a public refusal means for the job (401, a 403 naming the account's state, the storage 413), or null.
         fun publicEnd(e: AsIsUpload.HttpError): PublicSend.End? =
             if (BuildConfig.PUBLIC_SIGNIN) PublicSend.end(JsonRead, e.code, runCatching { JSONObject(e.body) }.getOrNull()) else null
+
+        // ... and the job's end for it; null: none of those, and the uploader's own rule holds
+        fun ended(e: AsIsUpload.HttpError): Result? {
+            val end = publicEnd(e) ?: return null
+            if (e.code == 401) PublicToken.refused()
+            end.status?.let { s -> PublicAccount.read(ctx).let { if (it.who == who) PublicAccount.write(ctx, it.copy(status = s)) } }
+            AsIsUpload.setState(ctx, id, "refused", end.note, signIn = end.again)
+            return Result.failure()
+        }
+
+        // THE PERSON DELETES THE CAPTURE HERE AND AT MCFT (PublicRooms.drop): S5 is asked for that, and nothing is sent. No answer
+        // of S5's, and it is asked again. Where it will not, the capture stays, and this job is the send again whose place it took
+        fun drops(): Boolean = BuildConfig.PUBLIC_SIGNIN && PublicRooms.read(ctx, id)?.drop == true
+        if (drops()) try {
+            if (PublicRooms.dropped(ctx, id) { method, address -> PublicSend.freshOnce({ expired(it) }, { fresh() }) { AsIsUpload.send(method, address, auth, null, null) } }) return Result.success()
+        } catch (e: AsIsUpload.HttpError) {
+            return ended(e) ?: Result.retry()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return Result.retry()
+        }
 
         // THE PUBLIC COPY: the Save this job answers to (PublicRooms.saved), read before anything it sends is read
         val saved = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.saved(ctx, id) else 0L
@@ -716,6 +746,9 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 val created = answer.optBoolean("created", false)
                 if (created) ReadingsSync.forget(ctx, id)
             }
+            // THE PERSON DELETES IT AT MCFT WHILE THIS JOB RUNS: the request on its way was answered, and no other follows it -- not
+            // the record, no picture and no figure. The job that asks S5 for the delete waits behind this one (AsIsUpload.PUBLIC_GATE)
+            if (drops()) return Result.success()
             // ...and the first PUT, the one that can CREATE the project on S5, waits for a client's Save in flight and
             // holds off the next (ClientRename.GATE): either this record lands before that Save reads S5's list -- and
             // its project is renamed with the rest -- or its name is read after the phone's rows moved. The PUT after
@@ -749,6 +782,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 val full = FaceWriter.fullPano(pano, photo)
                 for ((s, f) in frames) {
                     if (go != null && s !in go.faces) continue
+                    if (drops()) return Result.success()
                     // `s` is S5's name for the surface; the picture is squared on the phone's own (a photo's: its one)
                     val own = if (photo) SurveyPrep.PHOTO_SURFACE else s
                     val jpeg = FaceWriter.jpegOf(SurveyPrep.renderAsIs(full, own, f), AsIsUpload.JPEG_QUALITY)
@@ -797,6 +831,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
 
             // THEN THE SITE READINGS, per key, against what the web last said of THIS capture (ReadingsSync, by the
             // device id). A refusal of the readings alone never blocks the room: the job ends done, with the note.
+            if (drops()) return Result.success()
             // READ AT PUSH TIME (the as-is audit's finding 9): squaring and sending six 2000 px surfaces takes a
             // while, and a reading typed into survey prep meanwhile is saved to the prep file at once -- so the
             // readings sent are the file's NOW, not the copy taken for the record. A prep that cannot be read any
@@ -844,13 +879,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // words. The 403's state is kept, so nothing is sent again until the account reads as let in; the 401 and
             // the 403 are queued again by the sync once the phone may send (requeueSignInRefused), the full store when
             // S5 may have space again (PublicSend.full) or by a Save. Every other refusal is S5's sentence, below.
-            val end = publicEnd(e)
-            if (end != null) {
-                if (e.code == 401) PublicToken.refused()
-                end.status?.let { s -> PublicAccount.read(ctx).let { if (it.who == who) PublicAccount.write(ctx, it.copy(status = s)) } }
-                AsIsUpload.setState(ctx, id, "refused", end.note, signIn = end.again)
-                return Result.failure()
-            }
+            ended(e)?.let { return it }
             if (BuildConfig.PUBLIC_SIGNIN && e.code == 400) Log.w(AsIsUpload.TAG, "$id: S5 refused a public send: " + e.message?.take(160)) // text:value log line
             // A FROZEN ROOM (S2 layers and revisions, 7 Dec 2026): S5's 409 `frozen` carries the room's freeze as it
             // stands; it is kept, so survey prep shows the room Frozen at once and says why the upload stopped.

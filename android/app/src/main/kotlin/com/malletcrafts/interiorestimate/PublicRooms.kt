@@ -72,6 +72,10 @@ internal object PublicRooms {
         var rest: Map<String, Any?> = emptyMap()
         /** When an earlier build last had to do with its upload (PublicSend.Known.before). */
         var before = 0L
+        /** The person deletes it here and at MCFT ([drop]): S5 is asked until it has answered, and nothing of it is sent but by a Save, which takes that back. */
+        var drop = false
+        /** Why S5 did not delete it when it was asked, as a stored note (UploadNote); until the next Save or delete. */
+        var stays: String? = null
     }
 
     private val LOCK = Any()
@@ -113,6 +117,8 @@ internal object PublicRooms {
                 unsure = it["unsure"] == true
                 rest = map(it["rest"])
                 before = (it["before"] as? Number)?.toLong() ?: 0L
+                drop = it["drop"] == true
+                stays = it["stays"] as? String
             }
         }
     }
@@ -129,7 +135,7 @@ internal object PublicRooms {
         }
         val out = how(k)
         val o = linkedMapOf<String, Any?>("account" to k.account, "sent" to k.sent, "not" to k.not, "sending" to k.sending, "version" to k.version, "held" to k.held, "faces" to k.faces, "large" to k.large, "names" to k.names, "filling" to k.filling, // text:value the file's own keys
-            "save" to k.save, "last" to k.last, "ask" to k.ask, "allowed" to k.allowed, "still" to k.still, "unsure" to k.unsure, "rest" to k.rest, "before" to k.before) // text:value the file's own keys
+            "save" to k.save, "last" to k.last, "ask" to k.ask, "allowed" to k.allowed, "still" to k.still, "unsure" to k.unsure, "rest" to k.rest, "before" to k.before, "drop" to k.drop, "stays" to k.stays) // text:value the file's own keys
         val f = file(context, id)
         val tmp = File(f.path + ".tmp")
         tmp.writeText(SurveyPrepStore.toJson(o).toString())
@@ -159,7 +165,7 @@ internal object PublicRooms {
     fun queued(context: Context, id: String, saved: Boolean) {
         runCatching {
             change(context, id) { k ->
-                if (saved) { k.save = System.currentTimeMillis(); k.not = null }
+                if (saved) { k.save = System.currentTimeMillis(); k.not = null; k.drop = false; k.stays = null }
                 if (k.account == null && (saved || !k.sent)) k.account = marks(context).firstOrNull()
             }
         }
@@ -218,6 +224,7 @@ internal object PublicRooms {
         val k = read(context, c.deviceId)
         // another account's room: what became of it there is not this one's to be told
         if (!PublicSend.mine(k?.account, account.marks)) return tx.send_other_account to (k?.not !in account.marks)
+        if (k?.drop == true) return UploadNote.dropLine(tx, if (AsIsUpload.publicCanSend(context)) null else PublicSend.waiting(phase, account.status)) to false
         val store = SurveyPrepStore(context)
         val prep = store.load(c.deviceId)
         // a room nothing was ever noted of: S5 has none of it, unless an earlier build sent it (then S5 is asked first)
@@ -228,7 +235,7 @@ internal object PublicRooms {
             PublicSend.photos(own.keys.toList(), { prep.surface(own.getValue(it)).done() }, keys(prep, store.loadSize(c.deviceId), has), there, k?.large.orEmpty()) { has(own.getValue(it)) }
         }
         val room = UploadNote.Room(photos, held = k?.held == true, figures = stays(k, prep).size, noClient = !ClientNames.named(c.customerName),
-            part = k != null && k.sent && !k.gone, waits = if (PublicSignin.canSend(phase)) null else PublicSend.waiting(phase, account.status))
+            part = k != null && k.sent && !k.gone, waits = if (PublicSignin.canSend(phase)) null else PublicSend.waiting(phase, account.status), stays = k?.stays)
         val refused = status?.state == "refused" && PublicSignin.canSend(phase) // text:value an upload state, never shown
         val stuck = photos?.why.orEmpty().keys.any { it == PublicSend.Why.SHAPE || it == PublicSend.Why.LARGE }
         return UploadNote.roomLine(tx, status, room) to (refused || stuck || room.figures > 0 || room.noClient)
@@ -290,6 +297,8 @@ internal object PublicRooms {
         val full = LinkedHashMap<String, Long>()
         for (c in rows) {
             val id = c.deviceId
+            // one that goes at MCFT too: S5 is asked for that again, now, and nothing of it is sent
+            if (read(context, id)?.drop == true) { if (can && job(context, id) != PublicSend.Job.RUNS) AsIsUpload.start(context, id); continue }
             val prep = preps.load(id) ?: continue
             val state = AsIsUpload.stateOf(context, id)
             // one that waits is this account's from the first time it is seen while this one is signed in, let in or not
@@ -378,8 +387,9 @@ internal object PublicRooms {
      * gives the new version. Answered `created`: S5 had no such capture, so it has no picture of it either.
      *
      * A record sent makes its capture the room's current one on the web, which is the newest one's place: where [c]'s went
-     * BY ITSELF, with no Save, and S5 has a newer capture of the same room, that one's goes once more ([Kept.last]) -- by a
-     * job that waits already, which may have had nothing else to say, or by the next sync.
+     * BY ITSELF, with no Save, every newer capture of the same room that S5 has goes once more ([Kept.last]) -- by a job that
+     * waits already, which may have had nothing else to say, or by the next sync. Every one, not the newest alone: S5 puts the
+     * one it was sent last in the place of a current one that is deleted.
      */
     fun recorded(context: Context, c: CaptureStore.Capture, who: String?, record: JSONObject, put: () -> JSONObject): JSONObject {
         val id = c.deviceId
@@ -402,8 +412,7 @@ internal object PublicRooms {
             if (answer.optBoolean("created", false)) k.faces = LinkedHashMap() // text:value S5's wire key
             k.save == 0L
         }
-        val newest = if (byItself) CaptureStore(context).all().firstOrNull { it.webRoom == c.webRoom && sent(context, it.deviceId) } else null
-        if (newest != null && newest.createdAt > c.createdAt) change(context, newest.deviceId) { it.last = true }
+        if (byItself) for (n in CaptureStore(context).all()) if (n.webRoom == c.webRoom && n.createdAt > c.createdAt && sent(context, n.deviceId)) change(context, n.deviceId) { it.last = true }
         return answer
     }
 
@@ -472,6 +481,77 @@ internal object PublicRooms {
     /** Whether MCFT may have a copy of [id], under whichever account: what a delete on this phone leaves there. */
     fun there(context: Context, id: String): Boolean =
         read(context, id).let { if (it == null) AsIsUpload.status(context, id)?.ok == true else it.sent && !(it.gone && it.account != null) }
+
+    // ---- a capture deleted at MCFT too (docs/public-send.md section 5; DESIGN-public-signin.md §27) ----
+
+    /**
+     * Whether [id] can be deleted at MCFT from this phone: the account that is signed in may send, and S5 has the capture under
+     * it -- which this phone knows by the version S5 gave its record. Not while S5's record is another phone's and the person
+     * has not said which of the two stays ([Kept.ask]).
+     */
+    fun deletable(context: Context, id: String): Boolean =
+        AsIsUpload.publicCanSend(context) && mine(context, id) && read(context, id)?.let { it.version != null && !it.gone && it.ask == null } == true
+
+    /** Whether [id] is on its way out, here and at MCFT. */
+    fun dropping(context: Context, id: String): Boolean = mine(context, id) && read(context, id)?.drop == true
+
+    /**
+     * THE PERSON DELETES [id] HERE AND AT MCFT, which cannot be undone (Amit, 25 Dec 2026: "Everyone: their own only"). It is
+     * noted before anything else, so that it holds whatever ends the app, and its job takes the place of its send. Until S5 has
+     * answered the capture is on this phone, whole, and says so; nothing opens it, and a Save or [keep] takes the delete back.
+     * False: the note could not be kept (a full storage), and nothing was begun.
+     */
+    fun drop(context: Context, id: String): Boolean = runCatching {
+        change(context, id) { it.drop = true; it.stays = null }
+        CaptureStore(context).setState(id, "LOCAL") // text:value the store's state, a wire value: the Queue counts it until S5 has answered
+        AsIsUpload.start(context, id)
+    }.isSuccess
+
+    /** It stays after all, and what waited of it is sent. */
+    fun keep(context: Context, id: String) {
+        runCatching { change(context, id) { it.drop = false } }
+        SyncWorker.syncNow(context)
+    }
+
+    /**
+     * S5 IS ASKED TO DELETE [id], by the job's own credential ([send]: a method and an address), and once it has, the capture
+     * goes from this phone: true. S5 answers one it does not have any more the same, so a job that was cut off anywhere asks
+     * again and ends the same way; before that answer nothing here is touched.
+     *
+     * False: it stays, and is sent as before. S5 will not delete it ([Kept.stays]), and then nothing is gone, there or here. Or
+     * the person took the delete back while S5 was asked: S5 may have nothing of it then, which the look before a send finds.
+     */
+    suspend fun dropped(context: Context, id: String, send: suspend (String, String) -> String): Boolean {
+        val store = CaptureStore(context)
+        val c = store.all().firstOrNull { it.deviceId == id }
+        if (c != null) {
+            val host = BuildConfig.WEB_URL.trimEnd('/')
+            // from here on this phone does not know what S5 has of it, whatever ends the app: one that is kept is looked at again
+            val faces = change(context, id) { k -> k.faces.also { k.faces = null } }
+            try {
+                // by the name it was SENT under: a single photo's own, with its tail
+                send("DELETE", host + PublicSend.path(AsIsPath.record("", c.webRoom, id)) { AsIsUpload.seg(it) })
+            } catch (e: AsIsUpload.HttpError) {
+                val why = PublicSend.undeleted(JsonRead, e.code, runCatching { JSONObject(e.body) }.getOrNull(), e.message.orEmpty())
+                if (e.refused) change(context, id) { k -> k.faces = faces; if (why != null) { k.drop = false; k.stays = why } }
+                if (why == null) throw e
+                return false
+            }
+            // its last record was never answered, and may have landed after the delete: then S5 has the capture again, and is asked again
+            if (read(context, id)?.sending != null && (PublicRestore.rows(SurveyPrepStore.toMap(JSONObject(send("GET", host + PublicSend.LIST)))) ?: unread()).any { it.room == c.webRoom && it.capture == id })
+                throw IOException("it was sent again meanwhile") // text:value a failed call's note, tried again later
+            // the row goes in one step with the last look at what the person wants, and the capture with it, wherever this ends
+            val goes = synchronized(LOCK) { (read(context, id)?.drop == true).also { if (it) { RoomsBack.deleted(context, id); store.delete(id) } } }
+            if (!goes) return false
+        }
+        // files that nothing reads any more, and last the note that says they are to go
+        deleteCaptureFiles(context, id, c?.panoPath ?: File(File(context.filesDir, "panos"), "$id.jpg").path)
+        AsIsUpload.forget(context, id)
+        RoomsBack.moved()
+        // the space at MCFT is free at once: the oldest room that waits for some is tried, and where it goes the sync takes up the rest
+        store.all().lastOrNull { mine(context, it.deviceId) && AsIsUpload.fullSince(context, it.deviceId) != null }?.let { AsIsUpload.enqueue(context, it.deviceId, saved = false) }
+        return true
+    }
 
     // ---- the questions (PublicRoomsUi.RoomQuestion) ----
 

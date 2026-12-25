@@ -185,6 +185,10 @@ app.gmail_simulated	-	skipped	prototype-only
 app.goes_phone_erpnext_everyone	app_goes_phone_erpnext_everyone	static	-
 app.goes_phone_queue_row	app_goes_phone_queue_row	static	-
 app.goes_phone_mcft_keeps	app_goes_phone_mcft_keeps	static	-
+app.goes_mcft_too	app_goes_mcft_too	static	-
+app.delete_phone_only	app_delete_phone_only	static	-
+app.delete_here_and_mcft	app_delete_here_and_mcft	static	-
+app.keep_capture	app_keep_capture	static	-
 app.height_floor_ceiling	app_height_floor_ceiling	static	-
 app.height_floor_ceiling_required	app_height_floor_ceiling_required	static	-
 app.height_mm_1829_6096	app_height_mm_1829_6096	static	-
@@ -324,6 +328,8 @@ app.note.public_mcft	app_note_public_mcft	static	-
 app.note.public_newer	app_note_public_newer	static	-
 app.note.public_left	app_note_public_left	static	-
 app.note.public_gone	app_note_public_gone	static	-
+app.note.public_stays_held	app_note_public_stays_held	static	-
+app.note.public_stays_frozen	app_note_public_stays_frozen	static	-
 app.note.readings_not_sent_x	app_note_readings_not_sent_x	template	why: String
 app.note.sign_again_x	app_note_sign_again_x	template	why: String
 app.note.signed_out_meanwhile	app_note_signed_out_meanwhile	static	-
@@ -1508,6 +1514,8 @@ send.why_gone_x	send_why_gone_x	template	faces: String
 send.figures_here_x	send_figures_here_x	template	n: Int
 send.no_client	send_no_client	static	-
 send.other_account	send_other_account	static	-
+send.drop	send_drop	static	-
+send.not_deleted_x	send_not_deleted_x	template	why: String
 send.rooms_back_x	send_rooms_back_x	template	n: Int
 send.rooms_none	send_rooms_none	static	-
 send.rooms_later	send_rooms_later	static	-

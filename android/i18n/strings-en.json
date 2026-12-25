@@ -1423,6 +1423,46 @@
    "phone-text"
   ]
  },
+ "app.goes_mcft_too": {
+  "en": "If you delete it at MCFT as well, MCFT's copy goes too: its pictures, its marks and its figures. This cannot be undone, and nobody can bring it back.",
+  "where": [
+   "S2 APK phone text · CaptureScreens.kt DeleteRow (the delete-at-MCFT slice, 25 Dec 2026) · the question before a capture is deleted, second paragraph, where this phone may ask MCFT to delete its copy: the capture is the signed-in account's own and MCFT has it (DESIGN-public-signin.md §27) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.delete_phone_only": {
+  "en": "Delete from this phone",
+  "where": [
+   "S2 APK phone text · CaptureScreens.kt DeleteRow (the delete-at-MCFT slice, 25 Dec 2026) · the same question, the button that leaves MCFT's copy alone (DESIGN-public-signin.md §27) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.delete_here_and_mcft": {
+  "en": "Delete here and at MCFT",
+  "where": [
+   "S2 APK phone text · CaptureScreens.kt DeleteRow (the delete-at-MCFT slice, 25 Dec 2026) · the same question, the last button, apart from the others and in red: MCFT deletes its copy, and then this phone its own (DESIGN-public-signin.md §27) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.keep_capture": {
+  "en": "Keep this capture",
+  "where": [
+   "S2 APK phone text · CaptureScreens.kt DeleteRow (the delete-at-MCFT slice, 25 Dec 2026) · the button in the place of Delete this capture while MCFT has not answered yet: the delete is taken back (DESIGN-public-signin.md §27) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "app.height_floor_ceiling": {
   "en": "Height floor→ceiling",
   "where": "v53build/app.js:323 · tx",
@@ -2637,6 +2677,26 @@
   "en": "MCFT does not have this room under this Google account. Open the room and save it to send it",
   "where": [
    "S2 APK phone text · UploadNote.kt line (the sign-in-once and rooms-back slice, 25 Dec 2026) · the stored note of a room that was sent before and that S5 has nothing of now: MCFT deleted it, or it went under another Google account. It is not sent again by itself (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_stays_held": {
+  "en": "MCFT has worked on this capture, so only MCFT can delete it",
+  "where": [
+   "S2 APK phone text · UploadNote.kt line (the delete-at-MCFT slice, 25 Dec 2026) · why a capture was not deleted: MCFT staff sent it last, or something of MCFT's is on it (DESIGN-public-signin.md §27) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "app.note.public_stays_frozen": {
+  "en": "MCFT has frozen this room for the estimate, so this capture cannot be deleted now. Ask MCFT to open the room first",
+  "where": [
+   "S2 APK phone text · UploadNote.kt line (the delete-at-MCFT slice, 25 Dec 2026) · why a capture was not deleted: it carries wishes, and MCFT has frozen its room (DESIGN-public-signin.md §27) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
   "flags": [
@@ -13365,6 +13425,29 @@
    "S2 APK phone text · PublicRooms.kt line (the sign-in-once and rooms-back slice, 25 Dec 2026) · the whole line of a room that was last saved or sent while another Google account was signed in on this phone (DESIGN-public-signin.md §26) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],
   "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.drop": {
+  "en": "Being deleted here and at MCFT. It goes as soon as MCFT can be reached",
+  "where": [
+   "S2 APK phone text · UploadNote.kt dropLine (the delete-at-MCFT slice, 25 Dec 2026) · a room's line, in place of its upload state, from the tap until MCFT has answered; also said over the room's photos after the tap (DESIGN-public-signin.md §27) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "send.not_deleted_x": {
+  "en": "Not deleted: {why}",
+  "where": [
+   "S2 APK phone text · UploadNote.kt roomLine (the delete-at-MCFT slice, 25 Dec 2026) · a room's line, first, after MCFT refused to delete it: nothing went, there or here (DESIGN-public-signin.md §27) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "template",
+  "placeholders": {
+   "why": "why MCFT did not delete it: one of app.note.public_stays_*, or MCFT's own words (data)"
+  },
   "flags": [
    "phone-text"
   ]

@@ -77,6 +77,10 @@ object UploadNote {
     const val PUBLIC_LEFT = "you left MCFT's copy of this room as it is" // text:value a stored note, shown through tx.app_note_public_left
     const val PUBLIC_GONE = "MCFT does not have this room under this Google account. Open the room and save it to send it" // text:value a stored note, shown through tx.app_note_public_gone
 
+    // why S5 did not delete a capture (PublicSend.undeleted; DESIGN-public-signin.md §27)
+    const val PUBLIC_STAYS_HELD = "MCFT has worked on this capture, so only MCFT can delete it" // text:value a stored note, shown through tx.app_note_public_stays_held
+    const val PUBLIC_STAYS_FROZEN = "MCFT has frozen this room for the estimate, so this capture cannot be deleted now. Ask MCFT to open the room first" // text:value a stored note, shown through tx.app_note_public_stays_frozen
+
     // the storage refusal: ONE composer and ONE parser, both here, over the same constants
     private const val STORAGE_FULL_HEAD = "storage full: " // text:value a stored note's head, shown through tx.app_note_public_storage_full_x
     private const val STORAGE_FULL_MID = " MB of " // text:value the stored note's middle, shown through tx.app_note_public_storage_full_x
@@ -163,6 +167,8 @@ object UploadNote {
         PUBLIC_NEWER -> tx.app_note_public_newer
         PUBLIC_LEFT -> tx.app_note_public_left
         PUBLIC_GONE -> tx.app_note_public_gone
+        PUBLIC_STAYS_HELD -> tx.app_note_public_stays_held
+        PUBLIC_STAYS_FROZEN -> tx.app_note_public_stays_frozen
         else -> when {
             note.startsWith(ONLY_STAFF_IS) -> onlyStaffLine(tx, note)
             note.startsWith(STORAGE_FULL_HEAD) -> storage(note)?.let { tx.app_note_public_storage_full_x(used = it.first, quota = it.second) } ?: note
@@ -226,9 +232,10 @@ object UploadNote {
      * reads as "not given", and which this phone never fills in by itself. [part]: S5 has something of the room, so a send
      * that ended early, or waits out a failure, is not told as one of which nothing is there. [waits]: why the account
      * cannot send as it stands NOW (PublicSend.waiting), which a refused room says in place of what it was told then.
+     * [stays]: why S5 did not delete it when it was asked, which is said first.
      */
     class Room(val photos: PublicSend.Photos?, val held: Boolean = false, val figures: Int = 0, val noClient: Boolean = false, val part: Boolean = false,
-               val waits: String? = null)
+               val waits: String? = null, val stays: String? = null)
 
     private fun photosLine(tx: Tx, p: PublicSend.Photos): String {
         val one = p.of == 1
@@ -247,6 +254,7 @@ object UploadNote {
 
     /** The whole line of a public copy's room: its upload state as [statusLine] draws it ([s]; null: never queued), then what [Room] adds. '' when there is nothing to say. */
     fun roomLine(tx: Tx, s: Status?, room: Room): String = listOfNotNull(
+        room.stays?.let { tx.send_not_deleted_x(why = line(tx, it)) },
         s?.let {
             val note = if (it.state == "refused") room.waits ?: it.note else it.note // text:value an upload state, compared, never shown
             if (room.part && (it.state == "refused" || it.state == "error")) tx.send_part_x(why = note?.let { n -> line(tx, n) }.orEmpty()) // text:value upload states, compared, never shown
@@ -257,4 +265,7 @@ object UploadNote {
         room.figures.takeIf { it > 0 }?.let { tx.send_figures_here_x(it) },
         tx.send_no_client.takeIf { room.noClient },
     ).joinToString(" · ") // text:value the " · " join
+
+    /** The line of a room that is being deleted here and at MCFT, in place of all that: what was sent of it is no longer the question. [waits]: why S5 cannot be asked now, as a stored note. */
+    fun dropLine(tx: Tx, waits: String?): String = tx.send_drop + waits?.let { " · " + line(tx, it) }.orEmpty() // text:value the " · " join
 }

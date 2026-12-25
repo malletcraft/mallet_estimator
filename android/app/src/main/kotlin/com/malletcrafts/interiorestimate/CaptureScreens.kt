@@ -478,6 +478,10 @@ fun CaptureScreen(
     localSize: String = "",
     /** A public copy's room that MCFT has something of: a delete here leaves that with MCFT, and the question says so. */
     withMcft: Boolean = false,
+    /** Deletes it here and at MCFT; null where MCFT cannot be asked from this phone, and the question offers it nowhere. */
+    onDeleteAtMcft: (() -> Unit)? = null,
+    /** Takes that back; not null while MCFT has not answered yet, and it stands in the delete's place. */
+    onKeep: (() -> Unit)? = null,
     /** A room S5 gave back has its surfaces' pictures and no 360 (FaceFile), and the picture's title says so. */
     restored: Boolean = false,
 ) {
@@ -556,7 +560,7 @@ fun CaptureScreen(
             Text(folder, Modifier.padding(horizontal = 16.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            onDelete?.let { DeleteRow(it, serverId, withMcft) }
+            onDelete?.let { DeleteRow(it, serverId, withMcft, onDeleteAtMcft, onKeep) }
             Spacer(Modifier.height(28.dp))
             return@Column
         }
@@ -596,7 +600,7 @@ fun CaptureScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         onRemoveLocal?.let { RemoveLocalRow(it, localSize) }
-        onDelete?.let { DeleteRow(it, serverId, withMcft) }
+        onDelete?.let { DeleteRow(it, serverId, withMcft, onDeleteAtMcft, onKeep) }
         Spacer(Modifier.height(28.dp))
     }
 }
@@ -630,11 +634,21 @@ private fun RemoveLocalRow(onRemove: () -> Unit, size: String) {
 
 /** The only way to undo a shutter pressed by accident. Deliberately at the
  *  BOTTOM of the screen and behind a confirm: it is the one control here
- *  that destroys something. */
+ *  that destroys something.
+ *
+ *  WHERE MCFT CAN BE ASKED TO DELETE ITS COPY TOO ([onDeleteAtMcft]) the
+ *  question has three answers, one under the other: Cancel, this phone
+ *  alone, and -- last, apart and in red, for nothing undoes it -- both. */
 @Composable
-private fun DeleteRow(onDelete: () -> Unit, serverId: String = "", withMcft: Boolean = false) {
+private fun DeleteRow(onDelete: () -> Unit, serverId: String, withMcft: Boolean, onDeleteAtMcft: (() -> Unit)?, onKeep: (() -> Unit)?) {
     val tx = LocalTx.current
     var confirm by remember { mutableStateOf(false) }
+    if (onKeep != null) {
+        Text(tx.send_drop, Modifier.padding(16.dp, 20.dp, 16.dp, 8.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedButton(onClick = onKeep, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { Text(tx.app_keep_capture) }
+        return
+    }
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
@@ -650,6 +664,10 @@ private fun DeleteRow(onDelete: () -> Unit, serverId: String = "", withMcft: Boo
                     Text(if (withMcft) tx.app_goes_phone_mcft_keeps
                          else if (serverId.isBlank()) tx.app_goes_phone_queue_row
                          else tx.app_goes_phone_erpnext_everyone)
+                    if (onDeleteAtMcft != null) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(tx.app_goes_mcft_too)
+                    }
                     if (serverId.isNotBlank()) {
                         Spacer(Modifier.height(10.dp))
                         Text(serverId,
@@ -660,13 +678,19 @@ private fun DeleteRow(onDelete: () -> Unit, serverId: String = "", withMcft: Boo
                 }
             },
             confirmButton = {
-                TextButton(onClick = { confirm = false; onDelete() }) {
+                if (onDeleteAtMcft == null) TextButton(onClick = { confirm = false; onDelete() }) {
                     Text(tx.common_delete)
+                } else Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = { confirm = false }) { Text(tx.common_cancel) }
+                    TextButton(onClick = { confirm = false; onDelete() }) { Text(tx.app_delete_phone_only) }
+                    Spacer(Modifier.height(16.dp))
+                    TextButton(onClick = { confirm = false; onDeleteAtMcft() },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(tx.app_delete_here_and_mcft) }
                 }
             },
-            dismissButton = {
+            dismissButton = if (onDeleteAtMcft != null) null else ({
                 TextButton(onClick = { confirm = false }) { Text(tx.common_keep) }
-            })
+            }))
     }
     Spacer(Modifier.height(20.dp))
     OutlinedButton(

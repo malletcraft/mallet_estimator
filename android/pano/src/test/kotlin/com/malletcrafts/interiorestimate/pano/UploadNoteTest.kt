@@ -190,8 +190,11 @@ class UploadNoteTest {
             UploadNote.PUBLIC_NEWER to "MCFT has a different copy of this room. Open the room to choose which copy stays",
             UploadNote.PUBLIC_LEFT to "you left MCFT's copy of this room as it is",
             UploadNote.PUBLIC_GONE to "MCFT does not have this room under this Google account. Open the room and save it to send it",
+            // why it did not delete one (25 Dec 2026; DESIGN-public-signin §27)
+            UploadNote.PUBLIC_STAYS_HELD to "MCFT has worked on this capture, so only MCFT can delete it",
+            UploadNote.PUBLIC_STAYS_FROZEN to "MCFT has frozen this room for the estimate, so this capture cannot be deleted now. Ask MCFT to open the room first",
         )
-        assertEquals(13, pins.size, "thirteen notes, each its own sentence")
+        assertEquals(15, pins.size, "fifteen notes, each its own sentence")
         for ((stored, want) in pins) {
             assertEquals(want, stored)
             assertEquals(stored, UploadNote.line(Tx.EN, stored), "the English table holds the stored bytes")
@@ -264,5 +267,16 @@ class UploadNoteTest {
         assertEquals("On web ✓ 14:05 · 6 of 6 photos · $held · 2 figures on this phone only",
             of(st("done", hm = "14:05"), UploadNote.Room(photos(6), held = true, figures = 2)))
         assertEquals("On web ✓ 14:05 · 1 figure on this phone only", of(st("done", hm = "14:05"), UploadNote.Room(null, figures = 1)))
+    }
+
+    @Test fun `a capture that is being deleted says that alone, and one MCFT did not delete says why, first of all`() {
+        fun of(s: UploadNote.Status?, r: UploadNote.Room) = UploadNote.roomLine(Tx.EN, s, r)
+        val drop = "Being deleted here and at MCFT. It goes as soon as MCFT can be reached"
+        assertEquals(drop, UploadNote.dropLine(Tx.EN, null))
+        assertEquals("$drop · sign in again to send", UploadNote.dropLine(Tx.EN, UploadNote.PUBLIC_SIGN_IN_AGAIN)); assertEquals("$drop · MCFT has ended sync for this account", UploadNote.dropLine(Tx.EN, UploadNote.PUBLIC_REMOVED))
+        assertEquals("Not deleted: MCFT has worked on this capture, so only MCFT can delete it · On web ✓ 14:05 · 6 of 6 photos",
+            of(st("done", hm = "14:05"), UploadNote.Room(photos(6), stays = UploadNote.PUBLIC_STAYS_HELD)))
+        // S5's own words where the phone has none of its own for them
+        assertEquals("Not deleted: web answered 405: Method not allowed · On web ✓ 14:05", of(st("done", hm = "14:05"), UploadNote.Room(null, stays = "web answered 405: Method not allowed")))
     }
 }

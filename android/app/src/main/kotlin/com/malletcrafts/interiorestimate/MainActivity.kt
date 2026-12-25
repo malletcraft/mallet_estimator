@@ -610,6 +610,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
     // 360"; room size "should not be mandatory"; DESIGN-imagemeter §35): it comes here too, and is never asked a size.
     fun openSurveyFor(deviceId: String, export: Boolean = false) {
         val row = queue.firstOrNull { it.deviceId == deviceId } ?: return
+        // nothing opens a room that is being deleted here and at MCFT: it could go under the hands of whoever marks it (section 27)
+        if (BuildConfig.PUBLIC_SIGNIN && PublicRooms.dropping(context, deviceId)) { lastResult = { tx -> tx.send_drop }; return }
         surveyExport = export
         if (!File(row.panoPath).exists()) { surveyMissing = deviceId; return }
         val size = SurveyPrep.reopenSize(SurveyPrepStore(context).loadSize(deviceId),
@@ -891,7 +893,11 @@ private fun AppScreenBody(onLang: () -> Unit) {
             .collect { infos -> if (infos.any { it.state.isFinished }) reload() }
     }
     // A PUBLIC COPY'S ROOMS COMING BACK (RoomsBack; DESIGN-public-signin section 26): each is in the tree as soon as it is filed.
-    LaunchedEffect(RoomsBack.tick) { if (RoomsBack.tick > 0) reload() }
+    // ... and one that went with MCFT's copy of it is left with its screen (section 27).
+    LaunchedEffect(RoomsBack.tick) {
+        if (RoomsBack.tick > 0) reload()
+        if (RoomsBack.tick > 0 && navCapture?.let { c -> queue.none { it.deviceId == c.deviceId } } == true) { navCapture = null; navFace = null }
+    }
 
     // ONE parse per data change, not one per row per frame. Keyed on both
     // masters (what the server sent) and dataTick (what was typed here).
@@ -3288,8 +3294,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
             val keptRow = queue.firstOrNull { q -> q.deviceId == cap.deviceId }
             val keptFile = keptRow?.takeIf { it.kind == "360" }?.let { File(it.panoPath) }?.takeIf { it.exists() }
             val surveySaved = remember(cap.deviceId, surveyTick) { SurveyPrepStore(context).load(cap.deviceId) }
+            // on its way out, here and at MCFT (PublicRooms.drop; DESIGN-public-signin section 27)
+            val dropping = BuildConfig.PUBLIC_SIGNIN && remember(cap.deviceId, PublicRooms.tick) { PublicRooms.dropping(context, cap.deviceId) }
             // (a single photo that is marked like a face opens the same screen; DESIGN-imagemeter §35)
-            val openSurvey: (() -> Unit)? =
+            val openSurvey: (() -> Unit)? = if (dropping) null else
                 if (cap.kind == "360" || photoMarks(cap)) ({ openSurveyFor(cap.deviceId) }) else null
             // Only once the bench has its own copy: before that the kept file is the upload.
             // Never in a public copy: S5 has the surfaces' pictures and not the 360, so nobody would have it any more.
@@ -3354,16 +3362,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                             val photoId = Album.photoIdOf(cap.deviceId)
                             scope.launch(Dispatchers.IO) { AlbumOutbox.unqueuePhoto(context, photoId) }
                         }
-                        FacePrepStore(context).delete(cap.deviceId)
-                        SurveyPrepStore(context).delete(cap.deviceId)
-                        runCatching { File(q?.panoPath ?: "").delete() }
-                        runCatching {
-                            context.contentResolver.delete(
-                                android.provider.MediaStore.Images.Media
-                                    .EXTERNAL_CONTENT_URI,
-                                "${android.provider.MediaStore.Images.Media.DISPLAY_NAME} LIKE ?",
-                                arrayOf("${cap.deviceId}%"))
-                        }
+                        deleteCaptureFiles(context, cap.deviceId, q?.panoPath ?: "")
                         navCapture = null; navFace = null
                         refreshQueue()
                         lastResult = { tx -> tx.app_msg_capture_deleted }
@@ -3430,7 +3429,16 @@ private fun AppScreenBody(onLang: () -> Unit) {
                     onRemoveLocal = removeLocal,
                     // the number alone: the button's key carries the unit (app.remove_local_copy_x)
                     localSize = keptFile?.let { "%.1f".format(java.util.Locale.ROOT, it.length() / 1024.0 / 1024.0) } ?: "",
-                    withMcft = BuildConfig.PUBLIC_SIGNIN && remember(cap.deviceId) { PublicRooms.there(context, cap.deviceId) },
+                    withMcft = BuildConfig.PUBLIC_SIGNIN && remember(cap.deviceId, PublicRooms.tick) { PublicRooms.there(context, cap.deviceId) },
+                    // here and at MCFT: MCFT is asked, and the capture goes when it has answered (PublicRooms.dropped)
+                    onDeleteAtMcft = if (BuildConfig.PUBLIC_SIGNIN && remember(cap.deviceId, PublicRooms.tick) { PublicRooms.deletable(context, cap.deviceId) }) ({
+                        if (PublicRooms.drop(context, cap.deviceId)) {
+                            navCapture = null; navFace = null
+                            refreshQueue()
+                            lastResult = { tx -> tx.send_drop }
+                        }
+                    }) else null,
+                    onKeep = if (dropping) ({ PublicRooms.keep(context, cap.deviceId) }) else null,
                     restored = BuildConfig.PUBLIC_SIGNIN && remember(cap.deviceId) { FaceFile.names(File(cap.panoPath)) != null })
             }
         }
@@ -4169,7 +4177,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
                         // like one of its faces (Amit, 16 Dec 2026; DESIGN-imagemeter §35); a
                         // photo filed to a work, or one whose file has left the phone, opens
                         // as before.
-                        if (c.kind == "360" || photoMarks(c)) openSurveyFor(c.deviceId)
+                        // One that is being deleted here and at MCFT opens its own screen, where
+                        // it can be kept (DESIGN-public-signin section 27).
+                        if (BuildConfig.PUBLIC_SIGNIN && PublicRooms.dropping(context, c.deviceId)) { navCapture = c; navFace = null }
+                        else if (c.kind == "360" || photoMarks(c)) openSurveyFor(c.deviceId)
                         else { navCapture = c; navFace = null }
                     }
                 }

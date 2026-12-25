@@ -1189,7 +1189,7 @@ class AlbumPageTest {
         assertTrue(lock in 0 until row && row < at && at < addSingle.indexOf("write(context, all.with(me, project, s.copy(queue = s.queue + next)))"),
             "the row read again under the lock the re-file and the delete take")
         val main = code(app("MainActivity.kt"))
-        val del = main.substring(main.indexOf("onDelete = {\n"), main.indexOf("FacePrepStore(context).delete(cap.deviceId)"))
+        val del = main.substring(main.indexOf("onDelete = {\n"), main.indexOf("deleteCaptureFiles(context, cap.deviceId, q?.panoPath ?: \"\")"))
         assertTrue(del.indexOf("store.delete(cap.deviceId)") in 0 until del.indexOf("AlbumOutbox.unqueuePhoto(context, photoId)"), "the row's delete before the unqueue")
         // finding 4: ingest leaves a photo handed to the album to AlbumShots.single's sync; (c2) takes its own stamp off a held photo
         val ingest = main.substring(main.indexOf("fun ingest("), main.indexOf("val picker = rememberLauncherForActivityResult("))

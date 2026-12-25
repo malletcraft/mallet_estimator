@@ -434,7 +434,9 @@ class RoomsBackPinsTest {
     @Test fun `what was deleted on this phone is noted before its row goes, in the file no backup carries`() {
         val main = app("MainActivity.kt")
         val del = main.substringAfter("onDelete = {\n                        // The row and the files, then back to the room.").substringBefore("navCapture = null; navFace = null")
-        order(del, "RoomsBack.deleted(context, cap.deviceId)", "AsIsUpload.forget(context, cap.deviceId)", "store.delete(cap.deviceId)")
+        order(del, "RoomsBack.deleted(context, cap.deviceId)", "AsIsUpload.forget(context, cap.deviceId)", "store.delete(cap.deviceId)", "deleteCaptureFiles(context, cap.deviceId, q?.panoPath ?: \"\")")
+        // what lies beside the row goes after it, in one place for a delete here alone and for one at MCFT too (section 27)
+        order(app("CaptureFiles.kt"), "FacePrepStore(context).delete(id)", "SurveyPrepStore(context).delete(id)", "File(pano).delete()", "context.contentResolver.delete(", "arrayOf(\"\$id%\")")
         val src = app("RoomsBack.kt")
         assertTrue("private const val PREFS = \"public_signin\"" in src, "a new phone has deleted nothing, and asks for its rooms")
         assertTrue("putStringSet(KEY_GONE, gone(context) + id)" in src && "putStringSet(KEY_GONE, gone(context) - id)" in src, "until it was brought back on purpose")

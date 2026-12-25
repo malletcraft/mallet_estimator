@@ -519,6 +519,18 @@ object PublicSend {
      */
     fun mcft409(r: AlbumWire.Read, code: Int, body: Any?): Boolean = code == 409 && r.field(body, "frozen") != true // text:value S5's wire key
 
+    /**
+     * WHY S5 WILL NOT DELETE A CAPTURE (docs/public-send.md, "for a delete"), as a stored note: MCFT has worked on it (`held`),
+     * MCFT has frozen its room, or -- any other 4xx -- S5's own words, [said]. Nothing is gone then, and asking again gets the
+     * same answer. Null: S5 is asked again, once it can be reached, the sign-in holds or the account is let in.
+     */
+    fun undeleted(r: AlbumWire.Read, code: Int, body: Any?, said: String): String? = when {
+        code !in 400..499 || code == 408 || code == 429 || end(r, code, body) != null -> null
+        r.field(body, KEY_HELD) == true -> UploadNote.PUBLIC_STAYS_HELD
+        r.field(body, "frozen") == true -> UploadNote.PUBLIC_STAYS_FROZEN // text:value S5's wire key
+        else -> said
+    }
+
     /** How long a room S5 had no space for waits before it is tried again by itself: MCFT makes the room, and nobody says when. */
     const val FULL_WAIT_MS = 6L * 60 * 60 * 1000
 

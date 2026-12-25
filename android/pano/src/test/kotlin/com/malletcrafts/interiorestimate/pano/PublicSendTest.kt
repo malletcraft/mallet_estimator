@@ -618,6 +618,66 @@ class PublicSendTest {
     private class Http(val code: Int) : Exception("http $code")
     private val is401: (Exception) -> Boolean = { (it as? Http)?.code == 401 }
 
+    @Test fun `a delete S5 refuses is said in plain words, and one it did not answer is asked again`() {
+        val s5 = "web answered 409: another sentence of S5's"
+        fun of(code: Int, body: String) = PublicSend.undeleted(MiniRead, code, json(body), s5)
+        // MCFT's own work, and a room MCFT has frozen: S5's docs/public-send.md, "for a delete"
+        assertEquals(UploadNote.PUBLIC_STAYS_HELD, of(409, """{"error": "x", "held": true}"""))
+        assertEquals(UploadNote.PUBLIC_STAYS_FROZEN, of(409, """{"error": "x", "frozen": true, "freeze": {"revision": 1}}"""))
+        // any other no is S5's own sentence: a project that is not the account's own, a name that is none, an S5 from before deletes
+        for (code in listOf(400, 404, 405, 409)) assertEquals(s5, of(code, """{"error": "x"}"""), "$code"); assertEquals(s5, of(409, """{"held": "true"}"""), "the key says it, not a word")
+        // no answer to the question: it waits for a sign-in, an approval, or S5 -- nothing is gone from the phone, and it is asked again
+        for (code in listOf(408, 429, 500, 502, 503)) assertNull(of(code, """{"error": "x", "held": true}"""), "$code")
+        assertNull(of(401, """{"error": "x"}""")); for (s in listOf("new", "pending", "declined", "removed")) assertNull(of(403, """{"error": "x", "status": "$s"}"""), s)
+    }
+
+    @Test fun `a capture goes at MCFT first and from this phone after S5 has answered - and its job is the one that would have sent it`() {
+        val up = app("AsIsUpload.kt"); val rooms = app("PublicRooms.kt")
+        // noted before anything else; the job in the place of its send, through the one queue, and nothing but a Save sends it
+        val drop = rooms.substringAfter("fun drop(context: Context, id: String): Boolean = runCatching {").substringBefore("}.isSuccess")
+        order(drop, "change(context, id) { it.drop = true; it.stays = null }", "AsIsUpload.start(context, id)")
+        val queue = up.substringAfter("fun enqueue(context: Context, captureId: String, saved: Boolean = true) {").substringBefore("\n    }\n")
+        order(queue, "if (BuildConfig.PUBLIC_SIGNIN && !saved && PublicRooms.read(context, captureId)?.drop == true) return", "PublicRooms.queued(context, captureId, saved)", "start(context, captureId)")
+        assertEquals(1, count(up, ".enqueueUniqueWork(workName(captureId), ExistingWorkPolicy.REPLACE, req)")); assertTrue("if (saved) { k.save = System.currentTimeMillis(); k.not = null; k.drop = false; k.stays = null }" in rooms, "a Save takes the delete back")
+        // the job asks S5 to delete it before it reads or sends anything of it, by the same credential and for the same account
+        order(up, "if (who == null || who != account.who || !PublicRooms.mine(ctx, id, account)) {", "fun drops(): Boolean = BuildConfig.PUBLIC_SIGNIN && PublicRooms.read(ctx, id)?.drop == true", "if (drops()) try {", "if (PublicRooms.dropped(ctx, id)", "return Result.success()",
+            "return ended(e) ?: Result.retry()", "val saved = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.saved(ctx, id) else 0L")
+        // and a send that runs when it is asked for ends with the request it is in: no record, no picture and no figure follows
+        val send = up.substringAfter("val recordUrl = ")
+        order(send, "if (drops()) return Result.success()", "ClientRename.GATE.withLock { putRecord() }", "for ((s, f) in frames) {", "if (drops()) return Result.success()", "FaceWriter.jpegOf(", "if (drops()) return Result.success()", "ReadingsSync.push(")
+        assertEquals(1, count(up, "\"DELETE\" -> b.delete()"))
+
+        val gone = rooms.substringAfter("suspend fun dropped(").substringBefore("\n    }\n")
+        // S5 first: until it has answered nothing of the phone's copy is touched, and what S5 has of it is not taken for known
+        order(gone, "change(context, id) { k -> k.faces.also { k.faces = null } }", "send(\"DELETE\", host + PublicSend.path(AsIsPath.record(\"\", c.webRoom, id)) { AsIsUpload.seg(it) })",
+            // its last record was never answered: the list says whether it landed after all
+            "if (read(context, id)?.sending != null && (PublicRestore.rows(", "throw IOException(",
+            // then the row, in one step with the last look at what the person wants; then what nothing reads any more; the note last
+            "synchronized(LOCK) { (read(context, id)?.drop == true).also { if (it) { RoomsBack.deleted(context, id); store.delete(id) } } }", "if (!goes) return false", "deleteCaptureFiles(context, id,", "AsIsUpload.forget(context, id)", "RoomsBack.moved()")
+        // refused for good it stays, and says why; any other failure is thrown, and the job asks again
+        order(gone, "PublicSend.undeleted(JsonRead, e.code,", "if (e.refused) change(context, id) { k -> k.faces = faces; if (why != null) { k.drop = false; k.stays = why } }", "if (why == null) throw e", "return false")
+        assertEquals(1, count(rooms, "store.delete(")); assertEquals(1, count(rooms, "\"DELETE\""), "one capture at a time, by the person's own tap: no bulk delete anywhere"); assertFalse("\"DELETE\"" in app("RoomsBack.kt") + app("SyncWorker.kt") + app("MainActivity.kt"))
+        // the sync asks again for one that waits, and sends nothing of it
+        order(rooms.substringAfter("suspend fun queue("), "if (read(context, id)?.drop == true) { if (can && job(context, id) != PublicSend.Job.RUNS) AsIsUpload.start(context, id); continue }", "val prep = preps.load(id) ?: continue")
+    }
+
+    @Test fun `the question offers a delete at MCFT only for what the account signed in now has there, last and apart, and says it cannot be undone`() {
+        val rooms = app("PublicRooms.kt"); val main = app("MainActivity.kt"); val ui = app("CaptureScreens.kt")
+        assertTrue("AsIsUpload.publicCanSend(context) && mine(context, id) && read(context, id)?.let { it.version != null && !it.gone && it.ask == null } == true" in rooms.substringAfter("fun deletable(").substringBefore("\n\n"), "approved, its own, S5 gave its record a version this phone knows, and no question about another copy is open")
+        assertEquals(1, count(main, "onDeleteAtMcft = if (BuildConfig.PUBLIC_SIGNIN && remember(cap.deviceId, PublicRooms.tick) { PublicRooms.deletable(context, cap.deviceId) }) ({")); assertEquals(1, count(main, "if (PublicRooms.drop(context, cap.deviceId)) {")); assertEquals(1, count(main, "PublicRooms.keep("))
+        val row = ui.substringAfter("private fun DeleteRow(")
+        // Cancel, this phone alone, and -- after a gap, in red -- both; without the offer the dialog is the one every build had
+        order(row, "Text(if (withMcft) tx.app_goes_phone_mcft_keeps", "if (onDeleteAtMcft != null) {", "Text(tx.app_goes_mcft_too)", "if (onDeleteAtMcft == null) TextButton(onClick = { confirm = false; onDelete() }) {", "Text(tx.common_delete)",
+            "Text(tx.common_cancel)", "onDelete() }) { Text(tx.app_delete_phone_only) }", "Spacer(Modifier.height(16.dp))", "onDeleteAtMcft() }", "contentColor = MaterialTheme.colorScheme.error", "Text(tx.app_delete_here_and_mcft)", "dismissButton = if (onDeleteAtMcft != null) null else ({", "Text(tx.common_keep)")
+        for (says in listOf("MCFT's copy goes too", "This cannot be undone")) assertTrue(says in com.malletcrafts.interiorestimate.pano.i18n.Tx.EN.app_goes_mcft_too, says)
+        // while S5 has not answered the capture is here, says so and can be kept; nothing opens it, and its screen goes with it
+        order(row, "if (onKeep != null) {", "Text(tx.send_drop", "onClick = onKeep", "Text(tx.app_keep_capture)", "return", "if (confirm) {")
+        assertTrue(main.substringAfter("fun openSurveyFor(").substringBefore("surveyExport = export").contains("if (BuildConfig.PUBLIC_SIGNIN && PublicRooms.dropping(context, deviceId)) { lastResult = { tx -> tx.send_drop }; return }"))
+        assertEquals(1, count(main, "if (BuildConfig.PUBLIC_SIGNIN && PublicRooms.dropping(context, c.deviceId)) { navCapture = c; navFace = null }\n                        else if ("), "its tile opens the screen it can be kept on")
+        assertTrue("val openSurvey: (() -> Unit)? = if (dropping) null else\n" in main && "navCapture?.let { c -> queue.none { it.deviceId == c.deviceId } } == true) { navCapture = null; navFace = null }" in main.substringAfter("LaunchedEffect(RoomsBack.tick) {").substringBefore("\n    }\n"))
+        assertEquals(1, count(rooms, "if (k?.drop == true) return UploadNote.dropLine(tx, if (AsIsUpload.publicCanSend(context)) null else PublicSend.waiting(phase, account.status)) to false"))
+    }
+
     @Test fun `no 401 - one call and no token asked for`() {
         var calls = 0
         var asked = 0
@@ -679,6 +739,12 @@ class PublicSendTest {
 
     private fun count(text: String, needle: String): Int = text.split(needle).size - 1
 
+    /** The needles stand in [text], each after the one before. */
+    private fun order(text: String, vararg needles: String) {
+        var at = -1
+        for (n in needles) { val i = text.indexOf(n, at + 1); assertTrue(i > at, "'$n' does not follow (at $i, after $at)"); at = i }
+    }
+
     @Test fun `the uploader sends a public room through the one job - gated, one at a time, in order`() {
         val up = app("AsIsUpload.kt")
         // gated: nothing is sent, and nothing is queued again, for an account staff have not approved
@@ -687,8 +753,8 @@ class PublicSendTest {
         // one request at a time for a user: the whole job runs under one gate in the public copy only
         assertEquals(1, count(up, "if (BuildConfig.PUBLIC_SIGNIN) AsIsUpload.PUBLIC_GATE.withLock { work() } else work()"))
         // a 401 gets ONE fresh token: the look at what S5 holds, the record, each picture, the record once more without a
-        // picture that was too large, the readings (24 Dec 2026, DESIGN-public-signin §26; three until then)
-        assertEquals(5, count(up, "PublicSend.freshOnce({ expired(it) }, { fresh() })"))
+        // picture that was too large, the readings (24 Dec 2026, DESIGN-public-signin §26) and the delete at MCFT (25 Dec, §27)
+        assertEquals(6, count(up, "PublicSend.freshOnce({ expired(it) }, { fresh() })"))
         assertEquals(1, count(up, "if (e.code == 401) PublicToken.refused()"), "a second 401 waits for a tap, it never loops")
         // the same seam, by build: the public address is made in :pano and nowhere in :app
         assertTrue(up.contains("if (BuildConfig.PUBLIC_SIGNIN) PublicSend.path(segments) { AsIsUpload.seg(it) }"))
@@ -754,10 +820,9 @@ class PublicSendTest {
         val put = rooms.substringAfter("fun recorded(").substringBefore("\n    }\n")
         assertTrue(put.indexOf("it.sending = PublicSend.print(said)") in put.indexOf("val said = SurveyPrepStore.toMap(record)") until put.indexOf("put()"), "noted before it goes")
         assertEquals(1, count(put, "if (e.refused) change(context, id) { it.sending = null }"), "and only S5's own no takes it away")
-        // an older capture's record that went by itself took the newest one's place on staff's page: the newest goes after it,
-        // also when it waits already and has nothing else to say
-        assertTrue(rooms.contains("if (byItself) CaptureStore(context).all().firstOrNull { it.webRoom == c.webRoom && sent(context, it.deviceId) } else null"))
-        assertTrue(rooms.contains("if (newest != null && newest.createdAt > c.createdAt) change(context, newest.deviceId) { it.last = true }"))
+        // an older capture's record that went by itself took the newest one's place on staff's page: every newer one goes after it, also
+        // when it waits already and has nothing else to say -- so that the next newest is S5's current one when the newest is deleted there
+        assertTrue(rooms.contains("if (byItself) for (n in CaptureStore(context).all()) if (n.webRoom == c.webRoom && n.createdAt > c.createdAt && sent(context, n.deviceId)) change(context, n.deviceId) { it.last = true }"))
     }
 
     @Test fun `what S5 calls a room is noted from its own record alone, so a name that did not go is still another one`() {
@@ -845,7 +910,8 @@ class PublicSendTest {
         assertEquals(1, count(main, "if (BuildConfig.PUBLIC_SIGNIN) PublicToken.detach(this)"))
         val sync = app("SyncWorker.kt")
         assertEquals(1, count(sync, "publicLeg(CaptureStore(applicationContext))"))
-        assertTrue(sync.contains("AsIsUpload.status(ctx, c.deviceId)?.ok == true) store.setState(c.deviceId, \"SYNCED\")"))
+        // ... but not while it is being deleted at MCFT: the Queue counts it until S5 has answered (section 27)
+        assertTrue(sync.contains("AsIsUpload.status(ctx, c.deviceId)?.ok == true && !PublicRooms.dropping(ctx, c.deviceId)) store.setState(c.deviceId, \"SYNCED\")"))
         val ui = app("PublicSigninUi.kt")
         assertTrue(ui.contains("val again = pub.phase == PublicSignin.Phase.APPROVED && PublicToken.signInAgain"))
         assertTrue(ui.contains("scope.launch { if (again) pub.check() else pub.ask() }"))

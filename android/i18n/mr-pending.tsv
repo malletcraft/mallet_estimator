@@ -107,6 +107,9 @@
 # the list of clients (signin.banner.rooms_x) and its button (signin.banner.bring_back). 396 rows in all.
 # A project's title is one project's (25 Dec 2026, after the second review of the sign-in-once build) added 1 (DESIGN-public-signin.md §26): the
 # refusal of a title another project without a client has (ask.client.title_taken_x). 397 rows in all.
+# A capture deleted at MCFT too (25 Dec 2026; Amit: "Everyone: their own only") added 8 (DESIGN-public-signin.md §27): the question's second paragraph and its
+# buttons (app.goes_mcft_too, app.delete_phone_only, app.delete_here_and_mcft, app.keep_capture), and what the room says until MCFT has answered, or when it
+# refused (send.drop, send.not_deleted_x, app.note.public_stays_*). 405 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -505,3 +508,11 @@ ask.client.bucket	This is not a client. It holds the projects whose client is no
 signin.banner.rooms_x	MCFT has {n} room{pl} of yours that you cannot open on this phone.
 signin.banner.bring_back	Bring back
 ask.client.title_taken_x	Not renamed: another project without a client is already called {project}. Name this project's client first. If its title was changed only to keep the two apart, it then comes back by itself.
+app.goes_mcft_too	If you delete it at MCFT as well, MCFT's copy goes too: its pictures, its marks and its figures. This cannot be undone, and nobody can bring it back.
+app.delete_phone_only	Delete from this phone
+app.delete_here_and_mcft	Delete here and at MCFT
+app.keep_capture	Keep this capture
+send.drop	Being deleted here and at MCFT. It goes as soon as MCFT can be reached
+send.not_deleted_x	Not deleted: {why}
+app.note.public_stays_held	MCFT has worked on this capture, so only MCFT can delete it
+app.note.public_stays_frozen	MCFT has frozen this room for the estimate, so this capture cannot be deleted now. Ask MCFT to open the room first
