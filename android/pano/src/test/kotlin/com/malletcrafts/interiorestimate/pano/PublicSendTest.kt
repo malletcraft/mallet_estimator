@@ -392,7 +392,7 @@ class PublicSendTest {
 
     @Test fun `a name only S5 has goes back with the record, and a client is only ever a person's`() {
         val there = mapOf("client_name" to "Asha", "site" to "Flat 9", "project_title" to "2 BHK")
-        assertEquals(mapOf("site" to "Flat 9"), PublicSend.kept(mapOf("client_name" to "Piya", "project_title" to "Flat"), there), "a room whose project this phone lists nowhere has no site to send")
+        assertEquals(mapOf("site" to "Flat 9"), PublicSend.kept(mapOf("client_name" to "Bela", "project_title" to "Flat"), there), "a room whose project this phone lists nowhere has no site to send")
         assertEquals(mapOf("project_title" to "2 BHK"), PublicSend.kept(mapOf("site" to "Flat 10", "project_title" to " "), there))
         assertEquals(emptyMap(), PublicSend.kept(there, there)); assertEquals(emptyMap(), PublicSend.kept(emptyMap(), mapOf("site" to "", "client_name" to "Asha")))
     }

@@ -487,8 +487,8 @@ client as this is how apk is designed". 24 Dec: "when i reinstalled the apk app 
 available on s5 on apk"; his go-ahead "Yes, stage then phone". The contract is `mcft-interior-estimate`
 `docs/public-signin.md` ("The phone's session") and `docs/public-send.md` (section 4 and "Notes for the phone").
 
-**Reviewed the same day, and corrected**: choices 7 to 10, 13, 14, 16, 18, 19, 21 and 22 say what holds since, 23 and 24
-are new, and "Not covered" lost two items.
+**Reviewed twice the same day, and corrected**: after the first review choices 7 to 10, 13, 14, 16, 18, 19, 21 and 22 say
+what holds since, and 23 and 24 are new; the second one changed 10, 13, 16, 18, 19, 22 and 23 again.
 
 **Public copies only** (`-PappEnv=stage|prod`): the staff build behaves as it did. **Phone side only: compiled as the
 staff, stage and prod copies, not run on a phone, and no request was made to any server.** S5 stage has all of it; S5
@@ -550,17 +550,31 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
    room reads "Not all of it is with MCFT: …" and never "Not on web". Where the account cannot send, a room says why it
    cannot now, not why it could not then: declined is not told as still waiting. It is red only where the person can do
    something about it. Someone who uses the app without signing in sees no such line (§22).
-10. **A record at S5 that is not this phone's own is never replaced without a yes** (`PublicSend.record`). This phone knows
-    its own by the version S5 gave it. That version is kept while the next record is on its way, and beside it a mark of
-    what that record says: so an answer that never came asks nothing, whether the record arrived or not. **Where no
-    version is known** — a room an earlier build sent — **the two are compared whole**: the room's sizes, each surface's,
+10. **A record at S5 that is not this phone's own is never replaced without a yes** (`PublicSend.record`). This phone
+    knows its own by the version S5 gave it. That version is kept while the next record is on its way, and beside it a
+    mark of what that record says: so an answer that never came asks nothing, whether the record arrived or not.
+
+    **Before this phone's first look at a room, the build that sent S5's record says whose it is**
+    (`PublicSend.earlier`): a record carries its build's version, "0.3.<run>", and no build up to run 417 could put a
+    room on another phone. So a record of such a build is this phone's own last word of a room it holds, and what waits
+    here goes by itself: a Save the earlier build could not send, a name changed since, a picture that never went. A
+    record of a later build was sent by another phone. That does not depend on either clock. (417 is the last run of
+    `android-app.yml` before this build, on `43916e4`, 23 Dec 2026, read from the repository's own runs on 25 Dec 2026;
+    were the old code built once more before this ships, rooms sent by that build would only be asked about.) The
+    moment is asked for one thing alone: rooms that Android itself copied to this phone, out of a backup or as a new
+    phone was set up from the old one. What S5 took from an earlier build after the last moment that this phone's own
+    upload had to do with the room was not sent from here. Ten minutes are allowed for a phone's clock that is behind;
+    one further behind asks once more than it need, and one that is ahead weakens this check and not the first.
+
+    **Where S5's record is not known to be this phone's the two are compared whole**: the room's sizes, each surface's,
     every mark with its place, its corners and its note, and the names. Not the four lines, which are pixels of a
     picture; not the figures, which S5 keeps one by one; and not a client S5 may have written itself (choice 13). When
-    they say the same, S5's is this phone's own. When they do not, nothing goes by itself and nothing is said, for the
-    difference may be this phone's own marks, not saved yet; the next Save asks, and so does a new name. Where a version
-    is known and another stands there, whatever waits here asks. The question comes as the room is opened, the safe
-    answer first — "Leave MCFT's copy as it is" or "Replace it with this phone's copy" — and a yes is for that one
-    version. To take S5's copy instead, the person deletes the capture here and brings it back.
+    they say the same, S5's is this phone's own. When they do not, nothing goes by itself; a Save asks, and so does a
+    room that is called something else here than there, for only the person knows which is the later name. Otherwise
+    nothing is said: the difference may be this phone's own marks, not saved yet. Where a version is known and another
+    stands there, whatever waits here asks. The question comes as the room is opened, the safe answer first — "Leave
+    MCFT's copy as it is" or "Replace it with this phone's copy" — and a yes is for that one version. To take S5's copy
+    instead, the person deletes the capture here and brings it back.
 11. **Where MCFT has worked on a room its record stays MCFT's**: the pictures S5 does not have and the figures of the marks
     both have go on, no figure of a mark drawn since does, and the room says so on its line and as it opens. Changing its
     marks means photographing the room again. That S5 holds a room this way is known from the last look at it, which is
@@ -568,18 +582,30 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
 12. **A full store is said in megabytes** on the room's line and in the banner, which turns amber. The rooms wait and are
     tried again as soon as S5 has taken any room since, else by ONE room after six hours, and by every Save.
 13. **The client, the site and the project go in every record that has them.** A rename or a move on the phone reaches
-    S5: the room's record is sent once more, also of a room that was sent long ago. The sender's name is never put in the
-    client's place. A room can only be without a client when it came back from S5 so: a record stored before 22:26 IST on
-    23 Dec 2026 whose client is the account's own Google name or e-mail is taken as "not given", for S5 could write it
-    there itself. Such rooms are filed under "(no client)", their line says it, and the list of clients says it with a
-    pill, "Name the client", which asks project by project whose it is, names the rooms the answer is for, and gives the
-    name to those alone. **Two sites under one title there are two projects**, for no client has a title twice: the second
-    is filed as "2BHK (Flat 17)" (`PublicRestore.apart`), while S5 goes on being told the title it has. Once named, a
-    project takes that title again; where the client has one of the same title here already the rooms join it at the same
-    site, or where one of the two has none, and at another site it stays apart. The "(no client)" folder itself is no
-    client and cannot be renamed as one. A room that stayed behind when its client was renamed on an earlier build
-    follows the new name at its first look, but only where nothing else can be meant: the old client is gone from the
-    phone, and one project alone has the room's title at the site S5 has for it.
+    S5: the room's record is sent once more, also of a room that was sent long ago, and also where the name was changed
+    before S5 was first asked. What S5 calls a room is noted from S5's own record, as it was read or taken, and never
+    from the phone: a name that did not go is still seen to be another one.
+
+    **S5's title and site belong to the project's row on the phone, and every record takes them from there**, a new
+    room's too. One step puts a room into the project S5 has it in, by client, title and site (`Catalogue.place`): as
+    it comes back, as it is listed again, as its client is named. So nothing it is called at S5 changes by coming back,
+    nor later, until the person renames or moves that project. **Two sites under one title are two projects**,
+    whoever's they are, for no client has a title twice on a phone: the second is filed as "2BHK (Flat 17)"
+    (`PublicRestore.apart`), a title S5 is never told; one without a site stands apart too. For the same reason a
+    public copy refuses to give a project a title that another project of the same client, or of the "(no client)"
+    folder, has already.
+
+    The sender's name is never put in the client's place. A room can only be without a client when it came back from S5
+    so: a record stored before 22:26 IST on 23 Dec 2026 whose client is the account's own Google name or e-mail is
+    taken as "not given", for S5 could write it there itself. Such rooms are filed under "(no client)", their line says
+    it, and the list of clients says it with a pill, "Name the client", which asks project by project whose it is. The
+    question lists the rooms with a tick each, and the name is for the ticked ones alone: two clients' flats of one
+    title at one site cannot be told apart by anything S5 has, so the person unticks the other's and is asked about
+    them next. Once named, a project takes S5's title again where the client has no other of that title. The "(no
+    client)" folder itself is no client and cannot be renamed as one.
+
+    **No room is given another client by itself.** One that stayed behind when its client was renamed on an earlier
+    build keeps the old name, here and at S5 (see "Not covered").
 14. **The newest capture of a room stays the current one on staff's page.** A record sent makes its capture the room's
     current one, so when an older capture's record goes by itself, the newest one's goes once more after it, one sent by
     an earlier build included.
@@ -595,28 +621,34 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
     first can be moved, the second renamed. The room's one file on the phone is its pictures one after another, the first
     of them what any picture viewer shows (`FaceFile`).
 16. **They come by themselves after the person's own sign-in, and to a phone that holds no rooms**, the newest first.
-    **After an update over a phone that holds rooms already they are only offered**: no build before this one noted what was
-    deleted, so nobody can tell a deleted room from a missing one. The list of clients then says "MCFT has 2 rooms of
-    yours that you cannot open on this phone.", with "Bring back" and "Not now", and counts only what still cannot be
-    opened. "Bring back my rooms" in the drawer asks at any time, for every room, those deleted here until that tap with
-    them; one deleted after it stays away, and the request stands until it is answered, whatever ends a run in between.
-    **What was deleted on this phone does not come back by itself.** The list of deleted rooms is this phone's own and does
-    not go to a new one.
+    **After an update over a phone that holds rooms already they are only offered**: no build before this one noted
+    what was deleted, so nobody can tell a deleted room from a missing one. The list of clients then says "MCFT has 2
+    rooms of yours that you cannot open on this phone.", with "Bring back" and "Not now", and counts only what still
+    cannot be opened: a project's screen lists its rooms by the project's title, so a room whose title is on the list
+    can be. "Bring back my rooms" in the drawer asks at any time, for every room, those deleted here until that tap
+    with them; one deleted after it stays away, and the request stands until it is answered, whatever ends a run in
+    between. **What was deleted on this phone does not come back by itself.** The list of deleted rooms is this phone's
+    own and does not go to a new one.
 17. **The banner says how it goes**: "Your rooms are coming back from MCFT: 2 of 5", and for the drawer's row also how it
     ended. Each room is on the list as soon as it is whole; the app stays usable meanwhile.
-18. **Nothing on the phone is overwritten, not even partly.** A capture whose id the phone has is not asked for, whatever
-    S5 has of it. A room is read into the cache first; its files are then written where nothing looks at them, and its row,
-    without which the app does not know of it, goes in last, in one step, when its project's row is on disk already. A run
-    that is stopped goes on where it was: the rooms that are here stay, and pictures already fetched are not fetched
-    again. A row that has neither its picture nor its marks any more — what an earlier build's "Remove local copy" left —
-    is not "on the phone": it is given both, and keeps the names it has here. And a person who asks for their rooms also
-    has those listed again that are here and in no project the tree lists, under "(no site)": an earlier build left a
-    sent room behind when its project was renamed.
-19. **Every figure is S5's own**, not the record's older copy. A figure that is only in that copy was never taken or was
-    taken out since, and S5 cannot say which: it is kept, counted on the room's line, and asked about when the room is
-    opened ("Keep them on this phone only" or "Send them to MCFT"). A figure S5 answers nothing about is kept the same
-    way, without a question. Changing such a figure sends it, also one MCFT took out: measured again it goes as a new
-    one. Figures that were kept back while MCFT held the room go with the next Save once MCFT's copy is gone.
+18. **Nothing on the phone is overwritten, not even partly.** A capture whose id the phone has is not asked for,
+    whatever S5 has of it. A room is read into the cache first; its files are then written where nothing looks at them,
+    and its row, without which the app does not know of it, goes in last, in one step, when its project's row is on
+    disk already. A run that is stopped goes on where it was: the rooms that are here stay, and pictures already
+    fetched are not fetched again. A row that has neither its picture nor its marks any more — what an earlier build's
+    "Remove local copy" left — is not "on the phone": it is given both, the picture last, so that one cut off half way
+    is filled anew. It keeps the names it has here where S5's record is an earlier build's, and S5 is told of a name
+    that was changed since; where another phone sent the record since, it takes S5's. And a person who asks for their
+    rooms also has those listed again that are here and in no project the tree lists: an earlier build left a sent room
+    behind when its project was renamed. Each stands under the client it has here, in the project S5 has it in, at that
+    project's site.
+19. **Every figure is S5's own**, not the record's older copy. A figure that is only in that copy was never taken or
+    was taken out since, and S5 cannot say which: it is kept, counted on the room's line, and asked about when the room
+    is opened ("Keep them on this phone only" or "Send them to MCFT"). A figure S5 answers nothing about is kept the
+    same way, without a question. Changing such a figure sends it, also one MCFT took out: measured again it goes as a
+    new one. One of a mark that S5's record does not have was not taken out there, but synced under another account: it
+    goes with its mark. Figures that were kept back while MCFT held the room go with the next Save once MCFT's copy is
+    gone.
 
 **The rest**
 
@@ -625,20 +657,26 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
 21. **"Remove local copy" is not offered in a public copy**: its words promise that a copy stays with the office, and S5
     has no 360 to keep. A capture that waits to be sent again counts in the Queue again. The question before a delete says
     what stays with MCFT, under whichever account. No delete reaches S5.
-22. **44 new texts**, English as their Marathi value, in `mr-pending.tsv`.
+22. **45 new texts**, English as their Marathi value, in `mr-pending.tsv`.
 
 **Whose a room is** (after the review: an update, or a rename, sent one person's rooms into the next person's account)
 
-23. **A room is one Google account's: the one that was signed in when it was last saved or sent** (`PublicSend.mine`; the
-    account is known by a digest of Google's own id of it, `PublicSignin.account`, so a new e-mail changes nothing). The
-    sync, its jobs, the newest capture of a room and the full-storage line look at that account's rooms alone. Under
-    another account the room says "Saved with another Google account. It is not sent with this one.", and opening it asks,
-    the safe answer first — "Do not send it with this account" or "Send it with this account". Not even a Save sends it:
-    the Save asks again. With the yes it goes whole, and is the new account's from then on; what the first one sent stays
-    with the first. When the first account signs in again, its rooms go on by themselves. A room saved while nobody is
-    signed in is the first account's that signs in while it waits. A sign-in that changes in the middle of a send ends
-    that send. "Sign out" stands, whatever was still on its way: a late answer is not kept, Google is not asked, and no
-    session is begun.
+23. **A room is one Google account's: the one that was signed in when it was last saved or sent** (`PublicSend.mine`;
+    the account is known by a digest of Google's own id of it, `PublicSignin.account`, so a new e-mail changes nothing.
+    One that signed in under an earlier build is known by a digest of its e-mail until Google has named it to this one,
+    and by both from then on, `PublicSignin.marks`). **A credential and its account are one thing**: Google's token
+    names its account, and S5's session is kept with the one it was begun for. When Google names another account than
+    the one held, the phone is that one's from that moment, with no status, before S5 is asked anything and whether S5
+    answers or not. A job goes by the account of the credential it holds, never by who the phone says is signed in, and
+    sends no other account's room. The sync, its jobs, the newest capture of a room and the full-storage line look at
+    that account's rooms alone. Under another account the room says "Saved with another Google account. It is not sent
+    with this one.", and opening it asks, the safe answer first — "Do not send it with this account" or "Send it with
+    this account". Not even a Save sends it: the Save asks again. With the yes it goes whole, and is the new account's
+    from then on; what the first one sent stays with the first. When the first account signs in again, its rooms go on
+    by themselves. A room saved while nobody is signed in is the first account's that signs in while it waits, also one
+    that an earlier build had sent under another account, which it did not note. A sign-in that changes in the middle
+    of a send ends that send. "Sign out" stands, whatever was still on its way: a late answer is not kept, Google is
+    not asked, and no session is begun.
 24. **A room S5 was given and has no more is never sent again by itself**: MCFT deleted it there, or an earlier build,
     which noted no account, sent it under another one. Nothing of it goes, its line reads "Not on web: MCFT does not have
     this room under this Google account. Open the room and save it to send it", it is not asked for again until another
@@ -656,8 +694,15 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
   starts first; the last one sent is the current one on staff's page.
 - A room an earlier build saved and never sent carries no account. It is taken for the one that is signed in when this
   build first sees it waiting, as every earlier build took it.
-- An earlier build's room whose marks were changed here and not saved before the update stays as it is, unsaid; its next
-  Save asks "MCFT has a different copy of this room" although the change was this phone's own.
+- **A client that was renamed on an earlier build after its rooms were sent**: those rooms keep the old client, here
+  and at S5, and the site S5 has. Which project is theirs now cannot be told: the old one may have been deleted, or
+  moved too, and "Main site" is every client's. They can be opened under the renamed client all the same, for the
+  screens go by the project's title. The person can put it right: rename the client to the old name and back to the new
+  one, and every room follows.
+- A Google account whose e-mail was changed before the update, with a room that still waited then: the phone knew the
+  account by the old e-mail alone, so it asks once whether the room goes with "the account that is signed in now".
+- A room that another phone, set up by Android from this one and still on an earlier build, sent within ten minutes of
+  this phone's own last upload is taken for this phone's (choice 10).
 - A room that goes to a second account and later back to the first takes S5's figures there, where the two differ.
 - The screens find a project's rooms by the project's title alone, as in every build: two clients whose projects have
   one title see each other's rooms listed on the phone. What is sent is right, for each room has its own client.
@@ -809,8 +854,30 @@ this Mac, with made-up Google keys: 38 cases of sending (66 checks), and 26 (59 
 before this one, are updated and go on. Every fault the review found was shown there before its correction and gone after
 it, but for the network callback, which no bench has. A phone that was bringing eight rooms back was killed at random
 moments: before, 6 of 12 kills left a room the tree did not list; after, none of 31.
-**Not run:** the app itself, on a phone or an emulator; any screen; Google's sheet; any request to S5's servers; a release
-bundle.
+
+After the second review of that slice (25 Dec 2026), the same commands: `gradle :pano:test` — 148 suites, 2263 tests, none
+failed, none skipped — and the three compiles, each without an error. The rules that changed, the new ones and those that
+stand were each broken once on purpose, 87 in all, and a test noticed every one; one it did not notice at first (an earlier
+build's record on a phone that has looked already) is held now. On the benches, against S5 QUOTE's own code:
+
+- every case of the second review and of its verifiers was shown before the correction and is right after it. Three things
+  are other than the first correction had them, on purpose: no client is changed by itself, a room without a site joins no
+  project that has one, and a waiting room of an account whose e-mail changed before the update asks once;
+- 90 random histories of one phone with the update in the middle, 219 rooms: before, 54 of 224 were asked about although
+  nobody else had touched them; after, none, and S5 had of every room what the phone has;
+- 120 random histories of two accounts, 90 of them begun on the earlier build: a room that ended in both accounts'
+  projects was put there by the earlier build, by a Save under that account, or by the first sign-in while it waited for
+  one (choice 23), and by nothing else. They also showed a fault from before this correction: a figure measured under the
+  second account stayed on the phone, unsaid, when the first one's Save went. It goes with its mark now;
+- 95 random afternoons with renames, moves, deletes, "Bring back", naming a client and a reinstall, 50 of them with
+  renames, moves and new rooms on the updated phone: no room carried another flat's client, site or title, nor a title only
+  this phone gave, and a quiet sync wrote nothing;
+- the app ended right after every single durable write, in seven scenarios (216 points, and 106 more with the preferences
+  Android had not written yet lost): right in the end every time. Before, 6 of 81 were not;
+- rooms that Android copied to a second phone, and a phone's clock a year ahead, nine minutes behind and an hour behind.
+
+**Not run:** the app itself, on a phone or an emulator; any screen, the question with its ticks among them; Google's sheet;
+any request to S5's servers; a release bundle.
 
 To try on a phone once Amit's setup is done and CI has built the stage APK:
 1. Install it beside today's app; the label says "(Stage)" and the welcome page has the STAGE ribbon.
