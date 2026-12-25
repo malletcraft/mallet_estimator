@@ -11,8 +11,9 @@ stage since 19:02 IST that day (`mcft-interior-estimate` `5a3b014`); its contrac
 **Since then**, each in its own dated place: the send to S5 QUOTE (§24, 21 Dec 2026); the `apk` job's Play bundle
 became the prod identity (21 Dec 2026, noted in §3); Google Play's in-app update in both public copies and the stage
 copy's own place on Play (§25, 22 Dec 2026), where it has been since 23 Dec 2026; and signing in once, sending by
-itself and rooms coming back after a reinstall (§26, 25 Dec 2026). Where §26 changed an older section, that section
-says so and is corrected.
+itself and rooms coming back after a reinstall (§26, 25 Dec 2026); and deleting a capture at MCFT from the phone, with each
+project listing its own client's rooms alone (§27, 25 Dec 2026). Where a later section changed an older one, that
+one says so and is corrected.
 
 Every choice below is a numbered heading, so source comments and tests can say §N, "choice N" or #N. All are Claude's
 and his to turn round.
@@ -607,8 +608,8 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
     **No room is given another client by itself.** One that stayed behind when its client was renamed on an earlier
     build keeps the old name, here and at S5 (see "Not covered").
 14. **The newest capture of a room stays the current one on staff's page.** A record sent makes its capture the room's
-    current one, so when an older capture's record goes by itself, the newest one's goes once more after it, one sent by
-    an earlier build included.
+    current one, so when an older capture's record goes by itself, every newer one's goes once more after it (until §27
+    the newest one's alone), one sent by an earlier build included.
 
 **Rooms coming back**
 
@@ -624,8 +625,7 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
     **After an update over a phone that holds rooms already they are only offered**: no build before this one noted
     what was deleted, so nobody can tell a deleted room from a missing one. The list of clients then says "MCFT has 2
     rooms of yours that you cannot open on this phone.", with "Bring back" and "Not now", and counts only what still
-    cannot be opened: a project's screen lists its rooms by the project's title, so a room whose title is on the list
-    can be. "Bring back my rooms" in the drawer asks at any time, for every room, those deleted here until that tap
+    cannot be opened, which is what no project on the list shows (§27, choice 11). "Bring back my rooms" in the drawer asks at any time, for every room, those deleted here until that tap
     with them; one deleted after it stays away, and the request stands until it is answered, whatever ends a run in
     between. **What was deleted on this phone does not come back by itself.** The list of deleted rooms is this phone's
     own and does not go to a new one.
@@ -656,7 +656,7 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
     earlier build no longer holds the hourly pass back. The Queue stays.
 21. **"Remove local copy" is not offered in a public copy**: its words promise that a copy stays with the office, and S5
     has no 360 to keep. A capture that waits to be sent again counts in the Queue again. The question before a delete says
-    what stays with MCFT, under whichever account. No delete reaches S5.
+    what stays with MCFT, under whichever account. (That no delete reaches S5 held until §27.)
 22. **45 new texts**, English as their Marathi value, in `mr-pending.tsv`.
 
 **Whose a room is** (after the review: an update, or a rename, sent one person's rooms into the next person's account)
@@ -696,16 +696,13 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
   build first sees it waiting, as every earlier build took it.
 - **A client that was renamed on an earlier build after its rooms were sent**: those rooms keep the old client, here
   and at S5, and the site S5 has. Which project is theirs now cannot be told: the old one may have been deleted, or
-  moved too, and "Main site" is every client's. They can be opened under the renamed client all the same, for the
-  screens go by the project's title. The person can put it right: rename the client to the old name and back to the new
-  one, and every room follows.
+  moved too, and "Main site" is every client's. They are listed under the old client (§27, choice 12, which also says
+  how the person puts them under the new one).
 - A Google account whose e-mail was changed before the update, with a room that still waited then: the phone knew the
   account by the old e-mail alone, so it asks once whether the room goes with "the account that is signed in now".
 - A room that another phone, set up by Android from this one and still on an earlier build, sent within ten minutes of
   this phone's own last upload is taken for this phone's (choice 10).
 - A room that goes to a second account and later back to the first takes S5's figures there, where the two differ.
-- The screens find a project's rooms by the project's title alone, as in every build: two clients whose projects have
-  one title see each other's rooms listed on the phone. What is sent is right, for each room has its own client.
 - A picture S5 gives that the phone cannot read is left out, and the next Save then says that the room has none.
 - Hiding the Vendor review layer and Freeze on a public copy's screens is still owed (§24 item 7).
 
@@ -735,6 +732,95 @@ rooms under "Which client is … for?".
 7. Only when every room's line says "On web ✓": remove the stage app, install it again from Play and tap "Continue with
    Google". All the rooms should come back by themselves. **Anything that was not sent is lost with the app, and so is
    every 360.**
+
+## 27. A capture can be deleted at MCFT from the phone, and a project lists its own client's rooms alone (25 Dec 2026)
+
+Amit, 25 Dec 2026, testing 0.3.420: "i should be able to delete any capture as a staff from fone as well", and, asked
+whose: "Everyone: their own only"; "i could see two same clients on fone … where as only one client was created" — the
+second was "(no client)", and one room stood in both. The contract is `mcft-interior-estimate` `docs/public-send.md`,
+section 5 and "Deleting" in its notes for the phone (S5 stage has it since `780f7fa`; S5 production does not yet).
+
+**Public copies only**: the staff build behaves as it did. **Compiled as the staff, stage and prod copies and run on a Mac
+against S5's own code, not on a phone, and no request was made to any server.** Every numbered choice is Claude's and
+Amit's to turn round. Where it is: `PublicSend.undeleted`, `UploadNote.dropLine` and `TreeKeep.lists` in `PANO/`;
+`PublicRooms.kt` (from "a capture deleted at MCFT too"), the first lines of the upload job (`AsIsUpload.kt`),
+`CaptureFiles.kt`, the delete question in `CaptureScreens.kt`, `isIn` in `Catalogue.kt` and `RoomsBack.split`.
+
+**Deleting at MCFT**
+
+1. **The question has three answers where MCFT can be asked**: "Cancel", "Delete from this phone" — which does what the one
+   delete did until now — and, apart from both, last and in red, "Delete here and at MCFT". Above them it says that MCFT's
+   copy goes with its pictures, marks and figures, that this cannot be undone, and that nobody can bring it back. It is
+   offered only for a capture of the account that is signed in now and approved, whose record at S5 this phone knows (it
+   was sent from here, or came back). Not while another phone's record stands at S5 and the person has not said yet which
+   of the two stays (§26, choice 10). Every other capture, and the staff build, keeps the question it had.
+2. **MCFT first, the phone after it.** The wish is noted before anything else. Then the capture's one job is started anew
+   and asks S5 for the delete in the place of the send: a send that still waited is gone with that, and one that runs ends
+   with the request it is in, whose answer is waited for. Only S5's 200 takes the capture from the phone: its row first, in
+   one step with a last look at what the person wants, then its pictures and marks, the note last. Until then the capture
+   is here, whole; its line says "Being deleted here and at MCFT. It goes as soon as MCFT can be reached", with why S5
+   cannot be asked if it cannot; the Queue counts it; and it does not open for marking, so that it cannot go under
+   somebody's hands.
+3. **No answer means asked again, by itself**: no internet, an error of S5's, a sign-in that is over, an app that was
+   ended. The other way — refuse, and say "try again" — was not taken: where S5 had deleted it and only the answer was
+   lost, the phone would show a capture as kept that MCFT no longer has, and it would be left to the person to notice.
+   S5 answers a repeated delete the same as the first, so asking again ends right from every point.
+4. **A refusal leaves everything as it was, there and here**, and is said first on the capture's line: "Not deleted: MCFT has
+   worked on this capture, so only MCFT can delete it", or that MCFT has frozen the room. It is not asked again by itself;
+   the next Save or delete takes the sentence away.
+5. **"Keep this capture" stands in the delete's place while MCFT has not answered**, and takes it back. So does a Save, of
+   a room pack put into the room for one. Had S5 deleted it by then, the phone's copy stays all the same and says that MCFT
+   does not have it; a Save sends it whole.
+6. **The answer to the last record may never have come**, and that record may land after the delete. S5's list is read then,
+   and the delete asked for again if the capture is in it.
+7. **It does not come back**: not by "Bring back my rooms", for S5 has it no more, nor by a sync, a rename or a job that was
+   queued. **Another phone of the same account keeps its copy**, says that MCFT does not have it, and sends nothing of it
+   (§26, choice 24) — until somebody there presses Save. Then MCFT has it again, and this phone has it back only when its
+   person asks for their rooms.
+8. **Was it the newest capture of its room, the next newest is MCFT's current one**: S5 takes the one it was sent last, which
+   is why every newer capture is sent once more after an older one (§26, choice 14).
+9. **The space is free at once**, so the oldest room that waits for some is tried right away.
+10. **A project, a site or a client that is deleted on the phone is as before**: the list's row goes, its captures stay on
+    the phone unlisted, nothing is asked of MCFT, and "Bring back my rooms" lists them again. There is no delete of many
+    captures at MCFT.
+
+**Whose rooms a project lists**
+
+11. **One question stands behind every list** (`TreeKeep.lists`, asked as `isIn`): in a public copy a capture is a project's by
+    its client and its title, in the staff build by its title, to the letter as before. The lists, the counts, the tiles,
+    the exports, the room codes, the recent rooms, the rooms chosen for a site and the room packs all ask it.
+12. **A room that was left behind under its client's old name does not vanish.** A client renamed on a build before run 420
+    left its sent rooms there, and only the shared title showed them. As this build starts for the first time they are
+    listed under the client they are filed under (`RoomsBack.split`), once: the old name is on the list of clients again,
+    at S5's own site where that is known and otherwise at "(no site)". Nobody's client is changed, here or at S5, and a room
+    of a project that was deleted here stays unlisted. **To put them under the new name** the person gives the old client's
+    project a title that the new client has not, and then renames the old client; every room follows, at S5 too. That the
+    app joins two clients by itself was not built.
+
+**Texts**: 8 new, English as their Marathi value, in `mr-pending.tsv`.
+
+**Not covered, or not certain**
+
+- What another phone put into the capture since this phone last looked goes with the delete; that phone keeps its own copy.
+  So does a figure that staff corrected on their page: by S5's rule that does not make a capture MCFT's.
+- With the app closed Android chooses when a delete that found no answer is tried again: after half a minute at first, then
+  later and later, at most five hours; opening the app, the internet coming back and the hourly pass try it at once.
+- The codes staff typed for rooms are kept by the project's title and the room, so two clients whose projects have one title
+  share them on the phone.
+- That MCFT has worked on a capture or frozen its room is learnt by asking, so the question offers the delete there too.
+  Staff's page has nothing today that makes a capture so; the two refusals were seen on the Mac alone.
+
+**A short test for Amit, on the stage copy, once this build is on his phone from Play:**
+
+1. Open the app. Each client should show its own rooms and no others; "(no client)" only the older ones. If a client's old
+   name is on the list again, those are rooms left behind by a rename (choice 12).
+2. In a TEST room whose line says "On web ✓", tap Details, then Delete at the bottom, then "Delete here and at MCFT". It
+   should say that it is being deleted, and within a minute be gone from the phone and from
+   `https://stage.estimate.woodugift.com/projects`. "Bring back my rooms" should not bring it.
+3. The same with another test capture and the phone in flight mode: it stays and says so. With the internet back it should
+   go by itself.
+4. Delete one more test capture with "Delete from this phone": staff's page should keep it, and "Bring back my rooms"
+   should bring it back, as before.
 
 ## Google setup (what Amit does; Claude cannot)
 
