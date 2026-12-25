@@ -829,7 +829,9 @@ copies, with the `:pano` suite; **the corrections were not run on the Mac's benc
       by the end of its send, so while its pictures could not go — no signal, memory, an error of S5's — every try sent
       its record again; and as such a record goes by itself, every newer capture of the room went after it again, at
       every sync, with the older one left as the current one each time. **S5's answer to that record now ends that
-      Save.** The try that follows completes the pictures and sends no record; the newer ones go after it once.
+      Save.** The try that follows completes the pictures and sends no record; the newer ones go after it once. And a
+      capture that MCFT deletes in that time is not put back by the next try, which the Save that still counted did
+      (§26, choice 24).
     - An older capture's record went by itself and landed, and its answer never came, or the app was ended before the
       answer was noted. The next try found S5's record to be its own, had nothing left to say, and no newer capture went
       after it: the older one stayed the current one until somebody saved the newest. A record on its way is noted by
