@@ -401,12 +401,16 @@ class PublicSendTest {
         // S5's own rule for a figure (asis.js): a first write needs no base and no row, a change the row's own `at`
         fun takes(rows: Map<String, Readings.Remote>, p: Readings.Push) = p.set.keys.filter { p.base[it] == rows[it]?.at }
         val rows = mapOf("FD1.h" to Readings.Remote(2050.0, "", "t2"))             // MCFT took FD1.w out
+        val there = PublicSend.Stored("v1", false, mapOf("prep" to map(prepOf("m1" to "FD1"))), rows)
         val seen = mapOf("FD1.w" to Readings.Seen(900.0, "t1"), "FD1.h" to Readings.Seen(2050.0, "t2"))
         val measured = mapOf("FD1.w" to 912.0, "FD1.h" to 2060.0)
         assertEquals(listOf("FD1.h"), takes(rows, Readings.push(measured, seen)), "on the old `at` S5 takes none, however often it is measured")
-        val now = PublicSend.bases(seen, rows)
+        val now = PublicSend.bases(seen, there)
         assertEquals(listOf("FD1.h", "FD1.w"), takes(rows, Readings.push(measured, now)).sorted())
         assertTrue(Readings.push(mapOf("FD1.w" to 900.0, "FD1.h" to 2050.0), now).isEmpty(), "and nothing goes by itself: the figure reads as it did when MCFT took it out")
+        // S5's record has no such mark: it was drawn and measured while the room went to another account, so nobody took it out here, and it goes as it reads
+        val two = PublicSend.bases(seen + ("FD2.w" to Readings.Seen(500.0, "t3")), there)
+        assertEquals(setOf("FD2.w"), Readings.push(mapOf("FD1.w" to 900.0, "FD1.h" to 2050.0, "FD2.w" to 500.0), two).set.keys)
     }
 
     @Test fun `a picture goes when S5 has none of the face or, after a Save, one cut by other lines`() {

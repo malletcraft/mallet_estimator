@@ -367,7 +367,7 @@ internal object PublicRooms {
         // gone, and MCFT has no copy left for a figure to be kept back from -- but for those the person is asked about
         if (got.absent) ReadingsSync.forget(context, id)
         if (got.absent) change(context, id) { k -> if (!k.unsure) k.still.clear() }
-        if (stored != null) ReadingsSync.update(context, id) { st -> st.seen.putAll(PublicSend.bases(st.seen, stored.readings)) }
+        if (stored != null) ReadingsSync.update(context, id) { st -> PublicSend.bases(st.seen, stored).let { st.seen.clear(); st.seen.putAll(it) } }
         return plan
     }
 

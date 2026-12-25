@@ -279,11 +279,15 @@ object PublicSend {
         (NAMES - ClientNames.KEY).filter { line(mine[it]).isEmpty() && line(stored[it]).isNotEmpty() }.associateWith { stored[it] }
 
     /**
-     * What this phone last saw synced ([seen]), beside the figures S5 [stored]: one S5 has no more keeps its value and
-     * loses its `at`, so that the same mark measured anew goes as a new figure -- on the old `at` S5 would take none.
+     * What this phone last saw synced ([seen]), beside what S5 has now ([stored]): a figure S5 has no more keeps its value
+     * and loses its `at`, so that the same mark measured anew goes as a new figure -- on the old `at` S5 would take none. Of a
+     * mark that S5's record does not have it was never taken out there: it was seen under another account, or before another
+     * phone's record. That one is forgotten, and goes with its mark.
      */
-    fun bases(seen: Map<String, Readings.Seen>, stored: Map<String, Readings.Remote>): Map<String, Readings.Seen> =
-        seen.mapValues { (k, s) -> if (k in stored) s else Readings.Seen(s.v, null) }
+    fun bases(seen: Map<String, Readings.Seen>, stored: Stored): Map<String, Readings.Seen> {
+        val codes = marks(stored.prep).values
+        return seen.filterKeys { it in stored.readings || it.substringBefore('.') in codes }.mapValues { (k, s) -> if (k in stored.readings) s else Readings.Seen(s.v, null) }
+    }
 
     /** A face's picture that S5 holds from a build that did not note which lines it was cut by. */
     const val UNKNOWN = "?" // text:value a stored marker, never shown
