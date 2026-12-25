@@ -244,6 +244,14 @@ object S5Session {
         FrappeClient.forgetKey(context)
     }
 
+    /**
+     * Whether anything of a staff sign-in is on this phone: what [forgetStaff] forgets. A public copy that finds one follows a
+     * staff build that ran here signed in, which lists a project under the client S5 names and its rooms by their title alone
+     * (RoomsBack.split).
+     */
+    fun staffHeld(context: Context): Boolean =
+        synchronized(lock) { prefs(context).all.keys.any { it != "epoch" } } || FrappeClient.authorization(context) != null
+
     /** mie_s in a set-cookie line: S5's random id is 64 hex; logout sets it blank, which never matches. */
     private val COOKIE = Regex("(?:^|[\\s,;])mie_s=([0-9a-f]{64})")
 }

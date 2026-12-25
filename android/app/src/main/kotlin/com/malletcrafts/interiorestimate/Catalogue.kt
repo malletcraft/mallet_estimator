@@ -158,7 +158,8 @@ class Catalogue(context: Context) {
 
     /**
      * Whether the rooms of this phone have been listed by their client before (RoomsBack.split): kept with the rows it is
-     * about, so that a backup, which carries them, carries it too. A public copy's.
+     * about, so that a backup, which carries them, carries it too. A public copy's, which takes it back when it finds that a
+     * staff build ran here since.
      */
     var split: Boolean
         get() = prefs.getBoolean("split", false)

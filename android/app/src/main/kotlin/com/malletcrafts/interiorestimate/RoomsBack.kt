@@ -212,9 +212,16 @@ internal object RoomsBack {
      * showed, under another client's project, are listed under the client they are filed under -- a client renamed on a build
      * before run 420 left them behind under its old name. Nobody's client is changed: that is the person's to put right. What
      * no title showed stays hidden, for its project may have been deleted here.
+     *
+     * BY THE TREE A PUBLIC COPY LISTS: a staff sign-in that a staff build left on this phone is forgotten first
+     * (S5Session.forgetStaff), for while it is stored a project stands under the client S5 names, and from then on under the one
+     * the phone's own list has. AND ONCE MORE WHEREVER ONE IS FOUND: a staff build ran here since, signed in, and that one
+     * lists rooms by their title alone -- noted before the sign-in goes, so that a start which is cut off there finds it again.
      */
     fun split(context: Context) {
         val cat = Catalogue(context)
+        if (S5Session.staffHeld(context)) cat.split = false
+        S5Session.forgetStaff(context)
         if (cat.split) return
         val titles = cat.projects(CaptureStore(context).masters()).map { it.title }
         list(context, hidden(context).filter { c -> titles.any { it.equals(c.projectTitle, true) } })

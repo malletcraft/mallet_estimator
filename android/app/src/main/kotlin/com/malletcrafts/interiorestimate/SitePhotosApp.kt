@@ -14,7 +14,8 @@ class SitePhotosApp : Application() {
         // A PUBLIC COPY'S SESSION WITH S5 (DESIGN-public-signin.md section 26), read before any screen or background
         // job asks for it; the staff build has none and reads nothing.
         if (BuildConfig.PUBLIC_SIGNIN) PublicSession.load(this)
-        // ... and its rooms, listed by their client from the first start of the build that does so (section 27)
+        // ... and its rooms, listed by their client from the first start of the build that does so (section 27) -- by the tree
+        // a public copy lists, so a staff sign-in that an earlier staff build left is forgotten here already, and not first by a screen
         if (BuildConfig.PUBLIC_SIGNIN) runCatching { RoomsBack.split(this) }
         // THE COLOURS CHOSEN FOR MARK TYPES ON THIS PHONE (the Colour button,
         // 13 Dec 2026): read once, before any screen or saved picture asks a

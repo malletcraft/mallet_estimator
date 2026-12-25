@@ -392,9 +392,19 @@ class RoomsBackPinsTest {
     @Test fun `a room that only its title showed is listed under its own client, once, before anything is drawn`() {
         val back = app("RoomsBack.kt"); val cat = app("Catalogue.kt")
         val split = back.substringAfter("fun split(context: Context) {").substringBefore("\n    }\n")
-        // the rooms no project lists by its client, of those a title lists: a project deleted here showed none of its rooms, and stays deleted
-        order(split, "if (cat.split) return", "val titles = cat.projects(CaptureStore(context).masters()).map { it.title }",
+        // BY THE TREE A PUBLIC COPY LISTS: a staff sign-in that a staff build left is forgotten before the tree is read -- with it a project stands under the
+        // client S5 names, without it under the phone's own list's, and the screens' own forgetting comes too late for a step that runs once. AND ONCE MORE
+        // WHERE ONE IS FOUND: a staff build ran here since, which lists rooms by the title alone -- noted before the sign-in goes, so a start cut off there finds it again.
+        // Then the rooms no project lists by its client, of those a title lists: a project deleted here showed none of its rooms, and stays deleted
+        order(split, "if (S5Session.staffHeld(context)) cat.split = false", "S5Session.forgetStaff(context)", "if (cat.split) return", "val titles = cat.projects(CaptureStore(context).masters()).map { it.title }",
             "list(context, hidden(context).filter { c -> titles.any { it.equals(c.projectTitle, true) } })", "cat.split = true")
+        assertEquals(1, count(back, "cat.split = false")); assertEquals(1, count(back, "cat.split = true"))
+        // found: whatever forgetStaff forgets -- anything in the staff sign-in's file but its count of sign-outs, or a key pair
+        val session = app("S5Session.kt")
+        assertTrue("fun staffHeld(context: Context): Boolean =\n        synchronized(lock) { prefs(context).all.keys.any { it != \"epoch\" } } || FrappeClient.authorization(context) != null\n" in session)
+        val forget = session.substringAfter("fun forgetStaff(context: Context) {").substringBefore("\n    }\n")
+        assertTrue("if (p.all.keys.any { it != \"epoch\" }) p.edit().clear()" in forget && "FrappeClient.forgetKey(context)" in forget, "the same two")
+        assertTrue(".remove(\"key\").remove(\"secret\")" in app("FrappeClient.kt").substringAfter("fun forgetKey(context: Context) {").substringBefore("\n        }\n"))
         // once for each phone's rows, so that a project deleted later is not listed again: noted with the rows, on disk, after the last of them, and a backup carries it with them
         assertTrue("get() = prefs.getBoolean(\"split\", false)" in cat && "prefs.edit().putBoolean(\"split\", v).commit()" in cat); assertTrue("context.getSharedPreferences(\"catalogue\", Context.MODE_PRIVATE)" in cat)
         // as the process of a public copy starts, whoever started it, and a failure there never keeps the app from starting
