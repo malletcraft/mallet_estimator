@@ -375,6 +375,7 @@ class RoomsBackPinsTest {
         // an emptied row alone keeps the names it has here, and only where S5's record is this phone's own last one; what S5 calls it is noted, so that the sync sees the difference
         order(file, "val own = shell?.takeIf { PublicSend.earlier(stored, PublicRooms.read(context, id)?.before ?: 0L) }", "if (own != null && hidden(context).none { it.deviceId == id }) return@withContext own", "val client = own?.customerName ?: room.client", "if (own != null) PublicSend.names(stored.record) else PublicRooms.names(context, row)")
         assertEquals(1, count(app("AsIsUpload.kt"), "projectTitle = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.title(ctx, c) else c.projectTitle,"))
+        assertEquals(1, count(app("AsIsUpload.kt"), "val customer = if (BuildConfig.PUBLIC_SIGNIN) \"\" else runCatching {"), "no ERP customer in a public copy, or a client of the same name never goes")
         assertTrue("\"project_title\" to title(context, c)" in rooms.substringAfter("fun names(context: Context, c: CaptureStore.Capture): String = PublicSend.names("), "and what is compared with S5's is what the record says")
         order(rooms.substringAfter("fun called(context: Context, c: CaptureStore.Capture): String ="), "Catalogue(context).titleFor(c.customerName, c.projectTitle)", "?: read(context, c.deviceId)?.names?.substringAfterLast(\"\\n\")?.ifEmpty { null }", "?: c.projectTitle")
         // the row says it for every room of the project, one taken since too, until the person gives the project a title of their own

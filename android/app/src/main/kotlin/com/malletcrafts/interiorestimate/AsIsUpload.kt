@@ -617,7 +617,9 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 }
             }
 
-            val customer = runCatching {
+            // A public copy names no ERP customer: an id equal to the client's own name would leave the name out of the
+            // record, and the sync would then queue the room without end (DESIGN-public-signin §26).
+            val customer = if (BuildConfig.PUBLIC_SIGNIN) "" else runCatching {
                 val ps = CaptureStore(ctx).masters()?.optJSONArray("projects")
                 var found = ""
                 if (ps != null) for (i in 0 until ps.length()) {
