@@ -200,6 +200,18 @@ object Renames {
     fun bucket(tx: Tx, name: String): RenameRoute? = if (ClientNames.named(name)) null else RenameRoute.Blocked(tx.ask_client_bucket, RenameRoute.Line.SHUT)
 
     /**
+     * A PUBLIC COPY'S PROJECT NEVER TAKES A TITLE THAT ANOTHER PROJECT OF ITS CLIENT HAS, at whatever site: a room knows its
+     * project by client and title alone, so the two would be one from then on, and the site of one would go to S5 with the
+     * other's rooms. [title] is the project's own, [to] the one typed, and [rows] each project's client and title as the tree
+     * lists them. Asked at Save before any route, by a public copy alone; null: the title is free, or it is its own.
+     */
+    fun taken(tx: Tx, client: String, title: String, to: String, rows: List<Pair<String, String>>): String? = when {
+        key(to) == key(title) || rows.none { key(it.first) == key(client) && key(it.second) == key(to) } -> null
+        ClientNames.named(client) -> tx.refuse_client_has_project_x(client = client, project = to.trim())
+        else -> tx.ask_client_title_taken_x(project = to.trim())
+    }
+
+    /**
      * The line for a local rename with no row of this phone's to rename -- known before Save for a client or a
      * project, and found at Save when the row went meanwhile (Catalogue.renameLocal answering false). For a site it
      * is the prototype's own sentence (P0 c). For a client or a project the prototype draws no such state, so it is

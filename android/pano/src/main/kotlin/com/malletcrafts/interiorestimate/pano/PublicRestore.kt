@@ -83,18 +83,22 @@ object PublicRestore {
     /** The folder of a room whose record names no project: a bucket, as the client's is; never sent as a title. */
     const val NO_TITLE = "(no project)" // text:value a stored bucket value
 
+    /** A project as this phone files it: its [title] here, its [site], and what S5 calls it ([called]) -- the same, but where the phone had to find it another title ([apart]). */
+    class Filed(val title: String, val site: String, val called: String)
+
     /**
-     * THE TITLE A PROJECT IS FILED UNDER BESIDE [others], each a title and its site: its own [title], and where another
-     * site's project has that one already, the title with its [site]. A room knows its project by the title alone, and no
-     * client has two projects of one title on a phone -- so two sites under one title, where no client is named, are two
-     * clients', and one answer to "which client" must not take both. What S5 calls it is kept beside the room
-     * (PublicRooms.Kept.titles) and goes on being sent.
+     * THE TITLE ON THIS PHONE OF THE PROJECT S5 CALLS [called] AT [site], beside its client's [others]: the one that project
+     * has here; else [called] itself, and where another site's project has that title already, the title with its site. A room
+     * knows its project by client and title alone, and its record takes the site and S5's title from the project's row: so two
+     * sites under one title are two projects, whoever's they are -- filed as one, one of the two sites would be lost at S5
+     * with the next Save, and where no client is named one answer to "which client" would take both.
      */
-    fun apart(title: String, site: String, others: List<Pair<String, String>>): String {
+    fun apart(called: String, site: String, others: List<Filed>): String {
         fun same(a: String, b: String) = Renames.key(a) == Renames.key(b)
+        others.firstOrNull { same(it.called, called) && same(it.site, site) }?.let { return it.title }
         val at = if (Renames.named(site)) "($site)" else site
-        return generateSequence(1) { it + 1 }.map { n -> if (n == 1) title else if (n == 2) "$title $at" else "$title $at $n" }
-            .first { t -> others.filter { same(it.first, t) }.let { r -> r.isEmpty() || r.any { same(it.second, site) } } }
+        return generateSequence(1) { it + 1 }.map { n -> if (n == 1) called else if (n == 2) "$called $at" else "$called $at $n" }
+            .first { t -> others.none { same(it.title, t) } }
     }
 
     /** The keys of a record this build writes itself (AsIsPath.body, and S5's own project and customer). */

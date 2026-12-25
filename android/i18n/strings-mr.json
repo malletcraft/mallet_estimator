@@ -5210,12 +5210,16 @@
   "mr": "Its rooms came back from MCFT without a client's name, so MCFT reads the client as “not given”. Name the client here and the rooms are sent once more with the name.",
   "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
- "ask.client.rooms_x": {
-  "mr": "These rooms take the name: {rooms}",
+ "ask.client.rooms": {
+  "mr": "The ticked rooms take the name. Untick a room that is another client's: you are asked about it next.",
   "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "ask.client.bucket": {
   "mr": "This is not a client. It holds the projects whose client is not named yet. Tap Name the client above the list of clients to name one.",
+  "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.client.title_taken_x": {
+  "mr": "Not renamed: another project without a client is already called {project}. Name this project's client first. If its title was changed only to keep the two apart, it then comes back by itself.",
   "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "site.bungalow": {

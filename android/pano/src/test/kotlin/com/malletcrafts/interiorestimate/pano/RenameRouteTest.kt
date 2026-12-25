@@ -246,6 +246,24 @@ class RenameRouteTest {
         assertTrue(main.indexOf(asked) in 0 until main.indexOf("return Renames.route("), "by a public copy alone, before a row of this phone's can make it Local")
     }
 
+    @Test fun `in a public copy a project never takes a title another project of its client has - and says what to do`() {
+        val rows = listOf("Asha" to "2BHK", "Asha" to "2BHK (Flat 17)", "Bela" to "Shop", TreeNav.NO_CLIENT to "2BHK", TreeNav.NO_CLIENT to "2BHK (Flat 17)")
+        fun taken(client: String, title: String, to: String) = Renames.taken(en, client, title, to, rows)
+        assertEquals("Not renamed: Asha already has a project called 2BHK.", taken("Asha", "2BHK (Flat 17)", " 2BHK "))
+        assertEquals(taken("Asha", "2BHK (Flat 17)", "2BHK"), taken("Asha", "2BHK (Flat 17)", "2BHK"))
+        assertTrue(taken("asha", "2BHK (Flat 17)", "2bhk") != null, "as the tree compares names")
+        val folder = taken(TreeNav.NO_CLIENT, "2BHK (Flat 17)", "2BHK")
+        assertTrue(folder != null && "2BHK" in folder && "client first" in folder && "comes back by itself" in folder, folder)
+        for ((client, title, to) in listOf(Triple("Asha", "2BHK (Flat 17)", "Shop"), Triple("Asha", "2BHK (Flat 17)", "2bhk  (flat 17)"), Triple("Bela", "Shop", "2BHK")))
+            assertNull(taken(client, title, to), "another client's title is free, and so is its own written another way: $to")
+        // asked by a public copy alone, at Save and before any route; a staff build's rename is what it was
+        val main = java.io.File("../app/src/main/kotlin/com/malletcrafts/interiorestimate/MainActivity.kt").readText()
+        val clash = main.substringAfter("fun clientClash(t: RenameTarget, typed: String, rows: List<Pair<String, String>>): Msg? {").substringBefore("\n    }\n")
+        assertTrue(clash.indexOf("if (BuildConfig.PUBLIC_SIGNIN && t.kind == \"project\" && Renames.taken(") in 0 until clash.indexOf("if (t.kind != \"client\") return null"), clash)
+        assertEquals(main.split("Renames.taken(").size - 1, clash.split("Renames.taken(").size - 1, "and nowhere else")
+        assertTrue("val clash = clientClash(t, newName, cat.projects(masters).map { it.client to it.title })\n                if (clash != null) renameFailed(clash)" in main)
+    }
+
     // ---- port 63 slice F4b: a rename that cannot work says so before Save, and never forks ----------------------
 
     private val officeClient = "This client is the office's record. It is renamed at the office, not from this phone."

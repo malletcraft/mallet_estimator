@@ -56,8 +56,8 @@ internal object PublicRooms {
         val large: MutableMap<String, String> = LinkedHashMap()
         /** WHAT S5 CALLS THE ROOM -- the client, the site and the project of its record as this phone last read or sent it (PublicSend.names) -- never what it is called here: a name that did not go is still another one. Null: nothing was read yet. */
         var names: String? = null
-        /** What S5 calls the room's project, by the title this phone files it under, where that is another (PublicRestore.apart). */
-        var titles: Map<String, String> = emptyMap()
+        /** The row "Remove local copy" of an earlier build emptied is being filled again: until its picture is there, which goes in last, it is not (RoomsBack.whole). */
+        var filling = false
         /** When the person last saved the room, until that Save is with S5; 0: nothing saved waits. */
         var save = 0L
         /** Its record goes once more though nothing changed: an older capture of the room was sent after it. */
@@ -104,7 +104,7 @@ internal object PublicRooms {
                 faces = if (it["faces"] == null) null else texts(it["faces"])
                 large.putAll(texts(it["large"]))
                 names = it["names"] as? String
-                titles = texts(it["titles"])
+                filling = it["filling"] == true
                 save = (it["save"] as? Number)?.toLong() ?: 0L
                 last = it["last"] == true
                 ask = it["ask"] as? String
@@ -128,7 +128,7 @@ internal object PublicRooms {
             it.before = AsIsUpload.at(context, id)
         }
         val out = how(k)
-        val o = linkedMapOf<String, Any?>("account" to k.account, "sent" to k.sent, "not" to k.not, "sending" to k.sending, "version" to k.version, "held" to k.held, "faces" to k.faces, "large" to k.large, "names" to k.names, "titles" to k.titles, // text:value the file's own keys
+        val o = linkedMapOf<String, Any?>("account" to k.account, "sent" to k.sent, "not" to k.not, "sending" to k.sending, "version" to k.version, "held" to k.held, "faces" to k.faces, "large" to k.large, "names" to k.names, "filling" to k.filling, // text:value the file's own keys
             "save" to k.save, "last" to k.last, "ask" to k.ask, "allowed" to k.allowed, "still" to k.still, "unsure" to k.unsure, "rest" to k.rest, "before" to k.before) // text:value the file's own keys
         val f = file(context, id)
         val tmp = File(f.path + ".tmp")
@@ -171,9 +171,19 @@ internal object PublicRooms {
 
     // ---- the room as this phone has it now ----
 
-    /** The title S5 has, or is to have, for the project of [c]: the phone's own, but where the phone had to file it under another one, and '' where it has none. */
-    fun title(context: Context, c: CaptureStore.Capture): String =
-        (read(context, c.deviceId)?.titles?.get(c.projectTitle) ?: c.projectTitle).let { if (it == PublicRestore.NO_TITLE) "" else it }
+    /**
+     * What S5 calls, or is to call, the project of [c]: its project's row on this phone says it (Catalogue.titleFor). A room
+     * whose project is not on the phone's list, deleted here or left behind by a rename of an earlier build, stays what S5
+     * was last seen to call it: the title it has here may be one only this phone gave it.
+     */
+    fun called(context: Context, c: CaptureStore.Capture): String = Catalogue(context).titleFor(c.customerName, c.projectTitle)
+        ?: read(context, c.deviceId)?.names?.substringAfterLast("\n")?.ifEmpty { null } ?: c.projectTitle // text:value the separator of PublicSend.names
+
+    /** The site S5 was last seen to have the room at; '' where it has none, or was not asked yet. */
+    fun placed(context: Context, c: CaptureStore.Capture): String = read(context, c.deviceId)?.names?.split("\n")?.get(1).orEmpty() // text:value the separator of PublicSend.names
+
+    /** [called], as the record says it: '' for a project without a title. */
+    fun title(context: Context, c: CaptureStore.Capture): String = called(context, c).let { if (it == PublicRestore.NO_TITLE) "" else it }
 
     /** What the room is called on this phone, as its record would say it (PublicSend.names): beside [Kept.names] it tells whether S5 was told. */
     fun names(context: Context, c: CaptureStore.Capture): String = PublicSend.names(mapOf(
@@ -233,30 +243,21 @@ internal object PublicRooms {
         all.filter { !ClientNames.named(it.customerName) && it.projectTitle.equals(title, true) }
 
     /**
-     * A PROJECT THAT CAME BACK WITHOUT ITS CLIENT IS [name]'s: this [title] alone -- the others of the bucket may be other
-     * clients' -- on its own row and on its captures ([unnamed]); the sync then finds the names S5 was not told ([queue])
-     * and sends their records once more. It takes the title S5 has it under again. Where the client has a project of that
-     * title on the phone already, the rooms are that one's when it stands at the same site, or one of the two has none;
-     * at another site it is another project, and is kept apart from it here too.
+     * ROOMS THAT CAME BACK WITHOUT THEIR CLIENT ARE [name]'s: those of this [title] the person left ticked ([ids]), and no
+     * other -- the rest may be other clients'. They go into the client's own project of that name and site (Catalogue.place);
+     * the sync then finds the name S5 was not told ([queue]) and sends their records once more. That project is on the list
+     * before the first room moves, and the old one goes after the last: wherever this is cut off every room is in a project of
+     * the tree, and the person is asked again about those still without a client.
      */
-    fun nameClient(context: Context, cat: Catalogue, store: CaptureStore, title: String, name: String) {
+    fun nameClient(context: Context, cat: Catalogue, store: CaptureStore, title: String, name: String, ids: Set<String>) {
         val masters = store.masters()
         val to = cat.clients(masters).firstOrNull { it.equals(name, true) } ?: name
-        val rooms = unnamed(store.all(), title)
+        val rooms = unnamed(store.all(), title).filter { it.deviceId in ids }
         val site = cat.localSiteFor(TreeNav.NO_CLIENT, title)
-        val own = rooms.firstNotNullOfOrNull { read(context, it.deviceId)?.titles?.get(it.projectTitle) } ?: title
-        val theirs = cat.projects(masters).filter { it.client.equals(to, true) }.map { it.title to it.site }
-        val there = cat.localSiteFor(to, own)
-        val now = if (!Renames.named(site) || there == Catalogue.NO_SITE) own else PublicRestore.apart(own, site, theirs)
-        if (cat.localSiteFor(to, now).isNotEmpty()) cat.removeLocal("project", TreeNav.NO_CLIENT, site, title) // text:value the wire kind
-        else {
-            cat.followClient(TreeNav.NO_CLIENT, title, to, "")
-            if (now != title) cat.renameLocal("project", to, site, title, now) // text:value the wire kind
-        }
-        for (c in rooms) {
-            runCatching { change(context, c.deviceId) { it.titles = if (now == own) emptyMap() else mapOf(now to own) } }
-            store.setNames(c.deviceId, to, now)
-        }
+        val now = cat.place(masters, to, site, called(context, rooms.firstOrNull() ?: return))
+        cat.copyScope(TreeNav.NO_CLIENT, to, site, leave = false)
+        for (c in rooms) store.setNames(c.deviceId, to, now)
+        if (unnamed(store.all(), title).isEmpty()) cat.removeLocal("project", TreeNav.NO_CLIENT, site, title) // text:value the wire kind
         moved()
     }
 
@@ -439,11 +440,12 @@ internal object PublicRooms {
     }
 
     /**
-     * THE ROOM CAME BACK FROM S5 (RoomsBack), its [prep] and [size] as they were just read back from this phone's storage:
-     * it counts as sent -- the record S5 gave, its pictures of [pictured] (the phone's own names) and its figures -- and
-     * nothing of it goes again until the person changes it. A figure only the record had is theirs to decide about ([Kept.unsure]).
+     * THE ROOM CAME BACK FROM S5 (RoomsBack) for the account [who], its [prep] and [size] as they were just read back from this
+     * phone's storage: it counts as sent -- the record S5 gave, which calls it [names], its pictures of [pictured] (the phone's
+     * own names) and its figures -- and nothing of it goes again until the person changes it. A figure only the record had is
+     * theirs to decide about ([Kept.unsure]).
      */
-    fun restored(context: Context, id: String, who: String?, room: PublicRestore.Room, prep: SurveyPrep.Prep, size: DoubleArray?, pictured: Set<String>) {
+    fun restored(context: Context, id: String, who: String?, names: String, room: PublicRestore.Room, prep: SurveyPrep.Prep, size: DoubleArray?, pictured: Set<String>) {
         ReadingsSync.update(context, id) { st ->
             st.seen.clear(); st.seen.putAll(room.seen); st.conflicts.clear()
         }
@@ -455,6 +457,7 @@ internal object PublicRooms {
             k.version = room.version
             k.held = room.held
             k.faces = LinkedHashMap(keys(prep, size) { it in pictured })
+            k.names = names
             k.still.putAll(room.unsure)
             k.unsure = room.unsure.isNotEmpty()
             k.rest = room.extra
@@ -498,7 +501,7 @@ internal object PublicRooms {
         val was = read(context, id)
         ReadingsSync.forget(context, id)
         forget(context, id)
-        change(context, id) { it.account = who; it.titles = was?.titles.orEmpty(); it.rest = was?.rest.orEmpty() }
+        change(context, id) { it.account = who; it.names = was?.names; it.rest = was?.rest.orEmpty() }
         AsIsUpload.enqueue(context, id)
     }
 

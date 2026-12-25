@@ -228,15 +228,19 @@ class PublicRestoreTest {
         assertNull(bare.client); assertEquals("", bare.site); assertEquals(PublicRestore.NO_TITLE, bare.title)
     }
 
-    @Test fun `two sites under one title are two projects, so one answer to whose they are never takes both`() {
-        val others = listOf("2BHK" to "Sea View 4", "Shop" to Renames.NO_SITE)
-        fun at(title: String, site: String, more: List<Pair<String, String>> = emptyList()) = PublicRestore.apart(title, site, others + more)
-        assertEquals("Villa", at("Villa", "Flat 17")); assertEquals("2BHK", at("2BHK", " sea  view 4"), "the same project's next room, as the tree compares names")
-        assertEquals("2BHK (Flat 17)", at("2BHK", "Flat 17"), "a room knows its project by the title alone")
-        assertEquals("2BHK (Flat 17)", at("2BHK", "Flat 17", listOf("2BHK (Flat 17)" to "Flat 17")), "and that flat's next room joins it")
-        assertEquals("2BHK (Flat 17) 3", at("2BHK", "Flat 17", listOf("2BHK (Flat 17)" to "Elsewhere")), "never another one's")
+    @Test fun `two sites under one title are two projects - so no site is lost, and one answer to whose they are never takes both`() {
+        fun f(title: String, site: String, called: String = title) = PublicRestore.Filed(title, site, called)
+        val others = listOf(f("2BHK", "Sea View 4"), f("Shop", Renames.NO_SITE))
+        fun at(called: String, site: String, vararg more: PublicRestore.Filed) = PublicRestore.apart(called, site, others + more)
+        assertEquals("Villa", at("Villa", "Flat 17")); assertEquals("2BHK", at("2BHK", " sea view 4"), "the same project's next room, as the tree compares names")
+        assertEquals("2BHK (Flat 17)", at("2BHK", "Flat 17"), "a room knows its project by client and title alone")
+        assertEquals("2BHK (Flat 17)", at("2BHK", "Flat 17", f("2BHK (Flat 17)", "Flat 17", "2BHK")), "and that flat's next room joins it")
+        // it is known by what S5 calls it, wherever the person has moved or however renamed the others: a title typed here is somebody's own
+        assertEquals("Old flat", at("2BHK", "Flat 17", f("Old flat", "Flat 17", "2BHK")))
+        assertEquals("2BHK (Flat 17) 3", at("2BHK", "Flat 17", f("2BHK (Flat 17)", "Flat 17")), "S5 calls that one 2BHK (Flat 17): it is another project")
+        assertEquals("2BHK (Flat 17) 3", at("2BHK", "Flat 17", f("2BHK (Flat 17)", "Elsewhere", "2BHK")), "never another site's")
         assertEquals("2BHK (no site)", at("2BHK", Renames.NO_SITE), "a room S5 has no site for is not known to be the other's"); assertEquals("Shop", at("Shop", Renames.NO_SITE))
-        assertEquals("${PublicRestore.NO_TITLE} (Flat 17)", at(PublicRestore.NO_TITLE, "Flat 17", listOf(PublicRestore.NO_TITLE to "Flat 2")))
+        assertEquals("${PublicRestore.NO_TITLE} (Flat 17)", at(PublicRestore.NO_TITLE, "Flat 17", f(PublicRestore.NO_TITLE, "Flat 2")))
     }
 
     @Test fun `when it was taken, how it is filed and what this build does not write go back as they came`() {
@@ -338,36 +342,60 @@ class RoomsBackPinsTest {
     @Test fun `a room is filed whole or not at all - its row goes in last, and one that is there is never touched`() {
         val src = app("RoomsBack.kt")
         val file = src.substringAfter("private suspend fun file(").substringBefore("/** A small black picture")
-        order(file, "if (there()) return@withContext false", "if (!part.renameTo(pano))", "preps.save(id, room.prep, room.l, room.w, room.h)", "PublicRooms.restored(",
-            "withContext(Dispatchers.Main) {", "cat.addLocal(", "store.insert(row)", "catch (e: Exception)", "if (shell != null || !there()) {", "pano.delete()")
+        order(file, "if (there()) return@withContext false", "preps.save(id, room.prep, room.l, room.w, room.h)", "if (!part.renameTo(pano))",
+            "withContext(Dispatchers.Main) {", "Catalogue(context).place(", "PublicRooms.restored(", "withContext(Dispatchers.Main) {", "store.insert(row)", "catch (e: Exception)", "if (shell != null || !there()) {", "pano.delete()")
         // a row that had lost both its picture and its marks (an earlier build's "Remove local copy") is given them, at its own
-        // place and under its own names: it is no room that is there, and no second row is made of it
+        // place: it is no room that is there, and no second row is made of it
         assertTrue("fun there() = store.all().any { it.deviceId == id && whole(context, it) }" in file && "val shell = store.all().firstOrNull { it.deviceId == id }" in file)
-        assertTrue("shell?.let { File(it.panoPath) } ?:" in file && "val row = shell ?:" in file && "if (shell == null) store.insert(row)" in file)
-        assertEquals(1, count(src, "private fun whole(context: Context, c: CaptureStore.Capture): Boolean = File(c.panoPath).exists() || SurveyPrepStore(context).exists(c.deviceId)"))
+        assertTrue("shell?.let { File(it.panoPath) } ?:" in file && "if (shell == null) store.insert(row) else store.setNames(" in file)
+        // cut off half way it is filled again: noted before its first file, and whole when the picture is there, which goes in last
+        order(file, "if (shell != null) PublicRooms.change(context, id) { it.filling = true }", "preps.save(", "if (!part.renameTo(pano))"); assertEquals(1, count(app("PublicRooms.kt"), "filling = it["))
+        assertTrue("File(c.panoPath).exists() || SurveyPrepStore(context).exists(c.deviceId) && PublicRooms.read(context, c.deviceId)?.filling != true\n" in src.substringAfter("private fun whole("))
+        // it is this account's room, read for it: another one that signed in meanwhile is given none of it
+        val bring = src.substringAfter("private suspend fun bring(").substringBefore("\n    }\n")
+        assertTrue(bring.indexOf("val who = PublicAccount.read(context).who") in 0 until bring.indexOf("get(address(")); order(file, "if (PublicAccount.read(context).who != who) throw Shut()", "PublicRooms.restored(context, id, who,")
         // the project's row is on disk before the capture's is, so no kill in between leaves a room the tree does not list
         assertEquals(1, count(app("Catalogue.kt"), "prefs.edit().putString(\"local_sites\", arr.toString()).let { if (BuildConfig.PUBLIC_SIGNIN) it.commit() else it.apply() }"))
         assertEquals(1, count(src, "store.insert("), "one row for each room, in one place")
-        assertFalse(Regex("""store\.(setNames|setState|setRoomSize|setWork|setProject|delete)\(""").containsMatchIn(src), "no row that is there is changed")
+        assertFalse(Regex("""store\.(setState|setRoomSize|setWork|setProject|delete)\(""").containsMatchIn(src), "no row that is there is changed")
         assertTrue("captureDate = room.date" in file && "createdAt = room.taken.toEpochMilli()" in file, "at the moment it was taken, not the moment it came")
-        assertTrue("customerName = room.client ?: TreeNav.NO_CLIENT" in file, "a room without a client is filed under none -- never under the sender")
+        assertTrue("room.client ?: TreeNav.NO_CLIENT\n" in file && "customerName = client" in file, "a room without a client is filed under none -- never under the sender")
         // the catalogue is read, changed and written whole: only the main thread writes it, as for every row typed by hand
         assertTrue(file.indexOf("withContext(Dispatchers.Main) {") < file.indexOf("Catalogue(context)"))
     }
 
-    @Test fun `rooms without a client are kept apart by site, and an answer names the rooms it is for and moves no other`() {
+    @Test fun `a room stands in the project S5 has it in, whoever's it is, and every record takes title and site from that project's row`() {
         val file = app("RoomsBack.kt").substringAfter("private suspend fun file(").substringBefore("/** A small black picture")
-        order(file, "withContext(Dispatchers.Main) {", "if (room.client != null) made else made.copy(projectTitle = PublicRestore.apart(room.title, site,", "it.titles = mapOf(row.projectTitle to room.title)", "cat.addLocal(row.customerName, site, row.projectTitle)", "store.insert(row)")
-        val rooms = app("PublicRooms.kt"); val main = app("MainActivity.kt"); val up = app("AsIsUpload.kt")
-        // S5 goes on being told the title it has, by the record and by what is compared with it
-        assertEquals(1, count(up, "projectTitle = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.title(ctx, c) else c.projectTitle,"))
-        assertTrue("\"project_title\" to title(context, c)" in rooms.substringAfter("fun names(context: Context, c: CaptureStore.Capture): String = PublicSend.names("))
-        // the rooms the question lists are the rooms the answer moves
-        assertEquals(1, count(main, "NameClientDialog(title, cat.localSiteFor(TreeNav.NO_CLIENT, title), PublicRooms.unnamed(queue, title),"))
+        val rooms = app("PublicRooms.kt"); val cat = app("Catalogue.kt"); val back = app("RoomsBack.kt")
+        // one rule for a room with a client and for one without: S5's title and site are the project's own, kept with its row
+        val place = cat.substringAfter("fun place(masters: JSONObject?, client: String, site: String, called: String): String {").substringBefore("\n    }\n")
+        order(place, "PublicRestore.apart(called, at, projects(masters).filter { same(it.client, client) }", "titleFor(it.client, it.title) ?: it.title", "addLocal(client, at, title, siteType = \"\", s5Title = called)", "return title")
+        order(file, "val title = Catalogue(context).place(store.masters(), client, room.site, room.title)", "projectTitle = title, customerName = client,")
+        assertEquals(0, count(rooms + back, "addLocal("), "no other row is made for them")
+        // an emptied row alone keeps the names it has here, and only where S5's record is this phone's own last one; what S5 calls it is noted, so that the sync sees the difference
+        order(file, "val own = shell?.takeIf { PublicSend.earlier(stored, PublicRooms.read(context, id)?.before ?: 0L) }", "if (own != null && hidden(context).none { it.deviceId == id }) return@withContext own", "val client = own?.customerName ?: room.client", "if (own != null) PublicSend.names(stored.record) else PublicRooms.names(context, row)")
+        assertEquals(1, count(app("AsIsUpload.kt"), "projectTitle = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.title(ctx, c) else c.projectTitle,"))
+        assertTrue("\"project_title\" to title(context, c)" in rooms.substringAfter("fun names(context: Context, c: CaptureStore.Capture): String = PublicSend.names("), "and what is compared with S5's is what the record says")
+        order(rooms.substringAfter("fun called(context: Context, c: CaptureStore.Capture): String ="), "Catalogue(context).titleFor(c.customerName, c.projectTitle)", "?: read(context, c.deviceId)?.names?.substringAfterLast(\"\\n\")?.ifEmpty { null }", "?: c.projectTitle")
+        // the row says it for every room of the project, one taken since too, until the person gives the project a title of their own
+        assertEquals(1, count(cat, "touched = true; l.copy(project = n, s5Title = if (n == l.project) l.s5Title else \"\")"))
+        // a staff build's rows are written as ever: the key is there only where the two titles are not one
+        assertEquals(1, count(cat, ".apply { if (it.s5Title.isNotEmpty()) put(\"s5_title\", it.s5Title) }")); assertEquals(1, count(cat, "if (same(s5Title, p)) \"\" else s5Title.trim()")); assertTrue("s5Title: String = project)" in cat)
+        // rooms no project lists are listed again under what S5 calls them, and the screens' own way to list a room -- by the title alone -- says which those are
+        assertTrue("listed.none { it.title.equals(c.projectTitle, true) }" in back.substringAfter("private fun hidden(")); assertTrue(".place(store.masters(), c.customerName, PublicRooms.placed(context, c), PublicRooms.called(context, c))" in back.substringAfter("private suspend fun relist(").substringBefore("\n    }\n"))
+    }
+
+    @Test fun `an answer names the client of the rooms that are ticked, and wherever it is cut off every room is in a project of the tree`() {
+        val rooms = app("PublicRooms.kt"); val main = app("MainActivity.kt"); val ui = app("PublicRoomsUi.kt")
+        // the rooms the question lists are the ones the answer moves, less those the person unticked
+        assertEquals(1, count(main, "NameClientDialog(title, cat.localSiteFor(TreeNav.NO_CLIENT, title), PublicRooms.unnamed(queue, title),")); assertEquals(1, count(main, "PublicRooms.nameClient(context, cat, store, title, name, ids)"))
+        assertTrue("mutableStateOf(rooms.map { it.deviceId }.toSet())" in ui && "name?.let { onSave(it, ticked) }" in ui && "enabled = name != null && ticked.isNotEmpty()" in ui)
         val name = rooms.substringAfter("fun nameClient(").substringBefore("\n    }\n")
-        assertEquals(1, count(name, "val rooms = unnamed(store.all(), title)")); assertEquals(1, count(name, "store.setNames(")); assertTrue(name.indexOf("for (c in rooms) {") in 0 until name.indexOf("store.setNames(c.deviceId, to, now)"))
-        assertTrue("PublicRestore.apart(own, site, theirs)" in name, "and a client's other flat of that title is not run into")
-        assertTrue("tx.ask_client_rooms_x(rooms.joinToString" in app("PublicRoomsUi.kt"))
+        assertEquals(1, count(name, "val rooms = unnamed(store.all(), title).filter { it.deviceId in ids }"))
+        // their new project is there before the first of them moves, and the old one goes after the last: nothing is remembered room by room
+        order(name, "val now = cat.place(masters, to, site, called(context, rooms.firstOrNull() ?: return))", "for (c in rooms) store.setNames(c.deviceId, to, now)",
+            "if (unnamed(store.all(), title).isEmpty()) cat.removeLocal(\"project\", TreeNav.NO_CLIENT, site, title)")
+        assertFalse("change(" in name)
     }
 
     @Test fun `what is asked for is the pure rule's, one request at a time, and a 401 is answered once`() {
@@ -426,7 +454,7 @@ class RoomsBackPinsTest {
         assertTrue("k.faces = LinkedHashMap(keys(prep, size) { it in pictured })" in restored, "what each picture is cut by, from the prep as it was read back")
         assertTrue("k.version = room.version" in restored && "k.held = room.held" in restored && "k.still.putAll(room.unsure)" in restored && "\"done\"" in restored)
         assertFalse("enqueue" in restored, "nothing of it is sent")
-        order(app("RoomsBack.kt"), "preps.save(id, room.prep, room.l, room.w, room.h)", "val prep = preps.load(id)", "PublicRooms.restored(context, id, PublicAccount.read(context).who, room, prep, preps.loadSize(id),")
+        order(app("RoomsBack.kt"), "preps.save(id, room.prep, room.l, room.w, room.h)", "val prep = preps.load(id)", "PublicRooms.restored(context, id, who, ", "room, prep, preps.loadSize(id),")
         // the picture of a face is squared only where there is one: the job and the sync ask the same function
         assertEquals(1, count(app("AsIsUpload.kt"), "val pictured = AsIsUpload.pictured(c, prep)")); assertEquals(2, count(rooms, "AsIsUpload.pictured(c, prep)"))
     }

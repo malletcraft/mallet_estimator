@@ -329,8 +329,8 @@ class PublicSendTest {
     @Test fun `what an earlier build sent is this phone's own - told by the build that sent it, and by the moment only where Android copied the rooms`() {
         /** S5's record, sent by the build [v] at [at], with one note another than this phone's now. */
         fun by(v: String?, at: String = since) = theirs(at) { it.replace("damp", "dry").replace("\"app_version\":\"1\",", if (v == null) "" else "\"app_version\":\"$v\",") }
-        for (v in listOf("0.3.414", "0.3.416", "0.3.417")) assertTrue(PublicSend.earlier(by(v).record), "$v brought no room to any phone")
-        for (v in listOf("0.3.418", "0.3.4170", "0.3.1000", "0.3.0-local", "0.3.", "1.3.417", "0.4.1", "417", "", null)) assertFalse(PublicSend.earlier(by(v).record), "$v")
+        for (v in listOf("0.3.414", "0.3.416", "0.3.417")) assertTrue(PublicSend.earlier(by(v), Long.MAX_VALUE / 2), "$v brought no room to any phone")
+        for (v in listOf("0.3.418", "0.3.4170", "0.3.1000", "0.3.0-local", "0.3.", "1.3.417", "0.4.1", "417", "", null)) assertFalse(PublicSend.earlier(by(v), Long.MAX_VALUE / 2), "$v")
         fun of(stored: PublicSend.Stored, known: PublicSend.Known) = PublicSend.record(stored, known, map(whole))
         fun ms(at: String) = java.time.Instant.parse(at).toEpochMilli()
         // what an update finds: it was sent, a Save waits, the upload last changed its state a little after S5 took the record, and S5 was never looked at
@@ -347,8 +347,8 @@ class PublicSendTest {
         assertEquals(PublicSend.Record.ASK, of(by("0.3.416"), PublicSend.Known(sent = true, saved = true)), "and one whose upload this phone never had")
         assertEquals(PublicSend.Record.ASK, of(by("0.3.416", "v9"), before), "a version that names no moment says nothing")
         // once this phone has looked it is S5's version that says it: an earlier build on another phone can have sent this one
-        assertEquals(PublicSend.Record.ASK, of(by("0.3.417", "v2"), PublicSend.Known("v1", faces = cut, saved = true, sent = true)))
-        assertEquals(PublicSend.Record.ASK, of(by("0.3.417"), PublicSend.Known(null, faces = cut, saved = true, sent = true)), "a room that came back only in part is not all here")
+        assertEquals(PublicSend.Record.ASK, of(by("0.3.417"), PublicSend.Known("v1", faces = cut, saved = true, sent = true, before = before.before)))
+        assertEquals(PublicSend.Record.ASK, of(by("0.3.417"), PublicSend.Known(null, faces = cut, saved = true, sent = true, before = before.before)), "a room that came back only in part is not all here")
         assertEquals(PublicSend.Record.MCFT, of(PublicSend.stored(map("""{"updated_at":"v1","held":true,"record":{"app_version":"0.3.416"},"readings":{}}"""))!!, before))
     }
 
@@ -756,6 +756,17 @@ class PublicSendTest {
         assertTrue(rooms.contains("if (newest != null && newest.createdAt > c.createdAt) change(context, newest.deviceId) { it.last = true }"))
     }
 
+    @Test fun `what S5 calls a room is noted from its own record alone, so a name that did not go is still another one`() {
+        val rooms = app("PublicRooms.kt")
+        val noted = Regex("""\.names = (.*?)(?: }|;|\n)""").findAll(rooms).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("PublicSend.names(stored.record)", "PublicSend.names(said)", "names", "was?.names"), noted, "as S5 gave it, as S5 took it, as the room came back - and kept when the room goes on to another account")
+        assertTrue("k.names = PublicSend.names(stored.record)" in rooms.substringAfter("suspend fun look(").substringBefore("\n    }\n")); assertTrue("k.names = PublicSend.names(said)" in rooms.substringAfter("fun recorded(").substringBefore("\n    }\n").substringAfter("put()"), "after S5 took it, never before")
+        assertFalse("names" in rooms.substringAfter("fun done(").substringBefore("\n    }\n"), "the end of a send notes none: it does not know what went")
+        // the sync looks again wherever this phone calls it otherwise, and never where MCFT's record stays: none of its names goes
+        assertEquals(1, count(rooms, "short = !k.held && k.names?.let { PublicSend.renamed(names(context, c), it) } == true || k.ask == null && ("))
+        assertEquals(1, count(rooms, "PublicSend.renamed(")); assertFalse("PublicSend.renamed(" in app("AsIsUpload.kt"), "what goes and what asks is :pano's to say (PublicSend.plan)")
+    }
+
     @Test fun `what an earlier build left of a room, and when, is noted before this one writes over it`() {
         val up = app("AsIsUpload.kt"); val rooms = app("PublicRooms.kt")
         val state = up.substringAfter("internal fun setState(").substringBefore("\n    }\n")
@@ -767,6 +778,16 @@ class PublicSendTest {
         assertEquals(1, count(rooms, ".before = "), "and never moved after that"); assertEquals(1, count(rooms, "before = was.before)"))
         // asked for under an account it was not sent with, it was not looked at yet: with the one it was sent with it is this phone's own still
         assertEquals(1, count(rooms, "k.faces = if (plan.may == PublicSend.Record.GONE) null else LinkedHashMap(there)"))
+    }
+
+    @Test fun `no room is given another client by itself`() {
+        // an earlier build left a renamed client's sent rooms behind under the old name. Which project is theirs cannot be told -- it may have
+        // been deleted, moved or renamed twice, and "Main site" is every client's -- so they keep the client they have until the person says otherwise
+        val rooms = app("PublicRooms.kt"); val back = app("RoomsBack.kt")
+        assertEquals(1, count(rooms, "setNames(")); assertTrue("store.setNames(c.deviceId, to, now)" in rooms.substringAfter("fun nameClient(").substringBefore("\n    }\n"), "the person's own answer")
+        assertEquals(2, count(back, "setNames(")); assertTrue("if (shell == null) store.insert(row) else store.setNames(id, row.customerName, row.projectTitle)" in back, "a row with nothing in it, filled with what S5 has")
+        assertTrue("store.setNames(c.deviceId, c.customerName, " in back.substringAfter("private suspend fun relist(").substringBefore("\n    }\n"), "and one listed again keeps its client")
+        for (by in listOf("AsIsUpload.kt", "SyncWorker.kt")) assertFalse("setNames(" in app(by), by)
     }
 
     @Test fun `a room is one account's - in the sync, in its job, in what it says and in who is asked`() {

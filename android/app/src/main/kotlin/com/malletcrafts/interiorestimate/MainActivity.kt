@@ -683,9 +683,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
     }
     // a project that came back from S5 without its client is given one, and its records then go once more (section 26)
     clientOf?.let { title ->
-        NameClientDialog(title, cat.localSiteFor(TreeNav.NO_CLIENT, title), PublicRooms.unnamed(queue, title), onDismiss = { clientOf = null }) { name ->
+        NameClientDialog(title, cat.localSiteFor(TreeNav.NO_CLIENT, title), PublicRooms.unnamed(queue, title), onDismiss = { clientOf = null }) { name, ids ->
             clientOf = null
-            PublicRooms.nameClient(context, cat, store, title, name)
+            PublicRooms.nameClient(context, cat, store, title, name, ids)
             reload()
             SyncWorker.syncNow(context)
         }
@@ -1707,6 +1707,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
     // NAME (the review of port 63 slice 5; ClientNames.refusal): asked at Save before any route -- S5's, the bench's
     // and the phone's own row alike -- and again on the list a client's Save reads. Null when the name can be given.
     fun clientClash(t: RenameTarget, typed: String, rows: List<Pair<String, String>>): Msg? {
+        // ... nor, in a public copy, a project onto another one of its client (DESIGN-public-signin section 26)
+        if (BuildConfig.PUBLIC_SIGNIN && t.kind == "project" && Renames.taken(tx, t.client, t.project, typed, rows) != null) // text:value the wire kind, compared
+            return { tx -> Renames.taken(tx, t.client, t.project, typed, rows).orEmpty() }
         if (t.kind != "client") return null // text:value the wire kind, compared
         val to = ClientNames.fold(typed)
         val begun = renameBegun

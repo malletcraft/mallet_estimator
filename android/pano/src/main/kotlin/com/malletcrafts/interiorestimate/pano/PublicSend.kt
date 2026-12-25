@@ -228,27 +228,29 @@ object PublicSend {
     /** The last build that could bring no room back from S5: run 417 of android-app.yml, 23 Dec 2026. A build is called 0.3.<run>, and every later one has a higher run. */
     private const val LAST_BEFORE = 417
 
-    /**
-     * WHETHER AN EARLIER BUILD SENT S5's [record], one from before rooms came back. No such build could put a room on another
-     * phone, so of a room this phone holds that record is its own last word: what it has now is the same, or newer. A version
-     * that cannot be read is no earlier build's.
-     */
-    fun earlier(record: Map<String, Any?>): Boolean = (record["app_version"] as? String) // text:value the record's key
-        ?.let { Regex("0\\.3\\.(\\d{1,6})").matchEntire(it) }?.let { it.groupValues[1].toInt() <= LAST_BEFORE } == true
-
-    /** How far the phone's clock may run behind S5's before the person is asked once more than they need be ([own]). */
+    /** How far the phone's clock may run behind S5's before the person is asked once more than they need be ([earlier]). */
     private const val CLOCKS_MS = 10L * 60 * 1000
 
     /**
+     * WHETHER AN EARLIER BUILD OF THIS PHONE SENT WHAT S5 HAS, one from before rooms came back. No such build could put a room
+     * on another phone, so of a room this phone holds that record is its own last word: what it has now is the same, or newer.
+     * THE BUILD'S NUMBER IS WHAT TELLS another phone's record, whatever either clock says; one that cannot be read is no
+     * earlier build's. The moment tells one thing more: Android itself can have copied the rooms here, out of a backup or from
+     * the phone they were taken with, and what was sent AFTER the last that an earlier build here had to do with the room's
+     * upload ([before]) was not sent from here.
+     */
+    fun earlier(stored: Stored, before: Long): Boolean {
+        val run = (stored.record["app_version"] as? String)?.let { Regex("0\\.3\\.(\\d{1,6})").matchEntire(it) }?.groupValues?.get(1)?.toInt() ?: return false // text:value the record's key
+        val at = PublicRestore.instant(stored.version)?.toEpochMilli() ?: return false
+        return run <= LAST_BEFORE && at <= before + CLOCKS_MS
+    }
+
+    /**
      * Whether S5's record is this phone's own last one: the version it knows; what it was [Known.sending] when no answer
-     * came; or, before its first look at S5 ([Known.faces] null), the one an [earlier] build sent. That build's number is
-     * what tells another phone's record, whatever either clock says. The moment tells one thing more: Android itself can
-     * have copied the rooms here, out of a backup or from the phone they were taken with, and what was sent AFTER the last
-     * that this phone knows of its upload ([Known.before]) was not sent from here.
+     * came; or, before its first look at S5 ([Known.faces] null), the one an [earlier] build here sent.
      */
     private fun own(stored: Stored, known: Known): Boolean = stored.version == known.version ||
-        known.sending != null && known.sending == print(stored.record) ||
-        known.faces == null && earlier(stored.record) && PublicRestore.instant(stored.version)?.let { it.toEpochMilli() <= known.before + CLOCKS_MS } == true
+        known.sending != null && known.sending == print(stored.record) || known.faces == null && earlier(stored, known.before)
 
     /**
      * What becomes of a capture's record: it goes; MCFT's work keeps S5's, and the pictures and figures alone go on; the

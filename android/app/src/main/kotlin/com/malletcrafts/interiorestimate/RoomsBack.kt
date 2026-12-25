@@ -18,7 +18,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.malletcrafts.interiorestimate.pano.AsIsPath
-import com.malletcrafts.interiorestimate.pano.ClientNames
 import com.malletcrafts.interiorestimate.pano.FaceFile
 import com.malletcrafts.interiorestimate.pano.PublicRestore
 import com.malletcrafts.interiorestimate.pano.PublicSend
@@ -171,23 +170,34 @@ internal object RoomsBack {
     private fun bounds(f: File): IntArray? = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         .also { BitmapFactory.decodeFile(f.path, it) }.takeIf { it.outWidth > 0 && it.outHeight > 0 }?.let { intArrayOf(it.outWidth, it.outHeight) }
 
-    /** Whether [c] can be opened on this phone: "Remove local copy" of the builds before 25 Dec 2026 left a row with neither its picture nor its marks. */
-    private fun whole(context: Context, c: CaptureStore.Capture): Boolean = File(c.panoPath).exists() || SurveyPrepStore(context).exists(c.deviceId)
+    /**
+     * Whether [c] can be opened on this phone: "Remove local copy" of the builds before 25 Dec 2026 left a row with neither its
+     * picture nor its marks. One that is being filled again ([file]) is whole when its picture is there: that goes in last.
+     */
+    private fun whole(context: Context, c: CaptureStore.Capture): Boolean =
+        File(c.panoPath).exists() || SurveyPrepStore(context).exists(c.deviceId) && PublicRooms.read(context, c.deviceId)?.filling != true
 
-    /** The rooms that are here and in no project the tree lists, so nobody can open them: in the builds before 25 Dec 2026 a room S5 had stayed behind when its project was renamed. */
+    /**
+     * The rooms that are here and in no project the tree lists, so nobody can open them: in the builds before 25 Dec 2026 a room
+     * S5 had stayed behind when its project was renamed. A project's screen lists its rooms by its title alone, whichever client
+     * they are filed under, so this asks no more than that.
+     */
     private fun hidden(context: Context): List<CaptureStore.Capture> {
         val store = CaptureStore(context)
         val listed = Catalogue(context).projects(store.masters())
-        return store.all().filter { c -> !TourDemo.isDemoCapture(c.deviceId) && listed.none { it.client.equals(c.customerName, true) && it.title.equals(c.projectTitle, true) } }
+        return store.all().filter { c -> !TourDemo.isDemoCapture(c.deviceId) && listed.none { it.title.equals(c.projectTitle, true) } }
     }
 
     /** Those of [ids] that cannot be opened here: not on this phone, not whole, or in no project the tree lists -- but not one that was deleted here. */
     private fun closed(context: Context, ids: Set<String>): Set<String> = ids - gone(context) -
         (CaptureStore(context).all().filter { whole(context, it) } - hidden(context).toSet()).map { it.deviceId }.toSet()
 
-    /** The hidden ones listed again, each under its own client and project, for a person who asked for their rooms. How many. */
+    /** The hidden ones listed again, each under its own client in the project S5 has it in, for a person who asked for their rooms -- but one that is to be filled first ([file]). How many. */
     private suspend fun relist(context: Context): Int = withContext(Dispatchers.Main) {
-        hidden(context).onEach { Catalogue(context).addLocal(it.customerName, Catalogue.NO_SITE, it.projectTitle) }.size
+        val store = CaptureStore(context)
+        hidden(context).filter { whole(context, it) }.onEach { c ->
+            store.setNames(c.deviceId, c.customerName, Catalogue(context).place(store.masters(), c.customerName, PublicRooms.placed(context, c), PublicRooms.called(context, c)))
+        }.size
     }
 
     /** Every room that is wanted, one after another. True when none is left to come. */
@@ -247,6 +257,7 @@ internal object RoomsBack {
 
     /** One capture, read whole and then filed. False when it went from S5 since the list, or is none this build can show. */
     private suspend fun bring(context: Context, row: PublicRestore.Row, me: PublicSignin.Me): Boolean {
+        val who = PublicAccount.read(context).who
         val stored = PublicSend.stored(get(address(AsIsPath.record("", row.room, row.capture))) ?: return false) ?: throw IOException("S5's answer could not be read") // text:value a failed call's note, tried again later
         // kept by the record's version, so that a run that was stopped goes on, and a room sent anew meanwhile starts again
         val dir = File(context.cacheDir, WORK + "/" + row.capture + "/" + stored.version.filter { it.isLetterOrDigit() })
@@ -263,19 +274,23 @@ internal object RoomsBack {
             Log.w(TAG, row.capture + ": not a room this build can show") // text:value log line
             return false
         }
-        val filed = file(context, row.capture, room, files, dir)
+        val filed = file(context, row.capture, who, room, stored, files, dir)
         if (filed) dir.parentFile?.deleteRecursively()
         return filed
     }
 
     /**
-     * THE ROOM IS FILED: its picture, its survey prep, its figures and what S5 has of it -- none of which anything reads
-     * while the capture has no row -- then its project's row and its own, on the main thread, where every other row of this
-     * phone is written. A row that is there meanwhile stays as it is; one that had lost its picture and its marks ([whole])
-     * is given both, and keeps the names it has here. A room without a client is filed with the others of its project, never
-     * with another site's project that has the same title (PublicRestore.apart).
+     * THE ROOM IS FILED: its survey prep, its picture, its project's row, then its figures and what S5 has of it -- nothing
+     * reads any of them while the capture has no row -- and that row last; both rows on the main thread, where every other row
+     * of this phone is written. It goes into the project S5 has it in, by client, title and site (Catalogue.place), so that
+     * coming back changes nothing it is called there. [who] is the account it was read for: where another one signed in
+     * meanwhile it is not filed.
+     *
+     * A row that is there meanwhile stays as it is. One that had lost its picture and its marks ([whole]) is given both. Where
+     * what S5 has ([stored]) is this phone's own (PublicSend.earlier) it keeps its client, and its project if that is on the
+     * list: a name that is another one here was changed since, and the next sync sends it.
      */
-    private suspend fun file(context: Context, id: String, room: PublicRestore.Room, files: Map<String, File>, dir: File): Boolean = withContext(Dispatchers.IO) {
+    private suspend fun file(context: Context, id: String, who: String?, room: PublicRestore.Room, stored: PublicSend.Stored, files: Map<String, File>, dir: File): Boolean = withContext(Dispatchers.IO) {
         val store = CaptureStore(context)
         val preps = SurveyPrepStore(context)
         fun there() = store.all().any { it.deviceId == id && whole(context, it) }
@@ -283,31 +298,30 @@ internal object RoomsBack {
         val shell = store.all().firstOrNull { it.deviceId == id }
         val pano = (shell?.let { File(it.panoPath) } ?: File(File(context.filesDir, "panos"), "$id.jpg")).also { it.parentFile?.mkdirs() }
         try {
+            if (shell != null) PublicRooms.change(context, id) { it.filling = true }
+            if (!preps.save(id, room.prep, room.l, room.w, room.h)) throw IOException("the marks could not be kept") // text:value a failed call's note, never shown
+            // read back: what the pictures are cut by is what every later look at this file finds
+            val prep = preps.load(id) ?: throw IOException("the marks could not be read back") // text:value a failed call's note, never shown
             val photo = files[AsIsPath.PHOTO].takeIf { room.kind == AsIsPath.KIND_PHOTO }
             val part = File(pano.path + ".part")
             if (photo != null) photo.copyTo(part, overwrite = true)
             else FaceFile.write(part, SurveyPrep.SURFACES.mapNotNull { s -> files[s]?.let { s to it } }.ifEmpty { listOf(FaceFile.NONE to blank(dir)) })
             if (!part.renameTo(pano)) throw IOException("the picture could not be kept") // text:value a failed call's note, never shown
-            if (!preps.save(id, room.prep, room.l, room.w, room.h)) throw IOException("the marks could not be kept") // text:value a failed call's note, never shown
-            // read back: what the pictures are cut by is what every later look at this file finds
-            val prep = preps.load(id) ?: throw IOException("the marks could not be read back") // text:value a failed call's note, never shown
-            PublicRooms.restored(context, id, PublicAccount.read(context).who, room, prep, preps.loadSize(id), files.keys.map { AsIsPath.ownSurface(it) }.toSet())
-            val inches = SurveyPrep.inches(doubleArrayOf(room.l, room.w, room.h)).map { if (it.isFinite()) it else 0.0 }
-            val made = CaptureStore.Capture(
-                deviceId = id, project = "", projectTitle = room.title, customerName = room.client ?: TreeNav.NO_CLIENT, room = room.room, stage = "",
-                captureDate = room.date, panoPath = pano.path, createdAt = room.taken.toEpochMilli(), state = "SYNCED", serverName = null, error = null, // text:value the store's state, a wire value
-                kind = room.kind, fov = 0.0, roomLengthIn = inches[0], roomWidthIn = inches[1], roomHeightIn = inches[2], work = room.work)
+            if (PublicAccount.read(context).who != who) throw Shut()
+            val own = shell?.takeIf { PublicSend.earlier(stored, PublicRooms.read(context, id)?.before ?: 0L) }
+            val row = withContext(Dispatchers.Main) {
+                if (own != null && hidden(context).none { it.deviceId == id }) return@withContext own
+                val client = own?.customerName ?: room.client ?: TreeNav.NO_CLIENT
+                val title = Catalogue(context).place(store.masters(), client, room.site, room.title)
+                val inches = SurveyPrep.inches(doubleArrayOf(room.l, room.w, room.h)).map { if (it.isFinite()) it else 0.0 }
+                CaptureStore.Capture(
+                    deviceId = id, project = "", projectTitle = title, customerName = client, room = room.room, stage = "",
+                    captureDate = room.date, panoPath = pano.path, createdAt = room.taken.toEpochMilli(), state = "SYNCED", serverName = null, error = null, // text:value the store's state, a wire value
+                    kind = room.kind, fov = 0.0, roomLengthIn = inches[0], roomWidthIn = inches[1], roomHeightIn = inches[2], work = room.work)
+            }
+            PublicRooms.restored(context, id, who, if (own != null) PublicSend.names(stored.record) else PublicRooms.names(context, row), room, prep, preps.loadSize(id), files.keys.map { AsIsPath.ownSurface(it) }.toSet())
             withContext(Dispatchers.Main) {
-                val cat = Catalogue(context)
-                val site = room.site.ifEmpty { Catalogue.NO_SITE }
-                val row = shell ?: if (room.client != null) made else made.copy(projectTitle = PublicRestore.apart(room.title, site,
-                    cat.projects(store.masters()).filter { !ClientNames.named(it.client) }.map { it.title to it.site }))
-                if (shell == null && row.projectTitle != room.title) PublicRooms.change(context, id) { it.titles = mapOf(row.projectTitle to room.title) }
-                // a project of this client and title that is here already takes the room, at whatever site it stands
-                if (cat.localSiteFor(row.customerName, row.projectTitle).isEmpty())
-                    cat.addLocal(row.customerName, site, row.projectTitle)
-                if (shell == null) store.insert(row)
-                if (shell == null) PublicRooms.change(context, id) { it.names = PublicRooms.names(context, row) }
+                if (shell == null) store.insert(row) else store.setNames(id, row.customerName, row.projectTitle)
                 prefs(context).edit().putStringSet(KEY_GONE, gone(context) - id).apply()
                 tick++
             }

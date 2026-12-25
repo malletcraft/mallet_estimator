@@ -3,6 +3,7 @@ package com.malletcrafts.interiorestimate
 import android.content.Context
 import com.malletcrafts.interiorestimate.pano.ClientNames
 import com.malletcrafts.interiorestimate.pano.KeyBook
+import com.malletcrafts.interiorestimate.pano.PublicRestore
 import com.malletcrafts.interiorestimate.pano.RenameRoute
 import com.malletcrafts.interiorestimate.pano.Renames
 import com.malletcrafts.interiorestimate.pano.SiteRows
@@ -125,6 +126,8 @@ class Catalogue(context: Context) {
         val siteType: String, val jobType: String,
         /** Typed on site; carried to ERP on the next sync. */
         val address: String = "",
+        /** A public copy: what S5 calls the project, where this phone files it under another title (PublicRestore.apart); '' where it does not. */
+        val s5Title: String = "",
     )
 
     /** Work the SITE said was needed, before the bench knew about it.
@@ -166,7 +169,8 @@ class Catalogue(context: Context) {
                 p,
                 o.optString("site_type").ifEmpty { "Flat" }, // text:value a stored site type, shown through Masters.site
                 o.optString("job_type").ifEmpty { JOB_NEW },
-                o.optString("address"))
+                o.optString("address"),
+                o.optString("s5_title"))
         }
     }
 
@@ -176,17 +180,19 @@ class Catalogue(context: Context) {
             arr.put(JSONObject()
                 .put("client", it.client).put("site", it.site)
                 .put("project", it.project).put("site_type", it.siteType)
-                .put("job_type", it.jobType).put("address", it.address))
+                .put("job_type", it.jobType).put("address", it.address)
+                .apply { if (it.s5Title.isNotEmpty()) put("s5_title", it.s5Title) })
         }
         // a public copy's tree is these rows and nothing else: they are on disk before a capture is filed under one (RoomsBack)
         prefs.edit().putString("local_sites", arr.toString()).let { if (BuildConfig.PUBLIC_SIGNIN) it.commit() else it.apply() }
     }
 
     /** Remember a site typed on site. Idempotent, and case-insensitive so a
-     *  second visit does not create a second folder. */
+     *  second visit does not create a second folder. [s5Title]: what S5 calls
+     *  a project that came back from there (RoomsBack). */
     fun addLocal(client: String, site: String, project: String,
                  siteType: String = "Flat", jobType: String = JOB_NEW, // text:value a stored site type
-                 address: String = "") {
+                 address: String = "", s5Title: String = project) {
         val c = client.trim()
         val s = site.trim().ifEmpty { DEFAULT_SITE }
         val p = project.trim()
@@ -204,7 +210,7 @@ class Catalogue(context: Context) {
             if (merged != old) writeLocals(have.toMutableList().also { it[at] = merged })
             return
         }
-        writeLocals(have + Local(c, s, p, siteType, jobType, address))
+        writeLocals(have + Local(c, s, p, siteType, jobType, address, if (same(s5Title, p)) "" else s5Title.trim()))
     }
 
     /** The address typed for a site that has not reached ERP yet. */
@@ -242,7 +248,8 @@ class Catalogue(context: Context) {
                 } else l
                 "project" -> if (same(l.client, client) && same(l.site, site) &&
                     same(l.project, project)) {
-                    touched = true; l.copy(project = n)
+                    // the person's own title from now on, for S5 too -- unless it is the one the project has here already
+                    touched = true; l.copy(project = n, s5Title = if (n == l.project) l.s5Title else "")
                 } else l
                 else -> l
             }
@@ -427,7 +434,7 @@ class Catalogue(context: Context) {
     // ---- the client's name is S5's (port 63 slice 5, 24 Nov 2026; the rules are :pano's ClientNames) ----------
 
     /** The rooms chosen for [from]'s [site] are [to]'s [site]'s as well, where that has no list of its own. [leave] false keeps the old client's list: a project of it may still be listed there. */
-    private fun copyScope(from: String, to: String, site: String, leave: Boolean) {
+    fun copyScope(from: String, to: String, site: String, leave: Boolean) {
         if (same(from, to) || site.isBlank()) return
         val rooms = roomScope(from, site)
         if (rooms.isNotEmpty() && roomScope(to, site).isEmpty()) setRoomScope(to, site, rooms)
@@ -586,6 +593,27 @@ class Catalogue(context: Context) {
     fun localSiteFor(client: String, project: String): String =
         locals().firstOrNull { same(it.client, client) && same(it.project, project) }
             ?.site ?: ""
+
+    /**
+     * What S5 calls this client's [project] of the phone's own: its title here, unless it had to be filed under another
+     * (PublicRestore.apart). Every record of its rooms takes it from here, a new room's too. Null when the phone has no such row.
+     */
+    fun titleFor(client: String, project: String): String? =
+        locals().firstOrNull { same(it.client, client) && same(it.project, project) }
+            ?.let { it.s5Title.ifEmpty { project } }
+
+    /**
+     * PUTS THE PROJECT THAT S5 CALLS [called] AT [site] ('' : it has none) ON THE LIST, where the [client] has none of that
+     * name and place yet (PublicRestore.apart). Its row holds both, and every record of its rooms takes them from there. The
+     * answer is the title it has here.
+     */
+    fun place(masters: JSONObject?, client: String, site: String, called: String): String {
+        val at = site.ifEmpty { NO_SITE }
+        val title = PublicRestore.apart(called, at, projects(masters).filter { same(it.client, client) }
+            .map { PublicRestore.Filed(it.title, it.site, titleFor(it.client, it.title) ?: it.title) })
+        addLocal(client, at, title, siteType = "", s5Title = called) // one that is here already keeps the type it has
+        return title
+    }
 
     fun localJobTypeFor(client: String, project: String): String =
         locals().firstOrNull { same(it.client, client) && same(it.project, project) }
