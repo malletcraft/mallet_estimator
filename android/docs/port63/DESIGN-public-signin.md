@@ -793,10 +793,12 @@ Amit's to turn round. Where it is: `PublicSend.undeleted`, `UploadNote.dropLine`
 12. **A room that was left behind under its client's old name does not vanish.** A client renamed on a build before run 420
     left its sent rooms there, and only the shared title showed them. As this build starts for the first time they are
     listed under the client they are filed under (`RoomsBack.split`), once: the old name is on the list of clients again,
-    at S5's own site where that is known and otherwise at "(no site)". Nobody's client is changed, here or at S5, and a room
-    of a project that was deleted here stays unlisted. **To put them under the new name** the person gives the old client's
-    project a title that the new client has not, and then renames the old client; every room follows, at S5 too. That the
-    app joins two clients by itself was not built.
+    at S5's own site where that is known and otherwise at "(no site)". Nobody's client is changed, here or at S5. A room
+    that nothing showed stays unlisted; one whose project was deleted here, but which another client's project of the same
+    title went on showing, is listed once more, and stays away when that project is deleted again. **To put them under the
+    new name** the person gives the old client's project a title that the new client has not, and then renames the old
+    client; every room follows, at S5 too ("there and back", §26's way until now, is refused, for the old name is taken
+    again). That the app joins two clients by itself was not built.
 
 **Texts**: 8 new, English as their Marathi value, in `mr-pending.tsv`.
 
@@ -806,6 +808,9 @@ Amit's to turn round. Where it is: `PublicSend.undeleted`, `UploadNote.dropLine`
   So does a figure that staff corrected on their page: by S5's rule that does not make a capture MCFT's.
 - With the app closed Android chooses when a delete that found no answer is tried again: after half a minute at first, then
   later and later, at most five hours; opening the app, the internet coming back and the hourly pass try it at once.
+- On a phone that comes straight from run 417 such a project stands at "(no site)", for that build noted no site. S5 keeps
+  the site of the rooms it has; a NEW room taken in that project has none there either, until the person moves the project to
+  its site on the phone, which every room of it then follows.
 - The codes staff typed for rooms are kept by the project's title and the room, so two clients whose projects have one title
   share them on the phone.
 - Another phone that still has the capture goes on saying "On web ✓" until something of it would go from there: nobody
@@ -977,7 +982,7 @@ ran against S5 QUOTE's own code at `780f7fa`, in memory, with made-up Google key
   is over; MCFT's own work and a frozen room; a send that waits, one that runs, a last record that lands after the delete;
   taking it back by the button or by a Save; the newest of several captures; a second phone, on this build and on 0.3.420;
   another account; a single photo; a project deleted on the phone;
-- 9 cases of the lists (37 checks) on phones updated from run 417 and from run 420. On 0.3.420 eight of the checks fail: what
+- 10 cases of the lists (41 checks) on phones updated from run 417 and from run 420. On 0.3.420 eight of the checks fail: what
   Amit saw is one of them;
 - the app ended right after every single durable write of a delete and of the first start after the update, in nine
   scenarios: 104 points, 96 with the preferences Android had not written yet lost, 104 with no job kept by Android. Right
@@ -989,7 +994,9 @@ ran against S5 QUOTE's own code at `780f7fa`, in memory, with made-up Google key
   an older capture nobody had saved took the newest one's place on staff's page (§26, choice 14), which 0.3.420 does too.
   Six versions of the app with one rule broken each were run the same way: the histories or the cases caught five, and the
   sixth breaks nothing, for a second look catches it;
-- the benches of the slice before this one again: the same results, but that rooms left behind by a rename are listed now.
+- the benches of the slice before this one again: the same results but for two things, both from choice 12. Rooms left
+  behind by a rename are listed now; and in 6 of 50 random afternoons a new room was taken in a project listed that way on a
+  phone updated from run 417, and had no site at S5 (see "Not covered").
 
 **Not run:** the app on a phone or an emulator; any screen, the new question among them; WorkManager itself, whose place a
 stand-in took; any request to S5's servers; a release bundle.
