@@ -968,6 +968,32 @@ build's record on a phone that has looked already) is held now. On the benches, 
 **Not run:** the app itself, on a phone or an emulator; any screen, the question with its ticks among them; Google's sheet;
 any request to S5's servers; a release bundle.
 
+Deleting at MCFT and whose rooms a project lists (§27), on the same Mac: `gradle :pano:test` — 148 suites, 2269 tests, none
+failed, none skipped — and the three compiles, each without an error. 59 rules of this slice and the 87 of before were each
+broken once on purpose, and a test noticed every one; one pin had to be tightened first. The app's own files, as they stand,
+ran against S5 QUOTE's own code at `780f7fa`, in memory, with made-up Google keys:
+
+- 22 cases of deleting (105 checks): where it is offered; offline, five kinds of failed answer, a lost answer, a sign-in that
+  is over; MCFT's own work and a frozen room; a send that waits, one that runs, a last record that lands after the delete;
+  taking it back by the button or by a Save; the newest of several captures; a second phone, on this build and on 0.3.420;
+  another account; a single photo; a project deleted on the phone;
+- 9 cases of the lists (37 checks) on phones updated from run 417 and from run 420. On 0.3.420 eight of the checks fail: what
+  Amit saw is one of them;
+- the app ended right after every single durable write of a delete and of the first start after the update, in nine
+  scenarios: 104 points, 96 with the preferences Android had not written yet lost, 104 with no job kept by Android. Right
+  in the end every time;
+- 267 random histories of one or two phones that begin on run 417, on run 420 or on this build and go on with deletes here
+  and at MCFT, deletes from the phone alone, Saves, marks, renames, MCFT's own work and deletes, answers that never come and
+  an app that is ended: no capture nobody deleted was lost or halved, none that was deleted came back but by a person's Save,
+  and every one was listed (the last 100 were also asked whether under its own client alone: they were). They showed that
+  an older capture nobody had saved took the newest one's place on staff's page (§26, choice 14), which 0.3.420 does too.
+  Six versions of the app with one rule broken each were run the same way: the histories or the cases caught five, and the
+  sixth breaks nothing, for a second look catches it;
+- the benches of the slice before this one again: the same results, but that rooms left behind by a rename are listed now.
+
+**Not run:** the app on a phone or an emulator; any screen, the new question among them; WorkManager itself, whose place a
+stand-in took; any request to S5's servers; a release bundle.
+
 To try on a phone once Amit's setup is done and CI has built the stage APK:
 1. Install it beside today's app; the label says "(Stage)" and the welcome page has the STAGE ribbon.
 2. "Use without signing in": the app opens with no ERP sign-in page; make a room and a mark; export and Share work.
