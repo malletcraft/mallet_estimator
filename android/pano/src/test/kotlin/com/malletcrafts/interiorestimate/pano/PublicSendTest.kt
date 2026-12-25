@@ -655,7 +655,7 @@ class PublicSendTest {
             // then the row, in one step with the last look at what the person wants; then what nothing reads any more; the note last
             "synchronized(LOCK) { (read(context, id)?.drop == true).also { if (it) { RoomsBack.deleted(context, id); store.delete(id) } } }", "if (!goes) return false", "deleteCaptureFiles(context, id,", "AsIsUpload.forget(context, id)", "RoomsBack.moved()")
         // refused for good it stays, and says why; any other failure is thrown, and the job asks again
-        order(gone, "PublicSend.undeleted(JsonRead, e.code,", "if (e.refused) change(context, id) { k -> k.faces = faces; if (why != null) { k.drop = false; k.stays = why } }", "if (why == null) throw e", "return false")
+        order(gone, "PublicSend.undeleted(JsonRead, e.code,", "if (e.refused) change(context, id) { k -> k.faces = faces; if (why != null) { k.drop = false; k.stays = why } }", "if (why == null) throw e\n                return false\n")
         assertEquals(1, count(rooms, "store.delete(")); assertEquals(1, count(rooms, "\"DELETE\""), "one capture at a time, by the person's own tap: no bulk delete anywhere"); assertFalse("\"DELETE\"" in app("RoomsBack.kt") + app("SyncWorker.kt") + app("MainActivity.kt"))
         // the sync asks again for one that waits, and sends nothing of it
         order(rooms.substringAfter("suspend fun queue("), "if (read(context, id)?.drop == true) { if (can && job(context, id) != PublicSend.Job.RUNS) AsIsUpload.start(context, id); continue }", "val prep = preps.load(id) ?: continue")
@@ -822,6 +822,8 @@ class PublicSendTest {
         assertEquals(1, count(put, "if (e.refused) change(context, id) { it.sending = null }"), "and only S5's own no takes it away")
         // an older capture's record that went by itself took the newest one's place on staff's page: every newer one goes after it, also
         // when it waits already and has nothing else to say -- so that the next newest is S5's current one when the newest is deleted there
+        // (a room's first send with no Save this build knows of is one by itself too: nobody saved it, or an earlier build did)
+        assertTrue("            k.save <= 1L // no Save, or one that was only taken for granted" in rooms.substringAfter("val byItself = change(context, id) { k ->").substringBefore("\n        }\n"))
         assertTrue(rooms.contains("if (byItself) for (n in CaptureStore(context).all()) if (n.webRoom == c.webRoom && n.createdAt > c.createdAt && sent(context, n.deviceId)) change(context, n.deviceId) { it.last = true }"))
     }
 

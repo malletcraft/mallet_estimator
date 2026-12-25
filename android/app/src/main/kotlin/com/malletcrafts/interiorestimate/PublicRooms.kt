@@ -410,7 +410,7 @@ internal object PublicRooms {
             k.allowed = null
             k.last = false
             if (answer.optBoolean("created", false)) k.faces = LinkedHashMap() // text:value S5's wire key
-            k.save == 0L
+            k.save <= 1L // no Save, or one that was only taken for granted ([change])
         }
         if (byItself) for (n in CaptureStore(context).all()) if (n.webRoom == c.webRoom && n.createdAt > c.createdAt && sent(context, n.deviceId)) change(context, n.deviceId) { it.last = true }
         return answer

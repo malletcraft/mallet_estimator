@@ -608,8 +608,8 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
     **No room is given another client by itself.** One that stayed behind when its client was renamed on an earlier
     build keeps the old name, here and at S5 (see "Not covered").
 14. **The newest capture of a room stays the current one on staff's page.** A record sent makes its capture the room's
-    current one, so when an older capture's record goes by itself, every newer one's goes once more after it (until §27
-    the newest one's alone), one sent by an earlier build included.
+    current one, so when an older capture's record goes by itself, every newer one's goes once more after it, one sent by
+    an earlier build included. (Until §27 the newest one's alone, and not after an older capture that nobody had saved.)
 
 **Rooms coming back**
 
@@ -625,10 +625,11 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
     **After an update over a phone that holds rooms already they are only offered**: no build before this one noted
     what was deleted, so nobody can tell a deleted room from a missing one. The list of clients then says "MCFT has 2
     rooms of yours that you cannot open on this phone.", with "Bring back" and "Not now", and counts only what still
-    cannot be opened, which is what no project on the list shows (§27, choice 11). "Bring back my rooms" in the drawer asks at any time, for every room, those deleted here until that tap
-    with them; one deleted after it stays away, and the request stands until it is answered, whatever ends a run in
-    between. **What was deleted on this phone does not come back by itself.** The list of deleted rooms is this phone's
-    own and does not go to a new one.
+    cannot be opened, which is what no project on the list shows (§27, choice 11). "Bring back my rooms" in the
+    drawer asks at any time, for every room, those deleted here until that tap with them; one deleted after it stays
+    away, and the request stands until it is answered, whatever ends a run in between. **What was deleted on this
+    phone does not come back by itself.** The list of deleted rooms is this phone's own and does not go to a new
+    one.
 17. **The banner says how it goes**: "Your rooms are coming back from MCFT: 2 of 5", and for the drawer's row also how it
     ended. Each room is on the list as soon as it is whole; the app stays usable meanwhile.
 18. **Nothing on the phone is overwritten, not even partly.** A capture whose id the phone has is not asked for,
@@ -774,11 +775,11 @@ Amit's to turn round. Where it is: `PublicSend.undeleted`, `UploadNote.dropLine`
 6. **The answer to the last record may never have come**, and that record may land after the delete. S5's list is read then,
    and the delete asked for again if the capture is in it.
 7. **It does not come back**: not by "Bring back my rooms", for S5 has it no more, nor by a sync, a rename or a job that was
-   queued. **Another phone of the same account keeps its copy**, says that MCFT does not have it, and sends nothing of it
-   (§26, choice 24) — until somebody there presses Save. Then MCFT has it again, and this phone has it back only when its
-   person asks for their rooms.
+   queued. **Another phone of the same account keeps its copy and sends nothing of it by itself** (§26, choice 24): the next
+   time something of it would go, that phone asks S5 first, finds nothing there, and says so on its line. A Save there
+   sends it, whole. Then MCFT has it again, and this phone has it back only when its person asks for their rooms.
 8. **Was it the newest capture of its room, the next newest is MCFT's current one**: S5 takes the one it was sent last, which
-   is why every newer capture is sent once more after an older one (§26, choice 14).
+   is why every newer capture goes once more after an older one (§26, choice 14).
 9. **The space is free at once**, so the oldest room that waits for some is tried right away.
 10. **A project, a site or a client that is deleted on the phone is as before**: the list's row goes, its captures stay on
     the phone unlisted, nothing is asked of MCFT, and "Bring back my rooms" lists them again. There is no delete of many
@@ -807,6 +808,8 @@ Amit's to turn round. Where it is: `PublicSend.undeleted`, `UploadNote.dropLine`
   later and later, at most five hours; opening the app, the internet coming back and the hourly pass try it at once.
 - The codes staff typed for rooms are kept by the project's title and the room, so two clients whose projects have one title
   share them on the phone.
+- Another phone that still has the capture goes on saying "On web ✓" until something of it would go from there: nobody
+  tells it of the delete.
 - That MCFT has worked on a capture or frozen its room is learnt by asking, so the question offers the delete there too.
   Staff's page has nothing today that makes a capture so; the two refusals were seen on the Mac alone.
 
