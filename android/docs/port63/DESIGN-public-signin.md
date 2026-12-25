@@ -609,7 +609,8 @@ job (`AsIsUpload.kt`, `ReadingsSync.kt`).
     build keeps the old name, here and at S5 (see "Not covered").
 14. **The newest capture of a room stays the current one on staff's page.** A record sent makes its capture the room's
     current one, so when an older capture's record goes by itself, every newer one's goes once more after it, one sent by
-    an earlier build included. (Until §27 the newest one's alone, and not after an older capture that nobody had saved.)
+    an earlier build included. (Until §27 the newest one's alone, and not after an older capture that nobody had saved.
+    What holds where that older one's send is cut short, or its answer never comes: §27, choice 14.)
 
 **Rooms coming back**
 
@@ -747,6 +748,12 @@ Amit's to turn round. Where it is: `PublicSend.undeleted`, `UploadNote.dropLine`
 `PublicRooms.kt` (from "a capture deleted at MCFT too"), the first lines of the upload job (`AsIsUpload.kt`),
 `CaptureFiles.kt`, the delete question in `CaptureScreens.kt`, `isIn` in `Catalogue.kt` and `RoomsBack.split`.
 
+**Reviewed the same day, and corrected**: seven findings, none of which the review called blocking. Choices 2, 5 and 12
+say what holds since, and 13 to 16 are new; "Not covered" names what the review saw and this build leaves. Where the
+corrections are: `PublicSend.arrived` in `PANO/`; `keepAll`, `shut`, `recorded` and the look in `PublicRooms.kt`;
+`loadSurvey` in `MainActivity.kt`; `S5Session.staffHeld`; and `joins` in `RoomPackIo.kt`. Compiled again as the three
+copies, with the `:pano` suite; **the corrections were not run on the Mac's benches, nor on a phone.**
+
 **Deleting at MCFT**
 
 1. **The question has three answers where MCFT can be asked**: "Cancel", "Delete from this phone" — which does what the one
@@ -761,7 +768,9 @@ Amit's to turn round. Where it is: `PublicSend.undeleted`, `UploadNote.dropLine`
    one step with a last look at what the person wants, then its pictures and marks, the note last. Until then the capture
    is here, whole; its line says "Being deleted here and at MCFT. It goes as soon as MCFT can be reached", with why S5
    cannot be asked if it cannot; the Queue counts it; and it does not open for marking, so that it cannot go under
-   somebody's hands.
+   somebody's hands. That is asked as its row is tapped, and again when its 360 has been read, which takes a while and
+   leaves the capture's own screen in use: one deleted in that time stays shut, and so does one MCFT has answered for by
+   then, which is on the phone no more.
 3. **No answer means asked again, by itself**: no internet, an error of S5's, a sign-in that is over, an app that was
    ended. The other way — refuse, and say "try again" — was not taken: where S5 had deleted it and only the answer was
    lost, the phone would show a capture as kept that MCFT no longer has, and it would be left to the person to notice.
@@ -771,7 +780,7 @@ Amit's to turn round. Where it is: `PublicSend.undeleted`, `UploadNote.dropLine`
    the next Save or delete takes the sentence away.
 5. **"Keep this capture" stands in the delete's place while MCFT has not answered**, and takes it back. So does a Save, of
    a room pack put into the room for one. Had S5 deleted it by then, the phone's copy stays all the same and says that MCFT
-   does not have it; a Save sends it whole.
+   does not have it; a Save sends it whole. A sign-out takes every such delete back at once (choice 13).
 6. **The answer to the last record may never have come**, and that record may land after the delete. S5's list is read then,
    and the delete asked for again if the capture is in it.
 7. **It does not come back**: not by "Bring back my rooms", for S5 has it no more, nor by a sync, a rename or a job that was
@@ -798,9 +807,59 @@ Amit's to turn round. Where it is: `PublicSend.undeleted`, `UploadNote.dropLine`
     title went on showing, is listed once more, and stays away when that project is deleted again. **To put them under the
     new name** the person gives the old client's project a title that the new client has not, and then renames the old
     client; every room follows, at S5 too ("there and back", §26's way until now, is refused, for the old name is taken
-    again). That the app joins two clients by itself was not built.
+    again). That the app joins two clients by itself was not built. By which tree this is judged, and when it is due
+    once more: choice 15.
 
-**Texts**: 8 new, English as their Marathi value, in `mr-pending.tsv`.
+**After the review**
+
+13. **No delete waits for its account to come back.** A sign-out takes back every delete that MCFT has not answered, as
+    "Keep this capture" takes one back, and the captures stay, here and at MCFT. So does a sign-in with another Google
+    account than the one that was signed in, and the first sign-in on a phone that held none: a backup carries the rooms
+    to a new phone, and what was noted of them with them. Left noted, such a delete said nothing while its account was
+    away — the line, the button and the lock on the room are for the account that is signed in — the room opened for
+    marking, and the first sync after that account was back asked MCFT for the delete, unasked; signing in to tap "Keep
+    this capture" did not help, for that sign-in started it. **Nothing is said as it is taken back**: with the account
+    back the capture reads "On web ✓" as it did, and whoever still wants it gone deletes it again. Had MCFT deleted it in
+    the moment of the sign-out, choice 5 holds: the phone's copy stays and says that MCFT does not have it. The other
+    way — keep the wish, and ask once more when the account is back — was not built: it is a question about a capture
+    the person may have marked since, on a screen that has only just opened.
+14. **The newest capture stays the current one also where the older one's send is cut short, or its answer never comes**
+    (§26, choice 14; choice 8 here). Two things kept it from that:
+    - A capture that nobody saved, or that an earlier build left waiting, is sent as for a Save. That Save was ended only
+      by the end of its send, so while its pictures could not go — no signal, memory, an error of S5's — every try sent
+      its record again; and as such a record goes by itself, every newer capture of the room went after it again, at
+      every sync, with the older one left as the current one each time. **S5's answer to that record now ends that
+      Save.** The try that follows completes the pictures and sends no record; the newer ones go after it once.
+    - An older capture's record went by itself and landed, and its answer never came, or the app was ended before the
+      answer was noted. The next try found S5's record to be its own, had nothing left to say, and no newer capture went
+      after it: the older one stayed the current one until somebody saved the newest. A record on its way is noted by
+      what it says (§26, choice 10), so **the look before a send now sees that it is there after all**
+      (`PublicSend.arrived`: S5 has another version than the one this phone knew, saying what was on its way) and sends
+      the newer ones after it, as an answer does. After an answer and after that look alike they are marked before the
+      version is noted as known, so that nothing which ends the app in between leaves them out. This one is older than
+      this build.
+15. **The one-time listing of choice 12 goes by the tree a public copy shows, and is due again after a staff build.** It
+    runs as the app's process starts, and ran before any screen forgot a staff sign-in that an earlier staff build had
+    left (§24, choice 14). With that sign-in stored a project stands under the client S5 names; without it, under the
+    one the phone's own list has. So the step judged by a tree the app then stopped showing, found nothing to list and
+    noted itself as done, and the rooms filed under S5's name were in no project. **The staff sign-in is now forgotten
+    first, in that step.** And where one is found — anything of an S5 sign-in, or an ERP key pair — the step is due once
+    more: a staff build ran here since, signed in, and that one lists rooms by their title alone. So a phone that goes
+    from a public copy to a staff build and back has its rooms listed. That it is due is noted before the sign-in goes:
+    a start that is cut off there finds it again.
+16. **A pack's rooms go into the project the tree lists, and no second one is made for a client and title** (a public
+    copy; a staff build takes packs in as it always did).
+    - A room pack made its project's row at "Main site" every time. Where the client's project of that title stands at
+      another site, or at "(no site)" as rooms that came back without one do, there were then two projects of one client
+      and title, which §26's choice 13 rules out: both listed every room, and the site of whichever sorts first went
+      into the rooms' records at the next sync. Now the room joins the project the tree lists, at the site it stands at,
+      and a row is made only where the tree lists none (`TreeNav.existing`, which "New site" asks too). Older than this
+      build.
+    - A project pack or a client pack took a project for "here" by any capture of its client and title, also one that
+      no project lists because its project was deleted from the list (choice 10), and then made no row: the new photos
+      were counted as taken in, and nothing showed them. "Here" is a project of the tree, as the screens list it.
+
+**Texts**: 8 new, English as their Marathi value, in `mr-pending.tsv`. The review added none.
 
 **Not covered, or not certain**
 
@@ -817,6 +876,23 @@ Amit's to turn round. Where it is: `PublicSend.undeleted`, `UploadNote.dropLine`
   tells it of the delete.
 - That MCFT has worked on a capture or frozen its room is learnt by asking, so the question offers the delete there too.
   Staff's page has nothing today that makes a capture so; the two refusals were seen on the Mac alone.
+- **A store that stays full, where the room has a newer capture too** (seen by the review; older than this build). A capture
+  that S5 has no space for sends its record at each try — it has to say which pictures it brings, and to take that back
+  when they are refused — and that record goes by itself, so every newer capture of the room goes after it. Their send
+  then reads as "S5 has taken a room since", which is what starts the try again (§26, choice 12). So the tries come with
+  every sync instead of every six hours, each with a look and a record for every newer capture and one picture that is
+  refused. Nothing is lost, and it ends when there is space; with no newer capture of that room the six hours hold.
+- A capture that an earlier build had sent in part, whose lines were moved since, and whose first send by this build is
+  cut short after its record (choice 14): the pictures that build sent stay as it cut them until the next Save. Before,
+  the try that followed sent them again with the record.
+- A staff build that was signed out again before the public copy came back leaves nothing by which this build can tell
+  that it ran (choice 15). Rooms it filed under a name the phone's own list does not have stay unlisted until the person
+  asks for their rooms: "Bring back my rooms" lists them again.
+- Two projects of one client and title that a room pack made on a build up to 0.3.420 stay until the person deletes one
+  of them from the list (choice 16); the site MCFT has follows at the next sync.
+- A pack taken in for a client and title whose project was deleted from this phone's list makes that project again, at
+  "Main site". The rooms that were left unlisted stand in it again, as they would in one made by hand, and MCFT is told
+  that site for those it has.
 
 **A short test for Amit, on the stage copy, once this build is on his phone from Play:**
 
@@ -829,6 +905,9 @@ Amit's to turn round. Where it is: `PublicSend.undeleted`, `UploadNote.dropLine`
    go by itself.
 4. Delete one more test capture with "Delete from this phone": staff's page should keep it, and "Bring back my rooms"
    should bring it back, as before.
+5. In flight mode, "Delete here and at MCFT" on one more test capture; then "Sign out of Google" in the drawer, switch
+   the internet on, and sign in again with the same account. The capture should still be there, say "On web ✓" and still
+   be on staff's page: the sign-out took the delete back.
 
 ## Google setup (what Amit does; Claude cannot)
 
@@ -1000,6 +1079,17 @@ ran against S5 QUOTE's own code at `780f7fa`, in memory, with made-up Google key
 
 **Not run:** the app on a phone or an emulator; any screen, the new question among them; WorkManager itself, whose place a
 stand-in took; any request to S5's servers; a release bundle.
+
+After the review of that slice (25 Dec 2026; §27, choices 2, 5, 12 and 13 to 16), the same commands: `gradle :pano:test` —
+148 suites, 2274 tests, none failed, none skipped — and the three compiles, each without an error. New are five tests and
+one rule in `PANO/` (`PublicSend.arrived`, tried on a record that landed, one that never did, one that says what S5 had
+already and another phone's); the rest is held by pins on the `:app` sources. 21 rules of the corrections were each broken
+once on purpose, and a test noticed every one. Three pins were replaced by ones that hold more: where the newer captures
+are marked (the line moved into one place that the answer and the look both ask, and the order of marking and noting is
+pinned with it), the row a room pack makes (now with the question it asks first), and the order of the one-time listing
+(now with the staff sign-in forgotten before it). **Not run:** the benches against S5 QUOTE's own code, on which none of
+the seven was shown before its correction or seen gone after it; and, as before, the app on a phone or an emulator, any
+screen, and any request to S5's servers.
 
 To try on a phone once Amit's setup is done and CI has built the stage APK:
 1. Install it beside today's app; the label says "(Stage)" and the welcome page has the STAGE ribbon.
