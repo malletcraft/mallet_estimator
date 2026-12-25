@@ -822,9 +822,27 @@ class PublicSendTest {
         assertEquals(1, count(put, "if (e.refused) change(context, id) { it.sending = null }"), "and only S5's own no takes it away")
         // an older capture's record that went by itself took the newest one's place on staff's page: every newer one goes after it, also
         // when it waits already and has nothing else to say -- so that the next newest is S5's current one when the newest is deleted there
-        // (a room's first send with no Save this build knows of is one by itself too: nobody saved it, or an earlier build did)
-        assertTrue("            k.save <= 1L // no Save, or one that was only taken for granted" in rooms.substringAfter("val byItself = change(context, id) { k ->").substringBefore("\n        }\n"))
+        // (a room's first send with no Save this build knows of is one by itself too: nobody saved it, or an earlier build did -- and
+        // that Save, which was only taken for granted, ends with this answer: the test below)
+        assertTrue(rooms.substringAfter("val byItself = change(context, id) { k ->").substringBefore("\n        }\n").endsWith("\n            (k.save <= 1L).also { if (it) k.save = 0L }"))
         assertTrue(rooms.contains("if (byItself) for (n in CaptureStore(context).all()) if (n.webRoom == c.webRoom && n.createdAt > c.createdAt && sent(context, n.deviceId)) change(context, n.deviceId) { it.last = true }"))
+    }
+
+    @Test fun `a Save that was only taken for granted ends with its record's answer - a send cut short after it completes its pictures and sends no record again`() {
+        val rooms = app("PublicRooms.kt")
+        // taken for granted: the first note of a room whose send was never done -- nobody saved it, or an earlier build left it waiting
+        assertTrue("if (AsIsUpload.stateOf(context, id) == \"done\") it.sent = true else it.save = 1L" in rooms.substringAfter("fun <T> change(").substringBefore("val out = how(k)"))
+        // S5's answer to its record ends it, in the one step that notes the answer: no later try takes it for a Save
+        order(rooms.substringAfter("fun recorded(").substringBefore("\n    }\n").substringAfter("put()"), "k.version = answer.optString(\"updated_at\")", "k.sending = null", "(k.save <= 1L).also { if (it) k.save = 0L }")
+        // nothing else ends a Save but the end of its own send, and a room that came back, which nobody has saved here
+        assertEquals(3, count(rooms, "k.save = 0")); assertTrue("(k.save <= save).also { if (it) k.save = 0 }" in rooms.substringAfter("fun done(").substringBefore("\n    }\n")); assertTrue("k.save = 0\n" in rooms.substringAfter("fun restored(").substringBefore("\n    }\n"))
+        // WHAT THE RULE THEN DOES. The record is there and one picture of two; the other could not go (no signal, memory, a 5xx).
+        // While the Save still counted, every try sent the record again -- by itself, so every newer capture of the room went after it again, at every sync
+        assertTrue(plan(holds("v1"), PublicSend.Known(version = "v1", faces = mapOf("front" to "a"), sent = true, saved = true)).record)
+        // ended, the try that follows completes the picture and says nothing: the newer ones went after it once, and the newest stays S5's current one
+        plan(holds("v1"), PublicSend.Known(version = "v1", faces = mapOf("front" to "a"), sent = true)).let { assertEquals(PublicSend.Record.SEND, it.may); assertFalse(it.record); assertEquals(setOf("right"), it.faces) }
+        // and the job that read the Save as it began (1) ends through, for none is noted after it (0)
+        assertTrue("fun saved(context: Context, id: String): Long = read(context, id)?.save ?: change(context, id) { it.save }" in rooms)
     }
 
     @Test fun `what S5 calls a room is noted from its own record alone, so a name that did not go is still another one`() {

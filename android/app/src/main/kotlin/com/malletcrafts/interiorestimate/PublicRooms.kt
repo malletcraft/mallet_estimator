@@ -58,7 +58,7 @@ internal object PublicRooms {
         var names: String? = null
         /** The row "Remove local copy" of an earlier build emptied is being filled again: until its picture is there, which goes in last, it is not (RoomsBack.whole). */
         var filling = false
-        /** When the person last saved the room, until that Save is with S5; 0: nothing saved waits. */
+        /** When the person last saved the room, until that Save is with S5; 0: nothing saved waits. 1: a Save that is only taken for granted ([change]), until S5 has answered its record ([recorded]). */
         var save = 0L
         /** Its record goes once more though nothing changed: an older capture of the room was sent after it. */
         var last = false
@@ -389,7 +389,8 @@ internal object PublicRooms {
      * A record sent makes its capture the room's current one on the web, which is the newest one's place: where [c]'s went
      * BY ITSELF, with no Save, every newer capture of the same room that S5 has goes once more ([Kept.last]) -- by a job that
      * waits already, which may have had nothing else to say, or by the next sync. Every one, not the newest alone: S5 puts the
-     * one it was sent last in the place of a current one that is deleted.
+     * one it was sent last in the place of a current one that is deleted. A Save that was only taken for granted ([change])
+     * is none, and ends with this answer: a try that follows completes the pictures and sends no record, so they go after it ONCE.
      */
     fun recorded(context: Context, c: CaptureStore.Capture, who: String?, record: JSONObject, put: () -> JSONObject): JSONObject {
         val id = c.deviceId
@@ -410,7 +411,9 @@ internal object PublicRooms {
             k.allowed = null
             k.last = false
             if (answer.optBoolean("created", false)) k.faces = LinkedHashMap() // text:value S5's wire key
-            k.save <= 1L // no Save, or one that was only taken for granted ([change])
+            // no Save, or one that was only taken for granted ([change]) -- which is with S5 from this answer on: what is left of its
+            // send is completed without the record, or that would go at every try and send every newer capture after it each time
+            (k.save <= 1L).also { if (it) k.save = 0L }
         }
         if (byItself) for (n in CaptureStore(context).all()) if (n.webRoom == c.webRoom && n.createdAt > c.createdAt && sent(context, n.deviceId)) change(context, n.deviceId) { it.last = true }
         return answer
