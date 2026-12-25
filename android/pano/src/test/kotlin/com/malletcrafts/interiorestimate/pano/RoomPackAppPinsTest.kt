@@ -176,8 +176,11 @@ class RoomPackAppPinsTest {
         assertEquals(1, count(io, "kind = AsIsPath.KIND_PHOTO, fov = 0.0, work = Album.QUOTE_WORK,"))
         // a failure leaves nothing behind
         assertEquals(1, count(io, "if (!ok) { runCatching { dest.delete() } prepStore.delete(id) }"))
-        // the catalogue row is made only when some picture is new
-        assertEquals(1, count(io, "if (acts.any { it is RoomPack.Act.New }) runCatching { cat.addLocal(pack.customer, Catalogue.DEFAULT_SITE, pack.title) }"))
+        // the catalogue row is made only when some picture is new -- and, in a public copy, only where the tree lists no project of that client and
+        // title: there the room joins the one that is listed, at the site it stands at (RoomPackManyAppPinsTest has the rule). A staff build as ever
+        assertEquals(1, count(io, "if (acts.any { it is RoomPack.Act.New } && !joins(cat, store, pack.customer, pack.title)) runCatching { cat.addLocal(pack.customer, Catalogue.DEFAULT_SITE, pack.title) }"))
+        assertEquals(1, count(io, "private fun joins(cat: Catalogue, store: CaptureStore, client: String, title: String): Boolean = BuildConfig.PUBLIC_SIGNIN && TreeNav.existing(client, title, treeOf(cat, store.masters())) != null"))
+        assertEquals(2, count(io, "cat.addLocal("), "a room pack's project and a project pack's, each made in one place")
     }
 
     @Test

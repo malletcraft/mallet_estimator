@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -138,6 +139,35 @@ class RoomPackManyAppPinsTest {
         before(t, "if (pack.rooms.isNotEmpty()) return bringMany(", "val acts = RoomPack.plan(pack, held)")
         // an import still queues the photos once, in the place it always did
         assertEquals(1, count(t, "AsIsUpload.enqueue("))
+    }
+
+    @Test
+    fun `in a public copy a pack's rooms go into the project the tree lists for their client and title, at whatever site - and one is made only where the tree lists none`() {
+        // THE RULE (TreeNav.existing, which the New site dialog asks too): by client and title as the catalogue compares names, at whatever site the project stands
+        val tower = TreeNav.P("k1", "Asha Rao", "Tower B", "2BHK"); val bela = TreeNav.P("k2", "Bela Nair", "(no site)", "2BHK")
+        val tree = listOf(tower, bela)
+        assertEquals(tower, TreeNav.existing(" asha_rao", "2bhk ", tree), "not at \"Main site\": a second project of one client and title lists every room of the first, and its site goes into their records")
+        assertEquals(bela, TreeNav.existing("Bela Nair", "2BHK", tree), "one that came back without a site is one too")
+        assertNull(TreeNav.existing("Chitra Sen", "2BHK", tree), "another client's project of that title is not this client's: one is made")
+        assertNull(TreeNav.existing("Asha Rao", "2BHK", listOf(bela)), "nor is the tree's when the person deleted this client's from the list -- whatever captures of it are left on the phone")
+        // and what joins is listed there, for that is the one question a capture is listed by (TreeKeep.lists)
+        assertTrue(TreeKeep.lists(tower.client, tower.title, " asha_rao", "2bhk ", byClient = true)); assertFalse(TreeKeep.lists(bela.client, bela.title, "Asha Rao", "2BHK", byClient = true))
+
+        val t = code("RoomPackIo.kt")
+        // THE TREE IS THE ONE THE SCREENS LIST, the masters' projects with the phone's own rows; a staff build's reader went by the phone's rows alone, and does still
+        assertEquals(1, count(t, "private fun treeOf(cat: Catalogue, masters: JSONObject?): List<TreeNav.P> = cat.projects(masters).map { p -> TreeNav.P(p.key, p.client, p.site, p.title) }"))
+        assertEquals(1, count(t, "val tree = treeOf(cat, if (BuildConfig.PUBLIC_SIGNIN) store.masters() else null)"))
+        assertEquals(1, count(code("MainActivity.kt"), "val cs = remember(masters, dataTick) { cat.snapshot(masters) }"), "the screens' own")
+        // A PROJECT PACK: "here" is a project of the tree. A capture that no project lists makes none in a public copy -- its project was deleted
+        // from the list, and taken for one that is here, the new photos were filed where nothing showed them; a staff build counts it as ever
+        assertEquals(1, count(t, "if (!BuildConfig.PUBLIC_SIGNIN) projectsHere.add(nameKey(c.customerName, c.projectTitle))"))
+        assertEquals(1, count(t, "val projectIsHere = projectKey in projectsHere || TreeNav.existing(rp.customer, rp.title, tree) != null"))
+        assertEquals(1, count(t, "if (done.imported > 0) { if (!projectIsHere) { runCatching { cat.addLocal(rp.customer, Catalogue.DEFAULT_SITE, rp.title) } newProjects += 1 } projectsHere.add(projectKey)"),
+            "made once, when a picture of it came in, and here from then on for the pack's other rooms")
+        assertEquals(2, count(t, "projectsHere.add("))
+        // A ROOM PACK: the same question before its row is made (RoomPackAppPinsTest pins the line), by the same tree
+        assertEquals(1, count(t, "BuildConfig.PUBLIC_SIGNIN && TreeNav.existing(client, title, treeOf(cat, store.masters())) != null"))
+        assertEquals(2, count(t, "TreeNav.existing("))
     }
 
     @Test

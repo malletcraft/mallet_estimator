@@ -274,10 +274,23 @@ internal object RoomPackIo {
         val base = System.currentTimeMillis()
         val today = LocalDate.now().toString()
         val panoDir = File(context.filesDir, "panos").also { it.mkdirs() }
-        if (acts.any { it is RoomPack.Act.New }) runCatching { cat.addLocal(pack.customer, Catalogue.DEFAULT_SITE, pack.title) }
+        if (acts.any { it is RoomPack.Act.New } && !joins(cat, store, pack.customer, pack.title)) runCatching { cat.addLocal(pack.customer, Catalogue.DEFAULT_SITE, pack.title) }
         val tally = carryOut(context, store, prepStore, pack, files, acts, byId, room, today, base, panoDir)
         return RoomPack.said(room, tally.imported, tally.merged, tally.skipped)
     }
+
+    /** The projects of the tree as [TreeNav.existing] is asked: those of [masters], and the phone's own rows. */
+    private fun treeOf(cat: Catalogue, masters: JSONObject?): List<TreeNav.P> = cat.projects(masters).map { p -> TreeNav.P(p.key, p.client, p.site, p.title) }
+
+    /**
+     * WHETHER A ROOM PACK'S ROOM JOINS A PROJECT THAT IS HERE, so that none is made for it: in a public copy, where the tree as
+     * the screens list it has one of that [client] and [title], at whatever site it stands (TreeNav.existing;
+     * DESIGN-public-signin section 27). A second one at "Main site" would list every room of the first as well -- a capture is
+     * a project's by its client and its title -- and the site of whichever sorts first would go into their records
+     * (Catalogue.siteFor). A staff build files a room pack as it always did.
+     */
+    private fun joins(cat: Catalogue, store: CaptureStore, client: String, title: String): Boolean =
+        BuildConfig.PUBLIC_SIGNIN && TreeNav.existing(client, title, treeOf(cat, store.masters())) != null
 
     /** What [carryOut] did: pictures made new, pictures left as they were (already here, or not kept), and what merged into pictures already here. */
     private class Tally(val imported: Int, val skipped: Int, val merged: RoomPack.Merged)
@@ -330,7 +343,9 @@ internal object RoomPackIo {
 
     /**
      * A project or client pack: each room pack inside it is taken in as a room pack is, except that nothing is asked and
-     * nothing is made twice. A project this phone has -- a catalogue row or a capture of that client and title -- is
+     * nothing is made twice. A project this phone has -- a catalogue row or a capture of that client and title; IN A PUBLIC
+     * COPY ONE THAT THE TREE LISTS, as the screens list it, and none for a capture that no project lists (its project was
+     * deleted here: taken for one that is here, the new photos were filed where nothing showed them) -- is
      * filled in, not made again; a room of the same name (any letter case) takes the pack's new pictures, with no
      * "(pack)" copy; a pack sent back merges into the captures it was made from (a figure fills only where none is read, a
      * differing figure or note is KEPT and counted, never replaced), and a picture already here is left. A project this
@@ -339,12 +354,12 @@ internal object RoomPackIo {
      */
     private fun bringMany(context: Context, store: CaptureStore, cat: Catalogue, pack: RoomPack.Pack, files: Map<String, File>): Msg {
         val prepStore = SurveyPrepStore(context)
-        val tree = cat.projects(null).map { p -> TreeNav.P(p.key, p.client, p.site, p.title) }
+        val tree = treeOf(cat, if (BuildConfig.PUBLIC_SIGNIN) store.masters() else null)
         val heldOf = HashMap<String, RoomPack.Held>()
         val projectsHere = HashSet<String>()
         val roomNames = HashMap<String, String>()
         for (c in store.all()) {
-            projectsHere.add(nameKey(c.customerName, c.projectTitle))
+            if (!BuildConfig.PUBLIC_SIGNIN) projectsHere.add(nameKey(c.customerName, c.projectTitle))
             roomNames.putIfAbsent(roomKey(c.customerName, c.projectTitle, c.room), c.room)
         }
         val base = System.currentTimeMillis()
