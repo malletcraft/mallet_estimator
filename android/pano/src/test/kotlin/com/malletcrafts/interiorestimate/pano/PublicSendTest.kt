@@ -824,8 +824,9 @@ class PublicSendTest {
         // when it waits already and has nothing else to say -- so that the next newest is S5's current one when the newest is deleted there
         // (a room's first send with no Save this build knows of is one by itself too: nobody saved it, or an earlier build did -- and
         // that Save, which was only taken for granted, ends with this answer: the test below)
-        assertTrue(rooms.substringAfter("val byItself = change(context, id) { k ->").substringBefore("\n        }\n").endsWith("\n            (k.save <= 1L).also { if (it) k.save = 0L }"))
-        assertTrue(rooms.contains("if (byItself) for (n in CaptureStore(context).all()) if (n.webRoom == c.webRoom && n.createdAt > c.createdAt && sent(context, n.deviceId)) change(context, n.deviceId) { it.last = true }"))
+        assertEquals(1, count(put.substringAfter("put()"), "if ((read(context, id)?.save ?: 0L) <= 1L) after(context, c)"))
+        assertTrue("for (n in CaptureStore(context).all()) if (n.webRoom == c.webRoom && n.createdAt > c.createdAt && sent(context, n.deviceId)) change(context, n.deviceId) { it.last = true }" in
+            rooms.substringAfter("private fun after(context: Context, c: CaptureStore.Capture) {").substringBefore("\n    }\n"))
     }
 
     @Test fun `a Save that was only taken for granted ends with its record's answer - a send cut short after it completes its pictures and sends no record again`() {
@@ -833,7 +834,7 @@ class PublicSendTest {
         // taken for granted: the first note of a room whose send was never done -- nobody saved it, or an earlier build left it waiting
         assertTrue("if (AsIsUpload.stateOf(context, id) == \"done\") it.sent = true else it.save = 1L" in rooms.substringAfter("fun <T> change(").substringBefore("val out = how(k)"))
         // S5's answer to its record ends it, in the one step that notes the answer: no later try takes it for a Save
-        order(rooms.substringAfter("fun recorded(").substringBefore("\n    }\n").substringAfter("put()"), "k.version = answer.optString(\"updated_at\")", "k.sending = null", "(k.save <= 1L).also { if (it) k.save = 0L }")
+        order(rooms.substringAfter("fun recorded(").substringBefore("\n    }\n").substringAfter("put()"), "k.version = answer.optString(\"updated_at\")", "k.sending = null", "if (k.save == 1L) k.save = 0L")
         // nothing else ends a Save but the end of its own send, and a room that came back, which nobody has saved here
         assertEquals(3, count(rooms, "k.save = 0")); assertTrue("(k.save <= save).also { if (it) k.save = 0 }" in rooms.substringAfter("fun done(").substringBefore("\n    }\n")); assertTrue("k.save = 0\n" in rooms.substringAfter("fun restored(").substringBefore("\n    }\n"))
         // WHAT THE RULE THEN DOES. The record is there and one picture of two; the other could not go (no signal, memory, a 5xx).
@@ -843,6 +844,31 @@ class PublicSendTest {
         plan(holds("v1"), PublicSend.Known(version = "v1", faces = mapOf("front" to "a"), sent = true)).let { assertEquals(PublicSend.Record.SEND, it.may); assertFalse(it.record); assertEquals(setOf("right"), it.faces) }
         // and the job that read the Save as it began (1) ends through, for none is noted after it (0)
         assertTrue("fun saved(context: Context, id: String): Long = read(context, id)?.save ?: change(context, id) { it.save }" in rooms)
+    }
+
+    @Test fun `a record that went by itself and whose answer never came is found at S5 by the next look, and the newer captures go after it then`() {
+        // an older capture was renamed: its record went by itself, S5 stored it -- which made that capture the room's current one -- and the answer was lost
+        val sent = whole.replace("\"Asha\"", "\"Asha Rao\"")
+        val known = PublicSend.Known("v1", faces = cut, sent = true, sending = PublicSend.print(map(sent)))
+        val landed = theirs("v2") { sent }
+        assertTrue(PublicSend.arrived(landed, known), "S5 has another version than the one this phone knew, and it says what was on its way")
+        // the try that follows has nothing left to say, so nothing of it sent the newer ones after it
+        PublicSend.plan(landed, known, cut, map(sent), cut, false).let { assertEquals(PublicSend.Record.SEND, it.may); assertFalse(it.record); assertTrue(it.faces.isEmpty()); assertTrue(it.ours) }
+        assertFalse(PublicSend.arrived(theirs("v1"), known), "it never arrived: S5 has the version this phone knew")
+        assertFalse(PublicSend.arrived(theirs("v1") { sent }, known), "nor did one that says what S5's said already: nothing took the current one's place")
+        assertFalse(PublicSend.arrived(theirs("v3") { sent.replace("\"x0\":300", "\"x0\":420") }, known), "another phone's record stands there, which is asked about")
+        assertFalse(PublicSend.arrived(landed, PublicSend.Known("v1", faces = cut, sent = true)), "nothing was on its way"); assertFalse(PublicSend.arrived(null, known), "S5 has nothing of it")
+        assertTrue(PublicSend.arrived(landed, PublicSend.Known(sending = PublicSend.print(map(sent)))), "a first record's answer: no version was known yet")
+        // THE APP'S SIDE. Seen by the look, they are marked -- where it went by itself -- before that version is noted as known: whatever
+        // ends the app in between, they are found owing again
+        val rooms = app("PublicRooms.kt")
+        order(rooms.substringAfter("suspend fun look(").substringBefore("\n    }\n"), "val plan = PublicSend.plan(", "if (PublicSend.arrived(stored, known) && was.save <= 1L) after(context, c)",
+            "change(context, id) { k ->", "if (plan.ours) { k.version = stored?.version; k.sending = null }")
+        // and after an answer the same way round: the newer ones first, the answer's note after them
+        order(rooms.substringAfter("fun recorded(").substringBefore("\n    }\n").substringAfter("put()"), "if ((read(context, id)?.save ?: 0L) <= 1L) after(context, c)", "change(context, id) { k ->",
+            "k.version = answer.optString(\"updated_at\")", "k.sending = null")
+        assertEquals(2, count(rooms, "after(context, c)")); assertEquals(1, count(rooms, "{ it.last = true }"), "one place marks them, asked from the answer and from the look")
+        assertEquals(1, count(rooms, "PublicSend.arrived("))
     }
 
     @Test fun `what S5 calls a room is noted from its own record alone, so a name that did not go is still another one`() {

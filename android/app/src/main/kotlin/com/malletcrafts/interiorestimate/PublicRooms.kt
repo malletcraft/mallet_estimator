@@ -361,6 +361,9 @@ internal object PublicRooms {
             .firstOrNull { it.room == c.webRoom && it.capture == id }?.images.orEmpty().associateWith { PublicSend.UNKNOWN }
         val plan = PublicSend.plan(stored, known, there, SurveyPrepStore.toMap(JSONObject(body as Map<*, *>)), keys, unsent)
         for (s in plan.without) surfaces.optJSONObject(s)?.put("image", false)
+        // a record of this capture's that went by itself is there after all, though its answer never came: the newer ones go after
+        // it now, as they do after an answer ([recorded]) -- and before it is noted as known, which is what says that they still owe it
+        if (PublicSend.arrived(stored, known) && was.save <= 1L) after(context, c)
         change(context, id) { k ->
             // nothing of it under this account says nothing of what S5 has of it under another one
             k.faces = if (plan.may == PublicSend.Record.GONE) null else LinkedHashMap(there)
@@ -387,10 +390,12 @@ internal object PublicRooms {
      * gives the new version. Answered `created`: S5 had no such capture, so it has no picture of it either.
      *
      * A record sent makes its capture the room's current one on the web, which is the newest one's place: where [c]'s went
-     * BY ITSELF, with no Save, every newer capture of the same room that S5 has goes once more ([Kept.last]) -- by a job that
+     * BY ITSELF, with no Save, every newer capture of the same room that S5 has goes once more ([after]) -- by a job that
      * waits already, which may have had nothing else to say, or by the next sync. Every one, not the newest alone: S5 puts the
      * one it was sent last in the place of a current one that is deleted. A Save that was only taken for granted ([change])
      * is none, and ends with this answer: a try that follows completes the pictures and sends no record, so they go after it ONCE.
+     * Where the answer never comes, or the app is ended before it is noted, the next look sees that the record is there, and
+     * sends them after it then (PublicSend.arrived).
      */
     fun recorded(context: Context, c: CaptureStore.Capture, who: String?, record: JSONObject, put: () -> JSONObject): JSONObject {
         val id = c.deviceId
@@ -402,7 +407,10 @@ internal object PublicRooms {
             if (e.refused) change(context, id) { it.sending = null }
             throw e
         }
-        val byItself = change(context, id) { k ->
+        // BY ITSELF: no Save, or one that was only taken for granted ([change]). The newer ones first, and the answer's note after
+        // them: whatever ends the app in between, the next look finds this record arrived, and marks them then ([look])
+        if ((read(context, id)?.save ?: 0L) <= 1L) after(context, c)
+        change(context, id) { k ->
             k.version = answer.optString("updated_at").ifBlank { null } // text:value S5's wire key
             k.sending = null
             k.sent = true
@@ -411,12 +419,16 @@ internal object PublicRooms {
             k.allowed = null
             k.last = false
             if (answer.optBoolean("created", false)) k.faces = LinkedHashMap() // text:value S5's wire key
-            // no Save, or one that was only taken for granted ([change]) -- which is with S5 from this answer on: what is left of its
-            // send is completed without the record, or that would go at every try and send every newer capture after it each time
-            (k.save <= 1L).also { if (it) k.save = 0L }
+            // a Save that was only taken for granted is with S5 from this answer on: what is left of its send is completed without
+            // the record, or that would go at every try and send every newer capture after it each time
+            if (k.save == 1L) k.save = 0L
         }
-        if (byItself) for (n in CaptureStore(context).all()) if (n.webRoom == c.webRoom && n.createdAt > c.createdAt && sent(context, n.deviceId)) change(context, n.deviceId) { it.last = true }
         return answer
+    }
+
+    /** Every newer capture of [c]'s room that S5 has goes once more ([Kept.last]): [c]'s record has taken the current one's place there. */
+    private fun after(context: Context, c: CaptureStore.Capture) {
+        for (n in CaptureStore(context).all()) if (n.webRoom == c.webRoom && n.createdAt > c.createdAt && sent(context, n.deviceId)) change(context, n.deviceId) { it.last = true }
     }
 
     /** S5 has the picture of [face], cut by [key]. */

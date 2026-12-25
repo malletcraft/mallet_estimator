@@ -253,6 +253,14 @@ object PublicSend {
         known.sending != null && known.sending == print(stored.record) || known.faces == null && earlier(stored, known.before)
 
     /**
+     * WHETHER A RECORD WHOSE ANSWER NEVER CAME IS AT S5 AFTER ALL: S5's is no longer the version this phone knew, and it says
+     * what that record said ([Known.sending]). As it landed it made its capture the room's current one, and nothing here could
+     * note that: where it went by itself, the newer captures of the room still owe the send that puts the newest back.
+     */
+    fun arrived(stored: Stored?, known: Known): Boolean =
+        stored != null && known.sending != null && stored.version != known.version && known.sending == print(stored.record)
+
+    /**
      * What becomes of a capture's record: it goes; MCFT's work keeps S5's, and the pictures and figures alone go on; the
      * person is asked before anything does; or nothing goes, for S5 has nothing of a room it was given before.
      */
