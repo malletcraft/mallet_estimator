@@ -678,6 +678,25 @@ class PublicSendTest {
         assertEquals(1, count(rooms, "if (k?.drop == true) return UploadNote.dropLine(tx, if (AsIsUpload.publicCanSend(context)) null else PublicSend.waiting(phase, account.status)) to false"))
     }
 
+    @Test fun `a delete that MCFT has not answered does not wait for its account to come back - a sign-out takes it back, and so does another account's sign-in`() {
+        val rooms = app("PublicRooms.kt"); val state = app("PublicSigninClient.kt")
+        // left noted it is unseen while its account is away -- the line, the Keep button and the lock on the room are for the account that is
+        // signed in -- and is asked of S5 by the first sync after that account is back
+        assertTrue("fun dropping(context: Context, id: String): Boolean = mine(context, id) && read(context, id)?.drop == true" in rooms)
+        assertEquals(1, count(rooms, "val rows = store.all().asReversed().filter { mine(context, it.deviceId) }"))
+        // so every one is taken back, as "Keep this capture" takes one back: the capture stays, here and at MCFT
+        assertTrue("for (c in CaptureStore(context).all()) if (read(context, c.deviceId)?.drop == true) runCatching { change(context, c.deviceId) { it.drop = false } }" in
+            rooms.substringAfter("fun keepAll(context: Context) {").substringBefore("\n    }\n"))
+        // as the person signs out, before anything of the sign-in is forgotten
+        order(state.substringAfter("suspend fun signOut() {").substringBefore("\n    }\n"), "PublicRooms.keepAll(context)", "val session = PublicSession.forget()", "save(PublicAccount(welcomed = true))")
+        // and where Google names another account than the one held -- or one to a phone that held none, whose rooms a backup carried there -- before it is this phone's
+        order(state.substringAfter("fun named(context: Context, email: String, who: String?) {").substringBefore("\n        }\n"), "val same = ", "if (!same) PublicRooms.keepAll(context)", "write(context, (if (same) was else PublicAccount())")
+        // the account that is signed in becomes another one, or nobody, in those two places alone
+        assertEquals(2, count(state, "PublicRooms.keepAll(context)")); assertEquals(1, count(state, "save(PublicAccount(")); assertEquals(1, count(state, "else PublicAccount())"))
+        assertEquals(setOf("save(PublicAccount(welcomed = true))", "write(context, (if (same) was else PublicAccount()).copy(welcomed = true, email = email, who = who))"),
+            Regex("""(?:save|write)\((?:context, )?\(?(?:if \(same\) was else )?PublicAccount\(.*""").findAll(state).map { it.value.trim() }.toSet())
+    }
+
     @Test fun `no 401 - one call and no token asked for`() {
         var calls = 0
         var asked = 0

@@ -100,11 +100,13 @@ data class PublicAccount(
         /**
          * GOOGLE HAS NAMED THE ACCOUNT, by its [email] and by its own id ([who], PublicSignin.account): it is this phone's
          * from here on, whatever S5 answers next (PublicToken.hold). The one that is held keeps its status, under a new
-         * e-mail too; another one starts with none.
+         * e-mail too; another one starts with none -- and with no delete at MCFT still waiting (PublicRooms.keepAll).
          */
         fun named(context: Context, email: String, who: String?) {
             val was = read(context)
             val same = if (who != null && was.who != null) who == was.who else was.email.equals(email, ignoreCase = true)
+            // no delete at MCFT that the account before it asked for, or that a backup carried to this phone, waits under this one
+            if (!same) PublicRooms.keepAll(context)
             write(context, (if (same) was else PublicAccount()).copy(welcomed = true, email = email, who = who))
         }
 
@@ -294,9 +296,11 @@ class PublicSigninState(private val context: Context) {
 
     /**
      * "Sign out": the phone forgets S5's session and its Google account at once, Google forgets this app's sign-in, and
-     * S5 is told to end the session, whatever it answers. No room is touched.
+     * S5 is told to end the session, whatever it answers. No room is touched -- but a capture that was to be deleted here and at
+     * MCFT, and that MCFT has not answered for, stays: that delete is taken back first (PublicRooms.keepAll).
      */
     suspend fun signOut() {
+        withContext(Dispatchers.IO) { PublicRooms.keepAll(context) }
         val session = PublicSession.forget()
         PublicToken.forget()
         RoomsBack.forget(context)

@@ -513,8 +513,9 @@ internal object PublicRooms {
     /**
      * THE PERSON DELETES [id] HERE AND AT MCFT, which cannot be undone (Amit, 25 Dec 2026: "Everyone: their own only"). It is
      * noted before anything else, so that it holds whatever ends the app, and its job takes the place of its send. Until S5 has
-     * answered the capture is on this phone, whole, and says so; nothing opens it, and a Save or [keep] takes the delete back.
-     * False: the note could not be kept (a full storage), and nothing was begun.
+     * answered the capture is on this phone, whole, and says so; nothing opens it, and a Save or [keep] takes the delete back --
+     * and so does a sign-out, or another account's sign-in ([keepAll]). False: the note could not be kept (a full storage), and
+     * nothing was begun.
      */
     fun drop(context: Context, id: String): Boolean = runCatching {
         change(context, id) { it.drop = true; it.stays = null }
@@ -526,6 +527,16 @@ internal object PublicRooms {
     fun keep(context: Context, id: String) {
         runCatching { change(context, id) { it.drop = false } }
         SyncWorker.syncNow(context)
+    }
+
+    /**
+     * NO DELETE WAITS FOR ITS ACCOUNT TO COME BACK: as the person signs out, and as another account takes the phone -- or one
+     * signs in to a phone that held none, whose rooms a backup carried there -- every delete MCFT has not answered is taken back,
+     * as [keep] takes one back, and the capture stays. Left noted, it would say nothing while its account is away, open for
+     * marking, and go on the day that account signs in again, unasked.
+     */
+    fun keepAll(context: Context) {
+        for (c in CaptureStore(context).all()) if (read(context, c.deviceId)?.drop == true) runCatching { change(context, c.deviceId) { it.drop = false } }
     }
 
     /**
