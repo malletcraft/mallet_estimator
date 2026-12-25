@@ -510,6 +510,9 @@ internal object PublicRooms {
     /** Whether [id] is on its way out, here and at MCFT. */
     fun dropping(context: Context, id: String): Boolean = mine(context, id) && read(context, id)?.drop == true
 
+    /** Whether [id] is not to be opened for marking after all: it is on its way out ([dropping]), or is on this phone no more -- it went with MCFT's copy, or by a delete here, while its picture was being read. */
+    fun shut(context: Context, id: String): Boolean = dropping(context, id) || CaptureStore(context).all().none { it.deviceId == id }
+
     /**
      * THE PERSON DELETES [id] HERE AND AT MCFT, which cannot be undone (Amit, 25 Dec 2026: "Everyone: their own only"). It is
      * noted before anything else, so that it holds whatever ends the app, and its job takes the place of its send. Until S5 has

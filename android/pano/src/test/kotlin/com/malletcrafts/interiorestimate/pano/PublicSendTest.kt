@@ -678,6 +678,20 @@ class PublicSendTest {
         assertEquals(1, count(rooms, "if (k?.drop == true) return UploadNote.dropLine(tx, if (AsIsUpload.publicCanSend(context)) null else PublicSend.waiting(phase, account.status)) to false"))
     }
 
+    @Test fun `survey prep does not open on a capture that was deleted here and at MCFT while its picture was being read`() {
+        val main = app("MainActivity.kt"); val rooms = app("PublicRooms.kt")
+        // asked as it is tapped, and said ...
+        assertTrue(main.substringAfter("fun openSurveyFor(").substringBefore("surveyExport = export").contains("if (BuildConfig.PUBLIC_SIGNIN && PublicRooms.dropping(context, deviceId)) { lastResult = { tx -> tx.send_drop }; return }"))
+        // ... and asked again when its picture is read: that takes a while, and the capture's own screen, with its Delete, is in use meanwhile
+        val load = main.substringAfter("fun loadSurvey(row: CaptureStore.Capture, size: DoubleArray) {").substringBefore("\n    }\n")
+        order(load, "FaceWriter.previewPano(", "withContext(Dispatchers.Main) {", "surveyLoading = false", "if (BuildConfig.PUBLIC_SIGNIN && PublicRooms.shut(context, row.deviceId)) return@withContext", "surveyKept = KeptSurvey(row, title, it, size)")
+        // on its way out it stays shut, and so does one that is gone already: S5 may have answered while the picture was read, and marks saved then would have no capture
+        assertTrue("fun shut(context: Context, id: String): Boolean = dropping(context, id) || CaptureStore(context).all().none { it.deviceId == id }\n" in rooms)
+        // every way to survey prep on a kept capture ends in that one place: the tile, the capture's own row, the Export chip, the tour's demo, and the room size asked first
+        assertEquals(1, count(main, "surveyKept = KeptSurvey(")); assertEquals(3, count(main, "loadSurvey(row, ")); assertEquals(1, count(main, "onOk = { size -> surveyAskDims = null; loadSurvey(row, size) },"))
+        assertEquals(4, count(main, "openSurveyFor(") - count(main, "fun openSurveyFor("), "and all of them come through the first question")
+    }
+
     @Test fun `a delete that MCFT has not answered does not wait for its account to come back - a sign-out takes it back, and so does another account's sign-in`() {
         val rooms = app("PublicRooms.kt"); val state = app("PublicSigninClient.kt")
         // left noted it is unseen while its account is away -- the line, the Keep button and the lock on the room are for the account that is

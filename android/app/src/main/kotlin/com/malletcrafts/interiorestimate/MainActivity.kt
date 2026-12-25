@@ -591,6 +591,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
             val r = runCatching { FaceWriter.previewPano(File(row.panoPath), row.kind == AsIsPath.KIND_PHOTO) }
             withContext(Dispatchers.Main) {
                 surveyLoading = false
+                // asked again now that its picture is read, which took a while and left its own screen in use: deleted here and at
+                // MCFT meanwhile it does not open, and neither does one that is gone already (DESIGN-public-signin section 27)
+                if (BuildConfig.PUBLIC_SIGNIN && PublicRooms.shut(context, row.deviceId)) return@withContext
                 r.onSuccess { surveyKept = KeptSurvey(row, title, it, size) }
                     .onFailure { e -> lastResult = { tx -> tx.app_msg_could_not_open_360_x(why = FaceNote.line(tx, e)) } }
             }
