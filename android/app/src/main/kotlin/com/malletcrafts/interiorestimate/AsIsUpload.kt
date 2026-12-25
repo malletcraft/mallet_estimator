@@ -186,6 +186,8 @@ object AsIsUpload {
      *  again (requeueFrozenRefused), and a CHANGED one offers S5's frozen marks back (frozenRefusal). */
     internal fun setState(context: Context, id: String, state: String, error: String?, image: Boolean? = null,
                           signIn: Boolean = false, told: Told? = null, frozen: String? = null) {
+        // what an earlier build left of a room is noted before anything is written over it (PublicRooms.change)
+        if (BuildConfig.PUBLIC_SIGNIN && PublicRooms.read(context, id) == null) runCatching { PublicRooms.change(context, id) { } }
         runCatching {
             val f = file(context, id)
             val kept = told ?: runCatching { toldOf(JSONObject(f.readText())) }.getOrNull()
@@ -236,6 +238,9 @@ object AsIsUpload {
     /** When S5 last said it has no space for [id] (UploadNote.storage), or null when its upload did not end so. The public copy. */
     fun fullSince(context: Context, id: String): Long? =
         since(context, id) { it.optString("state") == "refused" && UploadNote.storage(it.optString("error")) != null } // text:value upload state and keys, never shown
+
+    /** When [id]'s upload last changed its state, or 0: it never had one. The public copy. */
+    fun at(context: Context, id: String): Long = since(context, id) { true } ?: 0L
 
     /** When [id]'s upload was last done, or 0. The public copy. */
     fun doneAt(context: Context, id: String): Long = since(context, id) { it.optString("state") == "done" } ?: 0L // text:value upload state, never shown
@@ -490,12 +495,14 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
                 AsIsUpload.setState(ctx, id, "refused", UploadNote.PUBLIC_SIGN_IN_AGAIN, signIn = true)
                 return Result.failure()
             }
-            // saved or sent under another Google account: it waits for that one, or for the person's yes (PublicRooms.question)
-            if (!PublicRooms.mine(ctx, id)) {
+            // WHOSE CREDENTIAL IT IS SAYS WHERE THE ROOM GOES (PublicToken.whose), so it is this room's own account's or none goes:
+            // saved or sent under another Google account, it waits for that one, or for the person's yes (PublicRooms.question)
+            who = PublicToken.whose(token)
+            account = PublicAccount.read(ctx)
+            if (who == null || who != account.who || !PublicRooms.mine(ctx, id, account)) {
                 AsIsUpload.setState(ctx, id, "refused", UploadNote.PUBLIC_SIGN_IN_AGAIN, signIn = true)
                 return Result.failure()
             }
-            who = PublicAccount.read(ctx).who
             PublicSend.BEARER + token
         } else {
             // A session near its 12 h end is renewed BEFORE the first JPEG goes out, rather than
@@ -517,7 +524,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
         fun expired(e: Exception): Boolean = BuildConfig.PUBLIC_SIGNIN && (e as? AsIsUpload.HttpError)?.code == 401
         suspend fun fresh(): Boolean {
             val t = PublicToken.fresh(auth.removePrefix(PublicSend.BEARER)) ?: return false
-            if (PublicAccount.read(ctx).who != who) throw java.io.IOException("another account signed in meanwhile") // text:value a failed call's note; the next run sees whose room it is
+            if (PublicToken.whose(t) != who) throw java.io.IOException("another account signed in meanwhile") // text:value a failed call's note; the next run sees whose room it is
             auth = PublicSend.BEARER + t
             return true
         }
@@ -658,11 +665,10 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // S5 holds of this capture NOW says whether this record may take its place, which pictures are missing there,
             // and -- where MCFT has worked on it -- which figures still go. What S5's record had and this build does not
             // write goes back with it (PublicRestore.Room.extra). A capture whose figures alone wait sends those alone.
-            val names = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.names(ctx, c) else ""
             suspend fun look(): PublicSend.Plan {
                 val figures = PublicSend.figures(prep.actual.toMap(), PublicSend.vendorCodes(SurveyPrepStore.toMap(prepJson)))
                 val unsent = !PublicSend.going(ReadingsSync.unsent(ctx, id, figures), PublicRooms.read(ctx, id)?.still.orEmpty(), null).isEmpty()
-                return PublicRooms.look(ctx, c, who, names, recordUrl, BuildConfig.WEB_URL.trimEnd('/') + PublicSend.LIST, body,
+                return PublicRooms.look(ctx, c, who, recordUrl, BuildConfig.WEB_URL.trimEnd('/') + PublicSend.LIST, body,
                     surfaces, frames.mapValues { it.value.key() }, unsent) { address ->
                     PublicSend.freshOnce({ expired(it) }, { fresh() }) { AsIsUpload.send("GET", address, auth, null, null) }
                 }
@@ -823,7 +829,7 @@ class AsIsUploadWorker(context: Context, params: WorkerParameters) :
             // DONE, and S5 was told the filing the record carried (the sweep's done-mark, FW2): the body's own
             // `work`, so the mark and the record cannot disagree. A pick moved on the phone while this job ran is
             // the sweep's to send (Album.needsRefile), not this job's to guess.
-            if (go != null && !PublicRooms.done(ctx, id, names, saved)) return Result.success()
+            if (go != null && !PublicRooms.done(ctx, id, saved)) return Result.success()
             AsIsUpload.setState(ctx, id, "done", readingsNote, image = landed.isNotEmpty() || (held && frames.isNotEmpty()),
                 told = AsIsUpload.Told(body["work"] as Int?))
             // THE PUBLIC COPY: nothing else runs a sync after a send, so this one does -- its public leg marks the

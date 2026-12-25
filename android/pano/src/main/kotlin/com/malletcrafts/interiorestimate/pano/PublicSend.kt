@@ -174,12 +174,12 @@ object PublicSend {
     // ---- whose a room is, and what it says
 
     /**
-     * WHETHER A ROOM MAY GO TO S5 UNDER THE ACCOUNT [now] BY ITSELF, from the one it is kept under on this phone ([account]:
-     * the one signed in when it was last saved or sent). Each account has its own project at S5, so what was saved under
-     * one person's sign-in never goes to the next one's without a yes. Null: nobody was signed in, or an earlier build did
-     * not note it -- the account that is signed in takes it.
+     * WHETHER A ROOM MAY GO TO S5 BY ITSELF UNDER THE ACCOUNT THAT IS SIGNED IN, whose [marks] these are (PublicSignin.marks),
+     * from the one it is kept under on this phone ([account]: of the account signed in when it was last saved or sent). Each
+     * account has its own project at S5, so what was saved under one person's sign-in never goes to the next one's without a
+     * yes. Null: nobody was signed in, or an earlier build did not note it -- the account that is signed in takes it.
      */
-    fun mine(account: String?, now: String?): Boolean = account == null || account == now
+    fun mine(account: String?, marks: Collection<String>): Boolean = account == null || account in marks
 
     /** [v] as one text, however it was written: 5 and 5.0 are one number, to a millionth as a figure is (Readings.same), a key that holds nothing is not there, and the keys are in one order. */
     private fun plain(v: Any?): String = when (v) {
@@ -206,8 +206,14 @@ object PublicSend {
 
     private val NAMES = listOf(ClientNames.KEY, "site", "project_title") // text:value the record's keys
 
+    /** What a [record] calls its room, as one text: the client, the site and the project, '' where it says none. */
+    fun names(record: Map<String, Any?>): String = NAMES.joinToString("\n") { line(record[it]) } // text:value a separator no name holds
+
+    /** WHETHER THE ROOM IS CALLED SOMETHING ELSE on this phone ([here]) than at S5 ([there]), both as [names] gives them. A name this phone does not have is no difference. */
+    fun renamed(here: String, there: String): Boolean = here.split("\n").zip(there.split("\n")).any { (a, b) -> a.isNotEmpty() && a != b } // text:value the separator of [names]
+
     /** What a [record] says, its names included, as a mark to know it by when it comes back from S5 (PublicRooms.Kept.sending). */
-    fun print(record: Map<String, Any?>): String = ClientNames.digest(content(record) + NAMES.map { line(record[it]) })
+    fun print(record: Map<String, Any?>): String = ClientNames.digest(content(record) + names(record))
 
     /**
      * WHETHER S5'S RECORD SAYS WHAT [mine] DOES, so that nothing is lost when mine takes its place: its content is the same,
@@ -219,9 +225,30 @@ object PublicSend {
         a == b || a.isEmpty() || b.isEmpty() || k == ClientNames.KEY && !PublicRestore.clientTrusted(stored.version)
     }
 
-    /** Whether S5's record is this phone's own last one: the version it knows, or what it was [Known.sending] when no answer came. */
-    private fun own(stored: Stored, known: Known): Boolean =
-        stored.version == known.version || known.sending != null && known.sending == print(stored.record)
+    /** The last build that could bring no room back from S5: run 417 of android-app.yml, 23 Dec 2026. A build is called 0.3.<run>, and every later one has a higher run. */
+    private const val LAST_BEFORE = 417
+
+    /**
+     * WHETHER AN EARLIER BUILD SENT S5's [record], one from before rooms came back. No such build could put a room on another
+     * phone, so of a room this phone holds that record is its own last word: what it has now is the same, or newer. A version
+     * that cannot be read is no earlier build's.
+     */
+    fun earlier(record: Map<String, Any?>): Boolean = (record["app_version"] as? String) // text:value the record's key
+        ?.let { Regex("0\\.3\\.(\\d{1,6})").matchEntire(it) }?.let { it.groupValues[1].toInt() <= LAST_BEFORE } == true
+
+    /** How far the phone's clock may run behind S5's before the person is asked once more than they need be ([own]). */
+    private const val CLOCKS_MS = 10L * 60 * 1000
+
+    /**
+     * Whether S5's record is this phone's own last one: the version it knows; what it was [Known.sending] when no answer
+     * came; or, before its first look at S5 ([Known.faces] null), the one an [earlier] build sent. That build's number is
+     * what tells another phone's record, whatever either clock says. The moment tells one thing more: Android itself can
+     * have copied the rooms here, out of a backup or from the phone they were taken with, and what was sent AFTER the last
+     * that this phone knows of its upload ([Known.before]) was not sent from here.
+     */
+    private fun own(stored: Stored, known: Known): Boolean = stored.version == known.version ||
+        known.sending != null && known.sending == print(stored.record) ||
+        known.faces == null && earlier(stored.record) && PublicRestore.instant(stored.version)?.let { it.toEpochMilli() <= known.before + CLOCKS_MS } == true
 
     /**
      * What becomes of a capture's record: it goes; MCFT's work keeps S5's, and the pictures and figures alone go on; the
@@ -232,8 +259,8 @@ object PublicSend {
     /**
      * MAY THIS PHONE'S RECORD [mine] TAKE THE PLACE OF WHAT S5 HOLDS NOW ([stored]; null: nothing it gives)? A record
      * replaces the stored one whole, so one that is not this phone's own ([own]) and says anything else ([same]) -- another
-     * phone's of the account, MCFT's, or an earlier build's of this phone that nothing was noted of -- is never replaced
-     * without a yes: [Known.allowed] is the version the person said may go, that one and no later one.
+     * phone's of the account, or MCFT's -- is never replaced without a yes: [Known.allowed] is the version the person said
+     * may go, that one and no later one.
      *
      * And a job without a Save never PUTS A ROOM BACK that S5 was given before and does not have: MCFT deleted it there, or
      * it was sent under another Google account, which an earlier build did not note. Only a Save sends it again.
@@ -300,13 +327,12 @@ object PublicSend {
     private fun line(v: Any?): String = ClientNames.fold(v as? String ?: "").take(ClientNames.MAX)
 
     /**
-     * WHETHER A RECORD THAT GOES BY ITSELF HAS ANYTHING TO SAY: S5's [stored] record names the room's client, site or
-     * project otherwise than [mine] does -- a name this phone does not have is no difference -- or its surfaces are not
-     * the ones [mine] carries (their size, and which have a picture). A record sent makes its capture the room's current
-     * one, so nothing else sends one unasked.
+     * WHETHER A RECORD THAT GOES BY ITSELF HAS ANYTHING TO SAY: S5's [stored] record calls the room otherwise than [mine]
+     * does ([renamed]), or its surfaces are not the ones [mine] carries (their size, and which have a picture). A record sent
+     * makes its capture the room's current one, so nothing else sends one unasked.
      */
     fun differs(mine: Map<String, Any?>, surfaces: Map<String, Any?>, stored: Map<String, Any?>): Boolean {
-        for (k in listOf(ClientNames.KEY, "site", "project_title")) line(mine[k]).let { if (it.isNotEmpty() && it != line(stored[k])) return true } // text:value the record's keys
+        if (renamed(names(mine), names(stored))) return true
         val theirs = asMap(stored["surfaces"]).orEmpty() // text:value the record's key
         fun size(m: Map<String, Any?>?, k: String) = (m?.get(k) as? Number)?.toDouble()
         return surfaces.any { (s, v) ->
@@ -341,13 +367,13 @@ object PublicSend {
      * WHAT THIS PHONE KNOWS OF A CAPTURE AT S5 before it looks (PublicRooms in :app keeps it): whether S5 was ever given it
      * ([sent]); the record's [version], the one the person said may be replaced ([allowed]), and the [print] of a record
      * whose answer never came ([sending]); the pictures there, by what each was cut by ([faces]; null: never noted), and
-     * those that were too [large]; whether a Save of the person's waits ([saved]); whether the client, the site or the
-     * project was [renamed] since; and whether the record goes once more though nothing changed ([last]: an older capture
-     * of the room was sent after it).
+     * those that were too [large]; whether a Save of the person's waits ([saved]); whether the record goes once more
+     * though nothing changed ([last]: an older capture of the room was sent after it); and when an earlier build last had
+     * to do with its upload ([before]; ms, 0: it never did).
      */
     class Known(val version: String? = null, val allowed: String? = null, val faces: Map<String, String>? = null,
                 val large: Map<String, String> = emptyMap(), val saved: Boolean = false, val last: Boolean = false,
-                val sent: Boolean = false, val sending: String? = null, val renamed: Boolean = false)
+                val sent: Boolean = false, val sending: String? = null, val before: Long = 0L)
 
     /**
      * WHICH PICTURES S5 HAS OF THE CAPTURE, where this phone can say it: none, when S5 has no such capture ([absent]); those
@@ -376,10 +402,10 @@ object PublicSend {
      * by; [unsent]: it has figures S5 was not sent.
      *
      * A Save sends the record; without one it goes only where S5's says something else ([differs]). Where S5's is another
-     * one, a Save or a new name asks, and so does whatever else waits here once this phone knew a version of it. When it
-     * never did -- an earlier build sent the room -- the difference may be this phone's own marks, not saved yet: nothing
-     * goes and nothing is asked until the Save. Where MCFT's record stays, a picture that is there stays with it: only
-     * those S5 has none of go.
+     * one, a Save asks, and so does a room that has another name here than there ([renamed]): which of the two is the later
+     * one only the person can say. Whatever else waits here asks once this phone knew a version of it; when it never did, the
+     * difference may be marks of its own that are not saved yet: nothing goes and nothing is asked until the Save. Where
+     * MCFT's record stays, a picture that is there stays with it: only those S5 has none of go.
      */
     fun plan(stored: Stored?, known: Known, there: Map<String, String>, mine: Map<String, Any?>, keys: Map<String, String>, unsent: Boolean): Plan {
         val may = record(stored, known, mine)
@@ -391,7 +417,7 @@ object PublicSend {
         return when (may) {
             Record.SEND -> Plan(may, says, faces(keys, there, known.large, known.saved, says), without, null, false, ours)
             Record.MCFT -> Plan(may, false, missing, without, shared(asMap(mine[KEY_PREP]).orEmpty(), stored!!.prep), false, ours)
-            Record.ASK -> Plan(may, false, emptySet(), without, null, known.saved || known.renamed || known.version != null && (missing.isNotEmpty() || unsent), false)
+            Record.ASK -> Plan(may, false, emptySet(), without, null, known.saved || renamed(names(mine), names(stored!!.record)) || known.version != null && (missing.isNotEmpty() || unsent), false)
             Record.GONE -> Plan(may, false, emptySet(), without, null, false, false)
         }
     }

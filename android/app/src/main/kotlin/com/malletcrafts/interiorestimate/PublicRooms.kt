@@ -37,13 +37,13 @@ internal object PublicRooms {
 
     /** What is known of one capture. A field nobody has noted yet is null, never a guess. */
     class Kept {
-        /** The Google account the room is this phone's under (PublicSignin.account; PublicSend.mine). Null: nobody was signed in, or an earlier build sent it. */
+        /** The Google account the room is this phone's under, by one of its marks (PublicSignin.marks; PublicSend.mine). Null: nobody was signed in, or an earlier build sent it. */
         var account: String? = null
         /** S5 was given it, under [account]. */
         var sent = false
         /** The account it does not go to by itself: S5 has nothing of a room that was [sent] ([gone]), or the person left another account's room as it is. Until the next Save. */
         var not: String? = null
-        val gone: Boolean get() = not != null && PublicSend.mine(account, not)
+        val gone: Boolean get() = not?.let { PublicSend.mine(account, listOf(it)) } == true
         /** S5's version of the record this phone last read or sent (its `updated_at`); null: none known. */
         var version: String? = null
         /** The mark of a record on its way to S5 (PublicSend.print), until S5 has answered: by it the record is known for this phone's own when the answer never comes. */
@@ -54,7 +54,7 @@ internal object PublicRooms {
         var faces: MutableMap<String, String>? = null
         /** The faces whose picture was over S5's limit, by what they were cut by. */
         val large: MutableMap<String, String> = LinkedHashMap()
-        /** The client, the site and the project the room went under ([names]). */
+        /** WHAT S5 CALLS THE ROOM -- the client, the site and the project of its record as this phone last read or sent it (PublicSend.names) -- never what it is called here: a name that did not go is still another one. Null: nothing was read yet. */
         var names: String? = null
         /** What S5 calls the room's project, by the title this phone files it under, where that is another (PublicRestore.apart). */
         var titles: Map<String, String> = emptyMap()
@@ -70,6 +70,8 @@ internal object PublicRooms {
         var unsure = false
         /** What S5's record holds that this build does not write, for the next one (PublicRestore.Room.extra). */
         var rest: Map<String, Any?> = emptyMap()
+        /** When an earlier build last had to do with its upload (PublicSend.Known.before). */
+        var before = 0L
     }
 
     private val LOCK = Any()
@@ -110,20 +112,24 @@ internal object PublicRooms {
                 for ((k, v) in map(it["still"])) still[k] = (v as? Number)?.toDouble()
                 unsure = it["unsure"] == true
                 rest = map(it["rest"])
+                before = (it["before"] as? Number)?.toLong() ?: 0L
             }
         }
     }
 
     /**
      * Read, changed and written as one step, whole or not at all: the screen and the upload job share it. THE FIRST NOTE of
-     * a room says what an earlier build left of it: one that is done was sent, and S5 is asked what it has; any other waits
-     * to be sent, or never was -- what it was to send, it sends, as for a Save.
+     * a room says what an earlier build left of it, and when: one that is done was sent, and S5 is asked what it has; any
+     * other waits to be sent, or never was -- what it was to send, it sends, as for a Save.
      */
     fun <T> change(context: Context, id: String, how: (Kept) -> T): T = synchronized(LOCK) {
-        val k = read(context, id) ?: Kept().also { if (AsIsUpload.stateOf(context, id) == "done") it.sent = true else it.save = 1L } // text:value an upload state, never shown
+        val k = read(context, id) ?: Kept().also {
+            if (AsIsUpload.stateOf(context, id) == "done") it.sent = true else it.save = 1L // text:value an upload state, never shown
+            it.before = AsIsUpload.at(context, id)
+        }
         val out = how(k)
         val o = linkedMapOf<String, Any?>("account" to k.account, "sent" to k.sent, "not" to k.not, "sending" to k.sending, "version" to k.version, "held" to k.held, "faces" to k.faces, "large" to k.large, "names" to k.names, "titles" to k.titles, // text:value the file's own keys
-            "save" to k.save, "last" to k.last, "ask" to k.ask, "allowed" to k.allowed, "still" to k.still, "unsure" to k.unsure, "rest" to k.rest) // text:value the file's own keys
+            "save" to k.save, "last" to k.last, "ask" to k.ask, "allowed" to k.allowed, "still" to k.still, "unsure" to k.unsure, "rest" to k.rest, "before" to k.before) // text:value the file's own keys
         val f = file(context, id)
         val tmp = File(f.path + ".tmp")
         tmp.writeText(SurveyPrepStore.toJson(o).toString())
@@ -137,11 +143,11 @@ internal object PublicRooms {
         moved()
     }
 
-    /** The Google account that is signed in, or null. */
-    private fun who(context: Context): String? = PublicAccount.read(context).who
+    /** The marks of the Google account that is signed in, the one to note first; none when nobody is. */
+    private fun marks(context: Context): List<String> = PublicAccount.read(context).marks
 
-    /** Whether [id] may go to the account that is signed in by itself (PublicSend.mine). */
-    fun mine(context: Context, id: String): Boolean = PublicSend.mine(read(context, id)?.account, who(context))
+    /** Whether [id] may go by itself to the account that is signed in ([now]; PublicSend.mine). */
+    fun mine(context: Context, id: String, now: PublicAccount = PublicAccount.read(context)): Boolean = PublicSend.mine(read(context, id)?.account, now.marks)
 
     /**
      * A job is queued for [id]; [saved]: by the person's Save. Its row waits again, also one that was sent before: the
@@ -154,7 +160,7 @@ internal object PublicRooms {
         runCatching {
             change(context, id) { k ->
                 if (saved) { k.save = System.currentTimeMillis(); k.not = null }
-                if (k.account == null && (saved || !k.sent)) k.account = who(context)
+                if (k.account == null && (saved || !k.sent)) k.account = marks(context).firstOrNull()
             }
         }
         CaptureStore(context).setState(id, "LOCAL") // text:value the store's state, a wire value
@@ -169,12 +175,11 @@ internal object PublicRooms {
     fun title(context: Context, c: CaptureStore.Capture): String =
         (read(context, c.deviceId)?.titles?.get(c.projectTitle) ?: c.projectTitle).let { if (it == PublicRestore.NO_TITLE) "" else it }
 
-    /** What the room is called, as its record says it: one text, to see whether S5 was told. */
-    fun names(context: Context, c: CaptureStore.Capture): String = listOf(
-        ClientNames.recordName(c.customerName, "").orEmpty(),
-        Renames.recordSite(Catalogue(context).siteFor(CaptureStore(context).masters(), c.project, c.customerName, c.projectTitle)).orEmpty(),
-        title(context, c),
-    ).joinToString("\n") // text:value a separator no name holds
+    /** What the room is called on this phone, as its record would say it (PublicSend.names): beside [Kept.names] it tells whether S5 was told. */
+    fun names(context: Context, c: CaptureStore.Capture): String = PublicSend.names(mapOf(
+        ClientNames.KEY to ClientNames.recordName(c.customerName, ""),
+        "site" to Renames.recordSite(Catalogue(context).siteFor(CaptureStore(context).masters(), c.project, c.customerName, c.projectTitle)), // text:value the record's key
+        "project_title" to title(context, c))) // text:value the record's key
 
     /** A capture's faces by S5's name, each with the phone's own. */
     private fun faces(prep: SurveyPrep.Prep): Map<String, String> =
@@ -202,7 +207,7 @@ internal object PublicRooms {
         val status = AsIsUpload.status(context, c.deviceId)
         val k = read(context, c.deviceId)
         // another account's room: what became of it there is not this one's to be told
-        if (!PublicSend.mine(k?.account, account.who)) return tx.send_other_account to (k?.not != account.who)
+        if (!PublicSend.mine(k?.account, account.marks)) return tx.send_other_account to (k?.not !in account.marks)
         val store = SurveyPrepStore(context)
         val prep = store.load(c.deviceId)
         // a room nothing was ever noted of: S5 has none of it, unless an earlier build sent it (then S5 is asked first)
@@ -280,14 +285,14 @@ internal object PublicRooms {
         val preps = SurveyPrepStore(context)
         val rows = store.all().asReversed().filter { mine(context, it.deviceId) }
         val can = AsIsUpload.publicCanSend(context)
-        val who = who(context)
+        val marks = marks(context)
         val full = LinkedHashMap<String, Long>()
         for (c in rows) {
             val id = c.deviceId
             val prep = preps.load(id) ?: continue
             val state = AsIsUpload.stateOf(context, id)
             // one that waits is this account's from the first time it is seen while this one is signed in, let in or not
-            if (who != null && state != null && state != "done" && read(context, id)?.let { it.sent || it.account != null } != true) change(context, id) { it.account = who } // text:value an upload state, never shown
+            if (marks.isNotEmpty() && state != null && state != "done" && read(context, id)?.let { it.sent || it.account != null } != true) change(context, id) { it.account = marks.first() } // text:value an upload state, never shown
             if (state != null && !can) continue
             AsIsUpload.fullSince(context, id)?.let { full[id] = it }
             var short = false
@@ -295,10 +300,10 @@ internal object PublicRooms {
                 // noted now, so that the job knows it for one the sync queued and not for a Save of an earlier build's
                 val k = read(context, id) ?: change(context, id) { it }
                 val there = k.faces
-                // where S5's record is another one ([Kept.ask]), a new name alone is looked at again before the next Save
-                short = k.names != null && k.names != names(context, c) || k.ask == null && (there == null || k.last ||
+                // where S5's record is another one ([Kept.ask]), a new name alone is looked at again before the next Save; where MCFT's stays, none goes
+                short = !k.held && k.names?.let { PublicSend.renamed(names(context, c), it) } == true || k.ask == null && (there == null || k.last ||
                     PublicSend.faces(keys(prep, preps.loadSize(id), AsIsUpload.pictured(c, prep)), there, k.large).isNotEmpty())
-            } else if (state == "refused") short = read(context, id)?.let { it.gone && it.not != who } == true // text:value an upload state, never shown
+            } else if (state == "refused") short = read(context, id)?.let { it.gone && it.not !in marks } == true // text:value an upload state, never shown
             if (PublicSend.due(state, short) { job(context, id) }) AsIsUpload.enqueue(context, id, saved = false)
         }
         AsIsUpload.requeueSignInRefused(context, rows.map { it.deviceId })
@@ -327,13 +332,12 @@ internal object PublicRooms {
 
     /**
      * S5 IS ASKED WHAT IT HOLDS OF THE CAPTURE [c] BEFORE ITS RECORD GOES, and what it says is noted; the plan is
-     * PublicSend.plan's. [who] is the account that asks, [names] what the room is called now ([names]). [address] is the
-     * capture's own, [list] the account's list; [body] is the record as it would go -- a name S5 has and this phone has not
-     * goes back in it (PublicSend.kept) -- and [surfaces] its own surfaces, in which a face that will have no picture there
-     * is marked so. [keys]: what each face can be cut by now. [unsent]: this phone has figures S5 was not sent. [ask] makes
-     * one GET.
+     * PublicSend.plan's. [who] is the account that asks. [address] is the capture's own, [list] the account's list; [body]
+     * is the record as it would go -- a name S5 has and this phone has not goes back in it (PublicSend.kept) -- and
+     * [surfaces] its own surfaces, in which a face that will have no picture there is marked so. [keys]: what each face can
+     * be cut by now. [unsent]: this phone has figures S5 was not sent. [ask] makes one GET.
      */
-    suspend fun look(context: Context, c: CaptureStore.Capture, who: String?, names: String, address: String, list: String, body: MutableMap<String, Any?>,
+    suspend fun look(context: Context, c: CaptureStore.Capture, who: String?, address: String, list: String, body: MutableMap<String, Any?>,
                      surfaces: JSONObject, keys: Map<String, String>, unsent: Boolean, ask: suspend (String) -> String): PublicSend.Plan {
         val id = c.deviceId
         val got = get(address, ask)
@@ -342,15 +346,16 @@ internal object PublicRooms {
         if (stored != null) body.putAll(PublicSend.kept(body, stored.record))
         val was = read(context, id) ?: Kept()
         val known = PublicSend.Known(was.version, was.allowed, was.faces, was.large, saved = was.save > 0, last = was.last,
-            sent = was.sent, sending = was.sending, renamed = was.names != null && was.names != names)
+            sent = was.sent, sending = was.sending, before = was.before)
         val there = PublicSend.pictures(got.absent, stored, known) ?: (PublicRestore.rows(get(list, ask).body) ?: unread())
             .firstOrNull { it.room == c.webRoom && it.capture == id }?.images.orEmpty().associateWith { PublicSend.UNKNOWN }
         val plan = PublicSend.plan(stored, known, there, SurveyPrepStore.toMap(JSONObject(body as Map<*, *>)), keys, unsent)
         for (s in plan.without) surfaces.optJSONObject(s)?.put("image", false)
         change(context, id) { k ->
-            k.faces = LinkedHashMap(there)
+            // nothing of it under this account says nothing of what S5 has of it under another one
+            k.faces = if (plan.may == PublicSend.Record.GONE) null else LinkedHashMap(there)
             k.held = stored?.held == true
-            if (stored != null) { k.sent = true; k.account = who }
+            if (stored != null) { k.sent = true; k.account = who; k.names = PublicSend.names(stored.record) }
             if (plan.ours) { k.version = stored?.version; k.sending = null }
             if (plan.may != PublicSend.Record.SEND) k.last = false
             k.ask = if (plan.may == PublicSend.Record.ASK) stored?.version else null
@@ -362,10 +367,6 @@ internal object PublicRooms {
         if (got.absent) ReadingsSync.forget(context, id)
         if (got.absent) change(context, id) { k -> if (!k.unsure) k.still.clear() }
         if (stored != null) ReadingsSync.update(context, id) { st -> st.seen.putAll(PublicSend.bases(st.seen, stored.readings)) }
-        // an earlier build's room, looked at for the first time: where its client was renamed here while it stayed behind, it
-        // follows now, and the next sync sends the name ([queue])
-        if (stored != null && was.names == null) PublicRestore.renamed(c.customerName, c.projectTitle, stored.record,
-            Catalogue(context).projects(CaptureStore(context).masters()).map { TreeNav.P("", it.client, it.site, it.title) })?.let { CaptureStore(context).setNames(id, it, c.projectTitle) }
         return plan
     }
 
@@ -381,7 +382,8 @@ internal object PublicRooms {
      */
     fun recorded(context: Context, c: CaptureStore.Capture, who: String?, record: JSONObject, put: () -> JSONObject): JSONObject {
         val id = c.deviceId
-        change(context, id) { it.sending = PublicSend.print(SurveyPrepStore.toMap(record)) }
+        val said = SurveyPrepStore.toMap(record)
+        change(context, id) { it.sending = PublicSend.print(said) }
         val answer = try {
             put()
         } catch (e: AsIsUpload.HttpError) {
@@ -393,6 +395,7 @@ internal object PublicRooms {
             k.sending = null
             k.sent = true
             k.account = who
+            k.names = PublicSend.names(said)
             k.allowed = null
             k.last = false
             if (answer.optBoolean("created", false)) k.faces = LinkedHashMap() // text:value S5's wire key
@@ -430,12 +433,8 @@ internal object PublicRooms {
         }
     }
 
-    /**
-     * The room's send is through: it went under [names], and the Save of the moment [save] is with S5. False when the room
-     * was saved again meanwhile: that Save has a job of its own, which says how it ends.
-     */
-    fun done(context: Context, id: String, names: String, save: Long): Boolean = change(context, id) { k ->
-        k.names = names
+    /** The room's send is through: the Save of the moment [save] is with S5. False when the room was saved again meanwhile: that Save has a job of its own, which says how it ends. */
+    fun done(context: Context, id: String, save: Long): Boolean = change(context, id) { k ->
         (k.save <= save).also { if (it) k.save = 0 }
     }
 
@@ -481,8 +480,8 @@ internal object PublicRooms {
     /** What [id] waits for the person to decide, or null. */
     fun question(context: Context, id: String): Question? {
         val k = read(context, id) ?: return null
-        val who = who(context)
-        if (!PublicSend.mine(k.account, who)) return if (who == null || k.not == who) null else Question(Ask.ACCOUNT)
+        val marks = marks(context)
+        if (!PublicSend.mine(k.account, marks)) return if (marks.isEmpty() || k.not in marks) null else Question(Ask.ACCOUNT)
         if (k.ask != null && AsIsUpload.stateOf(context, id) == "refused") return Question(Ask.NEWER) // text:value an upload state, never shown
         val figures = if (k.unsure) stays(k, SurveyPrepStore(context).load(id)) else emptyList()
         return if (figures.isEmpty()) null else Question(Ask.FIGURES, figures)
@@ -493,7 +492,7 @@ internal object PublicRooms {
      * that one's from here on; or it is left as it is, and asked about again after the next Save.
      */
     fun answerAccount(context: Context, id: String, send: Boolean) {
-        val who = who(context)
+        val who = marks(context).firstOrNull()
         if (!send) return change(context, id) { it.not = who }
         // what is the room's own goes with it; what S5 has of it under the other account does not count here
         val was = read(context, id)

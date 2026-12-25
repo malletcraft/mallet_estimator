@@ -350,10 +350,41 @@ class PublicSigninTest {
         assertEquals(one, PublicSignin.account(token("""{"name":"\"sub\":\"9\"","sub":"110022"}""")), "a name cannot pass for the id")
         assertTrue(PublicSignin.account(token("""{"sub":"110023"}""")) != one)
         for (no in listOf("", "x", "a.b.c", token("""{"email":"mira@example.test"}"""), token("{}"))) assertNull(PublicSignin.account(no), no)
-        // it is taken from every token that signs somebody in, and kept while S5 says anything of the account without one
-        val state = app("PublicSigninClient.kt")
-        assertTrue("who = PublicSignin.account(t.idToken)," in state.substringAfter("suspend fun signIn() = once {")); assertTrue("who = who ?: if (same) was.who else null," in state)
-        assertEquals(1, count(app("PublicSession.kt"), "PublicAccount.heard(context, v, email, PublicSignin.account(idToken))"))
+    }
+
+    @Test fun `a room is kept under the account's own mark, and under its e-mail's until Google has named the account`() {
+        val named = PublicSignin.marks("one", "Mira@Example.test"); val before = PublicSignin.marks(null, " mira@example.TEST ")
+        assertEquals("one", named.first(), "the mark that is noted"); assertEquals(1, before.size)
+        assertEquals(before.single(), named.last(), "a room saved before Google named her is hers afterwards, however the address was written")
+        assertFalse("mira" in before.single() || "@" in before.single(), "it lies beside the rooms, which a backup carries")
+        assertTrue(before.single() !in PublicSignin.marks("two", "asha@example.test")); assertEquals(emptyList(), PublicSignin.marks(null, " "), "nobody is signed in")
+        // the phone has no other word for it, and no job runs that does not know its account: a mark that is there is never blanked
+        assertEquals(1, count(app("PublicSigninClient.kt"), "val marks: List<String> get() = PublicSignin.marks(who, email)"))
+        val rooms = app("PublicRooms.kt")
+        assertEquals(1, count(rooms, "private fun marks(context: Context): List<String> = PublicAccount.read(context).marks")); assertFalse("PublicAccount.read(context).who" in rooms)
+        assertFalse(Regex("""\.account = null""").containsMatchIn(rooms)); assertTrue("if (who == null || who != account.who ||" in app("AsIsUpload.kt"))
+    }
+
+    @Test fun `a credential and its account are one thing - whose it is is noted before anything is asked with it`() {
+        val holder = app("PublicToken.kt"); val state = app("PublicSigninClient.kt"); val home = app("PublicSession.kt")
+        // the one door a Google token comes in by: another account's session goes, the account is noted, then the token is held -- all of it, or nothing after a sign-out
+        val hold = holder.substringAfter("fun hold(context: Context, token: GoogleResult.Token, at: Int): Boolean = PublicSession.during(at) {").substringBefore("} != null")
+        val steps = listOf("PublicSession.drop(it)", "PublicAccount.named(context, token.email, who)", "held = token.idToken").map { hold.indexOf(it) }
+        assertTrue(steps[0] in 0 until steps[1] && steps[1] < steps[2], "$steps")
+        assertEquals(1, Regex("""\bheld = (?!null)""").findAll(holder).count(), "nothing else puts one there")
+        assertEquals(2, listOf(holder, state).sumOf { count(it, "hold(a, token, at)") + count(it, "PublicToken.hold(context, it, at)") }, "after the silent ask and after the tap")
+        val fresh = holder.substringAfter("suspend fun fresh("); assertTrue(fresh.indexOf("if (!hold(a, token, at)) return null") in 0 until fresh.indexOf("PublicSession.begin(token.idToken, at)"))
+        val talk = state.substringAfter("private suspend fun talk() = once {").substringBefore("\n    }\n")
+        assertTrue(talk.indexOf("token(silentFirst = true, at)") in 0 until talk.indexOf("PublicSession.begin(t.idToken, at)"), "\"Sign in again\" with another account: the phone is that one's whether S5 answers or not")
+        // another account starts with no status, so nothing of the one before goes with its token
+        val named = state.substringAfter("fun named(context: Context, email: String, who: String?) {").substringBefore("\n        }\n")
+        assertTrue("if (who != null && was.who != null) who == was.who else was.email.equals(email, ignoreCase = true)" in named && "(if (same) was else PublicAccount()).copy(welcomed = true, email = email, who = who)" in named, named)
+        // the session keeps the account Google named as it was begun; whose a credential is, is read from it alone
+        assertEquals(1, count(home, "me.session?.let { put(it, account) }")); assertTrue("fun whose(session: String): String? = synchronized(LOCK) { who.takeIf { session == held } }" in home)
+        assertTrue("fun whose(credential: String): String? = PublicSession.whose(credential) ?: PublicSignin.account(credential)" in holder)
+        // and what S5 answers is about the account it was asked with, or it is dropped
+        assertTrue("if (who == null || who != was.who) return false" in state.substringAfter("fun heard(context: Context, v: PublicSignin.Verdict, who: String?): Boolean {"))
+        assertTrue("!PublicAccount.heard(context, v, account)) me.session" in home, "a session begun for one account is not kept for another: S5 is told to end it")
     }
 
     @Test fun `S5's session has one home, which no backup carries, no log prints and only a 401 or a sign-out empties`() {
@@ -366,13 +397,14 @@ class PublicSigninTest {
         // who ends it: the holder, for a 401 it was handed, and the state's own 401 -- nothing else, so no failed call does
         val drops = File("../app/src/main/kotlin").walkTopDown().filter { it.isFile && it.extension == "kt" }
             .associate { it.name to count(it.readText(), "PublicSession.drop(") }.filterValues { it > 0 }
-        assertEquals(mapOf("PublicToken.kt" to 2, "PublicSigninClient.kt" to 1), drops)
+        // (and one place where another account takes the phone over: its predecessor's session goes with it, 25 Dec 2026)
+        assertEquals(mapOf("PublicToken.kt" to 3, "PublicSigninClient.kt" to 1), drops)
         val state = app("PublicSigninClient.kt")
         assertTrue(state.indexOf("if (v == null || v === PublicSignin.Verdict.SignInAgain) {") in 0 until state.indexOf("session?.let { PublicSession.drop(it) }"), "on a 401 alone")
         // a sign-out empties the phone first, then tells S5 -- whatever it answers -- and an answer still on its way writes nothing back
         val out = state.substringAfter("suspend fun signOut() {")
         assertTrue(out.indexOf("val session = PublicSession.forget()") in 0 until out.indexOf("if (session != null) PublicApi.signout(session)"))
-        assertTrue("if (epoch != at || context == null) me.session" in home && "if (epoch != at) return null" in home)
+        assertTrue("if (epoch != at || context == null || " in home && "if (during(at) { PublicAccount.heard(context, v, who) } != true) return null" in home)
         // it is there before anything can ask for it, in a public copy only
         assertEquals(1, count(app("SitePhotosApp.kt"), "if (BuildConfig.PUBLIC_SIGNIN) PublicSession.load(this)"))
     }
@@ -385,12 +417,12 @@ class PublicSigninTest {
         assertFalse(Regex("""\b(while|repeat|for)\b\s*\(""").containsMatchIn(fresh), "nothing here goes round")
         val state = app("PublicSigninClient.kt")
         val signIn = state.substringAfter("suspend fun signIn() = once {").substringBefore("/** \"Send to MCFT\"")
-        assertTrue("if (v is PublicSignin.Verdict.Answered && PublicSignin.known(v.me.status)) heard(PublicSession.begin(t.idToken, t.email, at), at)" in signIn,
+        assertTrue("if (v is PublicSignin.Verdict.Answered && PublicSignin.known(v.me.status)) heard(PublicSession.begin(t.idToken, at), at)" in signIn,
             "Continue with Google signs in an account S5 knows; signin is never called for one it does not")
         assertEquals(1, count(signIn, "PublicSession.begin(")); assertFalse("PublicApi.signin(" in state.substringAfter("class PublicSigninState"), "the session is begun in one place")
         val home = app("PublicSession.kt")
         for (guard in listOf("PublicToken.current() ?: (if (knows) PublicToken.fresh() else null) ?: return null", "if (v === PublicSignin.Verdict.SignInAgain && knows)",
-            "if (held == null && google != null && PublicSignin.known(me.status)) begin(google, a.email)"))
+            "if (held == null && google != null && PublicSignin.known(me.status)) begin(google)"))
             assertEquals(1, count(home, guard), "the quiet look puts nobody on MCFT's list: $guard")
     }
 
@@ -402,11 +434,14 @@ class PublicSigninTest {
         // each tap takes the turn before anything else, and hands it to every step after a wait
         for (op in listOf("suspend fun signIn() = once {", "private suspend fun talk() = once {"))
             assertTrue(state.substringAfter(op).trimStart().startsWith("val at = PublicSession.turn()"), op)
-        assertFalse(Regex("""PublicSession\.begin\([^)]*email\)""").containsMatchIn(state), "no session is begun without it"); assertFalse(Regex("""token\(silentFirst = (true|false)\)""").containsMatchIn(state))
+        assertFalse(Regex("""PublicSession\.begin\([^,)]*\)""").containsMatchIn(state), "no session is begun without it"); assertFalse(Regex("""token\(silentFirst = (true|false)\)""").containsMatchIn(state))
         val token = state.substringAfter("private suspend fun token(").substringBefore("\n    }\n")
         assertEquals(2, count(token, "if (PublicSession.turn() != at) return null"), "before Google is asked, and before its answer is held")
         assertTrue(token.lastIndexOf("if (PublicSession.turn() != at) return null") in token.lastIndexOf("GoogleIdentity.idToken(") until token.indexOf("PublicToken.hold("))
-        assertTrue("if (it is PublicSignin.Verdict.Answered && PublicSession.turn() == at) PublicAccount.heard(" in state)
+        // what is kept of a sign-in is kept while it stands, in one step with the check: a sign-out comes before it or after it
+        assertEquals(1, count(home, "fun <T> during(at: Int, what: () -> T): T? = synchronized(LOCK) { if (epoch == at) what() else null }"))
+        assertTrue("PublicApi.me(session).also { PublicSession.heard(context, it, who, at) }" in state)
+        assertTrue("val at = PublicSession.turn()" in app("PublicToken.kt").substringAfter("suspend fun fresh(").substringBefore("GoogleIdentity.idToken("), "the silent ask takes its turn before Google is asked")
         assertTrue(state.substringAfter("private fun heard(v: PublicSignin.Verdict, at: Int) {").trimStart().startsWith("if (PublicSession.turn() != at) return"))
     }
 

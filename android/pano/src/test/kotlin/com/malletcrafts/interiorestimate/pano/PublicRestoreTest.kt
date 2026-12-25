@@ -312,19 +312,6 @@ class PublicRestoreTest {
         assertFalse(PublicRestore.comes(asked = false, signedIn = false, empty = false), "one of them may have been deleted here, by a build that noted no deletes")
     }
 
-    @Test fun `a room follows the client it was renamed to only where nothing else can be meant`() {
-        fun p(client: String, site: String, title: String) = TreeNav.P("", client, site, title)
-        val record = mapOf("site" to "Flat 17", "client_name" to "Asha", "project_title" to "2BHK")
-        fun now(vararg projects: TreeNav.P, r: Map<String, Any?> = record, client: String = "Asha") = PublicRestore.renamed(client, "2BHK", r, projects.toList())
-        assertEquals("Asha Rao", now(p("Asha Rao", " flat 17", "2bhk"), p("Meera", "Sea View", "Shop")))
-        assertNull(now(p("Asha Rao", "Flat 17", "2BHK"), p("asha", "Elsewhere", "Shop")), "the client is still here: her project was deleted, or given another title")
-        assertNull(now(p("Meera", "Sea View", "2BHK")), "somebody else's project of that title: a room is never given to another client by its title alone")
-        assertNull(now(p("Asha Rao", "Flat 17", "2BHK"), p("Meera", "Flat 17", "2BHK")), "two it could be")
-        assertNull(now(p("Asha Rao", "Flat 17", "2BHK"), r = record - "site")); assertNull(now(p("Asha Rao", Renames.NO_SITE, "2BHK"), r = record + ("site" to Renames.NO_SITE)), "no site says nothing")
-        assertNull(now(p(TreeNav.NO_CLIENT, "Flat 17", "2BHK")), "no client is no name"); assertNull(now(p("Asha Rao", "Flat 17", "2BHK"), client = TreeNav.NO_CLIENT), "and one without a client is asked about")
-        assertNull(now())
-    }
-
     @Test fun `a capture's id is a safe file name`() {
         for (ok in listOf("MCAP-0a1b2c3d4e5f", "a", "7", "x".repeat(80), "a.b_c-d")) assertTrue(PublicRestore.idOk(ok), ok)
         for (no in listOf("", ".", "..", "../x", "a/b", "a b", "-a", "_a", "x".repeat(81), "é1", "a\u0000")) assertFalse(PublicRestore.idOk(no), no)
@@ -374,7 +361,7 @@ class RoomsBackPinsTest {
         val rooms = app("PublicRooms.kt"); val main = app("MainActivity.kt"); val up = app("AsIsUpload.kt")
         // S5 goes on being told the title it has, by the record and by what is compared with it
         assertEquals(1, count(up, "projectTitle = if (BuildConfig.PUBLIC_SIGNIN) PublicRooms.title(ctx, c) else c.projectTitle,"))
-        assertTrue("title(context, c)," in rooms.substringAfter("fun names(context: Context, c: CaptureStore.Capture): String = listOf(").substringBefore(").joinToString"))
+        assertTrue("\"project_title\" to title(context, c)" in rooms.substringAfter("fun names(context: Context, c: CaptureStore.Capture): String = PublicSend.names("))
         // the rooms the question lists are the rooms the answer moves
         assertEquals(1, count(main, "NameClientDialog(title, cat.localSiteFor(TreeNav.NO_CLIENT, title), PublicRooms.unnamed(queue, title),"))
         val name = rooms.substringAfter("fun nameClient(").substringBefore("\n    }\n")
@@ -426,8 +413,6 @@ class RoomsBackPinsTest {
             "if (!PublicRestore.comes(asked, prefs(context).getBoolean(KEY_DUE, false), all.isEmpty()) && offered.isNotEmpty()) {", "putStringSet(KEY_OFFER, offered)", "return true", "bring(context, row, me)")
         assertEquals(1, count(app("PublicSigninClient.kt"), "RoomsBack.signedIn(context)")); assertTrue("RoomsBack.signedIn(context)" in app("PublicSigninClient.kt").substringAfter("suspend fun signIn() = once {").substringBefore("/** \"Send to MCFT\""))
         assertEquals(1, count(app("MainActivity.kt"), "if (client == null && proj == null && PublicSignin.canSend(pub.phase)) RoomsOfferBanner()"), "offered over the list of clients")
-        // a room follows its renamed client once, at the first look at an earlier build's: from then on a rename moves it by itself
-        assertEquals(1, count(app("PublicRooms.kt"), "if (stored != null && was.names == null) PublicRestore.renamed("))
         // rooms that are here and listed nowhere are listed again only when the person asks for their rooms: the project may have been deleted
         assertEquals(1, count(run, "if (asked) relist(context) else 0"))
         val ui = app("PublicSigninUi.kt")

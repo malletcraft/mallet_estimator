@@ -34,7 +34,7 @@ object PublicRestore {
         return LinkedHashMap<String, Any?>().also { o -> for ((k, x) in m) if (k is String) o[k] = x }
     }
 
-    private fun instant(v: Any?): Instant? = (v as? String)?.let { t ->
+    internal fun instant(v: Any?): Instant? = (v as? String)?.let { t ->
         runCatching { OffsetDateTime.parse(t).toInstant() }.getOrNull() ?: runCatching { Instant.parse(t) }.getOrNull()
     }
 
@@ -63,19 +63,6 @@ object PublicRestore {
      * have been deleted here before anything noted it.
      */
     fun comes(asked: Boolean, signedIn: Boolean, empty: Boolean): Boolean = asked || signedIn || empty
-
-    /**
-     * WHOSE ROOM IT IS NOW, where its client was renamed on this phone and the room stayed behind under the old name: until
-     * 25 Dec 2026 a room S5 had did not follow a rename. That is known where the room's [client] has no project here any
-     * more, and one project alone has its [title] at the site S5's [record] has for it. Null: it is not known -- the project
-     * may have been deleted here -- and nothing is changed.
-     */
-    fun renamed(client: String, title: String, record: Map<String, Any?>, projects: List<TreeNav.P>): String? {
-        fun same(a: String, b: String) = Renames.key(a) == Renames.key(b)
-        val site = Renames.recordSite(record["site"] as? String) ?: return null // text:value the record's key
-        if (!ClientNames.named(client) || projects.any { same(it.client, client) }) return null
-        return projects.filter { same(it.title, title) }.singleOrNull { same(it.site, site) }?.client?.takeIf { ClientNames.named(it) }
-    }
 
     /**
      * UNTIL THIS MOMENT S5 COULD WRITE THE SENDER AS THE CLIENT (22:26 IST, 23 Dec 2026): a record stored before it whose

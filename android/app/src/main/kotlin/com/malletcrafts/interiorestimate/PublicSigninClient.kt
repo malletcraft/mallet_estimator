@@ -61,10 +61,13 @@ data class PublicAccount(
     val email: String = "",
     val status: PublicSignin.Status? = null,
     val requestedAt: Long? = null,
-    /** Which account it is (PublicSignin.account): what a room is kept under. Null until Google has said, for one signed in under an earlier build. */
+    /** Which account it is (PublicSignin.account). Null until Google has named it to this build, for one signed in under an earlier build. */
     val who: String? = null,
 ) {
     val signedIn: Boolean get() = email.isNotBlank()
+
+    /** What its rooms are kept under on this phone, the one to note first; none when nobody is signed in. */
+    val marks: List<String> get() = PublicSignin.marks(who, email)
 
     companion object {
         private const val PREFS = "public_signin"
@@ -95,23 +98,29 @@ data class PublicAccount(
         }
 
         /**
-         * S5's answer [v] about [email], kept: its status, and when this phone first saw it pending. Another account
-         * than the one held starts afresh; an answer that gave no status changes nothing (PublicSignin.next). [who]: the
-         * account Google's token was for, where one was sent; else it is the one held, under whatever e-mail S5 has for it.
+         * GOOGLE HAS NAMED THE ACCOUNT, by its [email] and by its own id ([who], PublicSignin.account): it is this phone's
+         * from here on, whatever S5 answers next (PublicToken.hold). The one that is held keeps its status, under a new
+         * e-mail too; another one starts with none.
          */
-        fun heard(context: Context, v: PublicSignin.Verdict, email: String, who: String? = null) {
+        fun named(context: Context, email: String, who: String?) {
             val was = read(context)
-            val same = was.email.equals(email, ignoreCase = true)
-            val before = if (same) was.status else null
-            val after = PublicSignin.next(before, v)
+            val same = if (who != null && was.who != null) who == was.who else was.email.equals(email, ignoreCase = true)
+            write(context, (if (same) was else PublicAccount()).copy(welcomed = true, email = email, who = who))
+        }
+
+        /**
+         * S5's answer [v] to a call made for the account [who] (PublicToken.whose), kept: its status, its e-mail as S5 has
+         * it, and when this phone first saw it pending. An answer that gave no status changes nothing (PublicSignin.next).
+         * False, and nothing is kept, where another account is signed in by now.
+         */
+        fun heard(context: Context, v: PublicSignin.Verdict, who: String?): Boolean {
+            val was = read(context)
+            if (who == null || who != was.who) return false
+            val after = PublicSignin.next(was.status, v)
             val said = (v as? PublicSignin.Verdict.Answered)?.me?.email ?: ""
-            write(context, PublicAccount(
-                welcomed = true,
-                email = said.ifBlank { email },
-                status = after,
-                requestedAt = PublicSignin.requestedAt(if (same) was.requestedAt else null, before, after, System.currentTimeMillis()),
-                who = who ?: if (same) was.who else null,
-            ))
+            write(context, was.copy(email = said.ifBlank { was.email }, status = after,
+                requestedAt = PublicSignin.requestedAt(was.requestedAt, was.status, after, System.currentTimeMillis())))
+            return true
         }
 
         /** Set while Google's own sheet is open, and found still set when the screen starts anew: the sheet's answer was lost with the old one. */
@@ -212,8 +221,8 @@ class PublicSigninState(private val context: Context) {
         } else first
         if (PublicSession.turn() != at) return null
         return when (r) {
-            // Kept in memory (PublicToken): it begins S5's session, and stands in for it with an S5 that gives none.
-            is GoogleResult.Token -> r.also { PublicToken.hold(it.idToken) }
+            // Kept in memory (PublicToken), its account with it: it begins S5's session, and stands in for it with an S5 that gives none.
+            is GoogleResult.Token -> r.takeIf { PublicToken.hold(context, it, at) }
             is GoogleResult.None -> {
                 none = r.why
                 null
@@ -221,24 +230,17 @@ class PublicSigninState(private val context: Context) {
         }
     }
 
-    /** "Continue with Google": learns the account, and asks MCFT nothing. The same e-mail keeps the status this phone knows. */
+    /** "Continue with Google": learns the account (PublicAccount.named), and asks MCFT nothing. */
     suspend fun signIn() = once {
         val at = PublicSession.turn()
         val t = token(silentFirst = false, at) ?: return@once
-        val same = account.email.equals(t.email, ignoreCase = true)
         verdict = null
-        save(PublicAccount(
-            welcomed = true,
-            email = t.email,
-            status = if (same) account.status else null,
-            requestedAt = if (same) account.requestedAt else null,
-            who = PublicSignin.account(t.idToken),
-        ))
+        account = PublicAccount.read(context)
         RoomsBack.signedIn(context)
         screen = null
         // An account S5 knows already is signed in now, by this one tap; one it does not is on nobody's list until "Send to MCFT".
         val v = PublicApi.me(t.idToken)
-        if (v is PublicSignin.Verdict.Answered && PublicSignin.known(v.me.status)) heard(PublicSession.begin(t.idToken, t.email, at), at)
+        if (v is PublicSignin.Verdict.Answered && PublicSignin.known(v.me.status)) heard(PublicSession.begin(t.idToken, at), at)
     }
 
     /** "Send to MCFT": asks S5 for sync, once; S5 answers with the account's status. */
@@ -256,12 +258,12 @@ class PublicSigninState(private val context: Context) {
         val at = PublicSession.turn()
         val session = PublicSession.held
         var v: PublicSignin.Verdict? =
-            if (session != null) PublicApi.me(session).also { if (it is PublicSignin.Verdict.Answered && PublicSession.turn() == at) PublicAccount.heard(context, it, account.email) }
-            else PublicToken.google()?.let { PublicSession.begin(it, account.email, at) }
+            if (session != null) PublicToken.whose(session).let { who -> PublicApi.me(session).also { PublicSession.heard(context, it, who, at) } }
+            else PublicToken.google()?.let { PublicSession.begin(it, at) }
         if (v == null || v === PublicSignin.Verdict.SignInAgain) {
             session?.let { PublicSession.drop(it) }
             val t = token(silentFirst = true, at) ?: return@once
-            v = PublicSession.begin(t.idToken, t.email, at)
+            v = PublicSession.begin(t.idToken, at)
         }
         heard(v, at)
     }

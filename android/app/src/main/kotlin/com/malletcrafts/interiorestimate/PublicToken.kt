@@ -1,6 +1,7 @@
 package com.malletcrafts.interiorestimate
 
 import android.app.Activity
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -55,11 +56,25 @@ internal object PublicToken {
     /** Google's own token alone, which is what begins a session; null when none is held. */
     fun google(): String? = held
 
-    /** A token Google just gave, on a tap or silently. */
-    fun hold(token: String) {
-        held = token
+    /**
+     * WHICH ACCOUNT [credential] IS FOR (PublicSignin.account), as S5 reads it: the one whose sign-in began the session, or the
+     * one Google's token names -- never what this phone says of itself by now. A room goes to its own account's project alone,
+     * so this is what a job asks before it sends one. Null for one that is no longer held.
+     */
+    fun whose(credential: String): String? = PublicSession.whose(credential) ?: PublicSignin.account(credential)
+
+    /**
+     * A TOKEN GOOGLE JUST GAVE, on a tap or silently, is held together with its account: this phone is signed in with that one
+     * from here on (PublicAccount.named), before anything is asked with the token, and the session of another one goes. False,
+     * and nothing is held, when the person has signed out since [at] (PublicSession.turn).
+     */
+    fun hold(context: Context, token: GoogleResult.Token, at: Int): Boolean = PublicSession.during(at) {
+        val who = PublicSignin.account(token.idToken)
+        PublicSession.held?.let { if (PublicSession.whose(it) != who) PublicSession.drop(it) }
+        PublicAccount.named(context, token.email, who)
+        held = token.idToken
         signInAgain = false
-    }
+    } != null
 
     /** Sign out: nothing is held and nothing is owed. */
     fun forget() {
@@ -96,6 +111,7 @@ internal object PublicToken {
             held = null
             val a = activity?.get() ?: return null
             if (signInAgain) return null
+            val at = PublicSession.turn()
             val r = withTimeoutOrNull(ASK_MS) {
                 withContext(Dispatchers.Main) { GoogleIdentity.idToken(a, BuildConfig.GOOGLE_WEB_CLIENT_ID, silent = true) }
             }
@@ -105,8 +121,8 @@ internal object PublicToken {
                 signInAgain = true
                 return null
             }
-            hold(token.idToken)
-            return when (PublicSession.begin(token.idToken, token.email)) {
+            if (!hold(a, token, at)) return null
+            return when (PublicSession.begin(token.idToken, at)) {
                 is PublicSignin.Verdict.Answered -> current()
                 PublicSignin.Verdict.SignInAgain -> {
                     refused()

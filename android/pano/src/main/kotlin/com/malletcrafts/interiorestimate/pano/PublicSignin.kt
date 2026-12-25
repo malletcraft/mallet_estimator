@@ -103,6 +103,14 @@ object PublicSignin {
     fun account(idToken: String): String? = runCatching { String(java.util.Base64.getUrlDecoder().decode(idToken.split('.')[1]), Charsets.UTF_8) }.getOrNull()
         ?.let { Regex("\"sub\"\\s*:\\s*\"([^\"]+)\"").find(it) }?.let { ClientNames.digest(it.groupValues[1]) } // text:value a claim of Google's token
 
+    /**
+     * WHAT THE ROOMS OF THE ACCOUNT THAT IS SIGNED IN ARE KEPT UNDER ON THIS PHONE (PublicSend.mine), the mark to note first:
+     * [who], as [account] gives it; and one made of its [email], for one that signed in under an earlier build and that
+     * Google has not named to this one yet: a room saved meanwhile is that person's all the same. None: nobody is signed in.
+     */
+    fun marks(who: String?, email: String): List<String> =
+        listOfNotNull(who, email.trim().lowercase().ifEmpty { null }?.let { ClientNames.digest(it) })
+
     /** When this phone first saw its account pending: the moment it enters PENDING, else what was kept; S5 sends no date. */
     fun requestedAt(was: Long?, before: Status?, after: Status?, now: Long): Long? = when {
         after == Status.PENDING && before != Status.PENDING -> now

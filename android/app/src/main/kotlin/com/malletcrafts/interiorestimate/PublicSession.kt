@@ -23,6 +23,7 @@ internal object PublicSession {
     private const val TAG = "PublicSession"
     private const val PREFS = "public_signin" // text:value a prefs file name, never shown
     private const val KEY = "session" // text:value a stored key, never shown
+    private const val KEY_WHO = "session_who" // text:value a stored key, never shown
 
     private val LOCK = Any()
     private var app: Context? = null
@@ -33,21 +34,32 @@ internal object PublicSession {
     /** The sign-in as it stands, to be handed back by what takes a while ([begin]): another one means that somebody signed out meanwhile. */
     fun turn(): Int = synchronized(LOCK) { epoch }
 
+    /** [what] is done where nobody has signed out since [at], and nobody can while it is done: a sign-out comes after it, and takes away what it kept. Else null. */
+    fun <T> during(at: Int, what: () -> T): T? = synchronized(LOCK) { if (epoch == at) what() else null }
+
     /** The session held now, or null. */
     @Volatile var held: String? = null
         private set
+
+    /** The account [held] is for (PublicSignin.account): the one Google named as it was begun, whoever is signed in by now. */
+    private var who: String? = null
+
+    /** The account [session] is for, while it is the one held. */
+    fun whose(session: String): String? = synchronized(LOCK) { who.takeIf { session == held } }
 
     private fun prefs() = app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** As the process of a public copy starts (SitePhotosApp), and at the head of each of its jobs: WorkManager may start one before that. */
     fun load(context: Context) = synchronized(LOCK) {
         app = context.applicationContext
-        held = prefs()?.getString(KEY, null)?.takeIf { it.isNotBlank() }
+        who = prefs()?.getString(KEY_WHO, null)
+        held = prefs()?.getString(KEY, null)?.takeIf { it.isNotBlank() && who != null } // whose it is not known: it is none
     }
 
-    private fun put(session: String?) {
+    private fun put(session: String?, account: String? = null) {
         held = session
-        prefs()?.edit()?.apply { if (session == null) remove(KEY) else putString(KEY, session) }?.apply()
+        who = account
+        prefs()?.edit()?.apply { if (session == null) remove(KEY).remove(KEY_WHO) else putString(KEY, session).putString(KEY_WHO, account) }?.apply()
     }
 
     /** S5 refused [session] with a 401: it is over. Another one, begun meanwhile, stays. */
@@ -60,22 +72,23 @@ internal object PublicSession {
     }
 
     /**
-     * ONE GOOGLE SIGN-IN: S5 is told who [email] is by Google's [idToken], and answers what it holds of the account and a
-     * session, both kept. An S5 from before sessions answers none, and Google's token goes on being sent. S5 records an
-     * account it does not know as asking for approval, so this is called for one it knows (PublicSignin.known) or on the
-     * person's own tap to ask. A sign-out meanwhile stands -- since [at], where the tap was -- : nothing is asked any more,
-     * nothing of an answer is kept, and S5 is told to end it.
+     * ONE GOOGLE SIGN-IN: S5 is told who the person is by Google's [idToken], whose account is noted already
+     * (PublicToken.hold), and answers what it holds of the account and a session, both kept. An S5 from before sessions
+     * answers none, and Google's token goes on being sent. S5 records an account it does not know as asking for approval,
+     * so this is called for one it knows (PublicSignin.known) or on the person's own tap to ask. A sign-out meanwhile stands
+     * -- since [at], where the tap was -- and so does a sign-in with another account: nothing is asked any more, nothing of
+     * an answer is kept, and S5 is told to end it.
      */
-    suspend fun begin(idToken: String, email: String, at: Int = turn()): PublicSignin.Verdict {
+    suspend fun begin(idToken: String, at: Int = turn()): PublicSignin.Verdict {
         if (turn() != at) return PublicSignin.Verdict.SignInAgain
         val v = PublicApi.signin(idToken)
         val me = (v as? PublicSignin.Verdict.Answered)?.me ?: return v
         val stale = synchronized(LOCK) {
             val context = app
-            if (epoch != at || context == null) me.session
+            val account = PublicSignin.account(idToken)
+            if (epoch != at || context == null || !PublicAccount.heard(context, v, account)) me.session
             else {
-                PublicAccount.heard(context, v, email, PublicSignin.account(idToken))
-                me.session?.let { put(it) }
+                me.session?.let { put(it, account) }
                 null
             }
         }
@@ -105,15 +118,19 @@ internal object PublicSession {
         val approved = PublicSignin.canSend(PublicSignin.phase(true, a.status))
         if (!now && System.currentTimeMillis() - looked < if (approved) LOOK_MS else WAITING_LOOK_MS) return null
         return try {
-            val at = synchronized(LOCK) { epoch }
+            val at = turn()
             val knows = PublicSignin.known(a.status)
             val with = PublicToken.current() ?: (if (knows) PublicToken.fresh() else null) ?: return null
+            var account = PublicToken.whose(with)
             var v = PublicApi.me(with)
-            if (v === PublicSignin.Verdict.SignInAgain && knows) v = PublicToken.fresh(with)?.let { PublicApi.me(it) } ?: v
-            val me = heard(context, v, a.email, at) ?: return null
+            if (v === PublicSignin.Verdict.SignInAgain && knows) PublicToken.fresh(with)?.let {
+                account = PublicToken.whose(it)
+                v = PublicApi.me(it)
+            }
+            val me = heard(context, v, account, at) ?: return null
             // S5 knows the account and Google's own token is still in hand: the session is begun now, for good
             val google = PublicToken.google()
-            if (held == null && google != null && PublicSignin.known(me.status)) begin(google, a.email)
+            if (held == null && google != null && PublicSignin.known(me.status)) begin(google)
             me
         } catch (e: CancellationException) {
             throw e
@@ -123,14 +140,11 @@ internal object PublicSession {
         }
     }
 
-    /** What a look was told, kept -- unless the person signed out while it was on its way. */
-    private fun heard(context: Context, v: PublicSignin.Verdict, email: String, at: Int): PublicSignin.Me? {
+    /** What S5 answered about the account [who], kept (PublicAccount.heard) -- unless the person signed out since [at], or signed in with another account: then null, as for no answer. */
+    fun heard(context: Context, v: PublicSignin.Verdict, who: String?, at: Int): PublicSignin.Me? {
         val me = (v as? PublicSignin.Verdict.Answered)?.me ?: return null
-        synchronized(LOCK) {
-            if (epoch != at) return null
-            looked = System.currentTimeMillis()
-            PublicAccount.heard(context, v, email)
-        }
+        if (during(at) { PublicAccount.heard(context, v, who) } != true) return null
+        looked = System.currentTimeMillis()
         return me
     }
 }
