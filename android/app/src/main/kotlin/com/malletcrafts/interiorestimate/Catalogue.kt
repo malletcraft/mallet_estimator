@@ -156,6 +156,14 @@ class Catalogue(context: Context) {
         val note: String,
     )
 
+    /**
+     * Whether the rooms of this phone have been listed by their client before (RoomsBack.split): kept with the rows it is
+     * about, so that a backup, which carries them, carries it too. A public copy's.
+     */
+    var split: Boolean
+        get() = prefs.getBoolean("split", false)
+        set(v) { prefs.edit().putBoolean("split", v).commit() }
+
     private fun locals(): List<Local> {
         val raw = prefs.getString("local_sites", "[]") ?: "[]"
         val arr = runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
@@ -1428,3 +1436,10 @@ class Catalogue(context: Context) {
         )
     }
 }
+
+/** Whether the project [title] of [client] lists this capture (TreeKeep.lists): every list, count, tile, export and pack of a project's rooms asks this. */
+internal fun CaptureStore.Capture.isIn(client: String, title: String): Boolean =
+    TreeKeep.lists(client, title, customerName, projectTitle, byClient = BuildConfig.PUBLIC_SIGNIN)
+
+/** The same of [project], as the tree lists it; null: none is open. */
+internal fun CaptureStore.Capture.isIn(project: Catalogue.Project?): Boolean = isIn(project?.client.orEmpty(), project?.title.orEmpty())

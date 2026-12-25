@@ -178,26 +178,45 @@ internal object RoomsBack {
         File(c.panoPath).exists() || SurveyPrepStore(context).exists(c.deviceId) && PublicRooms.read(context, c.deviceId)?.filling != true
 
     /**
-     * The rooms that are here and in no project the tree lists, so nobody can open them: in the builds before 25 Dec 2026 a room
-     * S5 had stayed behind when its project was renamed. A project's screen lists its rooms by its title alone, whichever client
-     * they are filed under, so this asks no more than that.
+     * The rooms that are here and that no project of the tree lists ([isIn]), so nobody can open them: their project was deleted
+     * on this phone, or a build before 25 Dec 2026 renamed it, and a room S5 had stayed behind.
      */
     private fun hidden(context: Context): List<CaptureStore.Capture> {
         val store = CaptureStore(context)
         val listed = Catalogue(context).projects(store.masters())
-        return store.all().filter { c -> !TourDemo.isDemoCapture(c.deviceId) && listed.none { it.title.equals(c.projectTitle, true) } }
+        return store.all().filter { c -> !TourDemo.isDemoCapture(c.deviceId) && listed.none { c.isIn(it) } }
     }
 
     /** Those of [ids] that cannot be opened here: not on this phone, not whole, or in no project the tree lists -- but not one that was deleted here. */
     private fun closed(context: Context, ids: Set<String>): Set<String> = ids - gone(context) -
         (CaptureStore(context).all().filter { whole(context, it) } - hidden(context).toSet()).map { it.deviceId }.toSet()
 
-    /** The hidden ones listed again, each under its own client in the project S5 has it in, for a person who asked for their rooms -- but one that is to be filled first ([file]). How many. */
-    private suspend fun relist(context: Context): Int = withContext(Dispatchers.Main) {
+    /** [rooms], which are [hidden], listed again: each under the client it is filed under, in the project S5 has it in. On the main thread, where the catalogue is written. */
+    private fun list(context: Context, rooms: List<CaptureStore.Capture>) {
         val store = CaptureStore(context)
-        hidden(context).filter { whole(context, it) }.onEach { c ->
-            store.setNames(c.deviceId, c.customerName, Catalogue(context).place(store.masters(), c.customerName, PublicRooms.placed(context, c), PublicRooms.called(context, c)))
-        }.size
+        for (c in rooms) {
+            val client = c.customerName.ifBlank { TreeNav.NO_CLIENT }
+            store.setNames(c.deviceId, client, Catalogue(context).place(store.masters(), client, PublicRooms.placed(context, c), PublicRooms.called(context, c)))
+        }
+    }
+
+    /** The hidden ones listed again, for a person who asked for their rooms -- but one that is to be filled first ([file]). How many. */
+    private suspend fun relist(context: Context): Int = withContext(Dispatchers.Main) {
+        hidden(context).filter { whole(context, it) }.also { list(context, it) }.size
+    }
+
+    /**
+     * ONCE, AS THE FIRST BUILD STARTS THAT LISTS A PROJECT'S ROOMS BY ITS CLIENT TOO (TreeKeep.lists): the rooms only the title
+     * showed, under another client's project, are listed under the client they are filed under -- a client renamed on a build
+     * before run 420 left them behind under its old name. Nobody's client is changed: that is the person's to put right. What
+     * no title showed stays hidden, for its project may have been deleted here.
+     */
+    fun split(context: Context) {
+        val cat = Catalogue(context)
+        if (cat.split) return
+        val titles = cat.projects(CaptureStore(context).masters()).map { it.title }
+        list(context, hidden(context).filter { c -> titles.any { it.equals(c.projectTitle, true) } })
+        cat.split = true
     }
 
     /** Every room that is wanted, one after another. True when none is left to come. */

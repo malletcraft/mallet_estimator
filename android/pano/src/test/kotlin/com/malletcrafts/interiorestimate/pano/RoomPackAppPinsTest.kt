@@ -232,7 +232,7 @@ class RoomPackAppPinsTest {
             1,
             count(
                 main,
-                "val rows = queue.filter { it.room == room && it.projectTitle.equals(project.title, true) && (it.kind == \"360\" || photoMarks(it)) }",
+                "val rows = queue.filter { it.room == room && it.isIn(project) && (it.kind == \"360\" || photoMarks(it)) }",
             ),
             "the same captures the Export chip's room has",
         )

@@ -631,7 +631,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
             clientInitials = RoomToken.initials(k.row.customerName), projectCode = k.row.project,
             captureDate = k.row.captureDate,
             // the ids (DESIGN-imagemeter §36): the room's code in its project, and a single photo's number in its room
-            roomCode = roomCode(capturePrefs, queue, k.row.projectTitle, k.row.room), photoNo = photoNo(queue, k.row),
+            roomCode = roomCode(capturePrefs, queue, k.row.customerName, k.row.projectTitle, k.row.room), photoNo = photoNo(queue, k.row),
             // the room export (DESIGN-imagemeter §32): whether the room screen's Export chip opened this, and the full
             // 360 its files are made from -- the preview above is the in-memory one, 2048 px wide
             exportOnly = surveyExport, panoPath = k.row.panoPath,
@@ -1282,7 +1282,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
         busy = { tx -> tx.app_msg_pack_building }
         lastResult = null
         val rows = queue.filter {
-            it.room == room && it.projectTitle.equals(project.title, true) && (it.kind == "360" || photoMarks(it))
+            it.room == room && it.isIn(project) && (it.kind == "360" || photoMarks(it))
         }
         scope.launch(Dispatchers.IO) {
             val kept = runCatching {
@@ -1312,7 +1312,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
         lastResult = null
         val rooms = ArrayList<RoomPackIo.Room>()
         projects.distinctBy { p -> p.title.trim().lowercase() }.forEach { p ->
-            queue.filter { c -> c.projectTitle.equals(p.title, true) && (c.kind == "360" || photoMarks(c)) }
+            queue.filter { c -> c.isIn(p) && (c.kind == "360" || photoMarks(c)) }
                 .groupBy { c -> c.room }
                 .forEach { (r, rs) -> rooms.add(RoomPackIo.Room(r, p.client, p.title, rs)) }
         }
@@ -2450,7 +2450,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
         // are the same list.
         fun gridRooms(p: Catalogue.Project): List<String> = cat.roomsInScope(
             rooms, p.client, p.site, siteTypeOf(p.client, p.site),
-        ) { r -> queue.any { it.room == r && it.projectTitle.equals(p.title, true) } }
+        ) { r -> queue.any { it.room == r && it.isIn(p) } }
 
         // The ERP id the opened project's quote stage is read under (WishSync.stageKey): its own,
         // or -- a phone-only project held across the sync that re-keyed its list (navProject is
@@ -2512,14 +2512,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
             heldMirror = k to read.second
         }
         // THE PROJECT ALBUM (port 61c slice K3): its items -- S5's photos and captures from the mirror, and the
-        // phone's own captures of this project (the rows the room screen reads: the project's title, ignoring
-        // case) -- through the ONE filing (AlbumPage.compose: a capture S5 also holds is one item, filed by the
-        // phone), who is signed in naming them (albumMe, above). Each capture's `captured_at` as
+        // phone's own captures of this project (isIn, the rows the room screen reads) -- through the ONE filing
+        // (AlbumPage.compose: a capture S5 also holds is one item, filed by the phone), who is signed in naming them (albumMe, above). Each capture's `captured_at` as
         // the record sends it (AsIsPath.capturedAt, the phone's own zone) is C3's key for a legacy-… row.
-        val albumRows = remember(queue, proj?.title) {
-            val t = proj?.title.orEmpty()
-            queue.filter { it.projectTitle.equals(t, true) }
-        }
+        val albumRows = remember(queue, proj?.client, proj?.title) { queue.filter { it.isIn(proj) } }
         val albumLocal = remember(albumRows) {
             albumRows.map { c ->
                 AlbumPage.Local(c.deviceId, c.serverName, c.work, c.stage, c.createdAt,
@@ -2594,7 +2590,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
             refusal = quoteMsg?.takeIf { it.first == proj.key }?.let { it.second(tx) },
             coverage = if (Phases.phaseOf(projectLine) != Phases.SURVEY) null else gridRooms(proj).let { inScope ->
                 QuoteStage.coverage(inScope, inScope.associateWith { r ->
-                    queue.filter { it.room == r && it.projectTitle.equals(proj.title, true) }.map { QuoteStage.Shot(it.work, it.stage) }
+                    queue.filter { it.room == r && it.isIn(proj) }.map { QuoteStage.Shot(it.work, it.stage) }
                 })
             },
             // either PUT …/stage out -- a segment's move or the sheet's Approve (scopeBusy): no segment, no Move back and no
@@ -2811,7 +2807,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
         if (showDetail && proj != null) {
             ProjectSheet(
                 project = proj,
-                photos = queue.count { it.projectTitle.equals(proj.title, true) },
+                photos = queue.count { it.isIn(proj) },
                 onDismiss = { showDetail = false })
         }
         // THE SCOPE SHEET (port 61c slices QV and QM2; SPEC61c §4.2): read-only from the APPROVED SCOPE row's tap;
@@ -2923,16 +2919,14 @@ private fun AppScreenBody(onLang: () -> Unit) {
                                 rooms, proj.client, proj.site,
                                 siteTypeOf(proj.client, proj.site),
                             ) { r ->
-                                queue.any { it.room == r &&
-                                    it.projectTitle.equals(proj.title, true) }
+                                queue.any { it.room == r && it.isIn(proj) }
                             },
                             onChooseRooms = { chooseRooms = true },
                             hiddenRooms = (rooms.size - cat.roomsInScope(
                                 rooms, proj.client, proj.site,
                                 siteTypeOf(proj.client, proj.site),
                             ) { r ->
-                                queue.any { it.room == r &&
-                                    it.projectTitle.equals(proj.title, true) }
+                                queue.any { it.room == r && it.isIn(proj) }
                             }.size).coerceAtLeast(0),
                             // Offered only when the bench is reachable. A
                             // room typed offline could not be resolved
@@ -2943,23 +2937,19 @@ private fun AppScreenBody(onLang: () -> Unit) {
                             onAddRoom = if (configured && masters != null)
                                 ({ addRoom = true }) else null,
                             captureCount = { r ->
-                                queue.count { it.room == r &&
-                                    it.projectTitle.equals(proj.title, true) }
+                                queue.count { it.room == r && it.isIn(proj) }
                             },
                             // The derived dot (QuoteStage.roomDot): before approval a survey
                             // capture, after it a capture filed to one of the sixteen works.
                             roomDot = { r ->
                                 QuoteStage.roomDot(queue.filter {
-                                    it.room == r && it.projectTitle.equals(proj.title, true)
+                                    it.room == r && it.isIn(proj)
                                 }.map { QuoteStage.Shot(it.work, it.stage) }, projectLine.kind == QuoteStage.LineKind.EXEC)
                             },
                             // The newest 360 in that room, which is already on
                             // this phone — so the grid fills with no network.
                             lastPano = { r ->
-                                queue.firstOrNull {
-                                    it.room == r &&
-                                    it.projectTitle.equals(proj.title, true)
-                                }?.panoPath
+                                queue.firstOrNull { it.room == r && it.isIn(proj) }?.panoPath
                             },
                             onOpen = { navRoom = it },
                             // THE OLD PROJECT STAGES ARE NOT DRAWN WHILE LAYERS ARE ON (OldStages.shown; Amit, 7 Dec
@@ -3016,7 +3006,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                                 serverKnown = !p.local) },
                             projects = cs.projectsOf(client, site),
                             captureCount = { p ->
-                                queue.count { it.projectTitle.equals(p.title, true) }
+                                queue.count { it.isIn(p) }
                             },
                             // Each row's ONE derived line, read from the store the list GET
                             // fills (S5-L's work_states: no album GET per project).
@@ -3563,11 +3553,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
         queue.filter { it.room == roomName && (it.kind == "360" || photoMarks(it)) }
             .associate { it.deviceId to surveyLine(context, tx, it) }
     }
-    val webLines = roomLines(queue.filter { it.room == roomName && it.projectTitle.equals(navProject?.title ?: "", true) })
-    val roomCaptures = queue.filter {
-        it.room == roomName &&
-            it.projectTitle.equals(navProject?.title ?: "", true)
-    }.map { c ->
+    val webLines = roomLines(queue.filter { it.room == roomName && it.isIn(navProject) })
+    val roomCaptures = queue.filter { it.room == roomName && it.isIn(navProject) }.map { c ->
         CaptureCard(
             deviceId = c.deviceId,
             date = c.captureDate,
@@ -3610,7 +3597,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
             label = RoomToken.of(roomName),
             siblings = (navProject?.let { p ->
                 cat.roomsInScope(rooms, p.client, p.site, siteTypeOf(p.client, p.site)) { r ->
-                    queue.any { it.room == r && it.projectTitle.equals(p.title, true) } }
+                    queue.any { it.room == r && it.isIn(p) } }
             } ?: rooms).map { it to it },
             onUp = { },
             onSibling = { navRoom = it }))
@@ -3845,7 +3832,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
         NewCaptureSurvey(
             pending = ps,
             // the ids (DESIGN-imagemeter §36): a new 360's room, coded among its project's rooms as this phone holds them
-            roomCode = roomCode(capturePrefs, queue, ps.projectTitle, ps.room),
+            roomCode = roomCode(capturePrefs, queue, ps.customerName, ps.projectTitle, ps.room),
             onDiscard = {
                 FaceWriter.discard(ps.session)
                 SurveyPrepStore(context).delete(ps.session.deviceId)
@@ -3867,9 +3854,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
         val c = navClient ?: return@LaunchedEffect
         val s = navSite ?: return@LaunchedEffect
         val k = "scope_asked:$c|$s"
-        val titles = cs.projectsOf(c, s).map { it.title.lowercase() }.toSet()
+        val here = cs.projectsOf(c, s)
         val empty = cat.roomScope(c, s).isEmpty() &&
-            queue.none { it.projectTitle.lowercase() in titles }
+            queue.none { q -> here.any { q.isIn(it) } }
         if (empty && !capturePrefs.getBoolean(k, false)) {
             capturePrefs.edit().putBoolean(k, true).apply()
             chooseRooms = true
@@ -3887,9 +3874,9 @@ private fun AppScreenBody(onLang: () -> Unit) {
             // and BHK chips re-tick the list in one tap. Rooms holding photos in
             // any project at the site stay ticked.
             val already = cat.roomScope(sc, ss)
-            val titles = cs.projectsOf(sc, ss).map { it.title.lowercase() }.toSet()
+            val here = cs.projectsOf(sc, ss)
             val withPhotos = rooms.filter { r ->
-                queue.any { it.room == r && it.projectTitle.lowercase() in titles } }.toSet()
+                queue.any { q -> q.room == r && here.any { q.isIn(it) } } }.toSet()
             val siteType = cs.sitesOf(sc).firstOrNull { it.name.equals(ss, true) }?.type.orEmpty()
             val presetType = com.malletcrafts.interiorestimate.pano.FlatPresets.TYPES
                 .firstOrNull { it.equals(siteType, true) } ?: "Flat" // text:value a stored site type
@@ -4084,8 +4071,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
                         // its sizes change (a 360 filed or deleted, or survey prep's size saved: the room-size laser
                         // review), when they open on it again
                         val last = queue.filter { it.room == roomName && it.kind == "360" &&
-                            it.projectTitle.equals(navProject?.title ?: "", true) }.maxByOrNull { it.createdAt }
-                        val here = listOf(navProject?.title.orEmpty(), roomName, last?.deviceId,
+                            it.isIn(navProject) }.maxByOrNull { it.createdAt }
+                        val here = listOf(navProject?.takeIf { BuildConfig.PUBLIC_SIGNIN }?.client, navProject?.title.orEmpty(), roomName, last?.deviceId,
                             last?.roomLengthIn, last?.roomWidthIn, last?.roomHeightIn).joinToString()
                         if (sizesFor != here) {
                             fun own(inches: Double?) = inches?.takeIf { it > 0 }?.let { mm(it).toString() }.orEmpty()
@@ -4132,10 +4119,11 @@ private fun AppScreenBody(onLang: () -> Unit) {
                 // DESIGN-imagemeter §36): the first part of every id of this room's faces and marks; a tap retypes it.
                 // It is kept in prefs, which are not Compose state: the dialog's close (codeEdit, read in this scope)
                 // is what redraws the chip, so the code is worked out HERE, never inside the chip's label.
-                val exportOf = queue.filter { it.room == roomName && it.projectTitle.equals(navProject?.title ?: "", true) &&
+                val exportOf = queue.filter { it.room == roomName && it.isIn(navProject) &&
                     (it.kind == "360" || photoMarks(it)) }.maxWithOrNull(compareBy({ it.kind == "360" }, { it.createdAt }))
+                val codeClient = navProject?.client ?: ""
                 val codeProject = navProject?.title ?: ""
-                val code = roomCode(capturePrefs, queue, codeProject, roomName)
+                val code = roomCode(capturePrefs, queue, codeClient, codeProject, roomName)
                 // THE ROOM PACK'S HANDLE (20 Dec 2026; DESIGN-imagemeter section 40) stands beside Export, under the same
                 // condition: the room as one file for a client to fill in. Three chips can be wider than a narrow phone,
                 // so the row scrolls sideways rather than squeeze one of them.
@@ -4152,7 +4140,7 @@ private fun AppScreenBody(onLang: () -> Unit) {
                         label = { Text(tx.app_room_code_x(code)) })
                 }
                 if (codeEdit) {
-                    val codeRooms = projectRooms(queue, codeProject, roomName)
+                    val codeRooms = projectRooms(queue, codeClient, codeProject, roomName)
                     val codeOwn = typedCodes(capturePrefs, codeProject, codeRooms)
                     RoomCodeDialog(roomName, codeOwn[roomName].orEmpty(),
                         initials = MarkIds.codes(codeRooms, codeOwn - roomName).getValue(roomName),
@@ -4739,7 +4727,7 @@ data class AppPrefs(
  * to answer "where was I" on a phone with no signal — which is the only time
  * anyone asks it.
  *
- * ONLY ROOMS OF A PROJECT THE TREE LISTS (port 63 slice F4a; TreeKeep.projectOf).
+ * ONLY ROOMS OF A PROJECT THE TREE LISTS (port 63 slice F4a; TreeKeep.lists).
  * A capture whose project is not in the tree -- an old ERP bootstrap's project
  * that left it, the demo's while the tours are off -- used to be listed under
  * its own names, as a card that opened nothing and named a client the tree no
@@ -4751,13 +4739,10 @@ private fun recentRooms(
     queue: List<CaptureStore.Capture>,
 ): List<RecentRoom> {
     val projects = cat.projects(masters)
-    val titles = projects.map { it.title }
     val seen = LinkedHashMap<String, RecentRoom>()
     for (c in queue) {                       // store returns newest first
-        val at = TreeKeep.projectOf(c.projectTitle, titles)
-        if (at < 0) continue
-        val p = projects[at]
-        val key = "${c.projectTitle.lowercase()}|${c.room.lowercase()}"
+        val p = projects.firstOrNull { c.isIn(it) } ?: continue
+        val key = "${p.key}|${c.room.lowercase()}"
         val existing = seen[key]
         if (existing != null) {
             seen[key] = existing.copy(count = existing.count + 1)
@@ -4889,19 +4874,19 @@ private fun photoMarks(kind: String, work: Int?, panoPath: String): Boolean =
 /** Where the code staff typed for [room] of the project [projectTitle] is kept on this phone. */
 private fun roomCodeKey(projectTitle: String, room: String) = "room_code:" + projectTitle.lowercase() + "|" + room
 
-/** The rooms of the project [projectTitle] in a stable order -- by when each was first captured -- and [room] last if
- *  nothing of it is filed yet: a later room takes the digit when two rooms' initials clash. */
-private fun projectRooms(queue: List<CaptureStore.Capture>, projectTitle: String, room: String): List<String> =
-    (queue.filter { it.projectTitle.equals(projectTitle, true) }.sortedBy { it.createdAt }.map { it.room } + room).distinct()
+/** The rooms of the project [projectTitle] of [client] in a stable order -- by when each was first captured -- and [room] last
+ *  if nothing of it is filed yet: a later room takes the digit when two rooms' initials clash. */
+private fun projectRooms(queue: List<CaptureStore.Capture>, client: String, projectTitle: String, room: String): List<String> =
+    (queue.filter { it.isIn(client, projectTitle) }.sortedBy { it.createdAt }.map { it.room } + room).distinct()
 
 /** The codes staff typed for [rooms], by room. */
 private fun typedCodes(prefs: android.content.SharedPreferences, projectTitle: String, rooms: List<String>): Map<String, String> =
     rooms.mapNotNull { r -> prefs.getString(roomCodeKey(projectTitle, r), null)?.let { r to it } }.toMap()
 
-/** The code of [room] in the project [projectTitle] (MarkIds.codes). */
-private fun roomCode(prefs: android.content.SharedPreferences, queue: List<CaptureStore.Capture>, projectTitle: String,
-                     room: String): String {
-    val rooms = projectRooms(queue, projectTitle, room)
+/** The code of [room] in the project [projectTitle] of [client] (MarkIds.codes). */
+private fun roomCode(prefs: android.content.SharedPreferences, queue: List<CaptureStore.Capture>, client: String,
+                     projectTitle: String, room: String): String {
+    val rooms = projectRooms(queue, client, projectTitle, room)
     return MarkIds.codes(rooms, typedCodes(prefs, projectTitle, rooms)).getValue(room)
 }
 
@@ -4910,7 +4895,7 @@ private fun roomCode(prefs: android.content.SharedPreferences, queue: List<Captu
 private fun photoNo(queue: List<CaptureStore.Capture>, row: CaptureStore.Capture): Int =
     if (row.kind != AsIsPath.KIND_PHOTO) 0
     else queue.filter {
-        it.kind == AsIsPath.KIND_PHOTO && it.room == row.room && it.projectTitle.equals(row.projectTitle, true) &&
+        it.kind == AsIsPath.KIND_PHOTO && it.room == row.room && it.isIn(row.customerName, row.projectTitle) &&
             !Album.isWork(Album.workOfCapture(it.work, it.stage))
     }.sortedBy { it.createdAt }.indexOfFirst { it.deviceId == row.deviceId } + 1
 

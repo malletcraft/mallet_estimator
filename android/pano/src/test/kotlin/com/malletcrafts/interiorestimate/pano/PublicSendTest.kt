@@ -790,7 +790,8 @@ class PublicSendTest {
         val rooms = app("PublicRooms.kt"); val back = app("RoomsBack.kt")
         assertEquals(1, count(rooms, "setNames(")); assertTrue("store.setNames(c.deviceId, to, now)" in rooms.substringAfter("fun nameClient(").substringBefore("\n    }\n"), "the person's own answer")
         assertEquals(2, count(back, "setNames(")); assertTrue("if (shell == null) store.insert(row) else store.setNames(id, row.customerName, row.projectTitle)" in back, "a row with nothing in it, filled with what S5 has")
-        assertTrue("store.setNames(c.deviceId, c.customerName, " in back.substringAfter("private suspend fun relist(").substringBefore("\n    }\n"), "and one listed again keeps its client")
+        val list = back.substringAfter("private fun list(").substringBefore("\n    }\n")
+        assertTrue("val client = c.customerName.ifBlank { TreeNav.NO_CLIENT }\n" in list && "store.setNames(c.deviceId, client, " in list, "and one listed again keeps its client; one that never had any is filed under none")
         for (by in listOf("AsIsUpload.kt", "SyncWorker.kt")) assertFalse("setNames(" in app(by), by)
     }
 

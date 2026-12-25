@@ -27,7 +27,7 @@ package com.malletcrafts.interiorestimate.pano
  * words, and one of them is the only name the phone has for the site of a project S5 has not named.
  *
  * The same file holds what goes with it: the Demo Client is listed only while the help tours are on
- * ([demoListed], [listsCapture]), and a capture is a "recent" only while its project is in the tree ([projectOf]).
+ * ([demoListed], [listsCapture]), and WHICH CAPTURES A PROJECT OF THE TREE LISTS ([lists]).
  */
 object TreeKeep {
 
@@ -106,12 +106,16 @@ object TreeKeep {
     fun listsCapture(deviceId: String, demo: Boolean = demoListed()): Boolean = demo || !TourDemo.isDemoCapture(deviceId)
 
     /**
-     * WHICH PROJECT OF THE TREE A CAPTURE IS OF, for the Work tab's recent rooms: the index in [titles] (the tree's
-     * projects, in the tree's order) of the first whose title is the capture's, ignoring case; -1 when the tree lists
-     * no such project -- and then the capture is NOT a recent. It used to be listed all the same, under its own
-     * names, as a card that opened nothing: the project of an old ERP bootstrap that has left the tree, the demo's.
-     * The join is the TITLE alone, as every screen that shows a project's photos joins them today; whoever joins
-     * photos by project id (DESIGN-tree.md, "not fixed") changes it here.
+     * WHETHER THE PROJECT [title] OF [client] LISTS A CAPTURE filed under [ofClient] and [ofTitle]: the one question behind
+     * every list, count, tile, export and pack of a project's rooms -- and behind the Work tab's recents, where a capture no
+     * project lists is none.
+     *
+     * IN A PUBLIC COPY ([byClient]) BY THE CLIENT AND THE TITLE, as the catalogue compares names (Amit, 25 Dec 2026, who saw
+     * one room under its own client and under "(no client)" as well): a capture carries both, and its record says both to
+     * S5. In a staff build by the TITLE alone, ignoring case, as every build has joined them: a client's name is S5's or
+     * ERP's there, and need not be the one a capture was shot under. Whoever joins photos by project id (DESIGN-tree.md,
+     * "not fixed") changes it here.
      */
-    fun projectOf(title: String, titles: List<String>): Int = titles.indexOfFirst { it.equals(title, ignoreCase = true) }
+    fun lists(client: String, title: String, ofClient: String, ofTitle: String, byClient: Boolean): Boolean =
+        if (byClient) k(client) == k(ofClient) && k(title) == k(ofTitle) else title.equals(ofTitle, ignoreCase = true)
 }

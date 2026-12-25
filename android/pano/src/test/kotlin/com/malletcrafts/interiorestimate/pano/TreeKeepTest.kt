@@ -107,14 +107,26 @@ class TreeKeepTest {
         assertEquals(TreeKeep.listsCapture(TourDemo.CAPTURE, demo = TreeKeep.demoListed()), TreeKeep.listsCapture(TourDemo.CAPTURE))
     }
 
-    @Test fun `a capture is a recent only while the tree lists its project - joined by title, as the screens join photos`() {
-        val titles = listOf("kitchen", "Wardrobe", "study")
-        assertEquals(0, TreeKeep.projectOf("kitchen", titles))
-        assertEquals(1, TreeKeep.projectOf("WARDROBE", titles), "ignoring case, as every screen's join does")
-        assertEquals(-1, TreeKeep.projectOf("loft", titles), "its project has left the tree: not a recent")
-        assertEquals(-1, TreeKeep.projectOf(TourDemo.PROJECT, titles), "the demo's capture, while the Demo Client is not listed")
-        assertEquals(-1, TreeKeep.projectOf("kitchen", emptyList()))
-        assertEquals(0, TreeKeep.projectOf("study", listOf("study", "study")), "the first of two, as the tree orders them")
+    @Test fun `a staff build's project lists every capture of its title, whoever's - the join is the title alone, ignoring case`() {
+        fun lists(title: String, ofTitle: String, client: String = "Asha", ofClient: String = "Bela") = TreeKeep.lists(client, title, ofClient, ofTitle, byClient = false)
+        assertTrue(lists("kitchen", "kitchen")); assertTrue(lists("Wardrobe", "WARDROBE"), "ignoring case, as every screen's join does")
+        assertFalse(lists("kitchen", "loft"), "its project has left the tree: no recent"); assertFalse(lists("kitchen", TourDemo.PROJECT), "the demo's capture, while the Demo Client is not listed")
+        // to the letter as every build before joined them: a space more or an underscore is another title
+        assertFalse(lists("2BHK", "2BHK ")); assertFalse(lists("sea view", "sea_view"))
+        // no project open is '' and '': a screen without one lists what has no title, as it did
+        assertTrue(lists("", "", client = "")); assertFalse(lists("", "kitchen", client = ""))
+    }
+
+    @Test fun `a public copy's project lists its own client's captures and nobody else's`() {
+        fun lists(client: String, title: String, ofClient: String, ofTitle: String) = TreeKeep.lists(client, title, ofClient, ofTitle, byClient = true)
+        assertTrue(lists("Asha", "2BHK", "Asha", "2BHK"))
+        // the room Amit saw twice: under its own client, and under the rooms no client is named for
+        assertFalse(lists(TreeNav.NO_CLIENT, "2BHK", "Asha", "2BHK")); assertFalse(lists("Asha", "2BHK", TreeNav.NO_CLIENT, "2BHK"))
+        assertFalse(lists("Bela", "2BHK", "Asha", "2BHK")); assertFalse(lists("Asha", "Home", "Asha", "2BHK"))
+        // names are compared as the catalogue compares them, which is how its row is found for the record that goes to S5
+        assertTrue(lists("Asha Rao", "2BHK Flat", " asha  rao", "2bhk_flat"))
+        // no project open lists nothing of anybody's; a capture with no client at all is no named client's
+        assertFalse(lists("", "", "Asha", "2BHK")); assertFalse(lists("Asha", "2BHK", "", "2BHK"))
     }
 
     // ---- :app, read as source (only CI compiles :app) ---------------------------------------------------------
@@ -196,11 +208,29 @@ class TreeKeepTest {
         assertTrue(app("HomeScreens.kt").contains("if (recents.isNotEmpty()) Head(tx.app_try)"))
         // the Work tab's recents: a capture whose project the tree does not list is skipped, and the card is the tree's project
         val recent = between(main, "private fun recentRooms(", "private fun skuQueueRow(")
-        assertTrue(recent.contains("val titles = projects.map { it.title }") && recent.contains("val at = TreeKeep.projectOf(c.projectTitle, titles)"))
-        val skip = recent.indexOf("if (at < 0) continue"); val read = recent.indexOf("val p = projects[at]"); val card = recent.indexOf("seen[key] = RecentRoom(")
-        assertTrue(skip in 0 until read && read < card, "skipped before anything is listed")
+        val read = recent.indexOf("val p = projects.firstOrNull { c.isIn(it) } ?: continue"); val card = recent.indexOf("seen[key] = RecentRoom(")
+        assertTrue(read in 0 until card, "the first of the tree's projects that lists it; skipped before anything is listed where none does")
+        assertTrue(recent.contains("val key = \"\${p.key}|\${c.room.lowercase()}\""), "one card for each room of a project, so two clients' flats of one title are two")
         assertTrue(recent.contains("client = p.client,") && recent.contains("site = p.site,") && recent.contains("projectKey = p.key,"), "the card names the tree's project")
         assertFalse(recent.contains("c.customerName") || recent.contains("Catalogue.DEFAULT_SITE"), "never the capture's own names in a project's place")
+        // EVERY list, count, tile, export and pack of a project's rooms asks the one question (TreeKeep.lists), and none compares a title itself
+        for (name in listOf("MainActivity.kt", "RoomPackIo.kt", "RoomsBack.kt", "HomeScreens.kt", "TreeShell.kt", "CaptureScreens.kt")) {
+            assertFalse(Regex("""[pP]rojectTitle\s*\.(equals|lowercase)\(|\.title\.equals\(c\.projectTitle|== \w+\.projectTitle""").containsMatchIn(app(name)
+                .replace("private fun roomCodeKey(projectTitle: String, room: String) = \"room_code:\" + projectTitle.lowercase() + \"|\" + room", "")
+                .replace("titles.any { it.equals(c.projectTitle, true) }", "")), "$name joins photos to a project by itself")
+        }
+        assertEquals(1, count(cat, "TreeKeep.lists(client, title, customerName, projectTitle, byClient = BuildConfig.PUBLIC_SIGNIN)"), "a public copy by the client too, a staff build by the title alone")
+        assertEquals(1, count(cat, "internal fun CaptureStore.Capture.isIn(project: Catalogue.Project?): Boolean = isIn(project?.client.orEmpty(), project?.title.orEmpty())"))
+        for (asks in listOf("it.room == room && it.isIn(project) &&", "queue.filter { c -> c.isIn(p) &&", "photos = queue.count { it.isIn(proj) },", "queue.count { it.room == r && it.isIn(proj) }",
+            "queue.firstOrNull { it.room == r && it.isIn(proj) }?.panoPath", "queue.count { it.isIn(p) }", "val webLines = roomLines(queue.filter { it.room == roomName && it.isIn(navProject) })",
+            "val roomCaptures = queue.filter { it.room == roomName && it.isIn(navProject) }.map { c ->", "val exportOf = queue.filter { it.room == roomName && it.isIn(navProject) &&", "it.isIn(navProject) }.maxByOrNull { it.createdAt }",
+            "(queue.filter { it.isIn(client, projectTitle) }.sortedBy { it.createdAt }", "it.room == row.room && it.isIn(row.customerName, row.projectTitle) &&")) assertEquals(1, count(main, asks), asks)
+        assertEquals(2, count(main, "queue.any { it.room == r && it.isIn(proj) }"), "the grid, and the count of rooms it leaves out")
+        // a pack is taken in beside the rooms its project lists, and no other client's
+        val io = app("RoomPackIo.kt")
+        assertEquals(1, count(io, "val taken = all.filter { it.isIn(pack.customer, pack.title) }.map { it.room }"))
+        assertTrue(io.contains("roomNames.putIfAbsent(roomKey(c.customerName, c.projectTitle, c.room), c.room)") && io.contains("val roomKey = roomKey(rp.customer, rp.title, rp.room)"))
+        assertTrue(io.contains("(if (BuildConfig.PUBLIC_SIGNIN) nameKey(client, \"\") else \"\") + nameKey(title, room)"), "a staff build's rooms are told apart as they were")
         // the Queue's Sent list
         assertTrue(main.contains("sent = queue.filter { it.state == \"SYNCED\" && TreeKeep.listsCapture(it.deviceId) }.take(12).map { queueRow(tx, it) },"))
     }

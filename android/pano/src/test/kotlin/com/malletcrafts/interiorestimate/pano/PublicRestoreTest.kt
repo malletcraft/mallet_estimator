@@ -382,8 +382,25 @@ class RoomsBackPinsTest {
         assertEquals(1, count(cat, "touched = true; l.copy(project = n, s5Title = if (n == l.project) l.s5Title else \"\")"))
         // a staff build's rows are written as ever: the key is there only where the two titles are not one
         assertEquals(1, count(cat, ".apply { if (it.s5Title.isNotEmpty()) put(\"s5_title\", it.s5Title) }")); assertEquals(1, count(cat, "if (same(s5Title, p)) \"\" else s5Title.trim()")); assertTrue("s5Title: String = project)" in cat)
-        // rooms no project lists are listed again under what S5 calls them, and the screens' own way to list a room -- by the title alone -- says which those are
-        assertTrue("listed.none { it.title.equals(c.projectTitle, true) }" in back.substringAfter("private fun hidden(")); assertTrue(".place(store.masters(), c.customerName, PublicRooms.placed(context, c), PublicRooms.called(context, c))" in back.substringAfter("private suspend fun relist(").substringBefore("\n    }\n"))
+        // rooms no project lists are listed again under what S5 calls them, and the screens' own way to list a room (isIn) says which those are
+        assertTrue("listed.none { c.isIn(it) }" in back.substringAfter("private fun hidden(")); assertEquals(1, count(back, "private fun hidden("))
+        val list = back.substringAfter("private fun list(").substringBefore("\n    }\n")
+        order(list, "val client = c.customerName.ifBlank { TreeNav.NO_CLIENT }", "store.setNames(c.deviceId, client, Catalogue(context).place(store.masters(), client, PublicRooms.placed(context, c), PublicRooms.called(context, c)))")
+        assertEquals(1, count(back, "hidden(context).filter { whole(context, it) }.also { list(context, it) }.size"))
+    }
+
+    @Test fun `a room that only its title showed is listed under its own client, once, before anything is drawn`() {
+        val back = app("RoomsBack.kt"); val cat = app("Catalogue.kt")
+        val split = back.substringAfter("fun split(context: Context) {").substringBefore("\n    }\n")
+        // the rooms no project lists by its client, of those a title lists: a project deleted here showed none of its rooms, and stays deleted
+        order(split, "if (cat.split) return", "val titles = cat.projects(CaptureStore(context).masters()).map { it.title }",
+            "list(context, hidden(context).filter { c -> titles.any { it.equals(c.projectTitle, true) } })", "cat.split = true")
+        // once for each phone's rows, so that a project deleted later is not listed again: noted with the rows, on disk, after the last of them, and a backup carries it with them
+        assertTrue("get() = prefs.getBoolean(\"split\", false)" in cat && "prefs.edit().putBoolean(\"split\", v).commit()" in cat); assertTrue("context.getSharedPreferences(\"catalogue\", Context.MODE_PRIVATE)" in cat)
+        // as the process of a public copy starts, whoever started it, and a failure there never keeps the app from starting
+        val start = app("SitePhotosApp.kt").substringAfter("override fun onCreate() {")
+        order(start, "if (BuildConfig.PUBLIC_SIGNIN) PublicSession.load(this)", "if (BuildConfig.PUBLIC_SIGNIN) runCatching { RoomsBack.split(this) }")
+        assertEquals(0, count(app("MainActivity.kt") + app("SyncWorker.kt") + app("PublicRooms.kt"), "RoomsBack.split(")); assertEquals(1, count(back, "fun split("))
     }
 
     @Test fun `an answer names the client of the rooms that are ticked, and wherever it is cut off every room is in a project of the tree`() {

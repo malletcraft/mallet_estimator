@@ -269,7 +269,7 @@ internal object RoomPackIo {
         val held = all.map { RoomPack.Held(it.deviceId, originOf(prepStore, it.deviceId)) }
         val acts = RoomPack.plan(pack, held)
         val byId = all.associateBy { it.deviceId }
-        val taken = all.filter { it.projectTitle.equals(pack.title, true) }.map { it.room }
+        val taken = all.filter { it.isIn(pack.customer, pack.title) }.map { it.room }
         val room = RoomPack.copyName(pack.room, taken) { r -> tx.app_pack_room_x_copy(room = r) }
         val base = System.currentTimeMillis()
         val today = LocalDate.now().toString()
@@ -324,6 +324,10 @@ internal object RoomPackIo {
     /** A project or a room as the phone tells them apart: its two names, trimmed and in lower case (the app's own rule for a project's title and a room). */
     private fun nameKey(first: String, second: String): String = first.trim().lowercase() + "|" + second.trim().lowercase()
 
+    /** A room as the phone tells it apart from its project's others: by the project's title and its own name, in a public copy by the client too, as the screens list it (TreeKeep.lists). */
+    private fun roomKey(client: String, title: String, room: String): String =
+        (if (BuildConfig.PUBLIC_SIGNIN) nameKey(client, "") else "") + nameKey(title, room)
+
     /**
      * A project or client pack: each room pack inside it is taken in as a room pack is, except that nothing is asked and
      * nothing is made twice. A project this phone has -- a catalogue row or a capture of that client and title -- is
@@ -341,7 +345,7 @@ internal object RoomPackIo {
         val roomNames = HashMap<String, String>()
         for (c in store.all()) {
             projectsHere.add(nameKey(c.customerName, c.projectTitle))
-            roomNames.putIfAbsent(nameKey(c.projectTitle, c.room), c.room)
+            roomNames.putIfAbsent(roomKey(c.customerName, c.projectTitle, c.room), c.room)
         }
         val base = System.currentTimeMillis()
         val today = LocalDate.now().toString()
@@ -358,7 +362,7 @@ internal object RoomPackIo {
             val acts = RoomPack.planIn(rp, held)
             val projectKey = nameKey(rp.customer, rp.title)
             val projectIsHere = projectKey in projectsHere || TreeNav.existing(rp.customer, rp.title, tree) != null
-            val roomKey = nameKey(rp.title, rp.room)
+            val roomKey = roomKey(rp.customer, rp.title, rp.room)
             val room = roomNames[roomKey] ?: rp.room
             val done = carryOut(context, store, prepStore, rp, files, acts, all.associateBy { c -> c.deviceId }, room, today, base + made, panoDir)
             made += acts.size
