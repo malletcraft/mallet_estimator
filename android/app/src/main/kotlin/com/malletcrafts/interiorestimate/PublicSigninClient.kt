@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.malletcrafts.interiorestimate.pano.PublicSignin
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -300,16 +301,20 @@ class PublicSigninState(private val context: Context) {
      * MCFT, and that MCFT has not answered for, stays: that delete is taken back first (PublicRooms.keepAll).
      */
     suspend fun signOut() {
-        withContext(Dispatchers.IO) { PublicRooms.keepAll(context) }
-        val session = PublicSession.forget()
-        PublicToken.forget()
-        RoomsBack.forget(context)
-        save(PublicAccount(welcomed = true))
-        verdict = null
-        none = null
-        screen = null
-        GoogleIdentity.forget(context)
-        if (session != null) PublicApi.signout(session)
+        // A SIGN-OUT THAT WAS TAPPED IS DONE: the page it was tapped on may close while the deletes are taken back (S5's answer
+        // to "Check again" arriving, a Back press), and its scope ending must not leave the person signed in.
+        withContext(NonCancellable) {
+            withContext(Dispatchers.IO) { PublicRooms.keepAll(context) }
+            val session = PublicSession.forget()
+            PublicToken.forget()
+            RoomsBack.forget(context)
+            save(PublicAccount(welcomed = true))
+            verdict = null
+            none = null
+            screen = null
+            GoogleIdentity.forget(context)
+            if (session != null) PublicApi.signout(session)
+        }
     }
 
     fun open(s: Screen) {

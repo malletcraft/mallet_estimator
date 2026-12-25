@@ -703,6 +703,8 @@ class PublicSendTest {
             rooms.substringAfter("fun keepAll(context: Context) {").substringBefore("\n    }\n"))
         // as the person signs out, before anything of the sign-in is forgotten
         order(state.substringAfter("suspend fun signOut() {").substringBefore("\n    }\n"), "PublicRooms.keepAll(context)", "val session = PublicSession.forget()", "save(PublicAccount(welcomed = true))")
+        // and a sign-out that was tapped is done, also where the page it was tapped on closes while the deletes are taken back
+        order(state.substringAfter("suspend fun signOut() {").substringBefore("\n    }\n"), "withContext(NonCancellable) {", "PublicRooms.keepAll(context)", "screen = null", "if (session != null) PublicApi.signout(session)")
         // and where Google names another account than the one held -- or one to a phone that held none, whose rooms a backup carried there -- before it is this phone's
         order(state.substringAfter("fun named(context: Context, email: String, who: String?) {").substringBefore("\n        }\n"), "val same = ", "if (!same) PublicRooms.keepAll(context)", "write(context, (if (same) was else PublicAccount())")
         // the account that is signed in becomes another one, or nobody, in those two places alone
