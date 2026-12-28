@@ -12,8 +12,8 @@ stage since 19:02 IST that day (`mcft-interior-estimate` `5a3b014`); its contrac
 became the prod identity (21 Dec 2026, noted in §3); Google Play's in-app update in both public copies and the stage
 copy's own place on Play (§25, 22 Dec 2026), where it has been since 23 Dec 2026; and signing in once, sending by
 itself and rooms coming back after a reinstall (§26, 25 Dec 2026); and deleting a capture at MCFT from the phone, with each
-project listing its own client's rooms alone (§27, 25 Dec 2026). Where a later section changed an older one, that
-one says so and is corrected.
+project listing its own client's rooms alone (§27, 25 Dec 2026); and the camera maker's software, which waits for the
+person's yes (§28, 28 Dec 2026). Where a later section changed an older one, that one says so and is corrected.
 
 Every choice below is a numbered heading, so source comments and tests can say §N, "choice N" or #N. All are Claude's
 and his to turn round.
@@ -239,8 +239,8 @@ The preferences file `public_signin` holds `welcomed` (the welcome page has been
 word S5 gave) and `requested_at` (when this phone first saw pending). Since §26 it also holds S5's own `session`, whether
 Google's sheet was open when the screen went (`asking`), a mark of which account it is (`who`: a digest of Google's own
 id of it, §26 choice 23), and what the rooms on their way back need: `rooms_back`, `rooms_asked`, `rooms_due`, the ids of
-the captures that are offered (`rooms_offer`) and of those deleted on this phone (`rooms_deleted`). Google's token, a name
-and a photo are not in it. On screen the e-mail
+the captures that are offered (`rooms_offer`) and of those deleted on this phone (`rooms_deleted`); and since §28 what the
+person answered about the camera software (`camera_sdk`). Google's token, a name and a photo are not in it. On screen the e-mail
 is masked — two letters, three dots, then from the `@` on — and the masked form is a placeholder (NOTES §3 item 4). The
 file is excluded from cloud backup and from device transfer (`backup_rules.xml`, and both blocks of
 `data_extraction_rules.xml`), so a restored phone signs in again instead of showing a status S5 may have changed.
@@ -911,6 +911,80 @@ copies, with the `:pano` suite; **the corrections were not run on the Mac's benc
    the internet on, and sign in again with the same account. The capture should still be there, say "On web ✓" and still
    be on staff's page: the sign-out took the delete back.
 
+## 28. The camera maker's software waits for the person's yes (28 Dec 2026)
+
+The prod copy, which is in internal testing on Play, carries Insta360's camera software (the SDK; Amit, 19 Dec 2026: "In
+now"). For a public release the SDK's licence (its section 16; read on 19 Dec 2026, `mcft-workspace`
+`docs/s2-proposals/2026-12-19-public-release/LICENCE-360.md`) wants a person pointed to the privacy policy and asked, at
+their first start, before the SDK is initialised. This slice does that. **Both public copies** (`-PappEnv=stage|prod`);
+the staff build behaves as it did. **Not compiled where it was written, and not run on a phone** ("Tests and texts").
+Every numbered choice is Claude's and Amit's to turn round.
+
+Where it is: the rule and the two addresses in `PANO/CameraConsent.kt`; the wait in `APP/CameraCapability.kt`, which was
+already the only way from the app to the SDK; the page in `APP/PublicSigninUi.kt` (`CameraConsentPage`), in the dress of
+the sign-in pages; the line that asks again in the Capture 360 sheet (`APP/TreeShell.kt`); the proof in
+`TEST/CameraConsentTest.kt` and in one new step of `android-app.yml`.
+
+**What is known of the SDK, and what is not.** Its maker's documents for this version (1.10.1) say where to initialise
+it — in the app's `Application`, before anything else of it is used — and not what that does. They have no word on
+privacy, consent or statistics (searched on 28 Dec 2026: the README of `Insta360Develop/Android-SDK` and the Android pages
+of its developer docs). The licence does: Insta360 may collect usage statistics through the SDK, with consent. The SDK's
+libraries are not in this repository and were not opened for this slice, so the page says of it only what its maker says,
+as its maker's word, and makes no claim of its own about data.
+
+1. **Until the yes nothing of the SDK runs.** `CameraCapability.port` is null, so no screen reaches it, and the bridge —
+   the one class that names the SDK — is not even initialised. The app is then what a build without the SDK is. That is
+   more than holding back the start: the room screen used to ask the SDK whether a camera is connected as it was drawn.
+2. **The question is a page of its own, after the welcome page** and before the app, once. On an update, where the welcome
+   page was seen long ago, it is the first thing. "Allow" and "Not now" stand one under the other; Back is "Not now", so
+   nobody is kept on the page and nobody says yes by leaving it.
+3. **A no takes nothing else away and is not asked about at every start.** The Capture 360 sheet has everything it had but
+   the camera's own two rows; in their place stands "360 camera: not allowed yet", and a tap on it brings the page again.
+   The sheet comes back under the answer, with the sizes typed in it. Tapping Capture 360 itself does not bring the
+   page: a person with no such camera would be asked at every photo.
+4. **A yes starts the SDK at once**, and from then on as the app's process starts, where its maker wants it — also when
+   the hourly sync starts that process with the app closed, as in the staff build. The page says so ("now and each time
+   this app runs").
+5. **The answer is this installation's**: one more value (`camera_sdk`) in `public_signin`, the file that no backup and no
+   device transfer carries, so a new phone asks. It is not the Google account's: signing out leaves it. Nothing in that
+   file or anywhere else is cleared, so an update keeps the rooms and the sign-in.
+6. **The stage copy asks too, though it has no SDK in it** (CI builds it without, §25): so that Amit sees the page and the
+   way back on the copy he tests on. It says so in amber: his answer is kept and nothing starts.
+7. **What the page says**: what the SDK is for, who made it (Insta360 is named because the licence asks for it, and nobody
+   else is), when it starts, what its maker says it may collect, that the rest of the app works without it, and where the
+   question is found again. It does not say that rooms stay on the phone. Two links stand before the buttons: Mallet
+   Crafts' own policy (the page this repository publishes, `docs/privacy.html`) and Insta360's.
+8. **The maker's own way in is watched by CI.** Code of ours cannot hold back a part that a library declares in its
+   manifest: Android creates a `<provider>` before the app's first line runs, and wakes a `<receiver>` by itself. Nobody
+   here has seen which parts the SDK declares. So after the Play bundle is built, a step of the `apk` job reads the
+   manifest that was really merged and stops the run, naming it, if anything but ours, AndroidX's or Google's could start
+   unasked. **That step has not run on Actions yet; its first run tells whether the SDK has such a part.** If it does,
+   the step is right to be red: that part comes out of the public copy's manifest, or the SDK is not in a public copy.
+
+**Owed before a truly public release, and not in this slice**
+
+- **The policy at the first link is to be the new one**, written for the public app and naming the SDK, as the licence asks.
+  Today's page (22 Oct 2026) was written for the internal app. The draft is `PRIVACY-POLICY-DRAFT.md` beside the licence
+  note; Amit checks and publishes it. The address can stay; if it changes, it is `CameraConsent.POLICY`.
+- **The welcome page's footnote** (`signin.welcome.note`, 19 Dec 2026) speaks of the app without a sign-in and was written
+  without the SDK in mind: to be read again beside this page. It was left as it is, for Amit.
+- **Taking a yes back has no button**: it means removing the app or clearing its storage, which takes its rooms too. Nobody
+  asked for one.
+
+**What only a phone can show**: whether an SDK that is started by the tap, and not with the app, connects to the camera in
+that same run (its maker describes only the start with the app; if it does not, closing and opening the app is enough);
+how the page reads at 360 dp and with a large font; the two links; the sheet coming back.
+
+**A short test for Amit**, on the stage copy once it is on his phone from Play:
+
+1. Open the app. The page "Allow the 360 camera software?" should be the first thing, once. Every room should be there
+   behind it, and Google should not ask again.
+2. Tap "Not now". Open a room and tap Capture 360: "360 camera: not allowed yet" should stand above the two gallery
+   buttons, and those and Camera should work as before.
+3. Tap that line, then "Allow". The sheet should come back without the line. Close the app and open it: it should not ask.
+4. On the prod copy the same, with the camera: after "Allow" the sheet should show "X3 not connected", and connecting and
+   shooting should work as before.
+
 ## Google setup (what Amit does; Claude cannot)
 
 Amit asked "how to do that?" (19 Dec 2026). Five steps, in this order; hand them to him ONE at a time. Google renames
@@ -971,7 +1045,8 @@ step 4 the Google chooser itself fails. Production gets its own Web and Android 
   banner inside Mark, 360 and survey prep (§15). The staff-only Server and ERP sign-out rows are hidden from a public
   copy's drawer since the send slice, and a staff sign-in left by an earlier staff build is forgotten there
   (§24 item 14).
-- The 360-camera kit stays out of both identities (no `-PwithCamera`) until a licence that allows it has been read.
+- The 360-camera kit is in the prod copy since 21 Dec 2026 (Amit: "In now") and not in the stage copy; what is still owed
+  for it before a truly public release is listed in §28.
 - Marathi (§21).
 - What a public listing needs from Play: a privacy-policy page, the Data safety form, a content rating, and possibly an
   account-deletion route (NOTES §3 item 7). Claude drafts them later.
@@ -1092,6 +1167,16 @@ pinned with it), the row a room pack makes (now with the question it asks first)
 (now with the staff sign-in forgotten before it). **Not run:** the benches against S5 QUOTE's own code, on which none of
 the seven was shown before its correction or seen gone after it; and, as before, the app on a phone or an emulator, any
 screen, and any request to S5's servers.
+
+The camera software's wait (§28, 28 Dec 2026), on the same Mac: `gradle :pano:test` alone — 149 suites, 2281 tests, none
+failed, none skipped. New is `CameraConsentTest` (7): the rule's whole table, and pins on the sources that there is one way
+to the SDK and the rule stands on it, that one button says yes, and that a no takes nothing else of the sheet away.
+13 things were broken once on purpose, in the seam, the start, the page, the sheet and the workflow, and a test noticed every
+one. The new workflow step's own script was run on the merged manifest of an earlier local build of the prod copy, which has
+no camera in it (it passes), and on the same file with a provider, a receiver, an exported activity and a start-up
+initialiser of another maker added (each stops it, by name). **Not run:** `:app` was not compiled (CI is its first
+compile, in the three identities), the new step was not run on Actions nor on a manifest with the SDK in it, and nothing was
+tried on a phone.
 
 To try on a phone once Amit's setup is done and CI has built the stage APK:
 1. Install it beside today's app; the label says "(Stage)" and the welcome page has the STAGE ribbon.

@@ -425,8 +425,10 @@ fun CaptureSheet(
     roomLength: String,
     roomWidth: String,
     roomHeight: String,
-    /** Null on the public build, which has no SDK and no 360 camera. */
+    /** False in a build without the SDK, and in a public copy whose person has not allowed it ([onAllowCamera]). */
     hasCamera: Boolean,
+    /** Asks the person again whether the camera's software may start; null where nothing waits for a yes. */
+    onAllowCamera: (() -> Unit)?,
     cameraConnected: Boolean,
     cameraNote: Msg?,
     busy: Boolean,
@@ -641,6 +643,10 @@ fun CaptureSheet(
                 ) { Text(tx.app_shoot_360_x3) }
                 Spacer(Modifier.height(8.dp))
             }
+            if (onAllowCamera != null) ListItem(
+                headlineContent = { Text(tx.ask_camera_off) },
+                supportingContent = { Text(tx.ask_camera_off_sub) },
+                modifier = Modifier.clickableRow(onAllowCamera))
             // The two gallery uploads stand side by side: the 360 (it waits for the room's size) and flat photographs,
             // SEVERAL at once (a photo needs no size, so it never waits for one).
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(IntrinsicSize.Min),

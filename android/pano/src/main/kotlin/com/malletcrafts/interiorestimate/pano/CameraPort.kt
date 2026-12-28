@@ -14,7 +14,8 @@ interface CameraPort {
     /** True when a real SDK is linked and initialised. */
     val ready: Boolean
 
-    /** Call once from Application.onCreate. Takes the Application untyped so
+    /** Call once: from Application.onCreate, or in a public copy that had no
+     *  yes by then, as the person says it. Takes the Application untyped so
      *  this module stays pure JVM. */
     fun init(app: Any)
 

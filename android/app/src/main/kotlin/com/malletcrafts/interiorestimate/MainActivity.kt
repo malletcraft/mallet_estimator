@@ -510,6 +510,12 @@ private fun AppScreenBody(onLang: () -> Unit) {
         PublicSigninGate(pub, signinPage)
         return
     }
+    // MAY THE CAMERA MAKER'S SOFTWARE START: a public copy's question, up at its first start and when the Capture 360
+    // sheet asks again (DESIGN-public-signin.md section 28); never up in a staff build. Its answer comes back here.
+    if (CameraCapability.asking) {
+        CameraConsentPage()
+        return
+    }
     // The laser test is app-level, not part of the folder tree: it proves the
     // DISTO link on the real meter before any measuring screen relies on it.
     if (laserTest) {
@@ -3976,6 +3982,8 @@ private fun AppScreenBody(onLang: () -> Unit) {
             roomWidth = roomWidth,
             roomHeight = roomHeight,
             hasCamera = cam != null,
+            // (the sheet stays asked for, so it is there again under the answer)
+            onAllowCamera = if (CameraCapability.waits) ({ CameraCapability.ask() }) else null,
             cameraConnected = camConnected,
             cameraNote = camNote,
             busy = busy != null,

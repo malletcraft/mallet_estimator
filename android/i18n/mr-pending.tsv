@@ -110,6 +110,9 @@
 # A capture deleted at MCFT too (25 Dec 2026; Amit: "Everyone: their own only") added 8 (DESIGN-public-signin.md §27): the question's second paragraph and its
 # buttons (app.goes_mcft_too, app.delete_phone_only, app.delete_here_and_mcft, app.keep_capture), and what the room says until MCFT has answered, or when it
 # refused (send.drop, send.not_deleted_x, app.note.public_stays_*). 405 rows in all.
+# The camera maker's software waits for a yes (28 Dec 2026) added 10 (DESIGN-public-signin.md §28): the public copy's question before that
+# software starts, with its two policies and its yes (ask.camera.*), and the line in the Capture 360 sheet that asks again after a no
+# (ask.camera.off, ask.camera.off_sub). 415 rows in all.
 key	English
 app.client_bucket_not_named	This is not a client: it holds the projects S5 has no client name for, so there is no name here to change.
 app.client_office_record_renamed	This client is the office's record. It is renamed at the office, not from this phone.
@@ -516,3 +519,13 @@ send.drop	Being deleted here and at MCFT. It goes as soon as MCFT can be reached
 send.not_deleted_x	Not deleted: {why}
 app.note.public_stays_held	MCFT has worked on this capture, so only MCFT can delete it
 app.note.public_stays_frozen	MCFT has frozen this room for the estimate, so this capture cannot be deleted now. Ask MCFT to open the room first
+ask.camera.title	Allow the 360 camera software?
+ask.camera.body	To take photos straight from an Insta360 camera, this app uses software made by Insta360. If you allow it, it starts now and each time this app runs. If not, it does not start.
+ask.camera.stats	Insta360 says it may collect usage statistics through this software. Please read both privacy policies before you choose.
+ask.camera.policy	Privacy policy of Mallet Crafts
+ask.camera.policy_maker	Privacy policy of Insta360
+ask.camera.not_in_copy	This copy of the app is built without that software: your answer is kept, but nothing starts here.
+ask.camera.allow	Allow
+ask.camera.without	Without it the rest of the app works: photos from this phone, 360 photos from the gallery, marks, measurements and export. To allow it later, open a room and tap Capture 360.
+ask.camera.off	360 camera: not allowed yet
+ask.camera.off_sub	Tap to read about its software and to allow it

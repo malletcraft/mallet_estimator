@@ -5254,6 +5254,46 @@
   "mr": "Not renamed: another project without a client is already called {project}. Name this project's client first. If its title was changed only to keep the two apart, it then comes back by itself.",
   "note": "the sign-in-once and rooms-back slice (25 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
+ "ask.camera.title": {
+  "mr": "Allow the 360 camera software?",
+  "note": "the camera consent slice (28 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.camera.body": {
+  "mr": "To take photos straight from an Insta360 camera, this app uses software made by Insta360. If you allow it, it starts now and each time this app runs. If not, it does not start.",
+  "note": "the camera consent slice (28 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.camera.stats": {
+  "mr": "Insta360 says it may collect usage statistics through this software. Please read both privacy policies before you choose.",
+  "note": "the camera consent slice (28 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.camera.policy": {
+  "mr": "Privacy policy of Mallet Crafts",
+  "note": "the camera consent slice (28 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.camera.policy_maker": {
+  "mr": "Privacy policy of Insta360",
+  "note": "the camera consent slice (28 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.camera.not_in_copy": {
+  "mr": "This copy of the app is built without that software: your answer is kept, but nothing starts here.",
+  "note": "the camera consent slice (28 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.camera.allow": {
+  "mr": "Allow",
+  "note": "the camera consent slice (28 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.camera.without": {
+  "mr": "Without it the rest of the app works: photos from this phone, 360 photos from the gallery, marks, measurements and export. To allow it later, open a room and tap Capture 360.",
+  "note": "the camera consent slice (28 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.camera.off": {
+  "mr": "360 camera: not allowed yet",
+  "note": "the camera consent slice (28 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
+ "ask.camera.off_sub": {
+  "mr": "Tap to read about its software and to allow it",
+  "note": "the camera consent slice (28 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
+ },
  "site.bungalow": {
   "mr": "बंगला"
  },

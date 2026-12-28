@@ -9,8 +9,9 @@ class SitePhotosApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // The Insta360 SDKs demand Application-time init. A stub-less build
-        // resolves no port and this is a no-op.
-        CameraCapability.port?.init(this)
+        // resolves no port and this is a no-op, and a public copy starts them
+        // only with the person's yes (DESIGN-public-signin.md section 28).
+        CameraCapability.start(this)
         // A PUBLIC COPY'S SESSION WITH S5 (DESIGN-public-signin.md section 26), read before any screen or background
         // job asks for it; the staff build has none and reads nothing.
         if (BuildConfig.PUBLIC_SIGNIN) PublicSession.load(this)

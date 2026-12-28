@@ -17,11 +17,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.malletcrafts.interiorestimate.pano.CameraConsent
 import com.malletcrafts.interiorestimate.pano.PlayUpdatePrompt
 import com.malletcrafts.interiorestimate.pano.PublicSignin
 import com.malletcrafts.interiorestimate.pano.i18n.Tx
@@ -42,7 +45,8 @@ import java.time.ZoneId
  * Every word is a Tx key (English first: the Marathi value is the English one until Amit has verified the journey).
  *
  * The public copies' other slim line is drawn here too, in the same dress: Google Play's in-app update
- * (PlayUpdateBanner, 22 Dec 2026; DESIGN-public-signin.md section 25).
+ * (PlayUpdateBanner, 22 Dec 2026; DESIGN-public-signin.md section 25). So is their one question that is not about the
+ * sign-in: whether the camera maker's software may start (CameraConsentPage, 28 Dec 2026; section 28).
  */
 
 private val PS_BG = Color(0xFF111311)
@@ -151,6 +155,34 @@ private fun ClosedScreen(pub: PublicSigninState) {
         PsButton(tx.signin_closed_back, fill = PS_GREEN, ink = PS_BG) { pub.close() }
         Spacer(Modifier.height(10.dp))
         PsButton(tx.signin_signout, fill = null, ink = PS_TEXT) { scope.launch { pub.signOut() } }
+    }
+}
+
+/**
+ * MAY THE CAMERA MAKER'S SOFTWARE START (DESIGN-public-signin.md section 28): asked once, at the first start of a public
+ * copy after the welcome page, and again from the Capture 360 sheet after a "Not now" -- which Back is too. Nothing of
+ * that software runs before "Allow" (CameraCapability). The words say what is known: who made it, what it is for, what
+ * its maker says of it, and that the app is whole without it.
+ */
+@Composable
+fun CameraConsentPage() {
+    val tx = LocalTx.current
+    val context = LocalContext.current
+    BackHandler { CameraCapability.answer(context, false) }
+    PsPage {
+        PsTitle(tx.ask_camera_title)
+        PsBody(tx.ask_camera_body)
+        PsBody(tx.ask_camera_stats)
+        Spacer(Modifier.height(10.dp))
+        PsLink(tx.ask_camera_policy, CameraConsent.POLICY)
+        PsLink(tx.ask_camera_policy_maker, CameraConsent.MAKER_POLICY)
+        // the stage copy is built without the camera module: its answer starts nothing, and the page says so
+        if (!CameraCapability.carried) PsNote(tx.ask_camera_not_in_copy, PS_AMBER)
+        Spacer(Modifier.height(24.dp))
+        PsButton(tx.ask_camera_allow, fill = PS_TEXT, ink = PS_BG) { CameraCapability.answer(context, true) }
+        Spacer(Modifier.height(10.dp))
+        PsButton(tx.export_not_now, fill = null, ink = PS_TEXT) { CameraCapability.answer(context, false) }
+        PsNote(tx.ask_camera_without, PS_MUTED)
     }
 }
 
@@ -370,6 +402,14 @@ private fun PsBody(text: String) {
 private fun PsNote(text: String, color: Color) {
     Spacer(Modifier.height(16.dp))
     Text(text, color = color, fontSize = 11.5.sp, lineHeight = 16.sp, textAlign = TextAlign.Center)
+}
+
+/** A web page by its name, opened in the phone's browser; nothing happens on a phone that has none. */
+@Composable
+private fun PsLink(label: String, address: String) {
+    val browser = LocalUriHandler.current
+    Text(label, Modifier.clickable(role = Role.Button) { runCatching { browser.openUri(address) } }.padding(vertical = 12.dp),
+        color = PS_TEXT, fontSize = 13.sp, textDecoration = TextDecoration.Underline)
 }
 
 /** The 46 dp pill: filled ([fill]) or outlined (null); a dimmed label when it cannot be tapped. */

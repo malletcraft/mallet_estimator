@@ -13672,6 +13672,106 @@
    "phone-text"
   ]
  },
+ "ask.camera.title": {
+  "en": "Allow the 360 camera software?",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt CameraConsentPage (the camera consent slice, 28 Dec 2026) · the public copy's question before the camera maker's software starts, asked at the first start and again from the Capture 360 sheet (DESIGN-public-signin.md §28) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.camera.body": {
+  "en": "To take photos straight from an Insta360 camera, this app uses software made by Insta360. If you allow it, it starts now and each time this app runs. If not, it does not start.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt CameraConsentPage (the camera consent slice, 28 Dec 2026) · what is asked, and what an answer does; Insta360 is named because its licence asks for it, and Latin, a product name (DESIGN-public-signin.md §28) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.camera.stats": {
+  "en": "Insta360 says it may collect usage statistics through this software. Please read both privacy policies before you choose.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt CameraConsentPage (the camera consent slice, 28 Dec 2026) · what the maker's own licence says, as the maker's word and no more, and the pointer to the policies that the licence asks for (DESIGN-public-signin.md §28) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.camera.policy": {
+  "en": "Privacy policy of Mallet Crafts",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt CameraConsentPage (the camera consent slice, 28 Dec 2026) · a link, opened in the browser (DESIGN-public-signin.md §28) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.camera.policy_maker": {
+  "en": "Privacy policy of Insta360",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt CameraConsentPage (the camera consent slice, 28 Dec 2026) · a link, opened in the browser (DESIGN-public-signin.md §28) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.camera.not_in_copy": {
+  "en": "This copy of the app is built without that software: your answer is kept, but nothing starts here.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt CameraConsentPage (the camera consent slice, 28 Dec 2026) · in amber, only in a copy built without the camera module, which the stage copy is (DESIGN-public-signin.md §28) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.camera.allow": {
+  "en": "Allow",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt CameraConsentPage (the camera consent slice, 28 Dec 2026) · the yes; the no beside it is export.not_now (DESIGN-public-signin.md §28) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.camera.without": {
+  "en": "Without it the rest of the app works: photos from this phone, 360 photos from the gallery, marks, measurements and export. To allow it later, open a room and tap Capture 360.",
+  "where": [
+   "S2 APK phone text · PublicSigninUi.kt CameraConsentPage (the camera consent slice, 28 Dec 2026) · the footnote: what a no leaves, and where the question is found again (DESIGN-public-signin.md §28) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.camera.off": {
+  "en": "360 camera: not allowed yet",
+  "where": [
+   "S2 APK phone text · TreeShell.kt CaptureSheet (the camera consent slice, 28 Dec 2026) · where the camera's own line stands otherwise, after a no (DESIGN-public-signin.md §28) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
+ "ask.camera.off_sub": {
+  "en": "Tap to read about its software and to allow it",
+  "where": [
+   "S2 APK phone text · TreeShell.kt CaptureSheet (the camera consent slice, 28 Dec 2026) · the small line under it; the tap brings the question again (DESIGN-public-signin.md §28) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
+  ],
+  "kind": "static",
+  "flags": [
+   "phone-text"
+  ]
+ },
  "site.bungalow": {
   "en": "Bungalow",
   "where": [

@@ -269,6 +269,39 @@ jobs:
             echo "::error::the network security config no longer names the \
           X3's address"; exit 1; }
           echo "cleartext to 192.168.42.1 is permitted in the shipped manifest"
+      # THE CAMERA SDK WAITS FOR THE PERSON'S YES IN THE PUBLIC COPY
+      # (android/docs/port63/DESIGN-public-signin.md section 28). The app's own
+      # code holds it back, but a library can also start BY ITSELF: Android
+      # creates every <provider> before the app's first line runs, wakes a
+      # <receiver>, and lets another app open whatever is exported. What the
+      # SDK's libraries declare can be read nowhere but here, where they are
+      # fetched, so the manifest of the bundle just built is asked. A part that
+      # could start unasked and is not ours, AndroidX's or Google's stops the
+      # build, by name, before anything reaches Play: take it out of the public
+      # copy's manifest (tools:node="remove") or start it after the yes.
+      - name: Nothing of the camera SDK starts by itself in the Play bundle
+        if: steps.sdk.outputs.present == 'true'
+        working-directory: android
+        run: |
+          M=$(find app/build/intermediates -name AndroidManifest.xml \
+                -path '*merged_manifest*release*' | head -1)
+          python3 - "$M" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          A = "{http://schemas.android.com/apk/res/android}"
+          known = ("com.malletcrafts.", "androidx.", "com.google.")
+          found = []
+          for part in ET.parse(sys.argv[1]).getroot().find("application"):
+              if part.tag in ("provider", "receiver") or part.get(A + "exported") == "true":
+                  found.append((part.tag, part.get(A + "name", "")))
+              found += [("startup", m.get(A + "name", "")) for m in part.iter("meta-data")
+                        if m.get(A + "value") == "androidx.startup"]
+          alone = [f"{tag} {name}" for tag, name in found if not name.startswith(known)]
+          if alone:
+              print("::error::the public copy has parts that would start before the person "
+                    "has allowed the camera software: " + ", ".join(alone))
+              raise SystemExit(1)
+          print(f"{len(found)} parts can start by themselves, none of them the camera SDK's")
+          PY
       - name: Keep the camera bundle (Play's artifact)
         if: steps.sdk.outputs.present == 'true'
         run: cp android/app/build/outputs/bundle/release/app-release.aab

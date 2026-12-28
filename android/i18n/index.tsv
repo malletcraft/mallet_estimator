@@ -1536,6 +1536,16 @@ ask.client.body	ask_client_body	static	-
 ask.client.rooms	ask_client_rooms	static	-
 ask.client.bucket	ask_client_bucket	static	-
 ask.client.title_taken_x	ask_client_title_taken_x	template	project: String
+ask.camera.title	ask_camera_title	static	-
+ask.camera.body	ask_camera_body	static	-
+ask.camera.stats	ask_camera_stats	static	-
+ask.camera.policy	ask_camera_policy	static	-
+ask.camera.policy_maker	ask_camera_policy_maker	static	-
+ask.camera.not_in_copy	ask_camera_not_in_copy	static	-
+ask.camera.allow	ask_camera_allow	static	-
+ask.camera.without	ask_camera_without	static	-
+ask.camera.off	ask_camera_off	static	-
+ask.camera.off_sub	ask_camera_off_sub	static	-
 site.bungalow	site_bungalow	static	-
 site.flat	site_flat	static	-
 site.office	site_office	static	-

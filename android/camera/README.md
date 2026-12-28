@@ -23,7 +23,9 @@ permanent). The module is therefore built around the AAR being *absent*:
 
 `X3Bridge` is the only doorway. The app never imports it — it probes for
 the class by name (`CameraCapability`), so `:app` compiles identically with
-or without `:camera` included. Flow once wired: connect over the X3's Wi-Fi
+or without `:camera` included. In a public copy (`-PappEnv`) that probe waits
+for the person's yes, and nothing of the SDK runs before it
+(`docs/port63/DESIGN-public-signin.md` §28). Flow once wired: connect over the X3's Wi-Fi
 → list recent panoramas → download → hand the file to the exact pipeline
 gallery-picked panos already use (FaceWriter split → MediaStore →
 SyncWorker). No new sync path — the camera is just a faster way to get the
