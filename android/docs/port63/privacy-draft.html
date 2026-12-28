@@ -1,0 +1,233 @@
+<!doctype html>
+<!--
+  A DRAFT, 28 Dec 2026, to take the place of docs/privacy.html as a whole. It is NOT published from here: GitHub Pages
+  serves the repository's docs/ folder alone.
+  Before it is published the owner fills in, or strikes out, every highlighted [bracket], and this comment goes. It says
+  that the camera software waits for a yes, so it is published with the first build on Play that asks, and not before.
+  "Shown by" comments name the code each part was read from, so that it can be checked again when the code changes. Paths
+  are of android/app/src/main/kotlin/com/malletcrafts/interiorestimate/ unless they say otherwise; "S5" is the repository
+  mcft-interior-estimate, branch stage, at 780f7fa.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mallet Estimator — Privacy Policy</title>
+<style>
+  :root { --bg:#faf9f7; --fg:#26221d; --mut:#6b6459; --line:#e4dfd6; --acc:#7a4b94; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1d1a16; --fg:#ece7df; --mut:#a39b8d; --line:#3a352d; --acc:#c9a3e0; }
+  }
+  html { color-scheme: light dark; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         padding:0 16px; }
+  main { max-width:42rem; margin:0 auto; padding:2.5rem 0 4rem; }
+  h1 { font-size:1.6rem; line-height:1.25; margin:0 0 .25rem; }
+  h2 { font-size:1.1rem; margin:2rem 0 .5rem; color:var(--acc); }
+  p, li { margin:.5rem 0; }
+  a { color:var(--acc); }
+  .meta { color:var(--mut); font-size:.9rem; border-bottom:1px solid var(--line);
+          padding-bottom:1.25rem; margin-bottom:1.5rem; }
+  ul { padding-left:1.25rem; }
+  mark { background:#ffe58a; color:#26221d; padding:0 .15rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mallet Estimator — Privacy Policy</h1>
+  <p class="meta"><mark>[legal name of the company]</mark>, <mark>[registered address]</mark> ·
+  In force from <mark>[date]</mark></p>
+
+  <p>This policy covers two apps made by Mallet Crafts (<mark>[legal name of the company]</mark>, "we"):</p>
+  <ul>
+    <li><strong>Mallet Estimator</strong>, the app on Google Play, for anybody. Its test version, "Mallet Estimator
+    (Stage)", works the same way with a test copy of our service, and has no 360 camera software in it.</li>
+    <li><strong>MCFT Interior Estimate</strong>, the copy our own staff use for work.</li>
+  </ul>
+  <p>What is said here holds for both, except where the part "The copy our staff use" says that it differs.</p>
+  <!-- Shown by: android/app/build.gradle.kts (appLabel, applicationId, WEB_URL); .github/workflows/android-app.yml (the
+       stage job builds without the camera module). -->
+
+  <h2>In short</h2>
+  <ul>
+    <li>You can use Mallet Estimator without signing in. None of your rooms is then sent to us.</li>
+    <li>Rooms are sent to us only after you have signed in with Google, asked us, and been approved by our staff. From then
+    on they go by themselves.</li>
+    <li>The software for 360 cameras is made by Insta360. In Mallet Estimator it stays off until you allow it.</li>
+    <li>You can delete a room from your phone, and from our service too.</li>
+  </ul>
+
+  <h2>What the app keeps on your phone</h2>
+  <p>The app keeps the photos and 360 photos you take or pick, the marks, measurements and notes you add, and the names
+  you give to clients, sites, projects and rooms. If you sign in, it also keeps your Google e-mail address and the key of
+  your sign-in. All this lies in the app's own storage on the phone. The app saves your work as you go, without a tap.</p>
+  <p>It also saves the straightened pictures of a room to the phone's gallery, in the folder "MCFT Interior Estimate".
+  Other apps that you let see your pictures can see them there. What you export goes to Downloads, or to the app you
+  share it with.</p>
+  <p>If your phone makes backups, Android may copy what the app keeps, your rooms included, to your own Google account or
+  to a new phone. Your Google sign-in is left out of that copy.</p>
+  <!-- Shown by: CaptureStore.kt, SurveyPrepStore.kt (the app's own files); SurveyPrepScreen.kt (written as the screen opens,
+       0.8 s after a change, and on leaving); PublicSigninClient.kt, PublicSession.kt; FaceWriter.kt saveToGallery and
+       android/pano/.../Handover.kt relativePath (the gallery folder); PlanExport.kt (Downloads, Share); AndroidManifest.xml
+       and res/xml/backup_rules.xml, data_extraction_rules.xml (backup allowed, both sign-in files left out). -->
+
+  <h2>Signing in with Google</h2>
+  <p>You sign in only if you want to send rooms to us. Google shows its own page for it and gives the app a signed note
+  that says who you are. The app passes the note to our service, which checks it. We do not get your Google password.</p>
+  <p>Signing in alone stores nothing about you with us. When you then tap "Send to MCFT", our service stores three things
+  from the note: your e-mail address, your name, and Google's number for your account. It keeps nothing else of it. With
+  them it stores the date, what our staff decide, and how much space your rooms take. This is used to decide whether to approve you, to keep your rooms
+  apart from other people's, and to show our staff who sent a room.</p>
+  <p>The phone stays signed in until you sign out, until 90 days pass without use, or for one year at most. For that our
+  service notes when the sign-in was last used. Google handles its part under
+  <a href="https://policies.google.com/privacy">Google's own privacy policy</a>.</p>
+  <!-- Shown by: src/google/.../GoogleIdentity.kt; PublicSigninClient.kt (signIn asks GET /me, which writes nothing; ask
+       posts signin); S5 functions/_lib/public.js (verifyGoogleToken keeps sub, email, name; handlePublic; SESSION_IDLE,
+       SESSION_LIFE) and migrations 0014, 0016. -->
+
+  <h2>What is sent to us, and when</h2>
+  <p>Nothing of a room is sent before all three are true: you have signed in with Google, you have asked to send, and our
+  staff have approved you.</p>
+  <p><strong>From then on your rooms go by themselves whenever there is internet, and the app does not ask you each
+  time.</strong> A room goes once you have opened its photo for marking, whether you tapped Save or not. That includes
+  rooms from before you were approved. Later changes, such as a missing picture or a new name for the client, go too. If
+  you do not want a room sent, delete it from the phone before you ask to send.</p>
+  <p>This is sent of a room:</p>
+  <ul>
+    <li>the names of the room, the project, the site and the client, as you typed them;</li>
+    <li>when the photo was taken, a number the app made up for it, and the version of the app;</li>
+    <li>the size of the room, your marks, your notes and your measurements;</li>
+    <li>one straightened picture for each wall, floor or ceiling whose four lines you have set, or your single photo.</li>
+  </ul>
+  <p>The 360 photo itself is not sent. The pictures that are sent are made anew by the app, so what a camera writes into
+  its photo files, such as the place, is not in them. Marks in the Vendor review layer and notes marked "Office only"
+  stay on the phone.</p>
+  <p>If a name or a note you type is about somebody else, such as your client, it is sent with the room.</p>
+  <p>If our staff decline you, or take your approval back later, nothing more is sent. What was sent before stays with us
+  until it is deleted.</p>
+  <!-- Shown by: AsIsUpload.kt (canSend at the head of every job; the record, then the pictures, then the figures);
+       SurveyPrepFile.kt saveOnOpen (the marks file is written as the screen first opens), PublicRooms.kt queue and
+       android/pano/.../PublicSend.kt due (a room never queued is queued) and record (it is sent): NO Save is needed;
+       PublicSend.kt prep (vendor marks and Office only notes left out); android/pano/.../AsIsPath.kt body; FaceWriter.kt
+       jpegOf (a new JPEG from the pixels); S5 functions/_lib/public.js publicRooms (403 unless approved). -->
+
+  <h2>Where it is kept, and who can see it</h2>
+  <p>What you send is kept by our estimate service, in a database and a picture store at Cloudflare. We keep backup copies
+  of both at GitHub, for up to 90 days. <mark>[Countries in which Cloudflare and GitHub keep this
+  data.]</mark></p>
+  <p>Our staff can see what you send and add to it. A contractor or another client can see it only if our staff give them
+  that project, and your e-mail address is not shown to them.</p>
+  <p><mark>[Owner to confirm: we use it to prepare your quote and to work on your project with you. We do not sell it, and
+  we do not use it for advertising.]</mark></p>
+  <p>We keep it for <mark>[how long rooms are kept, and what ends that time]</mark>.</p>
+  <!-- Shown by: S5 scripts/wrangler-config.mjs (Cloudflare D1 and R2), .github/workflows/backup.yml (retention-days, 90 at
+       most; the nightly run is the one on S5's main), functions/_lib/asis.js maySee, functions/_lib/public.js and docs/public-send.md ("The sender's e-mail is staff's
+       alone"). How long rooms are kept is in no code: nothing deletes them by age. -->
+
+  <h2>The 360 camera software</h2>
+  <p>To take photos straight from an Insta360 camera, the app has software in it that is made by Insta360 (Arashi Vision
+  Inc.): the Insta360 SDK. The app uses Insta360's products and services for this. The software connects to the camera over
+  the camera's own Wi-Fi, takes the photo, and puts the 360 picture together on the phone.</p>
+  <p><strong>In Mallet Estimator it is off until you allow it.</strong> The app asks you once, when you first start it. If
+  you tap "Not now", the software does not start, and the rest of the app works without it. To allow it later, open a room
+  and tap Capture 360.</p>
+  <p>If you allow it, it starts each time the app runs. Insta360 says in its licence that it may collect usage statistics
+  through this software. They can include identifiers, the phone's IP address, and which parts of the software are used
+  and how. <mark>[Owner to check this sentence against the licence now in force.]</mark> Insta360 handles them under
+  <a href="https://www.insta360.com/support/supportcourse?post_id=20166">Insta360's own privacy policy</a>. The app does not
+  pass them on to us.</p>
+  <p>The app has no switch to turn this software off again. To take your permission back, clear the app's storage in the
+  phone's settings or remove the app. That also deletes the rooms kept on the phone, so send or export them first.</p>
+  <!-- Shown by: CameraCapability.kt, android/pano/.../CameraConsent.kt, PublicSigninUi.kt CameraConsentPage; android/camera/.../
+       X3Bridge.kt (what it is used for; what comes back is a status, an error number and the picture). What Insta360 may
+       collect is its own licence's word (its page post_id=20734), not something read from code. -->
+
+  <h2>What the app uses on your phone, and why</h2>
+  <ul>
+    <li><strong>Pictures.</strong> When you pick photos, Android hands the app only the ones you choose. The app also asks
+    to read your pictures. It uses this to find the pictures it made itself, and, when you tap the import in the menu, to
+    look through the 240 newest pictures for a small code that it prints under its own ones, so that it finds those you
+    marked in another app. It remembers on the phone which code it read in which picture. In Mallet Estimator nothing of
+    this search is sent to us.</li>
+    <li><strong>Bluetooth</strong>, to find a laser meter and read its measurements. The app connects only to a meter it
+    recognises. On Android 11 and older, Android wants the location permission for any Bluetooth search, so the app asks for
+    it there. It does not read your location.</li>
+    <li><strong>Camera.</strong> To take a photo, the app opens the phone's own camera app.</li>
+    <li><strong>Microphone.</strong> The app has a recorder for voice notes that is switched off in this version. It does
+    not ask for the microphone, although the permission is in its list.</li>
+    <li><strong>Internet and Wi-Fi</strong>, to send what is described above, to ask Google Play for a newer version, and to
+    reach a 360 camera.</li>
+  </ul>
+  <p>The full list of Mallet Estimator's permissions is on its page on Google Play.</p>
+  <p>The code we wrote has no advertising, no analytics and no crash reporting in it. It does not read your location, your
+  contacts or your calls, or the numbers that identify a phone. The software from Insta360 and Google's sign-in are
+  described in their own parts above.</p>
+  <!-- Shown by: MainActivity.kt (PickVisualMedia, TakePicture, importFromImageMeter, askMedia); StampScan.kt (WINDOW = 240,
+       its cache); LocalFaces.kt; DistoClient.kt start; AndroidManifest.xml (ACCESS_FINE_LOCATION to Android 11 only);
+       AnnotateScreen.kt, the one place that records (ANNOTATION_ENABLED = false, and nothing opens it);
+       src/google/.../PlayUpdate.kt;
+       android/app/build.gradle.kts (the libraries). -->
+
+  <h2>Deleting</h2>
+  <ul>
+    <li><strong>From your phone.</strong> In the details of a photo, tap Delete. If we have a copy of it, choose "Delete from
+    this phone". It takes the original picture, its marks and measurements, and the copies the app put in the gallery. Files
+    you exported or shared stay where they are, and so does our copy.</li>
+    <li><strong>From your phone and from us.</strong> For a photo you sent, choose "Delete here and at MCFT". Our copy goes
+    too: its pictures, marks and measurements. You cannot undo this. If we have already worked on that photo, or have frozen
+    its room for an estimate, it may not be possible: the app then says so and keeps both copies. Then ask us to delete
+    it.</li>
+    <li><strong>What stays for a while.</strong> A deleted photo can still be in our backup copies, for up to 90 days. If its
+    room was ever frozen for an estimate, the marks as they stood then stay with that estimate.</li>
+    <li><strong>One by one.</strong> Deleting a project, a site or a client in Mallet Estimator only takes its name off the
+    list. Its photos stay until you delete each of them.</li>
+    <li><strong>Signing out</strong> takes your Google account out of the app and ends the sign-in. Your rooms stay on the
+    phone, and what you sent stays with us.</li>
+    <li><strong>Removing the app</strong> deletes what it keeps in its own storage. The pictures in the gallery, your exports
+    and what you sent to us stay.</li>
+    <li><strong>Everything we hold about you</strong>, your e-mail address and name included: write to
+    <mark>[contact for privacy questions]</mark>. We delete it within <mark>[number of days]</mark><mark>[, except what the
+    law makes us keep: say what]</mark>.</li>
+  </ul>
+  <!-- Shown by: CaptureFiles.kt deleteCaptureFiles; PublicRooms.kt (deletable, drop, dropped); S5 functions/_lib/public.js
+       (the DELETE, `held`) and docs/public-send.md section 5 ("What a revision froze is kept"), .github/workflows/backup.yml;
+       DESIGN-public-signin.md section 27, choice 10 (lists);
+       PublicSigninClient.kt signOut; FaceWriter.kt (the gallery's pictures belong to the phone). No code deletes an account's
+       own entry: staff's Remove changes its status alone. -->
+
+  <h2>The copy our staff use</h2>
+  <p>MCFT Interior Estimate works as described above, with these differences:</p>
+  <ul>
+    <li>Staff sign in with their work e-mail address and password. The app keeps both in its own storage on the phone, so
+    that it can sign in again.</li>
+    <li>While a member of staff is signed in, everything recorded for a project is sent: also marks in the Vendor review
+    layer, notes marked "Office only", and photos of the work on site where that part of the app is switched on. Where the
+    older sign-in to our company system is set up, the original photos and 360 photos are sent too, with the copies of them
+    that were marked in another app, and any voice notes made with an earlier version.</li>
+    <li>It goes to the same estimate service. Where the older sign-in is set up it also goes to our company system, which
+    is hosted by Frappe Cloud.</li>
+    <li>Our systems note which member of staff sent or changed something, by their work e-mail address.</li>
+    <li>The 360 camera software starts with the app, without the question.</li>
+    <li>The app can ask our company system for a newer version of itself.</li>
+    <li>What our service holds is deleted by staff on its project page.</li>
+  </ul>
+  <!-- Shown by: S5Session.kt; AsIsUpload.kt, AlbumOutbox.kt, WishSync.kt, LayerSync.kt; SyncWorker.kt erpLeg (uploadPano,
+       AnnotationPush, uploadAudioNote) and appUpdateInfo; FrappeClient.kt (its server's address); CameraConsent.kt mayRun; S5
+       functions/_lib/asis.js (updated_by, frozen_by; DELETE by staff). -->
+
+  <h2>Children</h2>
+  <p><mark>[Owner to confirm: the apps are made for adults and are not meant for children under (age).]</mark></p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version is published at this address with a new date.</p>
+
+  <h2>Questions and complaints</h2>
+  <p>To ask what we hold about you, to have it corrected or deleted, or to complain:</p>
+  <p><mark>[legal name of the company]</mark><br>
+  <mark>[registered address]</mark><br>
+  <mark>[company registration number, if it is to be shown]</mark><br>
+  <mark>[contact for privacy questions: an address that is read, and the role of the person who answers]</mark></p>
+</main>
+</body>
+</html>

@@ -917,8 +917,8 @@ The prod copy, which is in internal testing on Play, carries Insta360's camera s
 now"). For a public release the SDK's licence (its section 16; read on 19 Dec 2026, `mcft-workspace`
 `docs/s2-proposals/2026-12-19-public-release/LICENCE-360.md`) wants a person pointed to the privacy policy and asked, at
 their first start, before the SDK is initialised. This slice does that. **Both public copies** (`-PappEnv=stage|prod`);
-the staff build behaves as it did. **Not compiled where it was written, and not run on a phone** ("Tests and texts").
-Every numbered choice is Claude's and Amit's to turn round.
+the staff build behaves as it did. **CI compiled it in every copy (run 423, 28 Dec 2026); it was not run on a phone**
+("Tests and texts"). Every numbered choice is Claude's and Amit's to turn round.
 
 Where it is: the rule and the two addresses in `PANO/CameraConsent.kt`; the wait in `APP/CameraCapability.kt`, which was
 already the only way from the app to the SDK; the page in `APP/PublicSigninUi.kt` (`CameraConsentPage`), in the dress of
@@ -940,8 +940,10 @@ as its maker's word, and makes no claim of its own about data.
    nobody is kept on the page and nobody says yes by leaving it.
 3. **A no takes nothing else away and is not asked about at every start.** The Capture 360 sheet has everything it had but
    the camera's own two rows; in their place stands "360 camera: not allowed yet", and a tap on it brings the page again.
-   The sheet comes back under the answer, with the sizes typed in it. Tapping Capture 360 itself does not bring the
-   page: a person with no such camera would be asked at every photo.
+   The sheet comes back under the answer, with the sizes typed in it, and the app does not ask for the gallery again as it
+   does on its way in: the page stands in place of the app, so what the app starts with is started anew behind it, and with
+   the sheet open it is no way in (corrected on 28 Dec 2026, after the review). Tapping Capture 360 itself does not bring
+   the page: a person with no such camera would be asked at every photo.
 4. **A yes starts the SDK at once**, and from then on as the app's process starts, where its maker wants it — also when
    the hourly sync starts that process with the app closed, as in the staff build. The page says so ("now and each time
    this app runs").
@@ -958,16 +960,20 @@ as its maker's word, and makes no claim of its own about data.
    manifest: Android creates a `<provider>` before the app's first line runs, and wakes a `<receiver>` by itself. Nobody
    here has seen which parts the SDK declares. So after the Play bundle is built, a step of the `apk` job reads the
    manifest that was really merged and stops the run, naming it, if anything but ours, AndroidX's or Google's could start
-   unasked. **That step has not run on Actions yet; its first run tells whether the SDK has such a part.** If it does,
-   the step is right to be red: that part comes out of the public copy's manifest, or the SDK is not in a public copy.
+   unasked. **Its first run (423, 28 Dec 2026) found 18 parts that can start by themselves and none of them the SDK's.** Were
+   a later version of the SDK to bring one, the step is right to be red: that part comes out of the public copy's manifest,
+   or the SDK is not in a public copy.
+9. **The welcome page speaks of the rooms alone** (`signin.welcome.note`). It ended "Nothing leaves this phone", which is
+   more than anybody can say of a phone on which the SDK is allowed. It now says that none of the rooms is sent to Mallet
+   Crafts, which the code shows: without a Google sign-in no job of a public copy sends anything (§24, choice 2).
 
 **Owed before a truly public release, and not in this slice**
 
 - **The policy at the first link is to be the new one**, written for the public app and naming the SDK, as the licence asks.
-  Today's page (22 Oct 2026) was written for the internal app. The draft is `PRIVACY-POLICY-DRAFT.md` beside the licence
-  note; Amit checks and publishes it. The address can stay; if it changes, it is `CameraConsent.POLICY`.
-- **The welcome page's footnote** (`signin.welcome.note`, 19 Dec 2026) speaks of the app without a sign-in and was written
-  without the SDK in mind: to be read again beside this page. It was left as it is, for Amit.
+  Today's page (22 Oct 2026) was written for the internal app. The draft is `privacy-draft.html` beside this file: a whole
+  page for `docs/privacy.html`, each part with the code it was read from, and highlighted brackets for what only Amit
+  knows. He checks and publishes it, with the first build on Play that asks this question and not before. The address can
+  stay; if it changes, it is `CameraConsent.POLICY`.
 - **Taking a yes back has no button**: it means removing the app or clearing its storage, which takes its rooms too. Nobody
   asked for one.
 
@@ -1174,9 +1180,14 @@ to the SDK and the rule stands on it, that one button says yes, and that a no ta
 13 things were broken once on purpose, in the seam, the start, the page, the sheet and the workflow, and a test noticed every
 one. The new workflow step's own script was run on the merged manifest of an earlier local build of the prod copy, which has
 no camera in it (it passes), and on the same file with a provider, a receiver, an exported activity and a start-up
-initialiser of another maker added (each stops it, by name). **Not run:** `:app` was not compiled (CI is its first
-compile, in the three identities), the new step was not run on Actions nor on a manifest with the SDK in it, and nothing was
-tried on a phone.
+initialiser of another maker added (each stops it, by name). CI (run 423, on `b801b5d`) then compiled `:app` as the staff
+copy with and without the SDK, as the stage copy and as the prod bundle with the SDK, and ran that step on the prod bundle's
+manifest: 18 parts, none of them the SDK's.
+
+After the review (28 Dec 2026; choices 3 and 9): one test more, one that holds more, and four more things broken once on
+purpose, each noticed. Ran `gradle :pano:test` for the 15 suites that read what was changed: 262 tests, none failed, none
+skipped. The whole suite and `:app` are CI's.
+**Not run:** nothing of it was tried on a phone, the question and the sheet's return among it.
 
 To try on a phone once Amit's setup is done and CI has built the stage APK:
 1. Install it beside today's app; the label says "(Stage)" and the welcome page has the STAGE ribbon.
