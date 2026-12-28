@@ -104,6 +104,16 @@ class CameraConsentTest {
         assertEquals(2, count(sheet.substringAfter("\n) {\n"), "onAllowCamera"), "its line and its tap: no button of the sheet looks at it")
     }
 
+    @Test fun `the question asked from the sheet gives the app back without asking for the gallery a second time`() {
+        // the page stands in place of the app, so whatever the app asks for on its way in is started anew behind it
+        val m = app("MainActivity.kt")
+        assertEquals(1, count(m, "if (!(BuildConfig.PUBLIC_SIGNIN && showCaptureSheet) && !StampScan.canRead(context)) askMedia.launch(StampScan.MEDIA_PERMISSION)"),
+            "not with the sheet open; and a staff build asks as it did")
+        assertEquals(2, count(m, "askMedia.launch("), "on the way in, and by the import that the person taps")
+        // the sheet is held above the page, and its line leaves it asked for (the test above), so it says where the app came back from
+        assertTrue(m.indexOf("var showCaptureSheet by remember { mutableStateOf(false) }") in 0 until m.indexOf("if (CameraCapability.asking) {"))
+    }
+
     @Test fun `the words promise nothing that nobody has established`() {
         val tx = Tx.EN
         val page = listOf(tx.ask_camera_title, tx.ask_camera_body, tx.ask_camera_stats, tx.ask_camera_policy, tx.ask_camera_policy_maker,

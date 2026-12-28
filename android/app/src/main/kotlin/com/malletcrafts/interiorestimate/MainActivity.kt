@@ -1377,7 +1377,10 @@ private fun AppScreenBody(onLang: () -> Unit) {
         // Asked once, on the way in, so the first annotation someone makes is
         // already findable rather than failing silently and needing a second
         // trip through the drawer.
-        if (!StampScan.canRead(context)) askMedia.launch(StampScan.MEDIA_PERMISSION)
+        // (A public copy comes back here with the Capture 360 sheet open when the
+        // camera question was asked from it: that page stands in place of the app.
+        // It is no way in then, but the middle of a capture.)
+        if (!(BuildConfig.PUBLIC_SIGNIN && showCaptureSheet) && !StampScan.canRead(context)) askMedia.launch(StampScan.MEDIA_PERMISSION)
     }
 
     // ONE implementation, reachable from the drawer AND from the viewer a
