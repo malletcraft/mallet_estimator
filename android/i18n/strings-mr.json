@@ -4975,7 +4975,7 @@
   "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "signin.welcome.note": {
-  "mr": "Without signing in, the app, the export and Share all work. Nothing leaves this phone.",
+  "mr": "Without signing in, the app, the export and Share all work, and none of your rooms is sent to Mallet Crafts.",
   "note": "the public sign-in stage slice (19 Dec 2026): NOT TRANSLATED YET -- English first (Amit, 16 Nov 2026). This value is the English, listed in android/i18n/mr-pending.tsv; the Marathi is written, and the key leaves that list, only after Amit has verified the survey to quote journey end to end in English"
  },
  "signin.welcome.not_set_up": {

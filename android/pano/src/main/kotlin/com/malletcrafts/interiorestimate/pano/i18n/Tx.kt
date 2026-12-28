@@ -4730,7 +4730,7 @@ class Tx private constructor(val lang: Lang, private val tab: Array<String>) {
     /** `signin.welcome.skip` — Use without signing in */
     val signin_welcome_skip: String get() = tab[1409]
 
-    /** `signin.welcome.note` — Without signing in, the app, the export and Share all work. Nothing leaves this phone. */
+    /** `signin.welcome.note` — Without signing in, the app, the export and Share all work, and none of your rooms is sent to Malle… */
     val signin_welcome_note: String get() = tab[1410]
 
     /** `signin.welcome.not_set_up` — Google sign-in is not set up in this build yet. You can still use the app. */

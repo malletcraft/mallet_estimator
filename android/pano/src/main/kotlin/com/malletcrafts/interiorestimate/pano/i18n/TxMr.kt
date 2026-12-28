@@ -1436,7 +1436,7 @@ internal object TxMr {
         a[1407] = "Measure a room, mark what is there and what you wish for, and export it."
         a[1408] = "Continue with Google"
         a[1409] = "Use without signing in"
-        a[1410] = "Without signing in, the app, the export and Share all work. Nothing leaves this phone."
+        a[1410] = "Without signing in, the app, the export and Share all work, and none of your rooms is sent to Mallet Crafts."
         a[1411] = "Google sign-in is not set up in this build yet. You can still use the app."
         a[1412] = "Saved on this phone only"
         a[1413] = "Signed in as {who}"

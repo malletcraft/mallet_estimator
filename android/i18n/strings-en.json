@@ -12909,7 +12909,7 @@
   ]
  },
  "signin.welcome.note": {
-  "en": "Without signing in, the app, the export and Share all work. Nothing leaves this phone.",
+  "en": "Without signing in, the app, the export and Share all work, and none of your rooms is sent to Mallet Crafts.",
   "where": [
    "S2 APK phone text · PublicSigninUi.kt WelcomeScreen (the public sign-in stage slice, 19 Dec 2026) · P1, the footnote (DESIGN-public-signin.md) · English first (Amit, 16 Nov 2026): the Marathi waits in android/i18n/mr-pending.tsv until he has verified the journey end to end in English"
   ],

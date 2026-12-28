@@ -120,6 +120,9 @@ class CameraConsentTest {
             tx.ask_camera_not_in_copy, tx.ask_camera_allow, tx.ask_camera_without, tx.ask_camera_off, tx.ask_camera_off_sub)
         for (t in page) assertFalse(Regex("(?i)\\bnever\\b|nothing leaves|stays on this phone|not sent|anonym|\\bsafe\\b").containsMatchIn(t), t)
         assertTrue(tx.ask_camera_stats.startsWith("Insta360 says "), "what the SDK collects is said as its maker's own word, and no claim of ours")
+        // the welcome page stands just before this one: it speaks of the rooms alone, which this app sends or does not
+        assertFalse(Regex("(?i)nothing leaves|\\bnever\\b").containsMatchIn(tx.signin_welcome_note), tx.signin_welcome_note)
+        assertTrue(tx.signin_welcome_note.endsWith("none of your rooms is sent to Mallet Crafts."), tx.signin_welcome_note)
         assertTrue("Capture 360" in tx.ask_camera_without && tx.common_capture_360 in tx.ask_camera_without, "it names the button by its own words")
     }
 
