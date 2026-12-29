@@ -2,7 +2,12 @@
 <!--
   A DRAFT, 28 Dec 2026, to take the place of docs/privacy.html as a whole. It is NOT published from here: GitHub Pages
   serves the repository's docs/ folder alone.
-  Before it is published the owner fills in, or strikes out, every highlighted [bracket], and this comment goes. It says
+  The owner's twelve facts were filled in on 29 Dec 2026 ("all ok" to Claude's suggestions); only the date is left, set on
+  the day of publishing. Read at the source that night: the Insta360 SDK licence (last updated 21/9/2023, section 16), the
+  production database's region (Asia Pacific) and the production picture store's location (Eastern North America) in the
+  Cloudflare dashboard, GitHub's privacy statement (effective 27 April 2026). NOT checked: the 8 years (ask the accountant),
+  and nothing deletes a room after 12 months yet, so that sentence is a promise the service must still be made to keep.
+  Before it is published this comment goes. It says
   that the camera software waits for a yes, so it is published with the first build on Play that asks, and not before.
   "Shown by" comments name the code each part was read from, so that it can be checked again when the code changes. Paths
   are of android/app/src/main/kotlin/com/malletcrafts/interiorestimate/ unless they say otherwise; "S5" is the repository
@@ -36,10 +41,10 @@
 <body>
 <main>
   <h1>Mallet Estimator — Privacy Policy</h1>
-  <p class="meta"><mark>[legal name of the company]</mark>, <mark>[registered address]</mark> ·
-  In force from <mark>[date]</mark></p>
+  <p class="meta">Mallet Crafts Private Limited, Pune, India ·
+  In force from <mark>[date: the day this page is published]</mark></p>
 
-  <p>This policy covers two apps made by Mallet Crafts (<mark>[legal name of the company]</mark>, "we"):</p>
+  <p>This policy covers two apps made by Mallet Crafts (Mallet Crafts Private Limited, "we"):</p>
   <ul>
     <li><strong>Mallet Estimator</strong>, the app on Google Play, for anybody. Its test version, "Mallet Estimator
     (Stage)", works the same way with a test copy of our service, and has no 360 camera software in it.</li>
@@ -114,13 +119,15 @@
 
   <h2>Where it is kept, and who can see it</h2>
   <p>What you send is kept by our estimate service, in a database and a picture store at Cloudflare. We keep backup copies
-  of both at GitHub, for up to 90 days. <mark>[Countries in which Cloudflare and GitHub keep this
-  data.]</mark></p>
+  of both at GitHub, for up to 90 days. Cloudflare keeps the database in its Asia Pacific region and the pictures in its
+  Eastern North America region. GitHub keeps the backup copies in the United States and in other countries where it
+  works. So what you send may be kept outside India.</p>
   <p>Our staff can see what you send and add to it. A contractor or another client can see it only if our staff give them
   that project, and your e-mail address is not shown to them.</p>
-  <p><mark>[Owner to confirm: we use it to prepare your quote and to work on your project with you. We do not sell it, and
-  we do not use it for advertising.]</mark></p>
-  <p>We keep it for <mark>[how long rooms are kept, and what ends that time]</mark>.</p>
+  <p>We use it to prepare your quote and to work on your project with you. We do not sell it, and we do not use it for
+  advertising.</p>
+  <p>We keep it until you delete it or ask us to delete it. Rooms of a project that did not go ahead are deleted 12 months
+  after they were last changed.</p>
   <!-- Shown by: S5 scripts/wrangler-config.mjs (Cloudflare D1 and R2), .github/workflows/backup.yml (retention-days, 90 at
        most; the nightly run is the one on S5's main), functions/_lib/asis.js maySee, functions/_lib/public.js and docs/public-send.md ("The sender's e-mail is staff's
        alone"). How long rooms are kept is in no code: nothing deletes them by age. -->
@@ -134,7 +141,7 @@
   and tap Capture 360.</p>
   <p>If you allow it, it starts each time the app runs. Insta360 says in its licence that it may collect usage statistics
   through this software. They can include identifiers, the phone's IP address, and which parts of the software are used
-  and how. <mark>[Owner to check this sentence against the licence now in force.]</mark> Insta360 handles them under
+  and how. Insta360 handles them under
   <a href="https://www.insta360.com/support/supportcourse?post_id=20166">Insta360's own privacy policy</a>. The app does not
   pass them on to us.</p>
   <p>The app has no switch to turn this software off again. To take your permission back, clear the app's storage in the
@@ -187,8 +194,8 @@
     <li><strong>Removing the app</strong> deletes what it keeps in its own storage. The pictures in the gallery, your exports
     and what you sent to us stay.</li>
     <li><strong>Everything we hold about you</strong>, your e-mail address and name included: write to
-    <mark>[contact for privacy questions]</mark>. We delete it within <mark>[number of days]</mark><mark>[, except what the
-    law makes us keep: say what]</mark>.</li>
+    medha@malletcrafts.com. We delete it within 30 days, except what the law makes us keep: quotes, invoices and the
+    records of an order, for as long as tax and company law require (8 years).</li>
   </ul>
   <!-- Shown by: CaptureFiles.kt deleteCaptureFiles; PublicRooms.kt (deletable, drop, dropped); S5 functions/_lib/public.js
        (the DELETE, `held`) and docs/public-send.md section 5 ("What a revision froze is kept"), .github/workflows/backup.yml;
@@ -217,17 +224,18 @@
        functions/_lib/asis.js (updated_by, frozen_by; DELETE by staff). -->
 
   <h2>Children</h2>
-  <p><mark>[Owner to confirm: the apps are made for adults and are not meant for children under (age).]</mark></p>
+  <p>The apps are made for adults and are not meant for anyone under 18.</p>
 
   <h2>Changes</h2>
   <p>If this policy changes, the new version is published at this address with a new date.</p>
 
   <h2>Questions and complaints</h2>
   <p>To ask what we hold about you, to have it corrected or deleted, or to complain:</p>
-  <p><mark>[legal name of the company]</mark><br>
-  <mark>[registered address]</mark><br>
-  <mark>[company registration number, if it is to be shown]</mark><br>
-  <mark>[contact for privacy questions: an address that is read, and the role of the person who answers]</mark></p>
+  <p>Mallet Crafts Private Limited<br>
+  17, Satyamev Cooperative Housing Society, NDA Road,<br>
+  Bavdhan, Pune 411021, Maharashtra, India<br>
+  CIN U36990PN2018PTC177508<br>
+  Email: medha@malletcrafts.com (Director)</p>
 </main>
 </body>
 </html>
